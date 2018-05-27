@@ -1,0 +1,101 @@
+/*
+ * Copyright 2018 Timothy Sandy
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#ifndef INCLUDE_CONFUSION_UTILITIES_H_
+#define INCLUDE_CONFUSION_UTILITIES_H_
+
+#include <Eigen/Core>
+
+
+//H and b should be passed in the order H = [H_marg_marg, H marg_stay; H_stay_marg, H_stay_stay]
+bool schurMarginalize(const Eigen::MatrixXd& H, const Eigen::VectorXd& b, const size_t& margDim,
+		Eigen::MatrixXd& Wout, Eigen::VectorXd& eout,
+		Eigen::MatrixXd* HstarOut = nullptr, Eigen::VectorXd* bstarOut = nullptr) {
+	bool res = true;
+	size_t stayDim = H.rows() - margDim;
+
+	//Invert the top-left corner of H
+	Eigen::LLT<Eigen::MatrixXd> llt(H.topLeftCorner(margDim,margDim));
+	Eigen::MatrixXd ii(margDim,margDim); ii.setIdentity();
+	Eigen::MatrixXd Hmm_inv = llt.solve(ii);
+	if (llt.info() == Eigen::NumericalIssue) {
+		std::cout << "\n-----Numerical issue inverting Hmm!-----\n" << std::endl;
+		res = false;
+	}
+
+	//Compute Hstar
+	Eigen::MatrixXd Hstar = H.bottomRightCorner(stayDim,stayDim) -
+			H.bottomLeftCorner(stayDim,margDim) * Hmm_inv * H.topRightCorner(margDim,stayDim);
+//std::cout << "Hstar: rows: " << Hstar.rows() << "; cols: " << Hstar.cols() << "\n" << Hstar << std::endl;
+//std::cout << "Hstar:\n" << Hstar << std::endl;
+	if (HstarOut) {
+		*HstarOut = Hstar;
+	}
+
+	//Compute bstar
+	Eigen::VectorXd bstar = b.tail(stayDim) - H.bottomLeftCorner(stayDim,margDim) * Hmm_inv * b.head(margDim);
+	if (bstarOut) {
+		*bstarOut = bstar;
+	}
+
+	//Compute SVD of Hstar, using a preconditioner (copied from okvis)
+//		Hstar = 0.5*(Hstar+Hstar.transpose()).eval(); //Make sure Hstar is symmetric
+	Eigen::MatrixXd p = (Hstar.diagonal().array() > 1.0e-9).select(Hstar.diagonal().cwiseSqrt(),1.0e-3);
+	Eigen::MatrixXd p_inv = p.cwiseInverse();
+
+	Eigen::SelfAdjointEigenSolver<Eigen::MatrixXd> saes(0.5  * p_inv.asDiagonal() * (Hstar + Hstar.transpose())  * p_inv.asDiagonal());
+	if (saes.info() != Eigen::Success) {
+		std::cout << "\n-----Eigendecomposition of Hstar was not successful?-----\n" << std::endl;
+		res = false;
+	}
+
+	//This chunk taken from okvis
+	static const double epsilon = std::numeric_limits<double>::epsilon();
+	double tolerance = epsilon * stayDim * saes.eigenvalues().array().maxCoeff();
+	Eigen::MatrixXd S = (saes.eigenvalues().array() > tolerance).select(saes.eigenvalues().array(), 0);
+	Eigen::MatrixXd Sinv = (saes.eigenvalues().array() > tolerance).select(saes.eigenvalues().array().inverse(), 0);
+	Eigen::MatrixXd S_sqrt = S.cwiseSqrt();
+	Eigen::MatrixXd Sinv_sqrt = Sinv.cwiseSqrt();
+//std::cout << "tolerance: " << tolerance << "; eigenvalues: " << saes.eigenvalues().transpose() << std::endl;
+//std::cout << "eigenvectors:\n" << saes.eigenvectors() << std::endl;
+//std::cout << "p:\n" << p << std::endl;
+//std::cout << "S_sqrt:\n" << S_sqrt << std::endl;
+	//Effective jacobian J: from H = J^T J
+	Wout = (p.asDiagonal() * saes.eigenvectors() * (S_sqrt.asDiagonal())).transpose();
+//std::cout << "p: " << p.transpose() << std::endl;
+//std::cout << "Error: " << Hstar - Wout.transpose() * Wout << std::endl;
+//std::cout << "Wout:\n" << Wout << std::endl;
+	//Constant error at marginalization point: -(J^T)^(-1)*bstar
+	Eigen::MatrixXd Jinv_T = Sinv_sqrt.asDiagonal() * saes.eigenvectors().transpose() * p_inv.asDiagonal();
+	eout = -1.0 * Jinv_T * bstar;
+//std::cout << "eout:\n" << eout.transpose() << std::endl;
+
+//	//Try using Choleshky decomposition instead
+//	Hstar = 0.5 * Hstar + 0.5 * Hstar.transpose().eval(); //Ensure symmetric
+//	Eigen::LLT<Eigen::MatrixXd,Eigen::Upper> llt2(Hstar);
+//	Eigen::MatrixXd J_p = llt2.matrixU();
+////std::cout << "Error:\n" << llt2.reconstructedMatrix() - Hstar << std::endl;
+//	Wout = J_p;
+//	Eigen::MatrixXd Jinv_T = (J_p * J_p.transpose()).inverse() * J_p;
+//	eout = -1.0 * Jinv_T * bstar;
+////std::cout << "row 33: " << Wout.row(33) << std::endl;
+////std::cout << "Wout: size: " << Wout.rows() << "," << Wout.cols() << "\n" << Wout << std::endl;
+////std::cout << "eout:\n" << eout.transpose() << std::endl;
+
+	return res;
+}
+
+#endif /* INCLUDE_CONFUSION_UTILITIES_H_ */

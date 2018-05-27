@@ -1,0 +1,217 @@
+/*
+ * Copyright 2018 Timothy Sandy
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#ifndef INCLUDE_HYA_EST_TAGMEASR_H_
+#define INCLUDE_HYA_EST_TAGMEASR_H_
+
+#include <Eigen/Core>
+#include "con-fusion/StateBase.h"
+
+#include "con-fusion/utilities/Pose.h"
+#include "include_test/april_tag_detector.h"
+
+
+struct TagMeasCalibration {
+	Eigen::Matrix<double,3,4> projMat_;
+	std::array<Eigen::Vector3d,4> t_t_corner_;
+	double w_cx_;
+	double w_cy_;
+	bool tagUseLossFunction_ = false;
+	double tagLossCoefficient_ = 0.0;
+	double tagSize_;
+	double ftr_init_stddev_;
+};
+
+class Tag {
+public:
+	Tag(int tagId, confusion::Pose<double> T_w_t): tagId_(tagId), T_w_t_(T_w_t) { }
+	const int tagId_;
+	confusion::Pose<double> T_w_t_;
+	bool initialized_ = false;
+};
+
+class TagMeasR;
+
+class TagCostR {
+public:
+	TagCostR(TagMeasR* tagMeas): tagMeas_(tagMeas) { }
+
+	template <typename T>
+	bool operator()(T const* t_w_i_, T const* q_w_i_,
+			T const* t_c_i_, T const* q_c_i_,
+			T const* t_w_t_, T const* q_w_t_, T* residual_) const;
+
+	TagMeasR* tagMeas_;
+};
+
+
+class TagMeasR : public UpdateMeasBase {
+public:
+	TagMeasR(double t, const TagDetection tagDetection, confusion::Pose<double>& T_c_i,
+			const TagMeasCalibration& tagMeasCalibration, int measurementType = 0):
+		UpdateMeasBase(measurementType, t), tag_(nullptr), tagDetection_(tagDetection),
+		T_c_i_(T_c_i), tagMeasCalibration_(tagMeasCalibration)
+	{
+		pose_cf = new ceres::AutoDiffCostFunction<TagCostR, 8, 3, 4, 3, 4, 3, 4>(new TagCostR(this));
+
+		staticParameterPointers_.push_back(T_c_i_.trans.data());
+		staticParameterPointers_.push_back(T_c_i_.rot.coeffs().data());
+
+		//Indicate which state parameters are constrained by the measurement
+		if (measType_ == 0)
+			stateParametersActive_ = {0,1};
+		else
+			stateParametersActive_ = {5,6};
+
+		name_ = "Tag";
+	}
+
+	void assignTag(std::shared_ptr<Tag> tag) {
+		if (tag_) {
+			std::cout << "ERROR: Trying to assign a tag to a TagMeas that already has a tag assigned to it!" << std::endl;
+			return;
+		}
+		tag_ = tag;
+		staticParameterPointers_.push_back(tag_->T_w_t_.trans.data());
+		staticParameterPointers_.push_back(tag_->T_w_t_.rot.coeffs().data());
+	}
+
+	~TagMeasR() {
+		if (pose_cf)
+			delete pose_cf;
+	}
+
+	//Used for state initialization
+	confusion::Pose<double> getTct() {
+		Eigen::Matrix4d T_c_t_mat = getRelativeTransform(tagDetection_, tagMeasCalibration_.tagSize_,
+					tagMeasCalibration_.projMat_(0,0), tagMeasCalibration_.projMat_(1,1),
+					tagMeasCalibration_.projMat_(0,2), tagMeasCalibration_.projMat_(1,2));
+
+		return confusion::Pose<double>(T_c_t_mat);
+	}
+
+	ceres::ResidualBlockId addCostToProblem(ceres::Problem* problem) {
+//		if (!pose_cf)
+//			pose_cf = std::make_shared<ceres::AutoDiffCostFunction<TagMeasR, 8, 3, 4, 3, 4, 3, 4>>(this);
+
+		ceres::HuberLoss* lossFunctionPtr;
+		if (!tagMeasCalibration_.tagUseLossFunction_)
+			lossFunctionPtr = nullptr;
+		else
+			lossFunctionPtr = new ceres::HuberLoss(tagMeasCalibration_.tagLossCoefficient_);
+
+		//This will only work with ImuStateR and HyaStateR. Can it be more general? What if the state decides which parameters to link?
+		ceres::ResidualBlockId residualId;
+		if (measType_ == 0) {
+			residualId =
+					problem->AddResidualBlock(pose_cf, lossFunctionPtr,
+					(*stateParameters_)[0].data_,
+					(*stateParameters_)[1].data_,
+					T_c_i_.trans.data(),
+					T_c_i_.rot.coeffs().data(),
+					tag_->T_w_t_.trans.data(),
+					tag_->T_w_t_.rot.coeffs().data());
+		}
+		else {
+			//Measurement is from the base camera
+			residualId =
+					problem->AddResidualBlock(pose_cf, lossFunctionPtr,
+					(*stateParameters_)[5].data_,
+					(*stateParameters_)[6].data_,
+					T_c_i_.trans.data(),
+					T_c_i_.rot.coeffs().data(),
+					tag_->T_w_t_.trans.data(),
+					tag_->T_w_t_.rot.coeffs().data());
+		}
+
+		return residualId;
+	}
+
+	int residualDimension() { return 8; }
+
+	void check() {
+		if (!tag_)
+			std::cout << "ERROR: TagMeasR doesn't have a Tag assigned to it!" << std::endl;
+		if (tagDetection_.id != tag_->tagId_)
+			std::cout << "Update meas at t=" << t_ << " had tag detection id " <<
+			tagDetection_.id << " but tag id " << tag_->tagId_ << std::endl;
+	}
+
+	const TagDetection tagDetection_;
+	const TagMeasCalibration& tagMeasCalibration_;
+	ceres::CostFunction* pose_cf = nullptr;
+
+	std::shared_ptr<Tag> tag_;
+	confusion::Pose<double>& T_c_i_;
+};
+
+template <typename T>
+bool TagCostR::operator()(T const* t_w_i_, T const* q_w_i_,
+		T const* t_c_i_, T const* q_c_i_,
+		T const* t_w_t_, T const* q_w_t_, T* residual_) const {
+//#ifdef COST_DEBUG
+//	std::cout << "Start tag cost computation for t=" << t_ << std::endl;
+//#endif
+	Eigen::Matrix<T,3,1> t_w_i(t_w_i_);
+	Eigen::Quaternion<T> q_w_i = Eigen::Map<const Eigen::Quaternion<T>>(q_w_i_);
+	confusion::Pose<T> T_w_i(t_w_i, q_w_i);
+
+	Eigen::Matrix<T,3,1> t_c_i(t_c_i_);
+	Eigen::Quaternion<T> q_c_i = Eigen::Map<const Eigen::Quaternion<T>>(q_c_i_);
+	confusion::Pose<T> T_c_i(t_c_i,q_c_i);
+
+	Eigen::Matrix<T,3,1> t_w_t(t_w_t_);
+	Eigen::Quaternion<T> q_w_t = Eigen::Map<const Eigen::Quaternion<T>>(q_w_t_);
+	confusion::Pose<T> T_w_t(t_w_t,q_w_t);
+
+	//Get the estimated tag pose in the camera frame
+	confusion::Pose<T> T_c_t_est = T_c_i * T_w_i.inverse() * T_w_t;
+
+	for (int i=0; i<4; ++i) {
+		//Get the position of each tag corner in the camera frame
+		Eigen::Matrix<T,3,1> t_c_corner = T_c_t_est * tagMeas_->tagMeasCalibration_.t_t_corner_[i].cast<T>();
+
+		//Project the corner into the image plane
+		T px_x_est = T(tagMeas_->tagMeasCalibration_.projMat_(0,0))*(t_c_corner(0)/t_c_corner(2))+T(tagMeas_->tagMeasCalibration_.projMat_(0,2));
+		T px_y_est = T(tagMeas_->tagMeasCalibration_.projMat_(1,1))*(t_c_corner(1)/t_c_corner(2))+T(tagMeas_->tagMeasCalibration_.projMat_(1,2));
+
+		//Compute the residual
+		residual_[2*i] = (T(tagMeas_->tagDetection_.corners[i][0]) - px_x_est)*T(tagMeas_->tagMeasCalibration_.w_cx_);
+		residual_[2*i+1] = (T(tagMeas_->tagDetection_.corners[i][1]) - px_y_est)*T(tagMeas_->tagMeasCalibration_.w_cy_);
+
+//std::cout << "x meas: " << tagMeas_->tagDetection_.corners[i][0] << " x est: "<< px_x_est << std::endl;
+//std::cout << "y meas: " << tagMeas_->tagDetection_.corners[i][1] << " y est: "<< px_y_est << std::endl;
+	}
+
+//		if (sum_error) {
+//			Eigen::Matrix<double,8,1> r;
+//			getDoubles(residual_,8,r.data());
+//			for (int i=0; i<8; ++i)
+//				sum_error[i] += r[i]*r[i];
+//
+//	#ifdef COST_DEBUG
+//			std::cout << "Tag Cost = [" << r.transpose() << "]" << std::endl;
+//	#endif
+//		}
+#ifdef COST_DEBUG
+	Eigen::Matrix<double,8,1> res;
+	getDoubles(residual_,8,res.data());
+	std::cout << "tag cost: " << res.transpose() << std::endl;
+#endif
+	return true;
+}
+
+#endif /* INCLUDE_HYA_EST_TAGMEASR_H_ */

@@ -1,0 +1,128 @@
+/*
+ * Copyright 2018 Timothy Sandy
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#ifndef INCLUDE_CONFUSION_CONFUSOR_H_
+#define INCLUDE_CONFUSION_CONFUSOR_H_
+
+//#define OPT_DEBUG
+//#define DEBUG_PRIOR
+//#define PRINT_PRIOR_COST
+
+#include <ceres/ceres.h>
+#include <ros/ros.h>
+#include "con-fusion/StateVector.h"
+#include "con-fusion/MeasurementManager.h"
+#include "con-fusion/MeasurementBase.h"
+#include "con-fusion/ParameterBase.h"
+#include "con-fusion/StateBase.h"
+#include "con-fusion/StaticParameterVector.h"
+#include "con-fusion/PriorConstraint.h"
+#include "con-fusion/utilities.h"
+
+
+/**
+ * @brief This class builds and solves a Moving Horizon Estimator problem for use
+ * 		in online sensor fusion.
+ *
+ * \warning Measurements can be added to a ConFusor from a separate thread, but
+ * 			no other multi-threaded usage is supported.
+ */
+class ConFusor {
+public:
+	ConFusor(std::shared_ptr<StateBase> firstStatePtr);
+	~ConFusor();
+
+//	void setInitialStateWeighting(Eigen::MatrixXd stateInitialWeighting);
+	void setSolverOptions(int numThreads, int maxIterations);
+	void addProcessMeasurement(std::shared_ptr<ProcessMeasBase> processMeasurement);
+	void addUpdateMeasurement(std::shared_ptr<UpdateMeasBase> updateMeasurement);
+	void addProcessMeasurements(std::vector<std::shared_ptr<ProcessMeasBase>> processMeasurements);
+	void addUpdateMeasurements(std::vector<std::shared_ptr<UpdateMeasBase>> updateMeasurements);
+	bool assignMeasurements();
+	void checkCovariance(const double* param1, const size_t param1_size,
+		const double* param2, size_t param2_size, std::string ss,
+		Eigen::MatrixXd* cov_out = nullptr);
+	int numStates() { return stateVector_.size(); }
+
+	//todo This should be done automatically when assigning measurements!
+	void addStaticParameter(ParameterBase param);
+//	void addStaticParameter(ParameterBase param, Eigen::MatrixXd initialWeighting);
+	void optimize();
+	void setUpProblem();
+	//todo void marginalizeStaticParameters();
+	void getResiduals(Eigen::VectorXd& priorResidual,
+			std::vector<Eigen::VectorXd>& processResiduals,
+			std::vector<Eigen::VectorXd>& updateResiduals);
+//	void marginalizeState();
+	void marginalizeFrontStates(int numStatesToMarginalize, StateVector* statesOut = nullptr);
+
+	/**
+	 * Remove a middle state from the batch by throwing out the update
+	 * measurements and merging the process measurements with the previous state.
+	 *
+	 * \param index The index of the state to be removed
+	 */
+	void removeIntermediateState(int index);
+	bool checkProblemSetup();
+//	void resetState(); //todo To reset tracking if it has been lost
+	void setIterationCallback(std::shared_ptr<ceres::IterationCallback> callback) {
+		callback_ = callback;
+		solverOptions_.callbacks.push_back(callback_.get());
+	}
+	void verbosePrint();
+	void briefPrint();
+//	void setSolverParameters() { }
+	void stopTracking(StateVector* statesOut = nullptr);
+
+	ceres::Problem* problem_ = nullptr;
+	ceres::Problem::Options problemOptions_;
+	ceres::Solver::Options solverOptions_;
+	std::shared_ptr<ceres::IterationCallback> callback_;
+	ceres::Solver::Summary summary_;
+
+	//todo Make a dedicated type for the marginalized parameters?
+	std::vector<FixedParameter> marginalizedParams_;
+//	std::vector<double*> priorParams_; //This is sent at problem.AddResidualBlock to tell Ceres which parameters are involved
+
+	PriorConstraint priorConstraint_;
+
+//	PriorCost* priorCost_ = nullptr;
+	ceres::ResidualBlockId priorResidualId_;
+//	Eigen::VectorXd priorErrorOffset_;
+//	Eigen::MatrixXd priorCostWeighting_;
+	Eigen::VectorXd lastPriorError_;
+	Eigen::MatrixXd Hstar_lastStateMarg_;
+	Eigen::VectorXd bstar_lastStateMarg_;
+
+	MeasurementManager measurementManager_;
+	StateVector stateVector_;
+	StaticParameterVector staticParameters_;
+
+	ros::Time t_start_, t_end_;
+
+	int numThreads_ = 4;
+	int maxIterations_ = 20;
+
+	bool firstNewTag = false;
+	Eigen::MatrixXd priorJacobian;
+
+	Eigen::MatrixXd stateInitialWeighting_; //Store this so that tracking can be stopped and restarted
+
+private:
+//	void setMarginalizedParams();
+};
+
+#endif /* INCLUDE_CONFUSION_CONFUSOR_H_ */

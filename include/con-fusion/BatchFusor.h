@@ -1,0 +1,95 @@
+/*
+ * Copyright 2018 Timothy Sandy
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#ifndef INCLUDE_CONFUSION_BATCHFUSOR_H_
+#define INCLUDE_CONFUSION_BATCHFUSOR_H_
+
+//#define OPT_DEBUG
+
+#include <deque>
+#include <memory>
+#include <ceres/ceres.h>
+//#include <ros/ros.h>
+#include "con-fusion/StateVector.h"
+#include "con-fusion/MeasurementBase.h"
+#include "con-fusion/MeasurementManager.h"
+#include "con-fusion/StaticParameterVector.h"
+#include "con-fusion/utilities/ceres_utils.h"
+
+
+//todo Optionally specify a prior cost for the batch problem?
+
+class BatchFusor {
+public:
+//	BatchFusor(std::shared_ptr<StateBase> firstStatePtr): stateVector_(firstStatePtr) {
+//		//Set the solver options
+//		solverOptions_.minimizer_progress_to_stdout = true;
+//		solverOptions_.max_num_iterations = 100;
+//		solverOptions_.num_threads = 4;
+//	}
+
+	BatchFusor(StateVector& stateVector, StaticParameterVector& staticParameters):
+		stateVector_(stateVector), staticParameters_(staticParameters) {
+		//Set the solver options
+		solverOptions_.minimizer_progress_to_stdout = true;
+		solverOptions_.max_num_iterations = 100;
+		solverOptions_.num_threads = 4;
+	}
+
+	~BatchFusor() {
+		if (problem_)
+			delete problem_;
+	}
+
+	void createStatesFromMeasurements(
+		std::deque<std::shared_ptr<ProcessMeasBase>>& processMeasurements,
+		std::deque<std::shared_ptr<UpdateMeasBase>>& updateMeasurements);
+
+	void buildProblem();
+	void optimize();
+
+	void getResiduals(
+		std::vector<Eigen::VectorXd>& processResiduals,
+		std::vector<Eigen::VectorXd>& updateResiduals);
+
+	void reset() {
+		stateVector_.reset();
+	}
+
+	void setIterationCallback(std::shared_ptr<ceres::IterationCallback> callback) {
+		callback_ = callback;
+		solverOptions_.callbacks.push_back(callback_.get());
+		solverOptions_.update_state_every_iteration = true;
+	}
+
+	void printParameterCovariance(double* d, std::string paramName) {
+		ParameterBase* param = staticParameters_.getParameter(d);
+		if (param)
+			confusion::printCovariance(*problem_, param->data_, param->size_, param->data_, param->size_, paramName);
+	}
+
+//	void setCallback();
+
+	StateVector& stateVector_;
+	StaticParameterVector& staticParameters_;
+
+	ceres::Problem* problem_ = nullptr;
+	std::shared_ptr<ceres::IterationCallback> callback_;
+	ceres::Solver::Options solverOptions_;
+};
+
+
+#endif /* INCLUDE_CONFUSION_BATCHFUSOR_H_ */

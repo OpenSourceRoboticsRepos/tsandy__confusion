@@ -1,0 +1,9 @@
+.cproject
+.project
+build/
+cmake/
+*~
+data/
+.settings/*
+doc/html/
+doc/latex/
