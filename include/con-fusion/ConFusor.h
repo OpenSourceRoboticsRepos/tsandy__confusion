@@ -37,20 +37,47 @@
  * @brief This class builds and solves a Moving Horizon Estimator problem for use
  * 		in online sensor fusion.
  *
- * \warning Measurements can be added to a ConFusor from a separate thread, but
- * 			no other multi-threaded usage is supported.
  */
 class ConFusor {
 public:
+	/**
+	 * Construct a new ConFusor problem.
+	 *
+	 * \param A pointer to an instance of the derived state is used to seed the
+	 * constuction of new states in the ConFusor.
+	 */
 	ConFusor(std::shared_ptr<StateBase> firstStatePtr);
 	~ConFusor();
 
+	/**
+	 * Add a new process measurement to the ConFusor. It will be assigned to the
+	 * appropriate state the next time assignMeasurements() is called.
+	 * This can be called from a different thread than the one that calls assignMeasurements.
+	 */
+	void addProcessMeasurement(std::shared_ptr<ProcessMeasBase> processMeasurement);
+	/**
+	 * Add a new update measurement to the ConFusor. It will be assigned to the
+	 * appropriate state the next time assignMeasurements() is called.
+	 * This can be called from a different thread than the one that calls assignMeasurements.
+	 */
+	void addUpdateMeasurement(std::shared_ptr<UpdateMeasBase> updateMeasurement);
+	/**
+	 * Add a new set of process measurements to the ConFusor. It will be assigned to the
+	 * appropriate state the next time assignMeasurements() is called. The
+	 * measurements can be of different types.
+	 * This can be called from a different thread than the one that calls assignMeasurements.
+	 */
+	void addProcessMeasurements(std::vector<std::shared_ptr<ProcessMeasBase>> processMeasurements);
+	/**
+	 * Add a new set of process measurement to the ConFusor. It will be assigned to the
+	 * appropriate state the next time assignMeasurements() is called. The
+	 * measurements can be of different types.
+	 * This can be called from a different thread than the one that calls assignMeasurements.
+	 */
+	void addUpdateMeasurements(std::vector<std::shared_ptr<UpdateMeasBase>> updateMeasurements);
+
 //	void setInitialStateWeighting(Eigen::MatrixXd stateInitialWeighting);
 	void setSolverOptions(int numThreads, int maxIterations);
-	void addProcessMeasurement(std::shared_ptr<ProcessMeasBase> processMeasurement);
-	void addUpdateMeasurement(std::shared_ptr<UpdateMeasBase> updateMeasurement);
-	void addProcessMeasurements(std::vector<std::shared_ptr<ProcessMeasBase>> processMeasurements);
-	void addUpdateMeasurements(std::vector<std::shared_ptr<UpdateMeasBase>> updateMeasurements);
 	bool assignMeasurements();
 	void checkCovariance(const double* param1, const size_t param1_size,
 		const double* param2, size_t param2_size, std::string ss,
