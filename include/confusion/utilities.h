@@ -18,7 +18,33 @@
 #define INCLUDE_CONFUSION_UTILITIES_H_
 
 #include <Eigen/Core>
+#include <ros/ros.h>
 
+//todo Remove the ros::ok check and move this somewhere else?
+/**
+ * Iteration callback to tell ceres to stop solving the current problem because
+ * either the node was terminated with ctrl-c or the boolean flag passed requests it
+ */
+class SolverOverrunCallback: public ceres::IterationCallback {
+public:
+	SolverOverrunCallback(const bool& abortSolver, const int minIterations = 0)
+				: abortSolver_(abortSolver), minIterations_(minIterations) { }
+
+    virtual ceres::CallbackReturnType operator()(const ceres::IterationSummary& summary) {
+    	//Allow the user to terminate the optimization if desired
+    	if (!ros::ok())
+    		return ceres::SOLVER_ABORT;
+    	else if (abortSolver_ && summary.iteration >= minIterations_) {
+			std::cout << "\n--------Solver stopping early because the next image is ready---------\n" << std::endl;
+			return ceres::SOLVER_TERMINATE_SUCCESSFULLY;
+    	}
+
+    	return ceres::SOLVER_CONTINUE;
+    }
+
+    const bool& abortSolver_;
+    const int minIterations_;
+};
 
 //H and b should be passed in the order H = [H_marg_marg, H marg_stay; H_stay_marg, H_stay_stay]
 bool schurMarginalize(const Eigen::MatrixXd& H, const Eigen::VectorXd& b, const size_t& margDim,
