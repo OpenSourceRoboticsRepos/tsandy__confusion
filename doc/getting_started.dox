@@ -1,6 +1,6 @@
 /*!
 @page getting_started Getting Started
-This page details how a user can set up a new sensor fusion problem.
+This page details how to set up a new sensor fusion problem.
 
 -# Create your state class, deriving from StateBase. You need to define the following:
 	- Define the process and update measurement enumerations. These should define the

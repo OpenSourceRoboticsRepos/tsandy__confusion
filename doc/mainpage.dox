@@ -9,127 +9,50 @@ This is ConFusion, an open-source library for online batch-based sensor fusion. 
 extends the Ceres Solver to provide the user a flexible and expandable framework
 for Moving Horizon Estimation for use in online robotic state estimation.
 
-\cond
-The CT is hosted on bitbucket: <a href="https://bitbucket.org/adrlab/ct" target="_blank">https://bitbucket.org/adrlab/ct</a>
-\endcond
+\section installation Installation
 
-\section gs How to use the Control Toolbox
+To install ConFusion, please do the following:
+
+\section gs Getting started
 
 To get started setting up your own sensor fusion problem, please see \ref getting_started "Getting Started".
 
 
 \section contact Support
 
-For any questions, issues or other troubleshooting please either
-- create an issue: https://bitbucket.org/adrlab/ct/issues
-- contact the devs: control-toolbox-dev@googlegroups.com
+For any questions, issues or other troubleshooting please create an issue: https://bitbucket.org/tsandy/confusion/issues
 
 
 \section ct_doc_acknowledgement Acknowledgements
 
 \subsection contribs Contributors
- - Michael Neunert
- - Markus Giftthaler
- - Markus Stäuble
- - Farbod Farshidian
- - Diego Pardo
- - Timothy Sandy
- - Jan Carius
- - Hamza Merzic
- 
-\subsection lead_overview Project Lead and Maintenance 
- - Michael Neunert, neunertm (at) gmail (dot) com
- - Markus Giftthaler, mgiftthaler (at) ethz (dot) ch
+ - Timothy Sandy, tsandy (at) ethz (dot) ch
+ - Simon Kerscher
+ - Lukas Stadelmann
 
 \subsection funding Funding
 This software has been developed at the <a href="http://www.adrl.ethz.ch" target="_blank">Agile & Dexterous Robotics Lab</a> 
 at <a href="http://www.ethz.ch/en" target="_blank">ETH Zurich</a>, Switzerland.
 The development has been made possible through financial support from the <a href="http://www.snf.ch/en/" target="_blank">Swiss National Science Foundation (SNF)</a> 
-through a SNF Professorship award to Jonas Buchli and the National Competence Centers in Research (NCCR) 
-<a href="https://www.nccr-robotics.ch/" target="_blank">Robotics</a> and <a href="http://www.dfab.ch/en/" target="_blank">Digital Fabrication</a>.
+through a SNF Professorship award to Jonas Buchli and the National Competence Centers in Research (NCCR) <a href="http://www.dfab.ch/en/" target="_blank">Digital Fabrication</a>.
 
 
 \section licence Licence Information
 
-The Control Toolbox is released under the 
+ConFusion is released under the 
 <a href="https://www.apache.org/licenses/LICENSE-2.0" target="_blank">Apache Licence, Version 2.0</a>.
-Please note the licence and notice files in the source directory.
  
 
 \section cite_ct How to cite ConFusion
 
 \code
-@misc{adrlCT,
-  author = "Giftthaler, Markus and Neunert, Michael and {St\"auble}, Markus and Buchli, Jonas",
-  title = "The {Control Toolbox} - An Open-Source {C++} Library for Robotics, Optimal and Model Predictive Control",
-  howpublished = "\url{https://adrlab.bitbucket.io/ct}",
+@misc{TODO!,
+  author = "Sandy, Timothy and Kerscher, Simon and Buchli, Jonas",
+  title = "ConFusion: Sensor Fusion for Complex Robotic Systems using Nonlinear Optimization",
+  howpublished = "todo",
   year = "2018", 
-  note = "arXiv:1801.04290 [cs.RO]"
+  note = "todo"
 }
 \endcode
-
-
-\section publications Related Publications
-
-This toolbox has been used in, or has helped to realize the following academic publications:
-
-- Markus Giftthaler, Michael Neunert, Markus Stäuble and Jonas Buchli.
-“The Control Toolbox - An Open-Source C++ Library for Robotics, Optimal and Model Predictive Control”.
-<a href="https://arxiv.org/abs/1801.04290" target="_blank">arXiv preprint</a>
-
-- Markus Giftthaler, Michael Neunert, Markus Stäuble, Jonas Buchli and Moritz Diehl.
-“A Family of iterative Gauss-Newton Shooting Methods for Nonlinear Optimal Control”.
-<a href="https://arxiv.org/abs/1711.11006" target="_blank">arXiv preprint</a>
-
-- Michael Neunert, Markus Stäuble, Markus Giftthaler, Dario Bellicoso, Jan Carius, Christian Gehring, 
-Marco Hutter and Jonas Buchli. 
-“Whole Body Model Predictive Control Through Contacts For Quadrupeds”.
-To appear in IEEE Robotics and Automation Letters.
-<a href="https://arxiv.org/abs/1712.02889" target="_blank">arXiv preprint</a>
-
-- Markus Giftthaler and Jonas Buchli.
-“A Projection Approach to Equality Constrained Iterative Linear Quadratic Optimal Control”. 
-2017 IEEE-RAS International Conference on Humanoid Robots, November 15-17, Birmingham, UK.
-<a href="http://ieeexplore.ieee.org/document/8239538/" target="_blank">IEEE Xplore</a>
-
-- Markus Giftthaler, Michael Neunert, Markus Stäuble, Marco Frigerio, Claudio Semini and Jonas Buchli. 
-“Automatic Differentiation of Rigid Body Dynamics for Optimal Control and Estimation”, 
-Advanced Robotics, SIMPAR special issue. November 2017. 
-<a href="https://arxiv.org/abs/1709.03799" target="_blank">arXiv preprint</a> 
-
-- Michael Neunert, Markus Giftthaler, Marco Frigerio, Claudio Semini and Jonas Buchli. 
-“Fast Derivatives of Rigid Body Dynamics for Control, Optimization and Estimation”, 
-2016 IEEE International Conference on Simulation, Modelling, and Programming for Autonomous Robots, 
-San Francisco. (Best Paper Award). 
-<a href="http://ieeexplore.ieee.org/document/7862380/" target="_blank">IEEE Xplore</a> 
-
-- Michael Neunert, Farbod Farshidian, Alexander W. Winkler, Jonas Buchli
-"Trajectory Optimization Through Contacts and Automatic Gait Discovery for Quadrupeds",
-IEEE Robotics and Automation Letters,
-<a href="http://ieeexplore.ieee.org/document/7845678/" target="_blank">IEEE Xplore</a>
-
-- Michael Neunert, Cédric de Crousaz, Fadri Furrer, Mina Kamel, Farbod Farshidian, Roland Siegwart, Jonas Buchli.
-"Fast nonlinear model predictive control for unified trajectory optimization and tracking",
-2016 IEEE International Conference on Robotics and Automation (ICRA),
-<a href="http://ieeexplore.ieee.org/document/7487274/" target="_blank">IEEE Xplore</a> 
-
-- Markus Giftthaler, Farbod Farshidian, Timothy Sandy, Lukas Stadelmann and Jonas Buchli. 
-“Efficient Kinematic Planning for Mobile Manipulators with Non-holonomic Constraints Using Optimal Control”, 
-IEEE International Conference on Robotics and Automation, 2017, Singapore.
-<a href="https://arxiv.org/abs/1701.08051" target="_blank">arXiv preprint</a> 
-
-- Markus Giftthaler, Timothy Sandy, Kathrin Dörfler, Ian Brooks, Mark Buckingham, Gonzalo Rey, 
-Matthias Kohler, Fabio Gramazio and Jonas Buchli. 
-“Mobile Robotic Fabrication at 1:1 scale: the In situ Fabricator”. Construction Robotics, Springer Journal no. 41693
-<a href="https://arxiv.org/abs/1701.03573" target="_blank">arXiv preprint</a> 
-
-- Timothy Sandy, Markus Giftthaler, Kathrin Dörfler, Matthias Kohler and Jonas Buchli.
-“Autonomous Repositioning and Localization of an In situ Fabricator”, 
-IEEE International Conference on Robotics and Automation 2016, Stockholm, Sweden.
-<a href="http://ieeexplore.ieee.org/document/7487449/" target="_blank">IEEE Xplore</a> 
-
-- Michael Neunert, Farbod Farshidian, Jonas Buchli (2014). Adaptive Real-time Nonlinear Model Predictive Motion Control. 
-In IROS 2014 Workshop on Machine Learning in Planning and Control of Robot Motion
-<a href="http://www.adrl.ethz.ch/archive/p_14_mlpc_mpc_rezero.pdf" target="_blank">preprint</a> 
 
 */
