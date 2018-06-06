@@ -127,9 +127,9 @@ void propagate_q(Eigen::Quaternion<T>& q0, const Eigen::Matrix<T,3,1>& b_g,
  * @param w_i Measured angular velociy in body-fixed frame
  * @param dt Time interval [sec]
  * @param q1 Returns the orientation at time t0+dt (the propagated q is returned separately since the prior orientation needs to be used later in the integrate function)
- * @param dq1_dq0 Returns the derivative of the resulting orientation wrt the initial orientation
- * @param dq1_dwi Returns the derivative of the resulting orientation wrt the angular velocity measurement
- * @param dq1_dbg Returns the derivative of the resulting orientation wrt the gyro bias
+ * @param ddq1_ddq0 Returns the derivative of the resulting orientation wrt the initial orientation
+ * @param ddq1_dwi Returns the derivative of the resulting orientation wrt the angular velocity measurement
+ * @param ddq1_dbg Returns the derivative of the resulting orientation wrt the gyro bias
  */
 template <typename T>
 void propagate_q_tangentSpace(Eigen::Quaternion<T>& q0, const Eigen::Matrix<T,3,1>& b_g,
@@ -409,7 +409,7 @@ public:
  * @param v_ Velocity of the body at t0 [m/sec]
  * @param ba_ Accelerometer bias, expressed in body-fixed frame [m/sec2]
  * @param bg_ Gyro bias, expressed in body-fixed frame [rad/sec]
- * @param u_ IMU measurement at t0
+ * @param meas_ IMU measurement at t0
  * @param gw_ Gravity, expressed in world-fixed frame
  * @param dt_ Time interval
  * @param cov_x_ Covariance of the state, to be propagated from t0 to t0+dt
@@ -500,11 +500,12 @@ void integrate(Eigen::Matrix<T,3,1>& p_, Eigen::Quaternion<T>& q_,
  * @param v_ Velocity of the body at t0 [m/sec]
  * @param ba_ Accelerometer bias, expressed in body-fixed frame [m/sec2]
  * @param bg_ Gyro bias, expressed in body-fixed frame [rad/sec]
- * @param u_ IMU measurement at t0
+ * @param meas_ IMU measurement at t0
  * @param gw_ Gravity, expressed in world-fixed frame
  * @param dt_ Time interval
  * @param cov_x_ Covariance of the state, to be propagated from t0 to t0+dt
  * @param dx1_dx0 Derivative of the state at t1 wrt the state at t0. The state is [p,q,v,ba,bg]
+ * @param dx1_dgw_ Derivative of the state at t1 wrt the gravity vector. The state is [p,q,v,ba,bg]
  * @param cov_imu_meas_ Covariance of the imu measurement, ordered [w, a, bg, ba].
  */
 template <typename T>
@@ -619,7 +620,7 @@ bool integrate_no_jacob(Eigen::Matrix<T,3,1>& p_, Eigen::Quaternion<T>& q_,
 	return true;
 }
 
-//This is used in createNextState if ImuState and HyaState
+//This is used in createNextState in ImuState and HyaState
 void forwardPropagateImuMeas(const std::deque<std::shared_ptr<ProcessMeasBase>>& imuMeasurements,
 		const double& t_in, const double& t_des, const Eigen::Vector3d& g_w, confusion::Pose<double>& T_w_i,
 		Eigen::Vector3d& linVel, Eigen::Vector3d& accelBias, Eigen::Vector3d& gyroBias) {

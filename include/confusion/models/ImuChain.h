@@ -29,12 +29,14 @@
 #include "confusion/utilities/imu_utils.h"
 #include "confusion/MeasurementBase.h"
 
-//Used to optimize ImuStates. The orientation of the gravity vector is optimized as well.
-//The state is: [w_p_i, w_q_i, w_v_i, b_a, b_g]
 //todo Note that we assume that the error weighting is constant local to the current parameter values! Should investigate this further...
 
 /**
- * This class is an error term for a chain of IMU measurements between two state instances
+ * This class is an error term for a chain of IMU measurements between two state instances.
+ * The state is: [w_pos_i, w_quat_i, w_linVel_i, accelBias, gyroBias].
+ * It assumes that the IMU state appears
+ * at the front of the state vector. If this is not the case, a derived version
+ * can be created with a derived initialize() function.
  */
 class ImuChain : public ceres::CostFunction, public ProcessChain {
 public:
@@ -42,12 +44,8 @@ public:
 
 	/**
 	 * Constructor
-	 * @param imu_meas_start Iterator pointing to the first imu measurement. This should be the last measurement before t0.
-	 * @param imu_meas_end Iterator pointing to the last imu measurement. This should be the last measurement before t1.
-	 * @param t0_ Start time
-	 * @param t1_ End time
-	 * @param cov_imu_nominal_ Covariance of an imu measurement, ordered [w, a, bg, ba]
-	 * @param g_w_ Gravity vector, expressed in the world frame
+	 * @param optGravity Set true when the roll and pitch of the gravity vector are used as optimized parameters.
+	 * 		When false, the world reference frame must be aligned with gravity.
 	 */
 	ImuChain(bool optGravity = true): optGravity_(optGravity) {
 		//Set the parameter block sizes
@@ -76,10 +74,10 @@ public:
 	~ImuChain() {}
 
 	/**
-	 * Compute the error. This also computed the analytical Jacobians. See the Ceres
+	 * Compute the error. This also computes the analytical Jacobians. See the Ceres
 	 * documentation for AnalyticalCostFunction for implementation details. NOTE:
-	 * The cost function assumes that the cist weighting (i.e. the stiffness matrix)
-	 * is constant. This is not true, but seems to be a sufficiently good approximation.
+	 * The cost function assumes that the cost weighting (i.e. the stiffness matrix)
+	 * is constant. This seems to be a sufficiently good approximation.
 	 * @param parameters
 	 * @param residuals
 	 * @param jacobians
@@ -89,7 +87,12 @@ public:
             double* residuals,
             double** jacobians) const;
 
-	//todo Keep the user from modifying this once it is initialized?
+	/**
+	 * This is called internally be ConFusion once a complete set of measurements between
+	 * two states has been received. It links the cost function with the appropriate
+	 * optimized parameters. The user should create a derived version if the IMU
+	 * portion of the state is not at the front of the state vector.
+	 */
 	virtual void initialize() {
 		if (measurements_.size() < 2)
 			std::cout << "Calling initialize without less than two measurements in the ImuChain! "
@@ -148,6 +151,13 @@ public:
 		initialized_ = true;
 	}
 
+	/**
+	 * This is called internally by ConFusion to add the associated cost function
+	 * to the optimization problem
+	 *
+	 * \param problem Pointer to the Ceres problem being built
+	 * \param residualId return the id number of the error function within Ceres
+	 */
 	bool addCostToProblem(ceres::Problem* problem, ceres::ResidualBlockId& residualId) {
 		if (!initialized_) {
 			std::cout << "ImuChain is not yet initialized and addCostToProblem was called!" << std::endl;

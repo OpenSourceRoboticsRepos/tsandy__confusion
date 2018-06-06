@@ -47,6 +47,19 @@ public:
 };
 
 //H and b should be passed in the order H = [H_marg_marg, H marg_stay; H_stay_marg, H_stay_stay]
+/**
+ * Marginalize out part of the H dx = b problem using Gaussian elimination. margDim
+ * rows are removed from the end of the dx vector, so H and b should already be
+ * re-ordered as desired.
+ *
+ * \param H H matrix (dimension N x N)
+ * \param b b vector (dimension N x 1)
+ * \param margDim The number of rows of the state vector to marginalize
+ * \param Wout Weighting matrix to be used in the prior constraint after marginalization
+ * \param eout Error offset vector to be used in the prior constraint after marginalization
+ * \param HstarOut Optionally output the resulting Hstar matrix, which can be used later to later factor the prior constraint
+ * \param bstarOut Optionally output the resulting bstar vector, which can be used later to later factor the prior constraint
+ */
 bool schurMarginalize(const Eigen::MatrixXd& H, const Eigen::VectorXd& b, const size_t& margDim,
 		Eigen::MatrixXd& Wout, Eigen::VectorXd& eout,
 		Eigen::MatrixXd* HstarOut = nullptr, Eigen::VectorXd* bstarOut = nullptr) {
@@ -65,8 +78,6 @@ bool schurMarginalize(const Eigen::MatrixXd& H, const Eigen::VectorXd& b, const 
 	//Compute Hstar
 	Eigen::MatrixXd Hstar = H.bottomRightCorner(stayDim,stayDim) -
 			H.bottomLeftCorner(stayDim,margDim) * Hmm_inv * H.topRightCorner(margDim,stayDim);
-//std::cout << "Hstar: rows: " << Hstar.rows() << "; cols: " << Hstar.cols() << "\n" << Hstar << std::endl;
-//std::cout << "Hstar:\n" << Hstar << std::endl;
 	if (HstarOut) {
 		*HstarOut = Hstar;
 	}
@@ -88,7 +99,7 @@ bool schurMarginalize(const Eigen::MatrixXd& H, const Eigen::VectorXd& b, const 
 		res = false;
 	}
 
-	//This chunk taken from okvis
+	//Pre-conditioned SVD matrix inversion
 	static const double epsilon = std::numeric_limits<double>::epsilon();
 	double tolerance = epsilon * stayDim * saes.eigenvalues().array().maxCoeff();
 	Eigen::MatrixXd S = (saes.eigenvalues().array() > tolerance).select(saes.eigenvalues().array(), 0);

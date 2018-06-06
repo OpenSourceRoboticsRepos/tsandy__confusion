@@ -30,7 +30,7 @@
 #include "confusion/StateBase.h"
 #include "confusion/StaticParameterVector.h"
 #include "confusion/PriorConstraint.h"
-#include "confusion/utilities.h"
+#include "confusion/utilities/utilities.h"
 
 
 /**
@@ -43,7 +43,7 @@ public:
 	/**
 	 * Construct a new ConFusor problem.
 	 *
-	 * \param A pointer to an instance of the derived state is used to seed the
+	 * \param firstStatePtr A pointer to an instance of the derived state is used to seed the
 	 * constuction of new states in the ConFusor.
 	 */
 	ConFusor(std::shared_ptr<StateBase> firstStatePtr);

@@ -19,20 +19,9 @@
 
 #include <Eigen/Geometry>
 #include <ceres/ceres.h>
-//#include <sensor_fusion_utils/ceres_utils.h>
+
 
 namespace confusion {
-
-//inline void printQuat(Eigen::Quaterniond q, std::string s) {
-//	std::cout << s << q.w() << "," << q.x() << "," << q.y() << "," << q.z() << std::endl;
-//}
-//
-////template <typename T>
-////inline void printQuat(Eigen::Quaternion<T> q, std::string s) {
-////	double qq[4];
-////	getDoubles(q.coeffs().data(), 4, qq);
-////	std::cout << s << ": " << qq[3] << "," << qq[0] << "," << qq[1] << "," << qq[2] << std::endl;
-////}
 
 inline Eigen::Vector3d quat_to_rpy(Eigen::Quaterniond quat) {
 	Eigen::Matrix3d rotMat = quat.toRotationMatrix();
@@ -59,11 +48,9 @@ inline Eigen::Quaterniond rpy_to_quat(Eigen::Vector3d rpy)
 	return Eigen::Quaterniond(rot_mat);
 }
 
-//Get the gravity vector, given the roll (r[0]) and pitch (r[1]) angles and
-//the magnitude of gravity
 /**
  * Get the 3D gravity vector, given the pitch, roll, and magnitude of it.
- * We typically just optimize the pitch and roll of the gravity vector.
+ * This is used when optimizing only the roll and pitch of the gravity vector.
  * @param r [pitch, roll] of gravity [rad]
  * @param g_mag Magnitude of gravity
  * @return Gravity vector 3x[m/sec2]
@@ -105,7 +92,7 @@ inline Eigen::Matrix<double,3,2> gravityVec_jacob(double const* r, const double 
 template<typename T>
 inline void QuatProduct_jacob_left(const Eigen::Quaternion<T>& z,
 		const Eigen::Quaternion<T>& w, Eigen::Matrix<T,4,4>& dzw_dz) {
-	//The rows and cols are ordered [w,x,y,z]!
+	//The output derivative rows and cols are ordered [w,x,y,z]!
 	dzw_dz(0,0) = w.w(); dzw_dz(0,1) = -w.x(); dzw_dz(0,2) = -w.y(); dzw_dz(0,3) = -w.z();
 	dzw_dz(1,0) = w.x(); dzw_dz(1,1) = w.w();  dzw_dz(1,2) = w.z();  dzw_dz(1,3) = -w.y();
 	dzw_dz(2,0) = w.y(); dzw_dz(2,1) = -w.z(); dzw_dz(2,2) = w.w();  dzw_dz(2,3) = w.x();
@@ -115,7 +102,7 @@ inline void QuatProduct_jacob_left(const Eigen::Quaternion<T>& z,
 template<typename T>
 inline void QuatProduct_jacob_right(const Eigen::Quaternion<T>& z,
 		const Eigen::Quaternion<T>& w, Eigen::Matrix<T,4,4>& dzw_dw) {
-	//The rows and cols are ordered [w,x,y,z]!
+	//The output derivative rows and cols are ordered [w,x,y,z]!
 	dzw_dw(0,0) = z.w(); dzw_dw(0,1) = -z.x(); dzw_dw(0,2) = -z.y(); dzw_dw(0,3) = -z.z();
 	dzw_dw(1,0) = z.x(); dzw_dw(1,1) = z.w();  dzw_dw(1,2) = -z.z(); dzw_dw(1,3) = z.y();
 	dzw_dw(2,0) = z.y(); dzw_dw(2,1) = z.z();  dzw_dw(2,2) = z.w();  dzw_dw(2,3) = -z.x();
@@ -146,7 +133,7 @@ inline void QuatRotatePoint_jacob_left(const Eigen::Quaternion<T>& q,
 //	result[1] = T(2) * ((q.w()*q.z() + q.x()*q.y()) * pt[0]   + (-q.x()*q.x() + -q.z()*q.z()) * pt[1] + (q.y()*q.z() - q.w()*q.x()) * pt[2]) + 	pt[1];  // NOLINT
 //	result[2] = T(2) * ((q.x()*q.z() - q.w()*q.y()) * pt[0]   + (q.w()*q.x() + q.y()*q.z()) * pt[1]   + (-q.x()*q.x() + -q.y()*q.y()) * pt[2]) + pt[2];  // NOLINT
 
-	//Jacobian is ordered [w,x,y,z], right?
+	//Jacobian is ordered [w,x,y,z]
 	dr_dq(0,0) = T(2) * (-q.z()*pt[1] + q.y()*pt[2]);
 	dr_dq(0,1) = T(2) * (q.y()*pt[1] + q.z()*pt[2]);
 	dr_dq(0,2) = T(2) * (-T(2)*q.y()*pt[0] + q.x()*pt[1] + q.w()*pt[2]);
@@ -205,46 +192,6 @@ inline void quatToRotationMatrix(const Eigen::Quaternion<T>& q, Eigen::Matrix<T,
   R(1, 0) = T(2.0) * (ad + bc);  	R(1, 1) = aa - bb + cc - dd; 	R(1, 2) = T(2.0) * (cd - ab);
   R(2, 0) = T(2.0) * (bd - ac);  	R(2, 1) = T(2.0) * (ab + cd);  	R(2, 2) = aa - bb - cc + dd;
 }
-//
-//
-////Code copied from ceres/rotation.h to use eigen datatypes
-//template <typename T>
-//inline void rotationMatrixToQuat(const Eigen::Matrix<T,3,3>& R, Eigen::Quaternion<T>& q) {
-//  const T trace = R(0,0) + R(1,1) + R(2,2);
-//  if (trace >= T(0.0)) {
-//    T t = sqrt(trace + T(1.0));
-//    q.w() = T(0.5) * t;
-//    t = T(0.5) / t;
-//    q.x() = (R(2,1) - R(1,2)) * t;
-//    q.y() = (R(0,2) - R(2,0)) * t;
-//    q.z() = (R(1,0) - R(0,1)) * t;
-//  } else {
-//    int i = 0;
-//    if (R(1,1) > R(0,0)) {
-//      i = 1;
-//    }
-//
-//    if (R(2,2) > R(i,i)) {
-//      i = 2;
-//    }
-//
-//    Eigen::Matrix<T,4,1> q_temp;	//Need to first store elements in a vector for ordered coefficient access
-//    const int j = (i + 1) % 3;
-//    const int k = (j + 1) % 3;
-//    T t = ceres::sqrt(R(i, i) - R(j, j) - R(k, k) + T(1.0));
-//    q_temp(i + 1) = T(0.5) * t;
-//    t = T(0.5) / t;
-//    q_temp(0) = (R(k, j) - R(j, k)) * t;
-//    q_temp(j + 1) = (R(j, i) + R(i, j)) * t;
-//    q_temp(k + 1) = (R(k, i) + R(i, k)) * t;
-//
-//    q.w() = q_temp(0);
-//    q.x() = q_temp(1);
-//    q.y() = q_temp(2);
-//    q.z() = q_temp(3);
-//  }
-//}
-//
 
 /**
  * Compute the derivative of a quaternion with respect to the rotation matrix
@@ -256,7 +203,6 @@ template <typename T>
 inline void calc_dq_dR(const Eigen::Matrix<T,3,3>& R, Eigen::Matrix<T,4,9>& dq_dR) {
 	const T trace = R(0,0) + R(1,1) + R(2,2);
 	if (trace >= T(0.0)) {
-//		std::cout << "---Trace is positive---" << std::endl;
 		T c = T(1.0) + trace;
 		T c1 = T(0.5) / ceres::sqrt(c);
 		T c2 = T(0.5) * c1;
@@ -288,7 +234,6 @@ inline void calc_dq_dR(const Eigen::Matrix<T,3,3>& R, Eigen::Matrix<T,4,9>& dq_d
 		if (R(2,2) > R(i,i)) {
 			i = 2;
 		}
-//		std::cout << "---Trace is negative and i=" << i << "---" << std::endl;
 
 		const int j = (i + 1) % 3;
 		const int k = (j + 1) % 3;
@@ -337,7 +282,7 @@ inline void calc_dq_dR(const Eigen::Matrix<T,3,3>& R, Eigen::Matrix<T,4,9>& dq_d
 
 
 /**
- * Compute the quaternion resulting from rotating q by some delta, expessed in the tangent space of q.
+ * Compute the quaternion resulting from rotating q by some delta, expressed in the tangent space of q.
  * This is used in the EigenQuaternionParameterization.
  * @param q
  * @param delta
@@ -394,9 +339,8 @@ inline Eigen::Matrix<double,4,2> quaternionBoxPlusJacobFixedYaw(const Eigen::Qua
 }
 
 //This was copied from Eigen/Quaternion.h because it didn't work with ceres::Jet datatypes.
-//I just had to modify line 423 to get it to work.
 template <typename T>
-Eigen::Quaternion<T> slerp(const Eigen::Quaternion<T> q0, const Eigen::Quaternion<T> q1, const T t) {
+inline Eigen::Quaternion<T> slerp(const Eigen::Quaternion<T> q0, const Eigen::Quaternion<T> q1, const T t) {
 	using std::acos;
 	using std::sin;
 	using std::abs;
@@ -424,26 +368,33 @@ Eigen::Quaternion<T> slerp(const Eigen::Quaternion<T> q0, const Eigen::Quaternio
 	return Eigen::Quaternion<T>(scale0 * q0.coeffs() + scale1 * q1.coeffs());
 }
 
-//Get the derivative of a quaternion, with the body moving with angular velocity omega, with respect to time.
-//The derivative is returned in order [x,y,z,w]
+/**
+ * Get the derivative of a quaternion, with the body moving with angular velocity omega, with respect to time.
+ * The derivative is returned in order [x,y,z,w]
+ *
+ * \param q Orientation of the body
+ * \param omega Angular velocity of the body
+ */
 template <typename T>
-Eigen::Matrix<T,4,1> calulateDqDt(Eigen::Quaternion<T> q, Eigen::Matrix<T,3,1> omega) {
+inline Eigen::Matrix<T,4,1> calulateDqDt(Eigen::Quaternion<T> q, Eigen::Matrix<T,3,1> omega) {
 	Eigen::Quaternion<T> omega_(T(0.0),omega(0),omega(1),omega(2));
 
-	//todo Could save a few multiplications to use the quatproduct jacobian directly so I can avoid the omega_.w computations
+	//todo Could save a few multiplications by using the quatproduct jacobian directly so I can avoid the omega_.w computations
 	Eigen::Quaternion<T> qq = q * omega_;
 	Eigen::Matrix<T,4,1> dq_dt = T(0.5) * qq.coeffs();
 
 	return dq_dt;
 }
 
-//Is used to transform the velocity of a body with respect to another point on that
-//body.
-//Can be used as: w_vel_w_a = VT(t_w_b-t_w_a) * w_vel_w_b where a and b are
-//frames attached to a rigid body and the velocities are expressed with respect to
-//reference frame w.
-//Or w_vel_w_a = VT(q_w_a * t_a_b) * w_vel_w_b
-//The input argument is the position of frame b with respect to frame a, expressed in frame w
+/**
+ * Is used to transform the velocity of a body with respect to another point on that body.
+ * Can be used as: w_vel_w_a = VT(t_w_b-t_w_a) * w_vel_w_b where a and b are
+ * frames attached to a rigid body and the velocities are expressed with respect to
+ * reference frame w.
+ * Or w_vel_w_a = VT(q_w_a * t_a_b) * w_vel_w_b.
+ *
+ * \param w_pos_a_b Position of frame b with respect to frame a, expressed in frame w
+ */
 inline Eigen::Matrix<double,6,6> rigidBodyVelocityTransform(Eigen::Vector3d w_pos_a_b) {
 	Eigen::Matrix<double,6,6> VT(Eigen::Matrix<double,6,6>::Identity());
 	Eigen::Matrix<double,3,3> t_cross;
