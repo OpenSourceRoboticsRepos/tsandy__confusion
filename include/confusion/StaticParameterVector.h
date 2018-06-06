@@ -19,8 +19,8 @@
 
 #include <map>
 #include <list>
-#include "con-fusion/ParameterBase.h"
-#include "con-fusion/PriorConstraint.h"
+#include "confusion/ParameterBase.h"
+#include "confusion/PriorConstraint.h"
 
 class StaticParameterVector {
 public:

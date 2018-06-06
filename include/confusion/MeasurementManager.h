@@ -24,8 +24,8 @@
 #include <vector>
 #include <mutex>
 
-#include "con-fusion/StateBase.h"
-#include "con-fusion/StateVector.h"
+#include "confusion/StateBase.h"
+#include "confusion/StateVector.h"
 
 
 class MeasurementManager {

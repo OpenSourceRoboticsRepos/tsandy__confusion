@@ -17,12 +17,12 @@
 #ifndef INCLUDE_CONFUSION_IMU_UTILS_H_
 #define INCLUDE_CONFUSION_IMU_UTILS_H_
 
-#include "con-fusion/utilities/rotation_utils.h"
-#include "con-fusion/utilities/ceres_utils.h"
-#include "con-fusion/utilities/imu_utils.h"
+#include "confusion/utilities/rotation_utils.h"
+#include "confusion/utilities/ceres_utils.h"
+#include "confusion/utilities/imu_utils.h"
 #include <deque>
 #include <Eigen/Core>
-#include "con-fusion/MeasurementBase.h"
+#include "confusion/MeasurementBase.h"
 
 namespace confusion {
 /**

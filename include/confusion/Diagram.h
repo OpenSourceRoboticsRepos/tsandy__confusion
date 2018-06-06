@@ -23,9 +23,9 @@
 
 #include <opencv2/opencv.hpp>
 
-#include "con-fusion/ConFusor.h"
-#include "con-fusion/StateVector.h"
-#include "con-fusion/StaticParameterVector.h"
+#include "confusion/ConFusor.h"
+#include "confusion/StateVector.h"
+#include "confusion/StaticParameterVector.h"
 
 //Note that the diagram should be created AFTER solving the MHE problem so that the links are established
 class Diagram {

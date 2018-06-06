@@ -21,9 +21,9 @@
 
 #include <memory>
 #include <Eigen/Core>
-#include "con-fusion/utilities/distances.h"
-#include "con-fusion/utilities/ceres_utils.h"
-#include "con-fusion/ParameterBase.h"
+#include "confusion/utilities/distances.h"
+#include "confusion/utilities/ceres_utils.h"
+#include "confusion/ParameterBase.h"
 
 //Constrains the start of the batch, given the marginalized value of the leading
 //state and the corresponding confidence in the estimate.

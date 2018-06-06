@@ -23,11 +23,11 @@
 #include <memory>
 #include <ceres/ceres.h>
 //#include <ros/ros.h>
-#include "con-fusion/StateVector.h"
-#include "con-fusion/MeasurementBase.h"
-#include "con-fusion/MeasurementManager.h"
-#include "con-fusion/StaticParameterVector.h"
-#include "con-fusion/utilities/ceres_utils.h"
+#include "confusion/StateVector.h"
+#include "confusion/MeasurementBase.h"
+#include "confusion/MeasurementManager.h"
+#include "confusion/StaticParameterVector.h"
+#include "confusion/utilities/ceres_utils.h"
 
 
 //todo Optionally specify a prior cost for the batch problem?

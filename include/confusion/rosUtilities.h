@@ -22,8 +22,8 @@
 #include <ros/ros.h>
 #include <rosbag/bag.h>
 #include <std_msgs/Float64MultiArray.h>
-#include "con-fusion/StateVector.h"
-#include "con-fusion/StaticParameterVector.h"
+#include "confusion/StateVector.h"
+#include "confusion/StaticParameterVector.h"
 
 //Iteration callback to tell ceres to stop solving the current problem because
 //either the node was terminated with ctrl-c or the boolean flag passed requests it

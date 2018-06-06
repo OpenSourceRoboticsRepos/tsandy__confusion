@@ -18,16 +18,16 @@
 #define CONFUSION_IMU_CHAIN_H_
 
 #include "ceres/ceres.h"
-//#include "con-fusion/utilities/ImuMeas.h"
-#include "con-fusion/utilities/distances.h"
-//#include "con-fusion/utilities/imu_utils.h"
-#include "con-fusion/utilities/rotation_utils.h"
-#include "con-fusion/utilities/ceres_utils.h"
+//#include "confusion/utilities/ImuMeas.h"
+#include "confusion/utilities/distances.h"
+//#include "confusion/utilities/imu_utils.h"
+#include "confusion/utilities/rotation_utils.h"
+#include "confusion/utilities/ceres_utils.h"
 #include <deque>
 #include <Eigen/Core>
 
-#include "con-fusion/utilities/imu_utils.h"
-#include "con-fusion/MeasurementBase.h"
+#include "confusion/utilities/imu_utils.h"
+#include "confusion/MeasurementBase.h"
 
 //Used to optimize ImuStates. The orientation of the gravity vector is optimized as well.
 //The state is: [w_p_i, w_q_i, w_v_i, b_a, b_g]
@@ -178,7 +178,7 @@ protected:
 	double loss_coeff_;
 };
 
-#include "con-fusion/models/impl/ImuChain.h"
+#include "confusion/models/impl/ImuChain.h"
 
 
 

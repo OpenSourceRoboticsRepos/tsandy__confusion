@@ -1,0 +1,173 @@
+/*
+ * Copyright 2018 Timothy Sandy
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+
+#ifndef INCLUDE_CONFUSION_ROSCONVERSIONS_H_
+#define INCLUDE_CONFUSION_ROSCONVERSIONS_H_
+
+#include <ros/ros.h>
+#include <Eigen/Dense>
+#include <geometry_msgs/Vector3.h>
+#include <geometry_msgs/Quaternion.h>
+#include <geometry_msgs/Pose.h>
+#include <geometry_msgs/PoseStamped.h>
+#include <std_msgs/Float64MultiArray.h>
+
+#include "confusion/utilities/Pose.h"
+//#include "confusion/utilities/ImuState.h"
+
+
+namespace confusion {
+
+inline geometry_msgs::Vector3 VectorToRosMsg(const Eigen::Vector3d& vector)
+{
+	geometry_msgs::Vector3 msg_point;
+	msg_point.x = vector.x();
+	msg_point.y = vector.y();
+	msg_point.z = vector.z();
+	return msg_point;
+}
+
+inline Eigen::Vector3d RosMsgToVector(const geometry_msgs::Vector3& msg_point)
+{
+	Eigen::Vector3d vector;
+	vector.x() = msg_point.x;
+	vector.y() = msg_point.y;
+	vector.z() = msg_point.z;
+	return vector;
+}
+
+inline geometry_msgs::Quaternion QuaternionToRosMsg(const Eigen::Quaterniond& quat)
+{
+	geometry_msgs::Quaternion msg_quat;
+	msg_quat.w = quat.w();
+	msg_quat.x = quat.x();
+	msg_quat.y = quat.y();
+	msg_quat.z = quat.z();
+	return msg_quat;
+}
+
+inline Eigen::Quaterniond RosMsgToQuaternion(const geometry_msgs::Quaternion& msg_quat)
+{
+	Eigen::Quaterniond quat;
+	quat.w() = msg_quat.w;
+	quat.x() = msg_quat.x;
+	quat.y() = msg_quat.y;
+	quat.z() = msg_quat.z;
+	return quat;
+}
+
+inline geometry_msgs::Pose getMsg(Pose<double> T) {
+	geometry_msgs::Pose msg;
+	msg.position.x = T.trans[0];
+	msg.position.y = T.trans[1];
+	msg.position.z = T.trans[2];
+	msg.orientation.w = T.rot.w();
+	msg.orientation.x = T.rot.x();
+	msg.orientation.y = T.rot.y();
+	msg.orientation.z = T.rot.z();
+	return msg;
+}
+
+inline geometry_msgs::PoseStamped getMsg(Pose<double> T, std::string frame_id,
+		ros::Time stamp) {
+	geometry_msgs::PoseStamped msg;
+	msg.header.stamp = stamp;
+	msg.header.frame_id = frame_id;
+	msg.pose.position.x = T.trans[0];
+	msg.pose.position.y = T.trans[1];
+	msg.pose.position.z = T.trans[2];
+	msg.pose.orientation.w = T.rot.w();
+	msg.pose.orientation.x = T.rot.x();
+	msg.pose.orientation.y = T.rot.y();
+	msg.pose.orientation.z = T.rot.z();
+	return msg;
+}
+
+inline geometry_msgs::PoseStamped getMsg(Pose<double> T, std::string frame_id) {
+	return getMsg(T, frame_id, ros::Time::now());
+}
+
+inline Pose<double> getPoseFromMsg(geometry_msgs::Pose msg) {
+	return Pose<double>(msg.position.x, msg.position.y, msg.position.z,
+			msg.orientation.w, msg.orientation.x, msg.orientation.y, msg.orientation.z);
+}
+
+//inline nav_msgs::Odometry getOdometryMsg(ImuState state) {
+//	nav_msgs::Odometry msg;
+//	msg.header.stamp = ros::Time(state.t);
+//	msg.header.frame_id = "/world";
+//	msg.pose.pose = getMsg(state.T_w_i);
+//	msg.twist.twist.angular.x = state.angVel(0);
+//	msg.twist.twist.angular.y = state.angVel(1);
+//	msg.twist.twist.angular.z = state.angVel(2);
+//	msg.twist.twist.linear.x = state.linVel(0);
+//	msg.twist.twist.linear.y = state.linVel(1);
+//	msg.twist.twist.linear.z = state.linVel(2);
+//
+//	return msg;
+//}
+
+//todo Also output a timestamp somehow?
+inline std_msgs::Float64MultiArray matrixToRosMsg(std::string topic, Eigen::MatrixXd mat,
+		std::string label = "") {
+	int cols = mat.cols();
+	int rows = mat.rows();
+
+	std_msgs::Float64MultiArray msg;
+	msg.layout.dim.resize(2);
+	msg.layout.dim[0].label = label;
+	msg.layout.dim[0].size = cols;
+	msg.layout.dim[0].stride = cols * rows;
+	msg.layout.dim[1].label = "mat";
+	msg.layout.dim[1].size = rows;
+	msg.layout.dim[1].stride = rows;
+	msg.data.resize(cols * rows);
+
+	//todo Can just copy the data directly in one line?
+	for(int i=0; i<cols; ++i) {
+		for (int j=0; j<rows; ++j) {
+		msg.data[i*rows + j] = mat(j,i);
+		}
+	}
+
+	return msg;
+}
+
+inline std_msgs::Float64MultiArray vectorToRosMsg(std::string topic, Eigen::VectorXd vec,
+		double stamp, std::string label = "") {
+	int size = vec.size()+1;
+
+	std_msgs::Float64MultiArray msg;
+	msg.layout.dim.resize(1);
+	msg.layout.dim[0].label = label;
+	msg.layout.dim[0].size = size;
+	msg.layout.dim[0].stride = size;
+	msg.data.resize(size);
+
+	msg.data[0] = stamp;
+	for(int i=0; i<vec.size(); ++i) {
+		msg.data[i+1] = vec(i);
+	}
+
+	return msg;
+}
+
+}
+
+
+
+#endif /* INCLUDE_CONFUSION_ROSCONVERSIONS_H_ */

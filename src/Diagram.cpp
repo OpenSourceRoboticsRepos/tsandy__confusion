@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-#include "con-fusion/Diagram.h"
+#include "confusion/Diagram.h"
 
 Diagram::Diagram(const ConFusor& in) : confusor(in) {
 	getParameterPointerLocations();

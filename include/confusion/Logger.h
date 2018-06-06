@@ -18,8 +18,8 @@
 #define INCLUDE_CONFUSION_LOGGER_H_
 
 #include <fstream>
-#include "con-fusion/ParameterBase.h"
-#include "con-fusion/StateBase.h"
+#include "confusion/ParameterBase.h"
+#include "confusion/StateBase.h"
 
 // Logger produces a human-readable text log file.
 // If a state is passed to the constructor, there is a header of the form

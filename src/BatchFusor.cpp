@@ -15,7 +15,7 @@
  */
 
 
-#include "con-fusion/BatchFusor.h"
+#include "confusion/BatchFusor.h"
 
 
 void BatchFusor::createStatesFromMeasurements(

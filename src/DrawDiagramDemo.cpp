@@ -14,8 +14,8 @@
  * limitations under the License.
  */
 
-#include "con-fusion/ConFusor.h"
-#include "con-fusion/Diagram.h"
+#include "confusion/ConFusor.h"
+#include "confusion/Diagram.h"
 
 class TestUpdateMeas : public UpdateMeasBase {
 public:

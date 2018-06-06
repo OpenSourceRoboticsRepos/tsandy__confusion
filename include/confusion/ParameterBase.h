@@ -21,8 +21,8 @@
 #include <string>
 #include <Eigen/Core>
 #include <ceres/ceres.h>
-#include "con-fusion/utilities/rotation_utils.h"
-#include "con-fusion/utilities/distances.h"
+#include "confusion/utilities/rotation_utils.h"
+#include "confusion/utilities/distances.h"
 
 
 //todo Could template on the local and global sizes to make the Jacobians fixed size
@@ -102,7 +102,7 @@ public:
 //    	return calc_de_dq_right(qi, qj);
 
     	//I copied the code in here because it needs to return the derivative in [x,y,z,w]
-    	//order for generality in con-fusion
+    	//order for generality in confusion
     	Eigen::MatrixXd j(3,4);
 		j << 	-qi.w(), qi.z(), -qi.y(), qi.x(),
 				-qi.z(), -qi.w(), qi.x(), qi.y(),
@@ -176,7 +176,7 @@ public:
 //    	return calc_de_dq_right(qi, qj);
 
     	//I copied the code in here because it needs to return the derivative in [x,y,z,w]
-    	//order for generality in con-fusion
+    	//order for generality in confusion
     	Eigen::MatrixXd j(2,4);
 //		j << 	-qi.w(), qi.z(), -qi.y(), qi.x(),
 //				-qi.z(), -qi.w(), qi.x(), qi.y();

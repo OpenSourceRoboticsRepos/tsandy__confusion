@@ -20,8 +20,8 @@
 
 #include <iostream>
 #include <Eigen/Geometry>
-#include <con-fusion/utilities/rotation_utils.h>
-#include <con-fusion/utilities/distances.h>
+#include <confusion/utilities/rotation_utils.h>
+#include <confusion/utilities/distances.h>
 
 namespace confusion {
 

@@ -23,14 +23,14 @@
 
 #include <ceres/ceres.h>
 #include <ros/ros.h>
-#include "con-fusion/StateVector.h"
-#include "con-fusion/MeasurementManager.h"
-#include "con-fusion/MeasurementBase.h"
-#include "con-fusion/ParameterBase.h"
-#include "con-fusion/StateBase.h"
-#include "con-fusion/StaticParameterVector.h"
-#include "con-fusion/PriorConstraint.h"
-#include "con-fusion/utilities.h"
+#include "confusion/StateVector.h"
+#include "confusion/MeasurementManager.h"
+#include "confusion/MeasurementBase.h"
+#include "confusion/ParameterBase.h"
+#include "confusion/StateBase.h"
+#include "confusion/StaticParameterVector.h"
+#include "confusion/PriorConstraint.h"
+#include "confusion/utilities.h"
 
 
 /**

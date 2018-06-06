@@ -21,10 +21,10 @@
 #include <deque>
 #include <vector>
 #include <Eigen/Core>
-#include "con-fusion/MeasurementBase.h"
-#include "con-fusion/ParameterBase.h"
-#include "con-fusion/PriorConstraint.h"
-#include "con-fusion/StaticParameterVector.h"
+#include "confusion/MeasurementBase.h"
+#include "confusion/ParameterBase.h"
+#include "confusion/PriorConstraint.h"
+#include "confusion/StaticParameterVector.h"
 
 /**
  * @brief The base class for the estimated state.

@@ -18,8 +18,8 @@
 #define INCLUDE_CON_FUSION_PRIORCONSTRAINT_H_
 
 #include <Eigen/Core>
-#include "con-fusion/PriorCost.h"
-#include "con-fusion/ParameterBase.h"
+#include "confusion/PriorCost.h"
+#include "confusion/ParameterBase.h"
 
 class PriorConstraint {
 public:

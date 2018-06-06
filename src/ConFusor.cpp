@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-#include "con-fusion/ConFusor.h"
+#include "confusion/ConFusor.h"
 
 
 ConFusor::ConFusor(std::shared_ptr<StateBase> firstStatePtr):

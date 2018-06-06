@@ -19,8 +19,8 @@
 
 #include <memory>
 #include <deque>
-#include "con-fusion/MeasurementBase.h"
-#include "con-fusion/StateBase.h"
+#include "confusion/MeasurementBase.h"
+#include "confusion/StateBase.h"
 
 //todo Support adding a state in the middle of the batch
 //todo Move the measurement assignment to the measurement manager. That is more intuitive.

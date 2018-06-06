@@ -19,7 +19,7 @@
 
 #include <Eigen/Geometry>
 #include <ceres/ceres.h>
-#include <con-fusion/utilities/Pose.h>
+#include <confusion/utilities/Pose.h>
 
 namespace confusion {
 

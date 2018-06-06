@@ -20,8 +20,8 @@
 #include <memory>
 #include <deque>
 #include <string>
-#include "con-fusion/ParameterBase.h"
-#include "con-fusion/StaticParameterVector.h"
+#include "confusion/ParameterBase.h"
+#include "confusion/StaticParameterVector.h"
 
 class ProcessMeasBase {
 public:
