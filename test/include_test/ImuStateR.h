@@ -23,12 +23,12 @@
 #include <deque>
 #include <vector>
 #include <memory>
-#include "con-fusion/ParameterBase.h"
-#include "con-fusion/StateBase.h"
+#include "confusion/ParameterBase.h"
+#include "confusion/StateBase.h"
 #include "SolverParameters.h"
 #include "TagMeasR.h"
 //#include "adrl_tag_detector/april_tag_detector.hpp"
-#include "con-fusion/models/ImuChain.h"
+#include "confusion/models/ImuChain.h"
 
 //#ifdef OPT_GRAVITY
 //#include "hya_est/ImuChainOptGravity.h"

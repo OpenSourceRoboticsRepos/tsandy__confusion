@@ -22,7 +22,7 @@
 #include <vector>
 #include <rosbag/bag.h>
 #include <rosbag/view.h>
-#include "con-fusion/utilities/imu_utils.h"
+#include "confusion/utilities/imu_utils.h"
 #include "include_test/TagMeasR.h"
 //#include "con-fusion/utilities/rosConversions.h"
 //#include "ImuMsg.h"

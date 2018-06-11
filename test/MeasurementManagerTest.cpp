@@ -18,12 +18,12 @@
 
 #include <gtest/gtest.h>
 
-#include "con-fusion/ConFusor.h"
-#include "con-fusion/MeasurementBase.h"
-#include "con-fusion/MeasurementManager.h"
-#include "con-fusion/StateBase.h"
-#include "con-fusion/StateVector.h"
-#include "con-fusion/StaticParameterVector.h"
+#include "confusion/ConFusor.h"
+#include "confusion/MeasurementBase.h"
+#include "confusion/MeasurementManager.h"
+#include "confusion/StateBase.h"
+#include "confusion/StateVector.h"
+#include "confusion/StaticParameterVector.h"
 
 class TestUpdateMeas : public UpdateMeasBase {
 public:

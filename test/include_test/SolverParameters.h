@@ -19,7 +19,7 @@
 
 #include <Eigen/Core>
 #include "TagMeasR.h"
-#include "con-fusion/utilities/imu_utils.h"
+#include "confusion/utilities/imu_utils.h"
 
 struct SolverParameters {
 	EIGEN_MAKE_ALIGNED_OPERATOR_NEW;

@@ -32,12 +32,12 @@
 #include <ros/package.h>
 #include <sensor_msgs/CameraInfo.h>
 
-#include <con-fusion/utilities/imu_utils.h>
-#include <con-fusion/utilities/Pose.h>
+#include <confusion/utilities/imu_utils.h>
+#include <confusion/utilities/Pose.h>
 
-#include "con-fusion/BatchFusor.h"
-#include "con-fusion/ConFusor.h"
-#include "con-fusion/StaticParameterVector.h"
+#include "confusion/BatchFusor.h"
+#include "confusion/ConFusor.h"
+#include "confusion/StaticParameterVector.h"
 
 
 #include "include_test/april_tag_detector.h" // TODO: Remove this dependency or add into con-fusion!!

@@ -16,7 +16,7 @@
 
 #include <Eigen/Core>
 #include <gtest/gtest.h>
-#include "con-fusion/ParameterBase.h"
+#include "confusion/ParameterBase.h"
 
 const double tolerance = 5e-8;
 

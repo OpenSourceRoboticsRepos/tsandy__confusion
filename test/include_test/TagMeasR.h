@@ -18,9 +18,9 @@
 #define INCLUDE_HYA_EST_TAGMEASR_H_
 
 #include <Eigen/Core>
-#include "con-fusion/StateBase.h"
+#include "confusion/StateBase.h"
 
-#include "con-fusion/utilities/Pose.h"
+#include "confusion/utilities/Pose.h"
 #include "include_test/april_tag_detector.h"
 
 

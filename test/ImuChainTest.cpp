@@ -21,13 +21,13 @@
 
 #include <gtest/gtest.h>
 #include <Eigen/Dense>
-#include "con-fusion/models/ImuChain.h"
-#include "con-fusion/StateBase.h"
-#include "con-fusion/StateBase.h"
+#include "confusion/models/ImuChain.h"
+#include "confusion/StateBase.h"
+#include "confusion/StateBase.h"
 //#include "hya_est/ImuStateR.h"
 //#include <ct_sensorfusion/imu_utils.h>
 ////#include <ct_sensorfusion/ImuCost.h>
-#include <con-fusion/utilities/Pose.h>
+#include <confusion/utilities/Pose.h>
 //#include <ct_sensorfusion/ImuCostOptGravity.h>
 
 
