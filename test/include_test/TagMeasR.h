@@ -21,6 +21,7 @@
 #include "confusion/StateBase.h"
 
 #include "confusion/utilities/Pose.h"
+#include "confusion/utilities/ceres_utils.h"
 #include "include_test/april_tag_detector.h"
 
 
@@ -99,7 +100,6 @@ public:
 		Eigen::Matrix4d T_c_t_mat = getRelativeTransform(tagDetection_, tagMeasCalibration_.tagSize_,
 					tagMeasCalibration_.projMat_(0,0), tagMeasCalibration_.projMat_(1,1),
 					tagMeasCalibration_.projMat_(0,2), tagMeasCalibration_.projMat_(1,2));
-
 		return confusion::Pose<double>(T_c_t_mat);
 	}
 
@@ -142,12 +142,26 @@ public:
 
 	int residualDimension() { return 8; }
 
-	void check() {
-		if (!tag_)
-			std::cout << "ERROR: TagMeasR doesn't have a Tag assigned to it!" << std::endl;
-		if (tagDetection_.id != tag_->tagId_)
+//	void check() {
+//		if (!tag_)
+//			std::cout << "ERROR: TagMeasR doesn't have a Tag assigned to it!" << std::endl;
+//		if (tagDetection_.id != tag_->tagId_)
+//			std::cout << "Update meas at t=" << t_ << " had tag detection id " <<
+//			tagDetection_.id << " but tag id " << tag_->tagId_ << std::endl;
+//	}
+
+	bool checkDerived() {
+		bool res = true;
+		if (!tag_) {
+			std::cout << "ERROR: TagMeasR at " << t_ << " of type " << measType_ << " doesn't have a Tag assigned to it!" << std::endl;
+			res = false;
+		}
+		if (tagDetection_.id != tag_->tagId_) {
 			std::cout << "Update meas at t=" << t_ << " had tag detection id " <<
-			tagDetection_.id << " but tag id " << tag_->tagId_ << std::endl;
+					tagDetection_.id << " but tag id " << tag_->tagId_ << std::endl;
+			res = false;
+		}
+		return res;
 	}
 
 	const TagDetection tagDetection_;
@@ -192,23 +206,12 @@ bool TagCostR::operator()(T const* t_w_i_, T const* q_w_i_,
 		residual_[2*i] = (T(tagMeas_->tagDetection_.corners[i][0]) - px_x_est)*T(tagMeas_->tagMeasCalibration_.w_cx_);
 		residual_[2*i+1] = (T(tagMeas_->tagDetection_.corners[i][1]) - px_y_est)*T(tagMeas_->tagMeasCalibration_.w_cy_);
 
-//std::cout << "x meas: " << tagMeas_->tagDetection_.corners[i][0] << " x est: "<< px_x_est << std::endl;
-//std::cout << "y meas: " << tagMeas_->tagDetection_.corners[i][1] << " y est: "<< px_y_est << std::endl;
+//std::cout << "x meas: " << tagMeas_->tagDetection_.corners[i][0] << ", x est: "<< px_x_est << "; y meas: " << tagMeas_->tagDetection_.corners[i][1] << " y est: "<< px_y_est << std::endl;
 	}
 
-//		if (sum_error) {
-//			Eigen::Matrix<double,8,1> r;
-//			getDoubles(residual_,8,r.data());
-//			for (int i=0; i<8; ++i)
-//				sum_error[i] += r[i]*r[i];
-//
-//	#ifdef COST_DEBUG
-//			std::cout << "Tag Cost = [" << r.transpose() << "]" << std::endl;
-//	#endif
-//		}
 #ifdef COST_DEBUG
 	Eigen::Matrix<double,8,1> res;
-	getDoubles(residual_,8,res.data());
+	confusion::getDoubles(residual_,8,res.data());
 	std::cout << "tag cost: " << res.transpose() << std::endl;
 #endif
 	return true;

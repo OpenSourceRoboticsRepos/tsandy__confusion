@@ -14,6 +14,8 @@
  * limitations under the License.
  */
 
+//#define COST_DEBUG
+
 #include <deque>
 #include <iostream>
 #include <string>
@@ -37,6 +39,7 @@
 
 #include "confusion/BatchFusor.h"
 #include "confusion/ConFusor.h"
+#include "confusion/Diagram.h"
 #include "confusion/StaticParameterVector.h"
 
 
@@ -167,8 +170,8 @@ void runConFusor(std::deque<std::shared_ptr<ImuMeasC>>& imuMeasVec,
 		if (!conFusor.assignMeasurements())
 			continue; //No new states or measurements added, so wait for more measurements
 
-		if (dropEverySecondState) {
-			//todo Simple logic to drop every second state for testing
+		if (dropEverySecondState && conFusor.numStates() > batchSize-2) {
+			//Drop every second state for testing
 			if (removedStateLastTime) {
 				removedStateLastTime = false;
 			}
@@ -185,15 +188,23 @@ void runConFusor(std::deque<std::shared_ptr<ImuMeasC>>& imuMeasVec,
 			conFusor.marginalizeFrontStates(1, &statesOut);
 
 		conFusor.optimize();
-		conFusor.briefPrint();
+		conFusor.verbosePrint(); //todo .briefPrint();
 		ros::Time t_iter_end = ros::Time::now();
 		std::cout << "con-fusion iteration took " << t_iter_end-t_iter_start << " sec.\n" << std::endl;
 
 		++numPosesProcessed;
 
+		if (numPosesProcessed == 20) {
+			Diagram diagram(conFusor);
+		}
+
 		cycleTimes[cycleTimeIndex] = (t_iter_end-t_iter_start).toSec();
 		++cycleTimeIndex;
 	}
+
+	conFusor.stateVector_.back()->print();
+
+	Diagram diagram(conFusor);
 
 	double avgCycleTime = 0.0;
 	double maxCycleTime = 0.0;
@@ -229,12 +240,13 @@ void runConFusor(std::deque<std::shared_ptr<ImuMeasC>>& imuMeasVec,
 		}
 	}
 
+
 	BatchFusor batchFusor(statesOut, conFusor.staticParameters_);
 	batchFusor.buildProblem();
 	batchFusor.optimize();
 
+	statesOut.back()->print();
 	T_c_i.print("T_c_i");
-	//todo Get residuals?
 
 	std::vector<double> batchFusorStaticParameters = saveStaticParameterValues(batchFusor.staticParameters_);
 
@@ -243,23 +255,9 @@ void runConFusor(std::deque<std::shared_ptr<ImuMeasC>>& imuMeasVec,
 	for (std::size_t i = 0; i < conFusorStaticParameters.size(); ++i) {
 		EXPECT_NEAR(conFusorStaticParameters[i], batchFusorStaticParameters[i], 0.1);
 	}
-
-
 }
 
-//void initializeProjMat() {
-//	std::string path = ros::package::getPath("confusion");
-//	std::string vimheConfig = path + "/test/include_test/vimhe_config.xml";
-//	boost::property_tree::ptree pt2;
-//	boost::property_tree::read_info(vimheConfig, pt2);
-//	double projMat_0_0 = pt2.get<double>("vimhe.cam_proj_mat.M_0_0");
-//	double projMat_0_2 = pt2.get<double>("vimhe.cam_proj_mat.M_0_2");
-//	double projMat_1_1 = pt2.get<double>("vimhe.cam_proj_mat.M_1_1");
-//	double projMat_1_2 = pt2.get<double>("vimhe.cam_proj_mat.M_1_2");
-//	projMat << 	projMat_0_0, 0.0, projMat_0_2, 0.0,
-//				0.0, projMat_1_1, projMat_1_2, 0.0,
-//				0.0, 0.0, 1.0, 0.0;
-//}
+
 
 TEST(ConFusorTest, ShouldPass) {
 	ros::Time::init();
@@ -294,7 +292,6 @@ TEST(ConFusorTest, ShouldPass) {
 		solverParameters.bg_stddev_ = bg_stddev_;
 		solverParameters.ba_stddev_ = ba_stddev_;
 		solverParameters.tag_corner_stddev_ = tag_corner_stddev_;
-		solverParameters.tagMeasCalibration_.projMat_ = projMat;
 	}
 	solverParameters.initialize();
 
@@ -316,7 +313,9 @@ TEST(ConFusorTest, ShouldPass) {
 
 //	initializeProjMat();
 	importDataFromBag(bag_in, imuMeasVec, tagMeasVec, solverParameters.imuCalibration_,
-			solverParameters.tagMeasCalibration_, gravity_rot, projMat,T_c_i);
+			solverParameters.tagMeasCalibration_, gravity_rot, solverParameters.tagMeasCalibration_.projMat_,T_c_i);
+
+std::cout << "projMat:\n" << solverParameters.tagMeasCalibration_.projMat_ << std::endl;
 
 	runConFusor(imuMeasVec, tagMeasVec);
 }

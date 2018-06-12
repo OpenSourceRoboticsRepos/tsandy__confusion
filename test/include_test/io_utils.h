@@ -24,6 +24,7 @@
 #include <rosbag/view.h>
 #include "confusion/utilities/imu_utils.h"
 #include "include_test/TagMeasR.h"
+#include "include_test/ImuStateR.h"
 //#include "con-fusion/utilities/rosConversions.h"
 //#include "ImuMsg.h"
 #include <include_test/TagArray.h> //This header file was created for the message defined in adrl_tag_detector copied into confusion to avoid the dependency
@@ -106,7 +107,7 @@ bool importDataFromBag(std::string bag_in,
 							  imuMsg2->angular_velocity.z);
 
 //			ImuMeasC meas(t_imu_source, a, w, imuCalibration, gravity_rot, 0);
-			imuMeasVec.push_back(std::make_shared<ImuMeasC>(t_imu_source, a, w, imuCalibration, gravity_rot, 0));
+			imuMeasVec.push_back(std::make_shared<ImuMeasC>(t_imu_source, a, w, imuCalibration, gravity_rot, IMU));
 
 			continue;
 		}
@@ -124,17 +125,17 @@ bool importDataFromBag(std::string bag_in,
 				td.id = tagMsg->tags[i].id;
 				td.image_seq = tagMsg->header.seq;
 
-				td.corners[0][0] = tagMsg->tags[i].corners[0].x;
-				td.corners[0][1] = tagMsg->tags[i].corners[0].y;
-				td.corners[1][0] = tagMsg->tags[i].corners[1].x;
-				td.corners[1][1] = tagMsg->tags[i].corners[1].y;
-				td.corners[2][0] = tagMsg->tags[i].corners[2].x;
-				td.corners[2][1] = tagMsg->tags[i].corners[2].y;
-				td.corners[3][0] = tagMsg->tags[i].corners[3].x;
-				td.corners[3][1] = tagMsg->tags[i].corners[3].y;
+				td.corners[3][0] = tagMsg->tags[i].corners[0].x;
+				td.corners[3][1] = tagMsg->tags[i].corners[0].y;
+				td.corners[2][0] = tagMsg->tags[i].corners[1].x;
+				td.corners[2][1] = tagMsg->tags[i].corners[1].y;
+				td.corners[0][0] = tagMsg->tags[i].corners[2].x;
+				td.corners[0][1] = tagMsg->tags[i].corners[2].y;
+				td.corners[1][0] = tagMsg->tags[i].corners[3].x;
+				td.corners[1][1] = tagMsg->tags[i].corners[3].y;
 
 //				TagMeasR tagMeas(tagMsg->header.stamp.toSec(), td, T_c_i, tagMeasCalibration, 0);
-				tagMeasVec.push_back(std::make_shared<TagMeasR>(tagMsg->header.stamp.toSec(), td, T_c_i, tagMeasCalibration, 0));
+				tagMeasVec.push_back(std::make_shared<TagMeasR>(tagMsg->header.stamp.toSec(), td, T_c_i, tagMeasCalibration, TAG));
 			}
 
 			continue;

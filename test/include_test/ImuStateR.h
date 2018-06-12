@@ -17,7 +17,7 @@
 #ifndef INCLUDE_HYA_EST_IMUSTATER_H_
 #define INCLUDE_HYA_EST_IMUSTATER_H_
 
-#define OPT_GRAVITY
+//#define OPT_GRAVITY
 
 #include <Eigen/Core>
 #include <deque>
