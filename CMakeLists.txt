@@ -41,6 +41,8 @@ target_link_libraries(Diagram ${OpenCV_LIBRARIES})
 add_executable(drawDiagramDemo src/DrawDiagramDemo.cpp)
 target_link_libraries(drawDiagramDemo ConFusor Diagram ${catkin_LIBRARIES} ${OpenCV_LIBRARIES} ${CERES_LIBRARIES})
 
+
+
 #catkin_add_gtest(parameterizationTest test/parameterizationTest.cpp)
 #target_link_libraries(parameterizationTest ${catkin_LIBRARIES} ${CERES_LIBRARIES})
 
@@ -50,5 +52,8 @@ target_link_libraries(drawDiagramDemo ConFusor Diagram ${catkin_LIBRARIES} ${Ope
 #catkin_add_gtest(ImuChainTest test/ImuChainTest.cpp)
 #target_link_libraries(ImuChainTest ConFusor ${catkin_LIBRARIES} ${CERES_LIBRARIES})
 
-catkin_add_gtest(ConFusorTest test/ConFusorTest.cpp)
-target_link_libraries(ConFusorTest BatchFusor ConFusor Diagram ${catkin_LIBRARIES} ${OpenCV_LIBRARIES} ${CERES_LIBRARIES})
+#catkin_add_gtest(ConFusorTest test/ConFusorTest.cpp)
+#target_link_libraries(ConFusorTest BatchFusor ConFusor Diagram ${catkin_LIBRARIES} ${OpenCV_LIBRARIES} ${CERES_LIBRARIES})
+
+catkin_add_gtest(PriorCostTest test/PriorCostTest.cpp)
+target_link_libraries(PriorCostTest ${catkin_LIBRARIES} ${CERES_LIBRARIES})

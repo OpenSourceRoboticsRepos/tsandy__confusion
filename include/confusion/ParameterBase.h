@@ -240,6 +240,7 @@ public:
 	//This tells the ConFusor to add the parameter to the prior constraint once it becomes active
 	void setInitialConstraintWeighting(const Eigen::MatrixXd& w) {
 		if (w.rows() != localSize_ || w.cols() != localSize_) {
+			//todo Throw an exception
 			std::cout << "ERROR: Trying to set an initial constraint weighting with the wrong size!" << std::endl;
 			return;
 		}
