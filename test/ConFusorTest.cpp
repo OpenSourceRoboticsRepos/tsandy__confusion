@@ -188,9 +188,9 @@ void runConFusor(std::deque<std::shared_ptr<ImuMeasC>>& imuMeasVec,
 			conFusor.marginalizeFrontStates(1, &statesOut);
 
 		conFusor.optimize();
-		conFusor.verbosePrint(); //todo .briefPrint();
+		conFusor.briefPrint();
 		ros::Time t_iter_end = ros::Time::now();
-		std::cout << "con-fusion iteration took " << t_iter_end-t_iter_start << " sec.\n" << std::endl;
+//		std::cout << "con-fusion iteration took " << t_iter_end-t_iter_start << " sec.\n" << std::endl;
 
 		++numPosesProcessed;
 
@@ -219,7 +219,7 @@ void runConFusor(std::deque<std::shared_ptr<ImuMeasC>>& imuMeasVec,
 
 	//Print the tag poses
 	for (int i=0; i<tagVector.size(); ++i) {
-		std::cout << "Tag " << tagVector[i]->tagId_ << std::endl;
+//		std::cout << "Tag " << tagVector[i]->tagId_ << std::endl;
 		tagVector[i]->T_w_t_.print("T_w_t");
 	}
 
@@ -255,6 +255,8 @@ void runConFusor(std::deque<std::shared_ptr<ImuMeasC>>& imuMeasVec,
 	for (std::size_t i = 0; i < conFusorStaticParameters.size(); ++i) {
 		EXPECT_NEAR(conFusorStaticParameters[i], batchFusorStaticParameters[i], 0.1);
 	}
+
+	//todo Add better checks!
 }
 
 
@@ -315,7 +317,7 @@ TEST(ConFusorTest, ShouldPass) {
 	importDataFromBag(bag_in, imuMeasVec, tagMeasVec, solverParameters.imuCalibration_,
 			solverParameters.tagMeasCalibration_, gravity_rot, solverParameters.tagMeasCalibration_.projMat_,T_c_i);
 
-std::cout << "projMat:\n" << solverParameters.tagMeasCalibration_.projMat_ << std::endl;
+//std::cout << "projMat:\n" << solverParameters.tagMeasCalibration_.projMat_ << std::endl;
 
 	runConFusor(imuMeasVec, tagMeasVec);
 }
