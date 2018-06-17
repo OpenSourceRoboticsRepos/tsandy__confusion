@@ -25,18 +25,44 @@
 
 class ProcessMeasBase {
 public:
+	/**
+	 * Base class constructor
+	 *
+	 * @param measType The integer identifier for the measurement type.
+	 * @param t The timestamp for the measurement
+	 */
 	ProcessMeasBase(int measType, double t): measType_(measType), t_(t) { }
 	virtual ~ProcessMeasBase() { }
 
-	int measType_;
-	double t_;
+	int measType_; ///< Measurement index identifier
+	double t_; ///< Timestamp
 };
 
+/**
+ * The base class for update measurements (i.e. measurements which provide information
+ * about the value of the parameters of  a single state instance)
+ */
 class UpdateMeasBase {
 public:
+	/**
+	 * Base class constructor
+	 *
+	 * @param measType The integer identifier for the measurement type.
+	 * @param t The timestamp for the measurement
+	 */
 	UpdateMeasBase(int measType, double t): measType_(measType), t_(t) { }
 	virtual ~UpdateMeasBase() { }
 
+	/**
+	 * @brief Assign the state and static parameters to the measurement.
+	 *
+	 * This is
+	 * called by MeasurementManager when the update measurement is assigned to its
+	 * state.
+	 *
+	 * @param stateParameters The parameter vector of the state to which the measurement is being assigned
+	 * @param staticParameterVector The static parameter vector for the overall sensor fusion problem
+	 */
 	void assignParameters(std::vector<ParameterBase>* stateParameters,
 			StaticParameterVector& staticParameterVector) {
 		stateParameters_ = stateParameters;
@@ -58,17 +84,32 @@ public:
 		initialize();
 	}
 
-	//todo Is this really needed?
+	/**
+	 * Called to initialize the measurement so that it will be used in the ConFusor.
+	 */
 	virtual void initialize() {
 		initialized_ = true;
 	}
 
-	//todo Make a way for a user to report back a failure here? Return a nullptr?
-	//But the user could just set the measurement as inactive by setting initialized to false instead?
+	/**
+	 * @brief Add the associated cost function to the optimization problem. This
+	 * will be called every time the MHE problem is built and solved.
+	 *
+	 * @param problem A pointer to the underlying Ceres problem
+	 * @return The residual id of the associated residual function. This is then used by the ConFusor during state marginalization.
+	 */
 	virtual ceres::ResidualBlockId addCostToProblem(ceres::Problem* problem) = 0;
 
+	/**
+	 * The derived update measurement class must specify its associated residual size.
+	 */
 	virtual int residualDimension() = 0;
 
+	/**
+	 * Perform sanity checks on the measurement setup
+	 *
+	 * @return Return false if a problem is identified
+	 */
 	bool check() {
 		bool res = true;
 
@@ -86,30 +127,56 @@ public:
 		return res;
 	}
 
+	/**
+	 * User defined additional sanity checks
+	 */
 	virtual bool checkDerived() { return true; }
 
-	int measType_;
-	double t_;
-	bool initialized_ = false; //If this is false, it won't be used in the optimization problem
+	int measType_; ///< Measurement index identifier
+	double t_; ///< Timestamp
+	bool initialized_ = false; ///< Indicates if the measurement should be used for optimization. If this is false, it won't be used in the ConFusor.
+							   ///< This can be set by false by the user to ignore certain measurements when desired.
 
-	std::vector<ParameterBase>* stateParameters_ = nullptr;
+	std::vector<ParameterBase>* stateParameters_ = nullptr; ///< Pointer to the state parameter vector for the associated state
 
-	std::vector<double*> staticParameterPointers_;
-	std::vector<ParameterBase*> staticParameters_;
+	std::vector<double*> staticParameterPointers_; ///< Vector of addresses for the associated static parameters.
+												   ///< This should be populated by the user-defined functions.
+	std::vector<ParameterBase*> staticParameters_; ///< Vector of pointers to the linked StaticParameters.
+												   ///< This is populated internally by ConFusion using the staticParameterPointers_.
 
-	std::vector<int> stateParametersActive_; //This is used to communicate back to the state which parameters are constrained by this measurement.
+	std::vector<int> stateParametersActive_; ///< This is used to communicate back to the state which parameters are constrained by this measurement.
 
-	std::string name_ = "";
-
-	//todo Also hold a loss function?
+	std::string name_ = ""; ///< Name assigned to the measurement type. This is only used for printing and for the automatically generated MHE diagrams
 };
 
 //Process meas cost functions are always built from a chain of process measurements linking two states
+/**
+ * The base class for a chain of process measurements linking two states.
+ */
 class ProcessChain {
 public:
+	/**
+	 * The constructor is empty so that the ProcessChains can be created within
+	 * the StateBase constructor before any measurements have been received and
+	 * before the sensor fusion problem has been set up.
+	 */
 	ProcessChain() { }
 	virtual ~ProcessChain() { }
 
+	/**
+	 * @brief Assign the state and static parameters to the process chain,
+	 *
+	 * This is called by the MeasurementManager once a complete set of process measurements
+	 * between two state instances have been received.
+	 *
+	 * @param xi_parameters The parameters of the state at the front end of the
+	 * process chain.
+	 * @param ti The time of the state at the front end of the process chain.
+	 * @param xj_parameters The parameters of the state at the back end of the
+	 * process chain.
+	 * @param tj The time of the state at the back end of the process chain.
+	 * @param staticParameterVector The static parameters in the sensor fusion problem.
+	 */
 	void assignParameters(std::vector<ParameterBase>* xi_parameters, double ti,
 			std::vector<ParameterBase>* xj_parameters, double tj,
 			StaticParameterVector& staticParameterVector) {
@@ -134,22 +201,35 @@ public:
 			else
 				std::cout << "ERROR: ProcessChain couldn't find the static parameter at data pointer index " << i << std::endl;
 		}
-
-//		std::cout << "Assigned parameters. t_meas_front=" << measurements_.front()->t_ <<
-//				"; t_meas_back=" << measurements_.back()->t_ <<
-//				"; t_state_before=" << ti << "; t_state_after=" << tj << std::endl;
-//		std::cout << "xi_parameters[0][0]=" << (*xi_parameters_)[0].data_[0] <<
-//				"; xj_parameters[0][0]=" << (*xj_parameters_)[0].data_[0] << std::endl;
 	}
 
+	/**
+	 * @brief Initialize the process chain, activating it in the sensor fusion problem
+	 *
+	 * A derived implementation can be created to set up the links to optimized parameters
+	 * and set up the cost function.
+	 */
 	virtual void initialize() {
 		initialized_ = true;
 	}
 
+	/**
+	 * Add the corresponding cost function to the underlying optimization problem.
+	 * This is called once every time the MHE problem is built and solved.
+	 *
+	 * @param problem Pointer to the underlying Ceres optimization problem, to which the cost function should be added
+	 * @param residualId The Ceres-assigned id of the residual function should be returned here.
+	 */
 	virtual bool addCostToProblem(ceres::Problem* problem, ceres::ResidualBlockId& residualId) = 0;
 
+	/**
+	 * The dimension of the residual function.
+	 */
 	virtual int residualDimension() = 0;
 
+	/**
+	 * Sanity checks for the process chain. Return false if a problem is detected.
+	 */
 	virtual bool check() {
 		bool res = true;
 
@@ -220,25 +300,33 @@ public:
 	}
 
 	/**
-	 * A derived implementation should be used to reset any memory in the derived ProcessChain.
+	 * This should reset any internal memory in the derived ProcessChain when reset() is called.
 	 */
 	virtual void derivedReset() { };
 
-	std::deque<std::shared_ptr<ProcessMeasBase>> measurements_;
 
-	std::vector<ParameterBase>* xi_parameters_ = nullptr;
-	std::vector<ParameterBase>* xj_parameters_ = nullptr;
 
-	std::vector<double*> staticParameterPointers_;
-	std::vector<ParameterBase*> staticParameters_;
+	std::deque<std::shared_ptr<ProcessMeasBase>> measurements_; ///< The process measurements that make up the process chain
 
-	double ti_;
-	double tj_;
+	std::vector<ParameterBase>* xi_parameters_ = nullptr; ///< A pointer to the vector of state parameters at the front end of the process chain
+	std::vector<ParameterBase>* xj_parameters_ = nullptr; ///< A pointer to the vector of state parameters at the back end of the process chain
 
-	bool initialized_ = false;
+	std::vector<double*> staticParameterPointers_; ///< A vector of pointers to the raw data of the static parameters linked to the ProcessChain.
+												   ///< This should be populated by the derived implementation.
+	std::vector<ParameterBase*> staticParameters_; ///< Vector of pointers to the linked StaticParameters.
+												   ///< This is populated internally by ConFusion using the staticParameterPointers_.
 
-	std::vector<int> stateiParametersActive_; //This is used to communicate back to the state which parameters are constrained by this measurement.
-	std::vector<int> statejParametersActive_; //This is used to communicate back to the state which parameters are constrained by this measurement.
+
+	double ti_; ///< The timestamp of the state at the front end of the process chain.
+	double tj_; ///< The timestamp of the state at the back end of the process chain.
+
+	bool initialized_ = false; ///< Indicates if the measurement should be used for optimization. If this is false, it won't be used in the ConFusor.
+							   ///< This can be set by false by the user to ignore certain measurements when desired.
+
+	std::vector<int> stateiParametersActive_; ///< Vector of indices of the state parameter vector where linked parameters are located. This is used to communicate back to the state which parameters are constrained by this measurement.
+											  ///< This should be set in the derived implementation.
+	std::vector<int> statejParametersActive_; ///< Vector of indices of the state parameter vector where linked parameters are located. This is used to communicate back to the state which parameters are constrained by this measurement.
+											  ///< This should be set in the derived implementation.
 
 	std::string name_ = "";
 };

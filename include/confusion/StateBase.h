@@ -28,7 +28,6 @@
 
 /**
  * @brief The base class for the estimated state.
- *
  */
 class StateBase {
 public:

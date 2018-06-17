@@ -6,9 +6,10 @@ are provided in brackets for reference.
 
 To create a new state class deriving from StateBase, define the following:
 	- Define enumerations for the desired process and update measurement types. 
-		These should define the UpdateMeasBase::measType_ and ProcessMeasBase::measType_ 
+		These define the UpdateMeasBase::measType_ and ProcessMeasBase::measType_ 
 		attributed of all of the update measurements and process chains used in 
-		the sensor fusion problem. [#PROCESS_TYPE, #UPDATE_TYPE]
+		the sensor fusion problem and determine the indexes of the StateBase::updateMeasurements_
+		and StateBase::processChains_ where the measurements are put. [#PROCESS_TYPE, #UPDATE_TYPE]
 	- Create the objects containing the state's optimized parameters.
 		These objects must provide access to a raw array
 		of the parameter data to be optimized (e.g. Eigen vector, stl vector). [e.g. ImuState::T_w_i_]
@@ -62,26 +63,27 @@ To create a new update sensor model deriving from UpdateMeasBase, define the fol
 		indices refer to the parameter's location in the StateBase::parameters_ vector. [TagMeas::TagMeas]
 		
 To create a new process chain model deriving from ProcessChain, define the following:
-	- Create a derived ProcessMeasBase for this ProcessChain. This should hold
-		all of the measurement and calibration data required and references to 
-		any associated static parameters.
+	- Create a derived ProcessMeasBase for this ProcessChain. This class, as
+		opposed to the ProcessChain, should hold all of the measurement and 
+		calibration data required and references to 
+		any associated static parameters. [ImuMeas]
 	- Create the associated cost function, following the normal syntax of the
-		Ceres Solver. It is left up to the user to decide what type of cost 
-		function should be used.
+		Ceres Solver (see the Ceres Solver documentation for guidance). It is left up to the user to decide what type of cost 
+		function should be used. [ImuChain::Evaluate]
 	- Specify which state and static parameters are linked to the chain.
-		-Pointers to the raw data of static parameters should be populated in
-		staticParameterPointers_.
-		-stateParametersActive_ should be populated with the indices of the state
-		parameters linked to by the measurement.
-		-This can be done either in the constructor, or in a derived implementation
-		of the initialize function (if these things can only be defined once the
+		- Pointers to the raw data of static parameters should be populated in
+		ProcessChain::staticParameterPointers_. [ImuChain::initialize]
+		- ProcessChain::stateiParametersActive_ and ProcessChain::statejParametersActive_ should be populated with the indices of the state
+		parameters of the preceding and following states, respectively, which are linked to by the measurement. [ImuChain::initialize]
+		- This can be done either in the constructor [ProcessChain::ProcessChain], or in a derived implementation
+		of the initialize function [ProcessChain::initialize] (if these things can only be defined once the
 		process chain contains some measurements).
-	- Define the addCostToProblem function which should add the cost function
-		for the measurement to the passed Ceres optimization problem using the 
-		standard Ceres syntax and return the residualId.
-	- Specify the residualDimension.
+	- Define the ProcessChain::addCostToProblem function which should add the associated cost function
+		to the passed Ceres optimization problem using the 
+		standard Ceres syntax and return the residualId. [ImuChain::addCostToProblem]
+	- Specify the ProcessChain::residualDimension. [ImuChain::residualDimension]
 	
--# Create a program which adds measurements to the ConFusor and runs the sensor fusion.
+To create a program which runs a ConFusor sensor fusion problem:
 	- Create a ConFusor object, passing a shared pointer to an instance of the desired 
 		derived state class.
 	- You can set the confidence in the initial state with conFusor_.stateVector_.front()->setInitialStateWeighting(stateParamInitialWeightings);
