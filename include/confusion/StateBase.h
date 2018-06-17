@@ -70,12 +70,12 @@ public:
 	}
 
 	/**
-	 * @brief Assign a new update measurement to the state
+	 * @brief Assign a new update measurement to the state.
 	 *
 	 * Assign a new update measurement to the state. This is called by the MeasurementManager.
 	 *
 	 * @param measPtr Pointer to the measurement being added.
-	 * @param staticParameters The static parametes being optimized.
+	 * @param staticParameters The static parameters being optimized.
 	 * 		These are passed so that new static parameters can be added from the
 	 * 		new update measurement (e.g. if a new feature is observed in the latest image).
 	 * @return Return true if the measurement was accepted and added to the state, false otherwise.
@@ -91,11 +91,21 @@ public:
 		return true;
 	}
 
-
+	/**
+	 * @brief Add an update measurement to the state.
+	 *
+	 * This is called by MeasurementManager. The user can optionally define a
+	 * derived implementation to create and initialize new static parameters
+	 * from the measurement (e.g. to initialize new features from an image).
+	 *
+	 * @param measPtr Pointer to the measurement being added.
+	 * @param staticParameters The static parameters being optimized.
+	 * 		These are passed so that new static parameters can be added from the
+	 * 		new update measurement.
+	 * @return Return true if the measurement was accepted and added to the state, false otherwise.
+	 */
 	virtual bool addUpdateMeasDerived(std::shared_ptr<UpdateMeasBase> measPtr,
 			StaticParameterVector& staticParameters) {
-//std::cout << "Adding update meas at " << measPtr->t_ << " to state at " << t_ << std::endl;
-
 		//This check is in the default derived implementation so that the user
 		//can optionally pass measurements beyond the specified number of sensors
 		if (measPtr->measType_ < updateMeasurements_.size())
@@ -108,8 +118,17 @@ public:
 		return true;
 	}
 
-	//todo Unify this with addUpdateMeasurement?
+	/**
+	 * @brief Add a process measurement to the state.
+	 *
+	 * This is called by MeasurementManager. The user can optionally define a
+	 * derived implementation to provide custom behavior.
+	 *
+	 * @param measPtr Pointer to the measurement being added.
+	 */
 	virtual void addProcessMeas(std::shared_ptr<ProcessMeasBase> measPtr) {
+		//todo Is there a case where a derived implementation is required?
+		//todo Return a boolean like addUpdateMeas?
 		if (measPtr->measType_ < processChains_.size())
 			processChains_[measPtr->measType_]->measurements_.push_back(measPtr);
 		else
@@ -117,29 +136,70 @@ public:
 //std::cout << "Added process meas at " << measPtr->t_ << " to state at " << t_ << ". There are now " << processChains_[measPtr->measType_]->measurements_.size() << " measurements_." << std::endl;
 	}
 
-	//Used to initialize the first state before starting senor fusion. The passed
-	//update and process measurements can be used to set the state parameters and
-	//time, but the measurements vectors cannot be modified. The appropriate
-	//measurments will be assigned to the initialized state when setting up the
-	//first optimization problem. If the measurements required to initialize the
-	//first state have not yet been received, return false.
+	/**
+	 * @brief Initialize the first state when sensor fusion starts.
+	 *
+	 * A ConFusor is seeded with an uninitialized version of the first derived state.
+	 * This function is called by the MeasurementManager to initialize that first
+	 * state to start fusion. The user-defined implementation can decide which
+	 * measurements should be used for initialization, and therefore what the time
+	 * of the first state will be. If the measurements required to initialize the state
+	 * have not yet been received, false should be returned.
+	 *
+	 * @param processMeasBuffer The process measurements received, which can be
+	 * 			used to initialize the state.
+	 * @param updateMeasBuffer The update measurements received, which can be
+	 * 			used to initialize the state.
+	 * @param staticParameters The static parameters in the sensor fusion problem.
+	 * 			New static parameters can be added when initializing the first
+	 * 			state or the values of static parameters can be initialized here
+	 * 			as well.
+	 * @return Return true if the first state was successfully initialized. This
+	 * 			will signal to the ConFusor that sensor fusion can begin. Return
+	 * 			false if the first state has not yet been initialized.
+	 */
 	virtual bool initFirstState(
 			const std::vector<std::deque<std::shared_ptr<ProcessMeasBase>>>& processMeasBuffer,
 			const std::vector<std::deque<std::shared_ptr<UpdateMeasBase>>>& updateMeasBuffer,
 			StaticParameterVector& staticParameters) = 0;
 
-	//Used to create a new state from the most recent one during sensor fusion.
-	//The parameter values from this state can be copied over to the new one if
-	//desired and the process and update measurements can be used to initialize
-	//the values as well. If the measurements required to initialize the
-	//new state have not yet been received, return a null pointer.
+	/**
+	 * @brief Create the next state from the preceding state and the measurements
+	 * 			received so far.
+	 *
+	 * This is called by the MeasurementManager to create new states during
+	 * sensor fusion. The user implementation should use the passed measurements
+	 * to initialize the state parameters. Once created, the new state will be
+	 * optimized within the MHE. If the measurements required to initialize the
+	 * next state have not yet been received, return a null pointer.
+	 *
+	 * @param processMeasBuffer The process measurements received, which can be
+	 * 			used to initialize the state.
+	 * @param updateMeasBuffer The update measurements received, which can be
+	 * 			used to initialize the state.
+	 * @param staticParameters The static parameters in the sensor fusion problem.
+	 * 			New static parameters can be added when initializing the
+	 * 			state or the values of static parameters can be initialized here
+	 * 			as well.
+	 * @return Return a pointer to the new state. If a new state could not be created,
+	 * return a null pointer.
+	 */
 	virtual std::shared_ptr<StateBase> createNextState(
 			const std::vector<std::deque<std::shared_ptr<ProcessMeasBase>>>& processMeasBuffer,
 			const std::vector<std::deque<std::shared_ptr<UpdateMeasBase>>>& updateMeasBuffer,
 			StaticParameterVector& staticParameters) = 0;
 
+	/**
+	 * A general interface to print a state's parameters.
+	 */
 	virtual void print() { }
 
+	/**
+	 * Get the dimension of all of the update residuals linked to the state and
+	 * the process chain residuals starting from the state.
+	 *
+	 * @return The dimension of the residuals linked to the state.
+	 */
 	size_t residualDimension() {
 		size_t errorDim = 0;
 		for (int i=0; i<numUpdateSensors_; ++i)
@@ -150,8 +210,11 @@ public:
 		return errorDim;
 	}
 
-	//Check if any of the passed parameters are not yet in the prior problem before
-	//marginalizing out this state. If one is not, add it.
+	/**
+	 * Make sure all of the static parameters linked to the state are added to the
+	 * prior constraint before marginalizing out the state. This is called internally
+	 * by the ConFusor for maginalization.
+	 */
 	void addNewParametersToPrior(StaticParameterVector& staticParameters, PriorConstraint& priorConstraint) {
 		for (int i=0; i<numUpdateSensors_; ++i) {
 			for (int j=0; j<updateMeasurements_[i].size(); ++j) {
@@ -167,7 +230,10 @@ public:
 		}
 	}
 
-	//A one-time check to make sure that the user has implemented the dervied state properly
+	/**
+	 * Some sanity checks that all of the required class members have been
+	 * properly set up.
+	 */
 	void check() {
 		if (parameters_.empty())
 			std::cout << "ERROR: State parameters_ is empty! You must specify the state parameters in the derived class!" << std::endl;
@@ -180,7 +246,9 @@ public:
 		}
 	}
 
-	//Reset the state. This is used when tracking is stopped and restarted.
+	/**
+	 * Reset the state. This is only used when tracking is stopped and restarted.
+	 */
 	void reset() {
 		//Clear out the update measurements
 		for (int i=0; i<numUpdateSensors_; ++i)
@@ -192,24 +260,23 @@ public:
 	}
 
 //private:
-	double t_;
+	double t_; ///< Timestamp assigned to the state
 
 	const size_t numProcessSensors_; ///< The number of process measurement sensors/models in the sensor fusion problem.
 	const size_t numUpdateSensors_; ///< The number of update measurement sensors/models in the sensor fusion problem.
 
-	//todo Set these automatically somewhere?
 	size_t stateGlobalSize_; ///< The dimension of the parameters the make up the state.
 	size_t stateLocalSize_; ///< The dimension of the parameters the make up the
 							///< state in local space (will be smaller than
 							///< StateBase::stateGlobalSize_ when a ParameterBase::parameterization_ is used).
 
-	std::vector<std::deque<std::shared_ptr<UpdateMeasBase>>> updateMeasurements_; ///< Holds all of the update measurments linked to the state.
+	std::vector<std::deque<std::shared_ptr<UpdateMeasBase>>> updateMeasurements_; ///< Holds all of the update measurements linked to the state.
 	std::vector<std::shared_ptr<ProcessChain>> processChains_; ///< Holds all of the process chains starting from this state.
 
 	std::vector<ParameterBase> parameters_; ///< Holds all of the parameter blocks in the state.
 
-	std::vector<ceres::ResidualBlockId> residualBlockIds_; ///< Keeps track of which residual blocks are linked to this state in the Ceres solver. This is needed to get all of the relevent residual blocks when marginalizing the state.
-
+	std::vector<ceres::ResidualBlockId> residualBlockIds_; ///< Keeps track of which residual blocks are linked to this state in the Ceres solver.
+														   ///< This is needed to get all of the relevant residual blocks when marginalizing out the state.
 };
 
 

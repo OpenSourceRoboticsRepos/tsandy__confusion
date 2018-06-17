@@ -157,11 +157,11 @@ TEST(imu_cost_opt_gravity_jacob_test, ShouldPass) {
 
 			Eigen::Vector3d wi(Eigen::Vector3d::Random());
 			Eigen::Vector3d ai(Eigen::Vector3d::Random());
-			auto meas1 = std::make_shared<ImuMeasC>(0.0, ai, wi, imuCalibration, gwr);
-			auto meas2 = std::make_shared<ImuMeasC>(0.01, ai, wi, imuCalibration, gwr);
-			auto meas3 = std::make_shared<ImuMeasC>(0.02, ai, wi, imuCalibration, gwr);
-			auto meas4 = std::make_shared<ImuMeasC>(0.03, ai, wi, imuCalibration, gwr);
-			auto meas5 = std::make_shared<ImuMeasC>(0.04, ai, wi, imuCalibration, gwr);
+			auto meas1 = std::make_shared<ImuMeas>(0.0, ai, wi, imuCalibration, gwr);
+			auto meas2 = std::make_shared<ImuMeas>(0.01, ai, wi, imuCalibration, gwr);
+			auto meas3 = std::make_shared<ImuMeas>(0.02, ai, wi, imuCalibration, gwr);
+			auto meas4 = std::make_shared<ImuMeas>(0.03, ai, wi, imuCalibration, gwr);
+			auto meas5 = std::make_shared<ImuMeas>(0.04, ai, wi, imuCalibration, gwr);
 
 
 			ImuChain imuChain(optGravity);

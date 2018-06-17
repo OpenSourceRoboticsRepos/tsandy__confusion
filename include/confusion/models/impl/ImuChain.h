@@ -34,7 +34,7 @@ bool ImuChain::Evaluate(double const* const* x,
 	Eigen::Matrix<double,3,1> b_g_prop(x[4]);
 
 	//Get the current estimate of the gravity vector
-	auto firstMeasPtr = std::dynamic_pointer_cast<ImuMeasC>(measurements_.front());
+	auto firstMeasPtr = std::dynamic_pointer_cast<ImuMeas>(measurements_.front());
 	Eigen::Vector3d g_w;
 	if (optGravity_)
 		g_w = confusion::gravityVec(x[10], firstMeasPtr->imuCalibration_.gravityMagnitude_);

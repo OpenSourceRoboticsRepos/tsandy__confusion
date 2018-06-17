@@ -50,7 +50,8 @@ enum UPDATE_TYPE {
 class ImuState : public StateBase {
 public:
 	ImuState(std::vector<std::shared_ptr<Tag>>& tagVector, std::map<int,int>& tagIdMap,
-			double t = 0.0): StateBase(t, 1, 1), tagVector_(tagVector), tagIdMap_(tagIdMap) {
+			double t = 0.0): StateBase(t, NUM_PROCESS_SENSORS, NUM_UPDATE_SENSORS),
+			tagVector_(tagVector), tagIdMap_(tagIdMap) {
 #ifdef OPT_GRAVITY
 		processChains_[0] = std::make_shared<ImuChain>();
 #else
@@ -74,7 +75,7 @@ public:
 		gyroBias_.setZero();
 	}
 
-	ImuState(const ImuState* stateIn): StateBase(stateIn->t_, 1, 1),
+	ImuState(const ImuState* stateIn): StateBase(stateIn->t_, NUM_PROCESS_SENSORS, NUM_UPDATE_SENSORS),
 			T_w_i_(stateIn->T_w_i_),
 			angVel_(stateIn->angVel_),
 			linVel_(stateIn->linVel_),
@@ -160,7 +161,7 @@ public:
 				" with IMU measurement at t=" << processMeasBuffer[0][index]->t_ << std::endl;
 
 		//Align the first pose with the accelerometer measurement
-		auto imuMeasPtr = std::dynamic_pointer_cast<ImuMeasC>(processMeasBuffer[0][index]);
+		auto imuMeasPtr = std::dynamic_pointer_cast<ImuMeas>(processMeasBuffer[0][index]);
 		Eigen::Quaterniond q_w_i_init = Eigen::Quaterniond::FromTwoVectors(imuMeasPtr->a_,Eigen::Vector3d(0,0,1));
 		std::cout << "first accel: " << imuMeasPtr->a_.transpose() << ", q_w_i_init: " << q_w_i_init.coeffs().transpose() << std::endl;
 
@@ -255,11 +256,11 @@ T_w_i_.print("First pose IC");
 		double t_des = updateMeasBuffer[0].front()->t_;
 
 #ifdef OPT_GRAVITY
-		auto firstMeasPtr = std::dynamic_pointer_cast<ImuMeasC>(processMeasBuffer[0].front());
+		auto firstMeasPtr = std::dynamic_pointer_cast<ImuMeas>(processMeasBuffer[0].front());
 		Eigen::Vector3d g_w = confusion::gravityVec(firstMeasPtr->gravity_rot_.data(),
 				firstMeasPtr->imuCalibration_.gravityMagnitude_);
 #else
-		auto firstMeasPtr = std::dynamic_pointer_cast<ImuMeasC>(processMeasBuffer[0].front());
+		auto firstMeasPtr = std::dynamic_pointer_cast<ImuMeas>(processMeasBuffer[0].front());
 		Eigen::Vector3d g_w = firstMeasPtr->imuCalibration_.g_w_;
 #endif
 

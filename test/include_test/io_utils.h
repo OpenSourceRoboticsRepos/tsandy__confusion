@@ -35,7 +35,7 @@
 //todo Deque or vector for measurements?
 //This imports imu, tag and igps data from one data file. Used on the 230617 datasets.
 bool importDataFromBag(std::string bag_in,
-		std::deque<std::shared_ptr<ImuMeasC>>& imuMeasVec, std::vector<std::shared_ptr<TagMeas>>& tagMeasVec,
+		std::deque<std::shared_ptr<ImuMeas>>& imuMeasVec, std::vector<std::shared_ptr<TagMeas>>& tagMeasVec,
 		const ImuCalibration& imuCalibration, const TagMeasCalibration& tagMeasCalibration,
 		Eigen::Vector2d& gravity_rot, Eigen::Matrix<double,3,4>& projMat,
 		confusion::Pose<double>& T_c_i) {
@@ -87,7 +87,7 @@ bool importDataFromBag(std::string bag_in,
 //							  imuMsg->angular_velocity.y,
 //							  imuMsg->angular_velocity.z);
 //
-//			ImuMeasC meas(t_imu_source, imuMsg->seq, a, w, imuMsg->syncOutFlag);
+//			ImuMeas meas(t_imu_source, imuMsg->seq, a, w, imuMsg->syncOutFlag);
 //			imuMeasVec.push_back(meas);
 //
 //			continue;
@@ -106,8 +106,8 @@ bool importDataFromBag(std::string bag_in,
 							  imuMsg2->angular_velocity.y,
 							  imuMsg2->angular_velocity.z);
 
-//			ImuMeasC meas(t_imu_source, a, w, imuCalibration, gravity_rot, 0);
-			imuMeasVec.push_back(std::make_shared<ImuMeasC>(t_imu_source, a, w, imuCalibration, gravity_rot, IMU));
+//			ImuMeas meas(t_imu_source, a, w, imuCalibration, gravity_rot, 0);
+			imuMeasVec.push_back(std::make_shared<ImuMeas>(t_imu_source, a, w, imuCalibration, gravity_rot, IMU));
 
 			continue;
 		}

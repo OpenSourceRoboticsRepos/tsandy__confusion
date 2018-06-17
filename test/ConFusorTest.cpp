@@ -65,7 +65,7 @@ std::vector<double> saveStaticParameterValues(const StaticParameterVector& stati
 	return values;
 }
 
-void runConFusor(std::deque<std::shared_ptr<ImuMeasC>>& imuMeasVec,
+void runConFusor(std::deque<std::shared_ptr<ImuMeas>>& imuMeasVec,
 		std::vector<std::shared_ptr<TagMeas>>& tagMeasVec) {
 	const int numThreads = propertyTree.get<int>("vimhe.numThreads");
 	const int maxNumIterations = propertyTree.get<int>("vimhe.maxNumIterations");
@@ -302,9 +302,9 @@ TEST(ConFusorTest, ShouldPass) {
 
 	//MHE solution
 	const std::string bag_in = ros::package::getPath("confusion") + "/test/include_test/vi_test.bag";
-//	std::deque<ImuMeasC> imuMeasVec;
+//	std::deque<ImuMeas> imuMeasVec;
 //	std::vector<TagMeas> tagMeasVec;
-	std::deque<std::shared_ptr<ImuMeasC>> imuMeasVec;
+	std::deque<std::shared_ptr<ImuMeas>> imuMeasVec;
 	std::vector<std::shared_ptr<TagMeas>> tagMeasVec;
 
 //	initializeProjMat();

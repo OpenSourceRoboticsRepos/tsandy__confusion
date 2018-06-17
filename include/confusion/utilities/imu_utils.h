@@ -379,9 +379,9 @@ struct ImuCalibration {
 };
 
 
-class ImuMeasC : public ProcessMeasBase {
+class ImuMeas : public ProcessMeasBase {
 public:
-	ImuMeasC(double t, const Eigen::Vector3d& a_in, const Eigen::Vector3d& w_in,
+	ImuMeas(double t, const Eigen::Vector3d& a_in, const Eigen::Vector3d& w_in,
 			const ImuCalibration& imuCalibration, Eigen::Vector2d& gravity_rot, int measurementType = 0):
 		ProcessMeasBase(measurementType, t), a_(a_in), w_(w_in),
 		imuCalibration_(imuCalibration), gravity_rot_(gravity_rot) { }
@@ -430,7 +430,7 @@ void integrate(Eigen::Matrix<T,3,1>& p_, Eigen::Quaternion<T>& q_,
 		return;
 	}
 
-	auto u_ = std::dynamic_pointer_cast<ImuMeasC>(meas_);
+	auto u_ = std::dynamic_pointer_cast<ImuMeas>(meas_);
 
 	//Propagate p
 	p_ += v_ * dt_;
@@ -523,7 +523,7 @@ void integrate_opt_gravity(Eigen::Matrix<T,3,1>& p_, Eigen::Quaternion<T>& q_,
 		return;
 	}
 
-	auto u_ = std::dynamic_pointer_cast<ImuMeasC>(meas_);
+	auto u_ = std::dynamic_pointer_cast<ImuMeas>(meas_);
 
 	//Propagate p
 	p_ += v_ * dt_;
@@ -600,7 +600,7 @@ bool integrate_no_jacob(Eigen::Matrix<T,3,1>& p_, Eigen::Quaternion<T>& q_,
 		return false;
 	}
 
-	auto u_ = std::dynamic_pointer_cast<ImuMeasC>(meas_);
+	auto u_ = std::dynamic_pointer_cast<ImuMeas>(meas_);
 
 	//Propagate p
 	p_ += v_ * dt_;

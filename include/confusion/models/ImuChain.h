@@ -105,7 +105,7 @@ public:
 			std::cout << "xj_parameters are empty for an ImuChain!?" << std::endl;
 		}
 
-		auto firstMeasPtr = std::dynamic_pointer_cast<ImuMeasC>(measurements_.front());
+		auto firstMeasPtr = std::dynamic_pointer_cast<ImuMeas>(measurements_.front());
 		
 		if (optGravity_)
 			staticParameterPointers_.push_back(firstMeasPtr->gravity_rot_.data());
