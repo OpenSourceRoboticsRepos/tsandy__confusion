@@ -18,7 +18,7 @@
 #define INCLUDE_HYA_EST_SOLVERPARAMETERS_H_
 
 #include <Eigen/Core>
-#include "TagMeasR.h"
+#include "confusion/models/TagMeas.h"
 #include "confusion/utilities/imu_utils.h"
 
 struct SolverParameters {

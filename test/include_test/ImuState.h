@@ -14,8 +14,8 @@
  * limitations under the License.
  */
 
-#ifndef INCLUDE_HYA_EST_IMUSTATER_H_
-#define INCLUDE_HYA_EST_IMUSTATER_H_
+#ifndef INCLUDE_CONFUSION_IMUSTATE_H_
+#define INCLUDE_CONFUSION_IMUSTATE_H_
 
 //#define OPT_GRAVITY
 
@@ -26,7 +26,7 @@
 #include "confusion/ParameterBase.h"
 #include "confusion/StateBase.h"
 #include "SolverParameters.h"
-#include "TagMeasR.h"
+#include "confusion/models/TagMeas.h"
 //#include "adrl_tag_detector/april_tag_detector.hpp"
 #include "confusion/models/ImuChain.h"
 
@@ -47,9 +47,9 @@ enum UPDATE_TYPE {
 	NUM_UPDATE_SENSORS
 };
 
-class ImuStateR : public StateBase {
+class ImuState : public StateBase {
 public:
-	ImuStateR(std::vector<std::shared_ptr<Tag>>& tagVector, std::map<int,int>& tagIdMap,
+	ImuState(std::vector<std::shared_ptr<Tag>>& tagVector, std::map<int,int>& tagIdMap,
 			double t = 0.0): StateBase(t, 1, 1), tagVector_(tagVector), tagIdMap_(tagIdMap) {
 #ifdef OPT_GRAVITY
 		processChains_[0] = std::make_shared<ImuChain>();
@@ -74,7 +74,7 @@ public:
 		gyroBias_.setZero();
 	}
 
-	ImuStateR(const ImuStateR* stateIn): StateBase(stateIn->t_, 1, 1),
+	ImuState(const ImuState* stateIn): StateBase(stateIn->t_, 1, 1),
 			T_w_i_(stateIn->T_w_i_),
 			angVel_(stateIn->angVel_),
 			linVel_(stateIn->linVel_),
@@ -119,7 +119,7 @@ public:
 ////		}
 //std::cout << "here2" << std::endl;
 //		//Initialize the pose from the tag measurement
-//		auto tagMeasPtr = std::dynamic_pointer_cast<TagMeasR>(updateMeasBuffer[0].front());
+//		auto tagMeasPtr = std::dynamic_pointer_cast<TagMeas>(updateMeasBuffer[0].front());
 //		t_ = tagMeasPtr->t_;
 ////std::cout << "tag_corners: " << tagMeasPtr->tagDetection_.corners[0][0] << "," << tagMeasPtr->tagDetection_.corners[0][1] << "; " << tagMeasPtr->tagDetection_.corners[3][0] << "," << tagMeasPtr->tagDetection_.corners[3][1] << std::endl;
 ////std::cout << "projMat: " << tagMeasPtr->tagMeasCalibration_.projMat_ << std::endl;
@@ -165,7 +165,7 @@ public:
 		std::cout << "first accel: " << imuMeasPtr->a_.transpose() << ", q_w_i_init: " << q_w_i_init.coeffs().transpose() << std::endl;
 
 		//Initialize the first tag pose. It is coincident with the world origin, but rotated.
-		auto tagMeasPtr = std::dynamic_pointer_cast<TagMeasR>(updateMeasBuffer[0].front());
+		auto tagMeasPtr = std::dynamic_pointer_cast<TagMeas>(updateMeasBuffer[0].front());
 		t_ = tagMeasPtr->t_;
 		confusion::Pose<double>T_c_t_init = tagMeasPtr->getTct();
 T_c_t_init.print("T_c_t_init");
@@ -213,10 +213,10 @@ T_w_i_.print("First pose IC");
 //			const std::vector<std::deque<std::shared_ptr<ProcessMeasBase>>>& processMeasBuffer,
 //			const std::vector<std::deque<std::shared_ptr<UpdateMeasBase>>>& updateMeasBuffer) {
 //		//todo Could pass the pose to the constructor instead...
-//		auto newStatePtr = std::make_shared<ImuStateR>(updateMeasBuffer[0].front()->t_);
+//		auto newStatePtr = std::make_shared<ImuState>(updateMeasBuffer[0].front()->t_);
 //
 //		//Initialize the pose from the tag measurement
-//		auto tagMeasPtr = std::dynamic_pointer_cast<TagMeasR>(updateMeasBuffer[0].front());
+//		auto tagMeasPtr = std::dynamic_pointer_cast<TagMeas>(updateMeasBuffer[0].front());
 //
 //		Eigen::Matrix4d T_c_t_mat = getRelativeTransform(tagMeasPtr->tagDetection_, tagMeasPtr->tagMeasCalibration_.tagSize_,
 //					tagMeasPtr->tagMeasCalibration_.projMat_(0,0), tagMeasPtr->tagMeasCalibration_.projMat_(1,1),
@@ -251,7 +251,7 @@ T_w_i_.print("First pose IC");
 //		"; t_imu_back=" << processMeasBuffer[0].back()->t_ << std::endl;
 
 		//Forward propagate through the IMU measurements
-		auto state = std::make_shared<ImuStateR>(this);
+		auto state = std::make_shared<ImuState>(this);
 		double t_des = updateMeasBuffer[0].front()->t_;
 
 #ifdef OPT_GRAVITY
@@ -277,7 +277,7 @@ T_w_i_.print("First pose IC");
 		updateMeasurements_[measPtr->measType_].push_back(measPtr);
 
 		//Initialize the tag pose if a new tag was observed
-		auto tagMeasPtr = std::dynamic_pointer_cast<TagMeasR>(measPtr);
+		auto tagMeasPtr = std::dynamic_pointer_cast<TagMeas>(measPtr);
 		if (tagMeasPtr->tag_)
 			std::cout << "addUpdateMeas: tagMeas already has a tag assigned!?" << std::endl;
 
@@ -326,4 +326,4 @@ tagVector_.back()->T_w_t_.print("T_w_t_init");
 };
 
 
-#endif /* INCLUDE_HYA_EST_IMUSTATER_H_ */
+#endif /* INCLUDE_CONFUSION_IMUSTATE_H_ */

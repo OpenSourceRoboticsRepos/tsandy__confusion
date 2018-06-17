@@ -14,8 +14,8 @@
  * limitations under the License.
  */
 
-#ifndef INCLUDE_HYA_EST_TAGMEASR_H_
-#define INCLUDE_HYA_EST_TAGMEASR_H_
+#ifndef INCLUDE_CONFUSION_TAGMEAS_H_
+#define INCLUDE_CONFUSION_TAGMEAS_H_
 
 #include <Eigen/Core>
 #include "confusion/StateBase.h"
@@ -44,29 +44,29 @@ public:
 	bool initialized_ = false;
 };
 
-class TagMeasR;
+class TagMeas;
 
-class TagCostR {
+class TagCost {
 public:
-	TagCostR(TagMeasR* tagMeas): tagMeas_(tagMeas) { }
+	TagCost(TagMeas* tagMeas): tagMeas_(tagMeas) { }
 
 	template <typename T>
 	bool operator()(T const* t_w_i_, T const* q_w_i_,
 			T const* t_c_i_, T const* q_c_i_,
 			T const* t_w_t_, T const* q_w_t_, T* residual_) const;
 
-	TagMeasR* tagMeas_;
+	TagMeas* tagMeas_;
 };
 
 
-class TagMeasR : public UpdateMeasBase {
+class TagMeas : public UpdateMeasBase {
 public:
-	TagMeasR(double t, const TagDetection tagDetection, confusion::Pose<double>& T_c_i,
+	TagMeas(double t, const TagDetection tagDetection, confusion::Pose<double>& T_c_i,
 			const TagMeasCalibration& tagMeasCalibration, int measurementType = 0):
 		UpdateMeasBase(measurementType, t), tag_(nullptr), tagDetection_(tagDetection),
 		T_c_i_(T_c_i), tagMeasCalibration_(tagMeasCalibration)
 	{
-		pose_cf = new ceres::AutoDiffCostFunction<TagCostR, 8, 3, 4, 3, 4, 3, 4>(new TagCostR(this));
+		pose_cf = new ceres::AutoDiffCostFunction<TagCost, 8, 3, 4, 3, 4, 3, 4>(new TagCost(this));
 
 		staticParameterPointers_.push_back(T_c_i_.trans.data());
 		staticParameterPointers_.push_back(T_c_i_.rot.coeffs().data());
@@ -90,7 +90,7 @@ public:
 		staticParameterPointers_.push_back(tag_->T_w_t_.rot.coeffs().data());
 	}
 
-	~TagMeasR() {
+	~TagMeas() {
 		if (pose_cf)
 			delete pose_cf;
 	}
@@ -105,7 +105,7 @@ public:
 
 	ceres::ResidualBlockId addCostToProblem(ceres::Problem* problem) {
 //		if (!pose_cf)
-//			pose_cf = std::make_shared<ceres::AutoDiffCostFunction<TagMeasR, 8, 3, 4, 3, 4, 3, 4>>(this);
+//			pose_cf = std::make_shared<ceres::AutoDiffCostFunction<TagMeas, 8, 3, 4, 3, 4, 3, 4>>(this);
 
 		ceres::HuberLoss* lossFunctionPtr;
 		if (!tagMeasCalibration_.tagUseLossFunction_)
@@ -144,7 +144,7 @@ public:
 
 //	void check() {
 //		if (!tag_)
-//			std::cout << "ERROR: TagMeasR doesn't have a Tag assigned to it!" << std::endl;
+//			std::cout << "ERROR: TagMeas doesn't have a Tag assigned to it!" << std::endl;
 //		if (tagDetection_.id != tag_->tagId_)
 //			std::cout << "Update meas at t=" << t_ << " had tag detection id " <<
 //			tagDetection_.id << " but tag id " << tag_->tagId_ << std::endl;
@@ -153,7 +153,7 @@ public:
 	bool checkDerived() {
 		bool res = true;
 		if (!tag_) {
-			std::cout << "ERROR: TagMeasR at " << t_ << " of type " << measType_ << " doesn't have a Tag assigned to it!" << std::endl;
+			std::cout << "ERROR: TagMeas at " << t_ << " of type " << measType_ << " doesn't have a Tag assigned to it!" << std::endl;
 			res = false;
 		}
 		if (tagDetection_.id != tag_->tagId_) {
@@ -173,7 +173,7 @@ public:
 };
 
 template <typename T>
-bool TagCostR::operator()(T const* t_w_i_, T const* q_w_i_,
+bool TagCost::operator()(T const* t_w_i_, T const* q_w_i_,
 		T const* t_c_i_, T const* q_c_i_,
 		T const* t_w_t_, T const* q_w_t_, T* residual_) const {
 //#ifdef COST_DEBUG
@@ -217,4 +217,4 @@ bool TagCostR::operator()(T const* t_w_i_, T const* q_w_i_,
 	return true;
 }
 
-#endif /* INCLUDE_HYA_EST_TAGMEASR_H_ */
+#endif /* INCLUDE_CONFUSION_TAGMEAS_H_ */

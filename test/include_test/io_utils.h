@@ -23,8 +23,8 @@
 #include <rosbag/bag.h>
 #include <rosbag/view.h>
 #include "confusion/utilities/imu_utils.h"
-#include "include_test/TagMeasR.h"
-#include "include_test/ImuStateR.h"
+#include "confusion/models/TagMeas.h"
+#include "include_test/ImuState.h"
 //#include "con-fusion/utilities/rosConversions.h"
 //#include "ImuMsg.h"
 #include <include_test/TagArray.h> //This header file was created for the message defined in adrl_tag_detector copied into confusion to avoid the dependency
@@ -35,7 +35,7 @@
 //todo Deque or vector for measurements?
 //This imports imu, tag and igps data from one data file. Used on the 230617 datasets.
 bool importDataFromBag(std::string bag_in,
-		std::deque<std::shared_ptr<ImuMeasC>>& imuMeasVec, std::vector<std::shared_ptr<TagMeasR>>& tagMeasVec,
+		std::deque<std::shared_ptr<ImuMeasC>>& imuMeasVec, std::vector<std::shared_ptr<TagMeas>>& tagMeasVec,
 		const ImuCalibration& imuCalibration, const TagMeasCalibration& tagMeasCalibration,
 		Eigen::Vector2d& gravity_rot, Eigen::Matrix<double,3,4>& projMat,
 		confusion::Pose<double>& T_c_i) {
@@ -134,8 +134,8 @@ bool importDataFromBag(std::string bag_in,
 				td.corners[1][0] = tagMsg->tags[i].corners[3].x;
 				td.corners[1][1] = tagMsg->tags[i].corners[3].y;
 
-//				TagMeasR tagMeas(tagMsg->header.stamp.toSec(), td, T_c_i, tagMeasCalibration, 0);
-				tagMeasVec.push_back(std::make_shared<TagMeasR>(tagMsg->header.stamp.toSec(), td, T_c_i, tagMeasCalibration, TAG));
+//				TagMeas tagMeas(tagMsg->header.stamp.toSec(), td, T_c_i, tagMeasCalibration, 0);
+				tagMeasVec.push_back(std::make_shared<TagMeas>(tagMsg->header.stamp.toSec(), td, T_c_i, tagMeasCalibration, TAG));
 			}
 
 			continue;

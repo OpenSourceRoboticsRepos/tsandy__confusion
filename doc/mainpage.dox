@@ -1,6 +1,9 @@
 /*!
 \mainpage Overview
 
+\note This package is still in a pre-releaese phase. Please anticiapte significant
+changes in the API before the first stable release is pushed.
+
 @tableofcontents
 
 \section ConFusion

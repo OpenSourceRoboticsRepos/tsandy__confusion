@@ -44,8 +44,8 @@
 
 
 #include "include_test/april_tag_detector.h" // TODO: Remove this dependency or add into con-fusion!!
-#include "include_test/ImuStateR.h"
-#include "include_test/TagMeasR.h"
+#include "include_test/ImuState.h"
+#include "confusion/models/TagMeas.h"
 #include "include_test/io_utils.h"
 #include "include_test/SolverParameters.h"
 
@@ -66,7 +66,7 @@ std::vector<double> saveStaticParameterValues(const StaticParameterVector& stati
 }
 
 void runConFusor(std::deque<std::shared_ptr<ImuMeasC>>& imuMeasVec,
-		std::vector<std::shared_ptr<TagMeasR>>& tagMeasVec) {
+		std::vector<std::shared_ptr<TagMeas>>& tagMeasVec) {
 	const int numThreads = propertyTree.get<int>("vimhe.numThreads");
 	const int maxNumIterations = propertyTree.get<int>("vimhe.maxNumIterations");
 	const int batchSize = propertyTree.get<int>("vimhe.batchSize");
@@ -97,7 +97,7 @@ void runConFusor(std::deque<std::shared_ptr<ImuMeasC>>& imuMeasVec,
 	std::vector<std::shared_ptr<Tag>> tagVector;
 	std::map<int,int> tagIdMap; //<tagId,tagVector index>
 
-	ConFusor conFusor(std::make_shared<ImuStateR>(tagVector, tagIdMap));
+	ConFusor conFusor(std::make_shared<ImuState>(tagVector, tagIdMap));
 	conFusor.stateVector_.front()->setInitialStateWeighting(stateParamInitialWeightings);
 	conFusor.setSolverOptions(numThreads, maxNumIterations);
     bool removedStateLastTime = false;
@@ -283,18 +283,12 @@ TEST(ConFusorTest, ShouldPass) {
 	solverParameters.tagMeasCalibration_.tagSize_ = propertyTree.get<double>("vimhe.tagSize");
 	solverParameters.imuCalibration_.gravityMagnitude_ = propertyTree.get<double>("vimhe.gravityMagnitude");
 
-	{
-		const double wi_stddev_ = propertyTree.get<double>("vimhe.wi_stddev");
-		const double ai_stddev_ = propertyTree.get<double>("vimhe.ai_stddev");
-		const double bg_stddev_ = propertyTree.get<double>("vimhe.bg_stddev");
-		const double ba_stddev_ = propertyTree.get<double>("vimhe.ba_stddev");
-		const double tag_corner_stddev_ = propertyTree.get<double>("vimhe.tag_corner_stddev");
-		solverParameters.wi_stddev_ = wi_stddev_;
-		solverParameters.ai_stddev_ = ai_stddev_;
-		solverParameters.bg_stddev_ = bg_stddev_;
-		solverParameters.ba_stddev_ = ba_stddev_;
-		solverParameters.tag_corner_stddev_ = tag_corner_stddev_;
-	}
+	solverParameters.wi_stddev_ = propertyTree.get<double>("vimhe.wi_stddev");
+	solverParameters.ai_stddev_ = propertyTree.get<double>("vimhe.ai_stddev");
+	solverParameters.bg_stddev_ = propertyTree.get<double>("vimhe.bg_stddev");
+	solverParameters.ba_stddev_ = propertyTree.get<double>("vimhe.ba_stddev");
+	solverParameters.tag_corner_stddev_ = propertyTree.get<double>("vimhe.tag_corner_stddev");
+
 	solverParameters.initialize();
 
 	T_c_i.trans(0) = propertyTree.get<double>("vimhe.T_c_i.px");
@@ -309,9 +303,9 @@ TEST(ConFusorTest, ShouldPass) {
 	//MHE solution
 	const std::string bag_in = ros::package::getPath("confusion") + "/test/include_test/vi_test.bag";
 //	std::deque<ImuMeasC> imuMeasVec;
-//	std::vector<TagMeasR> tagMeasVec;
+//	std::vector<TagMeas> tagMeasVec;
 	std::deque<std::shared_ptr<ImuMeasC>> imuMeasVec;
-	std::vector<std::shared_ptr<TagMeasR>> tagMeasVec;
+	std::vector<std::shared_ptr<TagMeas>> tagMeasVec;
 
 //	initializeProjMat();
 	importDataFromBag(bag_in, imuMeasVec, tagMeasVec, solverParameters.imuCalibration_,
