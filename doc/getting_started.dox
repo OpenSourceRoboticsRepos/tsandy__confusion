@@ -86,14 +86,17 @@ To create a new process chain model deriving from ProcessChain, define the follo
 To create a program which runs a ConFusor sensor fusion problem:
 	- Create a ConFusor object, passing a shared pointer to an instance of the desired 
 		derived state class.
-	- You can set the confidence in the initial state with conFusor_.stateVector_.front()->setInitialStateWeighting(stateParamInitialWeightings);
-	- Static parameters can be added to the problem before running via conFusor_.addStaticParameter(ParameterBase).
+	- You can set the confidence in the initial state with i.e. conFusor_.stateVector_.front()->setInitialStateWeighting(stateParamInitialWeightings);
+	- Static parameters can be added to the problem before running via ConFusor::addStaticParameter.
 		Static parameters are by default only added to the sensor fusion problem once
-		they are linked to a measurement. If you want to add it immediately and 
-		apply some initial confidence to the values, use 
-		setInitialConstraintWeighting on the parameter.
+		they are linked to a measurement. You can define some prior confidence in the prior parameters
+		via ParameterBase::setInitialConstraintWeighting and that constraint will be included in the
+		ConFusor::priorConstraint_ once that static parameter goes active.
 	- The ConFusor can be run in a multi-threaded manner, with measurements
-		being added from one thread, and running the estimator (assignMeasurements() and optimize())
+		being added from one or more threads (via i.e. ConFusor::addUpdateMeasurement), and running the estimator (ConFusor::assignMeasurements() and ConFusor::optimize())
 		from another thread.
+	- While the ConFusor exposes the functions to marginalize states and parameters during operation (ConFusor::marginalizeFrontStates, ConFusor::removeIntermediateState), it is up to
+		the user to create the logic to decide when states should be removed. This is typically done between the
+		calls to ConFusor::assignMeasurements() and ConFusor::optimize().
 	
 */
