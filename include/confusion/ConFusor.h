@@ -53,12 +53,16 @@ public:
 	 * Add a new process measurement to the ConFusor. It will be assigned to the
 	 * appropriate state the next time assignMeasurements() is called.
 	 * This can be called from a different thread than the one that calls assignMeasurements.
+	 *
+	 * @param Shared pointer to the measurement
 	 */
 	void addProcessMeasurement(std::shared_ptr<ProcessMeasBase> processMeasurement);
 	/**
 	 * Add a new update measurement to the ConFusor. It will be assigned to the
 	 * appropriate state the next time assignMeasurements() is called.
 	 * This can be called from a different thread than the one that calls assignMeasurements.
+	 *
+	 * @param Shared pointer to the measurement
 	 */
 	void addUpdateMeasurement(std::shared_ptr<UpdateMeasBase> updateMeasurement);
 	/**
@@ -66,6 +70,8 @@ public:
 	 * appropriate state the next time assignMeasurements() is called. The
 	 * measurements can be of different types.
 	 * This can be called from a different thread than the one that calls assignMeasurements.
+	 *
+	 * @param Vector of shared pointers to the measurements
 	 */
 	void addProcessMeasurements(std::vector<std::shared_ptr<ProcessMeasBase>> processMeasurements);
 	/**
@@ -73,12 +79,39 @@ public:
 	 * appropriate state the next time assignMeasurements() is called. The
 	 * measurements can be of different types.
 	 * This can be called from a different thread than the one that calls assignMeasurements.
+	 *
+	 * @param Vector of shared pointers to the measurements
 	 */
 	void addUpdateMeasurements(std::vector<std::shared_ptr<UpdateMeasBase>> updateMeasurements);
 
-//	void setInitialStateWeighting(Eigen::MatrixXd stateInitialWeighting);
+	/**
+	 * @brief Set the solver options for the MHE optimization problems
+	 *
+	 * @param numThreads Number of threads used for cost function computations. Regardless of this value, only one thread is used for the final optimization computations, though.
+	 * @param maxIterations Maximum number of iterations allowed for the solver.
+	 */
 	void setSolverOptions(int numThreads, int maxIterations);
+
+	/**
+	 * @brief Create new states and assign measurements to the states
+	 *
+	 * This should be called by the estimation thread to first set up the problem structure
+	 * such that additional logic can be used to manage the optimized states and
+	 * parameters.
+	 *
+	 * @return Returns true if a new state was created
+	 */
 	bool assignMeasurements();
+
+	/**
+	 * @brief Get the covariance between two estimated parameters after solving
+	 * @param param1
+	 * @param param1_size
+	 * @param param2
+	 * @param param2_size
+	 * @param ss
+	 * @param cov_out
+	 */
 	void checkCovariance(const double* param1, const size_t param1_size,
 		const double* param2, size_t param2_size, std::string ss,
 		Eigen::MatrixXd* cov_out = nullptr);
