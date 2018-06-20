@@ -45,16 +45,15 @@ ConFusion is released under the
 <a href="https://www.apache.org/licenses/LICENSE-2.0" target="_blank">Apache Licence, Version 2.0</a>.
  
 
-\section cite_ct How to cite ConFusion
+\section cite_confusion How to cite ConFusion
 
-\code
-@misc{TODO!,
-  author = "Sandy, Timothy and Kerscher, Simon and Buchli, Jonas",
-  title = "ConFusion: Sensor Fusion for Complex Robotic Systems using Nonlinear Optimization",
-  howpublished = "todo",
-  year = "2018", 
-  note = "todo"
+\verbatim
+@article{sandy2018confusion,
+  title={ConFusion: Sensor Fusion for Complex Robotic Systems using Nonlinear Optimization},
+  author={Sandy, Timothy and Kerscher, Simon and Buchli, Jonas},
+  journal={arXiv preprint arXiv:1806.07115},
+  year={2018}
 }
-\endcode
+\endverbatim
 
 */

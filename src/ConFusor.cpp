@@ -292,14 +292,7 @@ void ConFusor::getResiduals(Eigen::VectorXd& priorResidual,
 
 	//todo Be careful. Here the order of the residual blocks is assumed to be
 	//consistent with how they are added to the problem in StateBase::addCostsToProblem
-	priorResidual.resize(priorConstraint_.priorErrorOffset_.size()+1);
-	priorResidual(0) = stateVector_.front()->t_;
 	int residual_index = 0;
-	for (int i=0; i<priorConstraint_.priorErrorOffset_.size(); ++i) {
-		priorResidual(i+1) = residuals_[residual_index];
-		++residual_index;
-	}
-
 	for (int i=0; i<stateVector_.size(); ++i) {
 		for (int j=0; j<stateVector_[i]->numUpdateSensors_; ++j) {
 			for (int k=0; k<stateVector_[i]->updateMeasurements_[j].size(); ++k) {
@@ -328,6 +321,13 @@ void ConFusor::getResiduals(Eigen::VectorXd& priorResidual,
 				}
 			}
 		}
+	}
+
+	priorResidual.resize(priorConstraint_.priorErrorOffset_.size()+1);
+	priorResidual(0) = stateVector_.front()->t_;
+	for (int i=0; i<priorConstraint_.priorErrorOffset_.size(); ++i) {
+		priorResidual(i+1) = residuals_[residual_index];
+		++residual_index;
 	}
 
 	if (residual_index != residuals_.size())
