@@ -28,7 +28,7 @@
 
 using namespace confusion;
 const double tolerance = 5e-8;
-static const int errorSize = 21;
+static const int errorSize = 23;
 
 void check_quats(Eigen::Quaterniond q1, Eigen::Quaterniond q2, Eigen::Vector4d dq_est, bool print = false) {
 	//Print results
@@ -76,15 +76,24 @@ TEST(priorCostTest, ShouldPass) {
 		stateParameters.back().setInitialConstraintWeighting(Eigen::Matrix3d::Random());
 
 		//Create some dummy static parameters
+		Eigen::Vector2d param2cdata;
+		param2cdata.setRandom();
 		Eigen::Vector2d param2data;
 		param2data.setRandom();
+		Eigen::Vector2d param2_other_data;
+		param2_other_data.setRandom();
 		Pose<double> paramPose;
 		paramPose.trans.setRandom();
 		paramPose.rot.coeffs().setRandom();
 		paramPose.rot.coeffs().normalize();
 		StaticParameterVector staticParameters;
-		ParameterBase param2c(param2data.data(), 2, true);
-		staticParameters.addParameter(param2c);
+		ParameterBase param2(param2data.data(), 2);
+		param2.setInitialConstraintWeighting(Eigen::Matrix2d::Random());
+		ParameterBase param2_const(param2cdata.data(), 2, true);
+		ParameterBase param2_other(param2_other_data.data(), 2);
+		staticParameters.addParameter(param2);
+		staticParameters.addParameter(param2_const);
+		staticParameters.addParameter(param2_other); //This one isnt immediately added to the prior problem
 		ParameterBase transParam(paramPose.trans.data(), 3);
 		transParam.setInitialConstraintWeighting(Eigen::Matrix3d::Random());
 		staticParameters.addParameter(transParam);
@@ -128,6 +137,17 @@ TEST(priorCostTest, ShouldPass) {
 		priorConstraint.priorCostWeighting_.setRandom();
 		priorConstraint.priorErrorOffset_.setRandom();
 
+		//Perturb the state to simulate some optimizer action
+		T_w_i.trans.setRandom();
+		T_w_i.rot.coeffs().setRandom();
+		T_w_i.rot.coeffs().normalize();
+		linVel.setRandom();
+		accelBias.setRandom();
+		gyroBias.setRandom();
+		param2data.setRandom();
+		paramPose.trans.setRandom();
+		paramPose.rot.coeffs().setRandom();
+		paramPose.rot.coeffs().normalize();
 
 		//Create the prior cost
 		PriorCost* priorCost = priorConstraint.createPriorCost();
@@ -139,7 +159,7 @@ TEST(priorCostTest, ShouldPass) {
 		Eigen::Matrix<double,errorSize,3,Eigen::RowMajor> de_dv;
 		Eigen::Matrix<double,errorSize,3,Eigen::RowMajor> de_dba;
 		Eigen::Matrix<double,errorSize,3,Eigen::RowMajor> de_dbg;
-	//	Eigen::Matrix<double,errorSize,2,Eigen::RowMajor> de_dp2;
+		Eigen::Matrix<double,errorSize,2,Eigen::RowMajor> de_dp2;
 		Eigen::Matrix<double,errorSize,3,Eigen::RowMajor> de_dpt;
 		Eigen::Matrix<double,errorSize,4,Eigen::RowMajor> de_dpq;
 		jacobians.push_back(de_dt.data());
@@ -147,7 +167,7 @@ TEST(priorCostTest, ShouldPass) {
 		jacobians.push_back(de_dv.data());
 		jacobians.push_back(de_dba.data());
 		jacobians.push_back(de_dbg.data());
-	//	jacobians.push_back(nullptr); //de_dp2.data());
+		jacobians.push_back(de_dp2.data());
 		jacobians.push_back(de_dpt.data());
 		jacobians.push_back(de_dpq.data());
 
@@ -155,29 +175,36 @@ TEST(priorCostTest, ShouldPass) {
 
 		//Perturb the estimated parameters
 		Eigen::Vector3d dt(Eigen::Vector3d::Random());
-		dt *= 1e-6;
+		dt *= 1e-4;
 		T_w_i.trans += dt;
 
 		Eigen::Vector4d dq(Eigen::Vector4d::Random());
-		dq *= 1e-6;
+		dq *= 1e-4;
 		T_w_i.rot.coeffs() += dq;
 
 		Eigen::Vector3d dpt(Eigen::Vector3d::Random());
-		dpt *= 1e-6;
+		dpt *= 1e-4;
 		paramPose.trans += dpt;
 
 		Eigen::Vector4d dpq(Eigen::Vector4d::Random());
-		dpq *= 1e-6;
+		dpq *= 1e-4;
 		paramPose.rot.coeffs() += dpq;
 
 		Eigen::VectorXd e_pert(errorSize);
 		priorCost->Evaluate(priorConstraint.priorParams_.data(),e_pert.data(),nullptr);
 
+		std::cout << "e: " << e.transpose() << "\ne_pert: " << e_pert.transpose() << std::endl;
+
+		Eigen::VectorXd de = e_pert - e;
 		Eigen::VectorXd de_est = de_dt * dt + de_dq * dq + de_dpt * dpt + de_dpq * dpq;
-		std::cout << "de = " << (e_pert-e).transpose() << "\nde_est = " << de_est.transpose() << std::endl;
+
+		std::cout << "de = " << de.transpose() << "\nde_est = " << de_est.transpose() << "\n" << std::endl;
 
 	//	Eigen::Vector3d dqm = -dq;
 	//	T_w_i_.rot.coeffs() -= dq; //T_w_i_.rot = quaternionBoxPlus(T_w_i_.rot, dqm);
+
+		for (int i=0; i<e.size(); ++i)
+			EXPECT_LT(fabs(de(i)-de_est(i)),tolerance);
 	}
 }
 

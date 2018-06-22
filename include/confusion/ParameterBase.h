@@ -88,7 +88,7 @@ public:
     void boxMinus(double const* xi, double const* xj, double* dist) const {
     	const Eigen::Quaterniond qi(xi);
     	const Eigen::Quaterniond qj(xj);
-
+//std::cout << "qi: " << qi.coeffs().transpose() << "\nqj: " << qj.coeffs().transpose() << std::endl;
     	confusion::QuatDistance(qi, qj, dist);
     }
 

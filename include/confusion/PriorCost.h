@@ -79,6 +79,7 @@ public:
 
 		//Evaluate for the static parameters
 		for (int i=0; i<marginalizedParams_.size(); ++i) {
+//std::cout << "i=" << i << "; errorSize: " << errorSize << std::endl;
 			if (!marginalizedParams_[i].constant_) {
 				if (marginalizedParams_[i].parameterization_) {
 //std::cout << "i=" << i << "; p0_check=" << marginalizedParams_[i].copyOfData_[0] << "; p0=" << x[0][0] << std::endl;
