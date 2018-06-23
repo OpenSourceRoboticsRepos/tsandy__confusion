@@ -287,6 +287,16 @@ public:
 		return param;
 	}
 
+	void toCout() const {
+		std::cout << "[";
+		for(int i=0; i<size_; ++i) {
+			std::cout << data_[i];
+			if (i+1 < size_)
+				std::cout << ",";
+		}
+		std::cout << "]";
+	}
+
 	double* data_;
 	size_t size_; //The size of the parameter before applying the local parameterization (e.g. 4 for a quaternion)
 	size_t localSize_;

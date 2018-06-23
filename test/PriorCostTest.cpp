@@ -18,6 +18,7 @@
 #define CONFUSION_PRIORCOSTTEST_CPP_
 
 //#define OPT_DEBUG
+#define PRINT_PRIOR_COST
 
 #include <gtest/gtest.h>
 #include "confusion/ParameterBase.h"
@@ -114,6 +115,14 @@ TEST(priorCostTest, ShouldPass) {
 		priorConstraint.fixMarginalizedParams();
 		priorConstraint.initialize();
 
+		//Store the marginalized parameters for comparison later
+		Pose<double> T_w_i_marg = T_w_i;
+		Eigen::Vector3d linVel_marg = linVel;
+		Eigen::Vector3d accelBias_marg = accelBias;
+		Eigen::Vector3d gyroBias_marg = gyroBias;
+		Eigen::Vector2d param2data_marg = param2data;
+		Pose<double> paramPose_marg = paramPose;
+
 		for (auto& iter: staticParameters) {
 			if (//iter.second.active_ &&
 					iter.second.immediatelyAddToPrior_ &&
@@ -134,8 +143,14 @@ TEST(priorCostTest, ShouldPass) {
 		EXPECT_EQ(priorConstraint.priorErrorOffset_.rows(),errorSize);
 
 		//Set a random confidence in the prior parameters
-		priorConstraint.priorCostWeighting_.setRandom();
-		priorConstraint.priorErrorOffset_.setRandom();
+		priorConstraint.priorCostWeighting_.setIdentity(); //Random();
+		priorConstraint.priorErrorOffset_.setZero(); //To test if the parameters get back to their original values
+
+//		//Make sure the priorCostWeighting is full rank
+//		Eigen::MatrixXd weighting_offset(errorSize,errorSize);
+//		weighting_offset.setIdentity();
+////		weighting_offset *= 1e-3;
+//		priorConstraint.priorCostWeighting_ = priorConstraint.priorCostWeighting_ * weighting_offset;
 
 		//Perturb the state to simulate some optimizer action
 		T_w_i.trans.setRandom();
@@ -182,6 +197,10 @@ TEST(priorCostTest, ShouldPass) {
 		dq *= 1e-4;
 		T_w_i.rot.coeffs() += dq;
 
+		Eigen::Vector2d dp2(Eigen::Vector2d::Random());
+		dp2 *= 1e-4;
+		param2data += dp2;
+
 		Eigen::Vector3d dpt(Eigen::Vector3d::Random());
 		dpt *= 1e-4;
 		paramPose.trans += dpt;
@@ -196,7 +215,7 @@ TEST(priorCostTest, ShouldPass) {
 		std::cout << "e: " << e.transpose() << "\ne_pert: " << e_pert.transpose() << std::endl;
 
 		Eigen::VectorXd de = e_pert - e;
-		Eigen::VectorXd de_est = de_dt * dt + de_dq * dq + de_dpt * dpt + de_dpq * dpq;
+		Eigen::VectorXd de_est = de_dt * dt + de_dq * dq + de_dp2 * dp2 + de_dpt * dpt + de_dpq * dpq;
 
 		std::cout << "de = " << de.transpose() << "\nde_est = " << de_est.transpose() << "\n" << std::endl;
 
@@ -205,6 +224,79 @@ TEST(priorCostTest, ShouldPass) {
 
 		for (int i=0; i<e.size(); ++i)
 			EXPECT_LT(fabs(de(i)-de_est(i)),tolerance);
+
+
+
+		//Try optimizing over the cost to get back to the marginalized values
+		ceres::Problem::Options problemOptions_;
+		problemOptions_.cost_function_ownership = ceres::DO_NOT_TAKE_OWNERSHIP;
+		problemOptions_.local_parameterization_ownership = ceres::DO_NOT_TAKE_OWNERSHIP;
+
+		ceres::Problem problem(problemOptions_);
+		ceres::Solver::Options options;
+		options.minimizer_progress_to_stdout = true;
+		options.update_state_every_iteration = true;
+		options.parameter_tolerance = 1e-10;
+//		options.max_num_iterations = 10; //todo Only for debugging!
+
+		problem.AddResidualBlock(priorCost, NULL, priorConstraint.priorParams_);
+
+		//Add the state parameters to the problem
+		for(int i=0; i<stateParameters.size(); ++i)
+			stateParameters[i].addToProblem(&problem);
+
+		//Add the static parameters to the problem
+		staticParameters.getParameter(param2data.data())->addToProblem(&problem);
+		staticParameters.getParameter(paramPose.trans.data())->addToProblem(&problem);
+		staticParameters.getParameter(paramPose.rot.coeffs().data())->addToProblem(&problem);
+
+		//Solve
+		ceres::Solver::Summary summary;
+		Solve(options, &problem, &summary);
+
+		std::cout << summary.FullReport() << std::endl;
+
+		//The parameters should get back to the marginalized values
+		for (int i=0; i<priorConstraint.marginalizedParams_.size(); ++i) {
+			std::cout << "marg: " << priorConstraint.marginalizedParams_[i].copyOfData_.transpose() << "; est: ";
+			for (int j=0; j<priorConstraint.marginalizedParams_[i].size_; ++j) {
+				std::cout << priorConstraint.priorParams_[i][j] << ",";
+//				EXPECT_LT(fabs(priorConstraint.marginalizedParams_[i].copyOfData_(j)-priorConstraint.priorParams_[i][j]),tolerance);
+			}
+			std::cout << std::endl;
+		}
+
+		Eigen::Matrix<double,6,1> dPose = T_w_i_marg.distanceGlobal(T_w_i);
+		Eigen::Matrix<double,6,1> dPose2 = T_w_i_marg.distance(T_w_i);
+		std::cout << "dPose: " << dPose.transpose() << std::endl;
+		std::cout << "dPose2: " << dPose2.transpose() << std::endl;
+		for (int i=0; i<6; ++i)
+			EXPECT_LT(fabs(dPose(i)),tolerance);
+
+		Eigen::Matrix<double,6,1> dParamPose = paramPose_marg.distanceGlobal(paramPose);
+		Eigen::Matrix<double,6,1> dParamPose2 = paramPose_marg.distance(paramPose);
+		std::cout << "dParamPose: " << dParamPose.transpose() << std::endl;
+		std::cout << "dParamPose2: " << dParamPose2.transpose() << std::endl;
+		for (int i=0; i<6; ++i)
+			EXPECT_LT(fabs(dParamPose(i)),tolerance);
+
+		std::cout << "dParam2: " << (param2data-param2data_marg).transpose() << std::endl;
+		EXPECT_LT(fabs(param2data(0)-param2data_marg(0)),tolerance);
+		EXPECT_LT(fabs(param2data(1)-param2data_marg(1)),tolerance);
+
+		std::cout << "dlinVel: " << (linVel-linVel_marg).transpose() << std::endl;
+		for (int i=0; i<3; ++i)
+			EXPECT_LT(fabs(linVel(i)-linVel_marg(i)),tolerance);
+
+		std::cout << "daccelBias: " << (accelBias-accelBias_marg).transpose() << std::endl;
+		for (int i=0; i<3; ++i)
+			EXPECT_LT(fabs(accelBias(i)-accelBias_marg(i)),tolerance);
+
+		std::cout << "dgyroBias: " << (gyroBias-gyroBias_marg).transpose() << std::endl;
+		for (int i=0; i<3; ++i)
+			EXPECT_LT(fabs(gyroBias(i)-gyroBias_marg(i)),tolerance);
+
+		std::cout << std::endl;
 	}
 }
 

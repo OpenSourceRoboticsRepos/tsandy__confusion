@@ -17,7 +17,6 @@
 #ifndef INCLUDE_CONFUSION_PRIOR_COST_H
 #define INCLUDE_CONFUSION_PRIOR_COST_H
 
-//#define COST_DEBUG
 
 #include <memory>
 #include <Eigen/Core>
