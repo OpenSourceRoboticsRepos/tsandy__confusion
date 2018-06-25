@@ -237,6 +237,7 @@ TEST(priorCostTest, ShouldPass) {
 		options.minimizer_progress_to_stdout = true;
 		options.update_state_every_iteration = true;
 		options.parameter_tolerance = 1e-10;
+		options.gradient_tolerance = 1e-15;
 //		options.max_num_iterations = 10; //todo Only for debugging!
 
 		problem.AddResidualBlock(priorCost, NULL, priorConstraint.priorParams_);
