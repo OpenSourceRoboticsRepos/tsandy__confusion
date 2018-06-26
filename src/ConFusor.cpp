@@ -249,8 +249,10 @@ void ConFusor::optimize() {
 		}
 	}
 
+#ifdef OPT_DEBUG
 	std::cout << "Optimizing " << stateVector_.size() << " states, over a " << stateVector_.back()->t_ - stateVector_.front()->t_ <<
 			" time horizon, and " << staticParameters_.numParameters() << " static parameters" << std::endl;
+#endif
 
 	//Solve
 	Solve(solverOptions_, problem_, &summary_);
