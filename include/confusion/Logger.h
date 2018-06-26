@@ -57,7 +57,7 @@
 //      ST...
 //      BS -1
 //
-// The resulting log file can be imported by hya_est/matlab/importConFusionFromText.m
+// The resulting log file can be imported by /matlab/importConFusionFromText.m
 class Logger {
 public:
 	Logger(const std::string fName): file_(fName) {
