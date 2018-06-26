@@ -54,6 +54,13 @@ public:
 			delete problem_;
 	}
 
+
+
+	void setSolverOptions(int numThreads, int maxIterations) {
+		solverOptions_.max_num_iterations = maxIterations;
+		solverOptions_.num_threads = numThreads;
+	}
+
 	void createStatesFromMeasurements(
 		std::deque<std::shared_ptr<ProcessMeasBase>>& processMeasurements,
 		std::deque<std::shared_ptr<UpdateMeasBase>>& updateMeasurements);
