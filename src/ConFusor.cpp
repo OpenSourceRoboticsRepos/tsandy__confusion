@@ -276,6 +276,9 @@ void ConFusor::getResiduals(Eigen::VectorXd& priorResidual,
 		return;
 	}
 
+	processResiduals.clear();
+	updateResiduals.clear();
+
 	ceres::Problem::EvaluateOptions evalOptions;
 	evalOptions.num_threads = numThreads_;
 
