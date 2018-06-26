@@ -33,7 +33,11 @@ include_directories(
 )
 
 add_library(ConFusor src/ConFusor.cpp)
+target_link_libraries(ConFusor ${CERES_LIBRARIES})
+
 add_library(BatchFusor src/BatchFusor.cpp)
+target_link_libraries(BatchFusor ${CERES_LIBRARIES})
+
 add_library(Diagram src/Diagram.cpp)
 target_link_libraries(Diagram ${OpenCV_LIBRARIES})
 
