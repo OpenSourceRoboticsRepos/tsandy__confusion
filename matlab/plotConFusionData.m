@@ -12,7 +12,7 @@ plot_residuals = true; % Plotting residuals
 separate_figures = false; % Separating the plots of the three options above into multiple figures
 
 % Import data
-importConFusionFromText;
+importConFusionData;
 disp('Finished importing data.');
 
 %% Plotting variables
