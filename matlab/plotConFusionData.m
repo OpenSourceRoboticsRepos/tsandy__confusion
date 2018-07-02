@@ -1,27 +1,25 @@
-% This script imports the data from the confusion logger and plots a
+% This function imports the data from the confusion logger and plots a
 % simplified version of it, just showing the data of the newest state
 % in the batch of each iteration.
-
-clear;
-clc;
-
-% *** Configuration ***
-plot_state = true; % Plotting states
-plot_static_parameters = true; % Plotting static parameters
-plot_residuals = true; % Plotting residuals
-separate_figures = false; % Separating the plots of the three options above into multiple figures
-
+% * bag_name: ConFusion data bag name (string)
+% * plot_state: Plotting states (boolean)
+% * plot_static_parameters: Plotting static parameters (boolean)
+% * plot_residuals: Plotting residuals (boolean)
+% * separate_figures: Separating the plots of the three options above into multiple figures (boolean)
+function plotConFusionData(bag_name, plot_state, plot_static_parameters, plot_residuals, separate_figures)
 % Import data
-importConFusionData;
+confusion_data = importConFusionData(bag_name);
 disp('Finished importing data.');
 
 %% Plotting variables
-num_state_params = size(stateNames, 2);
-num_state_params_ext = sum(stateLengths);
-num_static_params = length(fieldnames(staticParameters));
-num_process_sensors = max(processResidualBatches{end}(:,2)) + 1;
-num_update_sensors = max(updateResidualBatches{end}(:,2)) + 1;
-static_param_names = fieldnames(staticParameters);
+num_state_params = size(confusion_data.stateNames, 2);
+num_state_params_ext = sum(confusion_data.stateLengths);
+num_static_params = length(fieldnames(confusion_data.staticParameters));
+num_process_sensors = max(confusion_data.processResidualBatches{end}(:,2)) + 1;
+num_update_sensors = max(confusion_data.updateResidualBatches{end}(:,2)) + 1;
+static_param_names = fieldnames(confusion_data.staticParameters);
+state_lengths = confusion_data.stateLengths;
+state_names = confusion_data.stateNames;
 num_plots = plot_state * num_state_params +  plot_static_parameters * num_static_params ...
     + plot_residuals * 3;
 rows = ceil(sqrt(num_plots));
@@ -45,14 +43,14 @@ if plot_state
         columns = ceil(plot_state * num_state_params / rows);
     end
 
-    num_states = size(batches, 2);
+    num_states = size(confusion_data.batches, 2);
     states_new = zeros(1 + num_state_params_ext, num_states);
     for i=1:num_states
-        states_new(1, i) = batches{i}.time(end); 
+        states_new(1, i) = confusion_data.batches{i}.time(end); 
         param_index = 2;   
         for j=1:num_state_params  
-            states_new(param_index:param_index+stateLengths(j)-1, i) = batches{i}.(stateNames{j})(end, :);
-            param_index = param_index + stateLengths(j);
+            states_new(param_index:param_index+state_lengths(j)-1, i) = confusion_data.batches{i}.(state_names{j})(end, :);
+            param_index = param_index + state_lengths(j);
         end
     end
 
@@ -61,11 +59,11 @@ if plot_state
         axes(tot_plot_index) = subplot(rows, columns, page_tot_plot_index); hold on; grid on;
         tot_plot_index = tot_plot_index + 1;
         page_tot_plot_index = page_tot_plot_index + 1;
-        for j=1:stateLengths(i)
+        for j=1:state_lengths(i)
             plot(states_new(1,:), states_new(param_index,:));
             param_index = param_index + 1;
         end
-        ylabel(stateNames{i}, 'interpreter', 'none');
+        ylabel(state_names{i}, 'interpreter', 'none');
     end
 end
 
@@ -83,9 +81,9 @@ if plot_static_parameters
         tot_plot_index = tot_plot_index + 1;
         page_tot_plot_index = page_tot_plot_index + 1;
         param_index = 1;
-        for j=1:size(staticParameters.(static_param_names{i}), 2)-1
-            plot(staticParameters.(static_param_names{i})(:, 1), ...
-                staticParameters.(static_param_names{i})(:, 1+param_index));
+        for j=1:size(confusion_data.staticParameters.(static_param_names{i}), 2)-1
+            plot(confusion_data.staticParameters.(static_param_names{i})(:, 1), ...
+                confusion_data.staticParameters.(static_param_names{i})(:, 1+param_index));
             param_index = param_index + 1;
         end
         ylabel(static_param_names(i), 'interpreter', 'none');
@@ -102,10 +100,10 @@ if plot_residuals
     end
     
     % Prior residuals
-    prior_residuals = zeros(2, size(priorResiduals, 1), 1);
-    for i=1:size(priorResiduals, 1)
-        prior_residuals(1, i) = priorResiduals(i, 1);
-        prior_residuals(2, i) = priorResiduals(i, 2:end) * priorResiduals(i, 2:end)';
+    prior_residuals = zeros(2, size(confusion_data.priorResiduals, 1), 1);
+    for i=1:size(confusion_data.priorResiduals, 1)
+        prior_residuals(1, i) = confusion_data.priorResiduals(i, 1);
+        prior_residuals(2, i) = confusion_data.priorResiduals(i, 2:end) * confusion_data.priorResiduals(i, 2:end)';
     end
 
     axes(tot_plot_index) = subplot(rows, columns, page_tot_plot_index); hold on; grid on;
@@ -115,11 +113,11 @@ if plot_residuals
     ylabel('e\_prior');
     
     % Process residuals of the newest states of the batches
-    process_residuals = zeros(1 + num_process_sensors, size(processResidualBatches, 2));
-    for i=1:size(processResidualBatches, 2)
-        process_residuals(1, i) = processResidualBatches{i}(end, 1);
+    process_residuals = zeros(1 + num_process_sensors, size(confusion_data.processResidualBatches, 2));
+    for i=1:size(confusion_data.processResidualBatches, 2)
+        process_residuals(1, i) = confusion_data.processResidualBatches{i}(end, 1);
         for j=num_process_sensors:-1:1
-            process_residuals(j+1, i) = processResidualBatches{i}(end-j+1, 3:end) * processResidualBatches{i}(end-j+1, 3:end)';
+            process_residuals(j+1, i) = confusion_data.processResidualBatches{i}(end-j+1, 3:end) * confusion_data.processResidualBatches{i}(end-j+1, 3:end)';
         end
     end
     
@@ -132,11 +130,11 @@ if plot_residuals
     ylabel('e\_process');
     
     % Update residuals of the newest states of the batches
-    update_residuals = zeros(1 + num_update_sensors, size(updateResidualBatches, 2));
-    for i=1:size(updateResidualBatches, 2)
-        update_residuals(1, i) = updateResidualBatches{i}(end, 1);
+    update_residuals = zeros(1 + num_update_sensors, size(confusion_data.updateResidualBatches, 2));
+    for i=1:size(confusion_data.updateResidualBatches, 2)
+        update_residuals(1, i) = confusion_data.updateResidualBatches{i}(end, 1);
         for j=num_update_sensors:-1:1
-            update_residuals(j+1, i) = updateResidualBatches{i}(end-j+1, 3:end) * updateResidualBatches{i}(end-j+1, 3:end)';
+            update_residuals(j+1, i) = confusion_data.updateResidualBatches{i}(end-j+1, 3:end) * confusion_data.updateResidualBatches{i}(end-j+1, 3:end)';
         end
     end
     
@@ -150,3 +148,5 @@ if plot_residuals
 end
 
 linkaxes(axes,'x');
+
+end

@@ -1,5 +1,7 @@
+% This function imports the data from the confusion logger.
+% * bagName: ConFusion data bag name
+function [conFusionData] = importConFusionData(bagName)
 tic
-bagName = 'data/confusion-log.txt';
 file = fopen(bagName);
 
 batches = cell(0);
@@ -133,3 +135,13 @@ while ischar(line)
     line = fgetl(file);
 end
 toc
+
+conFusionData.stateNames = stateNames;
+conFusionData.stateLengths = stateLengths;
+conFusionData.batches = batches;
+conFusionData.staticParameters = staticParameters;
+conFusionData.priorResiduals = priorResiduals;
+conFusionData.updateResidualBatches = updateResidualBatches;
+conFusionData.processResidualBatches = processResidualBatches;
+
+end
