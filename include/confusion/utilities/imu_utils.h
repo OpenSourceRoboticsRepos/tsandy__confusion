@@ -19,7 +19,6 @@
 
 #include "confusion/utilities/rotation_utils.h"
 #include "confusion/utilities/ceres_utils.h"
-#include "confusion/utilities/imu_utils.h"
 #include <deque>
 #include <Eigen/Core>
 #include "confusion/MeasurementBase.h"
@@ -381,19 +380,33 @@ struct ImuCalibration {
 
 class ImuMeas : public ProcessMeasBase {
 public:
-	ImuMeas(double t, const Eigen::Vector3d& a_in, const Eigen::Vector3d& w_in,
-			const ImuCalibration& imuCalibration, Eigen::Vector2d& gravity_rot, int measurementType = 0):
+	ImuMeas(double t, Eigen::Vector3d& a_in, Eigen::Vector3d& w_in,
+			ImuCalibration& imuCalibration, Eigen::Vector2d& gravity_rot, int measurementType = 0):
 		ProcessMeasBase(measurementType, t), a_(a_in), w_(w_in),
 		imuCalibration_(imuCalibration), gravity_rot_(gravity_rot) { }
+
+	ImuMeas& operator=(const ImuMeas& meas) {
+		if(this == &meas)
+			return *this;
+
+		t_ = meas.t_;
+		measType_ = meas.measType_;
+		a_ = meas.a_;
+		w_ = meas.w_;
+		imuCalibration_ = meas.imuCalibration_;
+		gravity_rot_ = meas.gravity_rot_;
+
+		return *this;
+	}
 
 	//Used for first state initialization
 	Eigen::Quaterniond estimateInitialOrientation() {
 		return Eigen::Quaterniond::FromTwoVectors(a_,Eigen::Vector3d(0,0,1));
 	}
 
-	const Eigen::Vector3d a_; ///< Linear acceleration [m/sec2] typically expressed in IMU body frame
-	const Eigen::Vector3d w_; ///< Angular velocity [rad/sec] typically expressed in IMU body frame
-	const ImuCalibration& imuCalibration_; ///< Structure holding all of the calibration parameters for the Imu residuals
+	Eigen::Vector3d a_; ///< Linear acceleration [m/sec2] typically expressed in IMU body frame
+	Eigen::Vector3d w_; ///< Angular velocity [rad/sec] typically expressed in IMU body frame
+	ImuCalibration& imuCalibration_; ///< Structure holding all of the calibration parameters for the Imu residuals
 	Eigen::Vector2d& gravity_rot_; ///< The roll/pitch orientation of the gravity vector optimized. This is only used when the 'optGravity' option is true in the ImuChain.
 };
 
@@ -592,7 +605,7 @@ void integrate_opt_gravity(Eigen::Matrix<T,3,1>& p_, Eigen::Quaternion<T>& q_,
 template <typename T>
 bool integrate_no_jacob(Eigen::Matrix<T,3,1>& p_, Eigen::Quaternion<T>& q_,
 		Eigen::Matrix<T,3,1>& v_, Eigen::Matrix<T,3,1>& ba_,
-		Eigen::Matrix<T,3,1>& bg_, const std::shared_ptr<ProcessMeasBase>& meas_,
+		Eigen::Matrix<T,3,1>& bg_, const ImuMeas* meas_,
 		const Eigen::Matrix<T,3,1>& gw_, const T& dt_) {
 
 	if (dt_ < T(0.0)) {
@@ -600,24 +613,32 @@ bool integrate_no_jacob(Eigen::Matrix<T,3,1>& p_, Eigen::Quaternion<T>& q_,
 		return false;
 	}
 
-	auto u_ = std::dynamic_pointer_cast<ImuMeas>(meas_);
-
 	//Propagate p
 	p_ += v_ * dt_;
 
 	//Propagate q -- Note that q_ is not overwritten until the end because it is needed in propagate_v!
 	Eigen::Quaternion<T> q_prop;
-	Eigen::Matrix<T,3,1> omega_i(T(u_->w_.x()), T(u_->w_.y()), T(u_->w_.z()));
+	Eigen::Matrix<T,3,1> omega_i(T(meas_->w_.x()), T(meas_->w_.y()), T(meas_->w_.z()));
 	confusion::propagate_q_no_jacob(q_, bg_, omega_i, dt_, q_prop);
 
 	//Propagate v
-	Eigen::Matrix<T,3,1> a_i(T(u_->a_.x()), T(u_->a_.y()), T(u_->a_.z()));
+	Eigen::Matrix<T,3,1> a_i(T(meas_->a_.x()), T(meas_->a_.y()), T(meas_->a_.z()));
 	confusion::propagate_v_no_jacob(v_, q_, ba_, a_i, gw_, dt_);
 
 	//Dont forget to update q!
 	q_ = q_prop;
 
 	return true;
+}
+
+template <typename T>
+bool integrate_no_jacob(Eigen::Matrix<T,3,1>& p_, Eigen::Quaternion<T>& q_,
+		Eigen::Matrix<T,3,1>& v_, Eigen::Matrix<T,3,1>& ba_,
+		Eigen::Matrix<T,3,1>& bg_, const std::shared_ptr<ProcessMeasBase>& meas_,
+		const Eigen::Matrix<T,3,1>& gw_, const T& dt_) {
+	auto u_ = std::dynamic_pointer_cast<ImuMeas>(meas_);
+
+	return integrate_no_jacob(p_, q_, v_, ba_, bg_, u_.get(),  gw_, dt_);
 }
 
 //This is used in createNextState in ImuState and HyaState
@@ -670,5 +691,11 @@ void forwardPropagateImuMeas(const std::deque<std::shared_ptr<ProcessMeasBase>>&
 	}
 }
 
+//Estimate the IMU attitude from the accelerometer measurement. Assumes that the
+//true acceleration is small relative to gravity. The yaw orientation is unobservable
+//from the accelerometer measurement alone.
+Eigen::Quaterniond estimateImuOrientation(Eigen::Vector3d accel) {
+	return Eigen::Quaterniond::FromTwoVectors(accel,Eigen::Vector3d(0,0,1));
+}
 
 #endif /* INCLUDE_CONFUSION_IMU_UTILS_H_ */
