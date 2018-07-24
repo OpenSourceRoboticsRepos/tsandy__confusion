@@ -566,3 +566,8 @@ std::cout << "Last state: # of update measurements: " << stateVector_.back()->up
 
 	priorConstraint_.check();
 }
+
+
+void ConFusor::setStaticParamConstant(double* param) {
+
+}
