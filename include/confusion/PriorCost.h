@@ -100,7 +100,7 @@ public:
 				else {
 					//No local parameterization
 					for (int j=0; j<marginalizedParams_[i].size_; ++j) {
-						e[residualIndex+j] = x[i][j] - marginalizedParams_[i].copyOfData_(j);
+						e[residualIndex+j] = marginalizedParams_[i].copyOfData_(j) - x[i][j];
 //std::cout << "xi_param=" << x[i][j] << "; xi_marg=" << marginalizedParams_[i].copyOfData_(j) << std::endl;
 					}
 					if (jacobians && jacobians[i]) {
@@ -108,7 +108,7 @@ public:
 						//The Jacobian is W.col[xi]*Identity
 						Eigen::Map<Eigen::Matrix<double,Eigen::Dynamic,Eigen::Dynamic,Eigen::RowMajor> > de_dxi(
 								jacobians[i], errorSize, marginalizedParams_[i].size_);
-						de_dxi = W.block(0, residualIndex, errorSize, marginalizedParams_[i].size_);
+						de_dxi = -1.0 * W.block(0, residualIndex, errorSize, marginalizedParams_[i].size_);
 					}
 				}
 				residualIndex += marginalizedParams_[i].localSize_;

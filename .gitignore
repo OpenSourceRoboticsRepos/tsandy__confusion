@@ -3,7 +3,8 @@
 build/
 cmake/
 *~
-data/
+data/*
+!data/.gitkeep
 .settings/*
 doc/html/
 doc/latex/
