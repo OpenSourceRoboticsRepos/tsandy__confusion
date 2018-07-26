@@ -48,17 +48,31 @@ public:
 	void addParameterToPrior(double* dataPtr, PriorConstraint& priorConstraint) {
 		ParameterBase* parameter = getParameter(dataPtr);
 		if (parameter) {
-			if (!parameter->constant_ && !parameter->priorConstraintActive_) {
-				priorConstraint.addStaticParameter(*parameter);
-				std::cout << "Added static parameter with size " <<
-						parameter->size_ << " to the prior problem" << std::endl;
-			}
+			addParameterToPrior(*parameter, priorConstraint);
+//			if (!parameter->constant_ && !parameter->priorConstraintActive_) {
+//				priorConstraint.addStaticParameter(*parameter);
+//				std::cout << "Added static parameter with size " <<
+//						parameter->size_ << " to the prior problem" << std::endl;
+//			}
 //			else {
 //				std::cout << "WARNING: User requested to add parameter to the prior"
 //						" problem but: const=" << parameter->constant_ << " and "
 //						"priorConstraintActive=" << parameter->priorConstraintActive_ << std::endl;
 //			}
 		}
+	}
+	//todo parameter can be const?
+	void addParameterToPrior(ParameterBase& parameter, PriorConstraint& priorConstraint) {
+			if (!parameter.constant_ && !parameter.priorConstraintActive_) {
+				priorConstraint.addStaticParameter(parameter);
+				std::cout << "Added static parameter with size " <<
+						parameter.size_ << " to the prior problem" << std::endl;
+			}
+//			else {
+//				std::cout << "WARNING: User requested to add parameter to the prior"
+//						" problem but: const=" << parameter.constant_ << " and "
+//						"priorConstraintActive=" << parameter.priorConstraintActive_ << std::endl;
+//			}
 	}
 //	void addParameterToPrior(int parameterIndex, PriorConstraint& priorConstraint) {
 ////		if (parameters_[parameterIndex].constant_)

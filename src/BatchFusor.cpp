@@ -78,7 +78,10 @@ void BatchFusor::buildProblem() {
 					std::cout << "State at " << stateVector_[i]->t_ << ". Adding update cost type " << j << " at index " << k << std::endl;
 #endif
 					//todo Check nullptr even though it should never be null?
-					stateVector_[i]->residualBlockIds_.push_back(stateVector_[i]->updateMeasurements_[j][k]->addCostToProblem(problem_));
+					stateVector_[i]->residualBlockIds_.push_back(
+							stateVector_[i]->updateMeasurements_[j][k]->addCostToProblem(problem_,
+							&stateVector_[i]->parameters_,
+							staticParameters_));
 					++numUpdateCosts;
 
 					//Set the connected static parameters active

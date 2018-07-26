@@ -42,8 +42,8 @@ add_library(Diagram src/Diagram.cpp)
 target_link_libraries(Diagram ${OpenCV_LIBRARIES})
 
 
-add_executable(drawDiagramDemo src/DrawDiagramDemo.cpp)
-target_link_libraries(drawDiagramDemo ConFusor Diagram ${catkin_LIBRARIES} ${OpenCV_LIBRARIES} ${CERES_LIBRARIES})
+#add_executable(drawDiagramDemo src/DrawDiagramDemo.cpp)
+#target_link_libraries(drawDiagramDemo ConFusor Diagram ${catkin_LIBRARIES} ${OpenCV_LIBRARIES} ${CERES_LIBRARIES})
 
 
 

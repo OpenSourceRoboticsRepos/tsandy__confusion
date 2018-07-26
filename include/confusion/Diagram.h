@@ -59,6 +59,8 @@ private:
 	std::vector<Location> processParameterBaseVectorPointer(const std::vector<ParameterBase>* in,
 			const std::vector<int>& stateParametersActive,
 			const std::vector<Diagram::Location>& vectorToExtend = std::vector<Diagram::Location>());
+	std::vector<Location> processParameterBaseVectorPointer(const std::vector<ParameterBase*> in,
+			const std::vector<Diagram::Location>& vectorToExtend = std::vector<Diagram::Location>());
 	std::vector<std::size_t> processStaticParameterVector(const std::vector<ParameterBase*>& in);
 	void run();
 

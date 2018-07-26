@@ -99,24 +99,30 @@ public:
 	 * @return The residual id of the associated residual function. This is then used by the ConFusor during state marginalization.
 	 */
 	virtual ceres::ResidualBlockId addCostToProblemDerived(ceres::Problem* problem,
+			std::vector<ParameterBase>* stateParameters,
 			std::vector<int>& activeStateParameterIndices,
 			std::vector<double*>& staticParameterAddresses) = 0;
 
+	//todo Make the first two arguments const?
 	ceres::ResidualBlockId addCostToProblem(ceres::Problem* problem,
-			std::vector<int>& activeStateParameterIndices,
-			std::vector<double*>& staticParameterAddresses) {
-		ceres::ResidualBlockId id = addCostToProblemDerived(problem,
+			std::vector<ParameterBase>* stateParameters,
+			StaticParameterVector& staticParameterVector) {
+		std::vector<int> activeStateParameterIndices;
+		std::vector<double*> staticParameterAddresses;
+		ceres::ResidualBlockId id = addCostToProblemDerived(problem, stateParameters,
 				activeStateParameterIndices, staticParameterAddresses);
 
-		stateParameters_ = stateParameters;
-
-		//Activate the state parameters linked to this measurement
-		for (int p=0; p<stateParametersActive_.size(); ++p)
-			(*stateParameters_)[stateParametersActive_[p]].active_ = true;
+		//Activate the state parameters linked to this measurement and link them to the measurement
+		stateParameters_.clear();
+		for (int p=0; p<activeStateParameterIndices.size(); ++p) {
+			(*stateParameters)[activeStateParameterIndices[p]].active_ = true;
+			stateParameters_.push_back(&(*stateParameters)[activeStateParameterIndices[p]]);
+		}
 
 		//Link the static parameter data pointers to their ParameterBase objects
-		for (int i=0; i<staticParameterPointers_.size(); ++i) {
-			ParameterBase* param = staticParameterVector.getParameter(staticParameterPointers_[i]);
+		staticParameters_.clear();
+		for (int i=0; i<staticParameterAddresses.size(); ++i) {
+			ParameterBase* param = staticParameterVector.getParameter(staticParameterAddresses[i]);
 			if (param)
 				staticParameters_.push_back(param);
 			else
@@ -125,7 +131,6 @@ public:
 //std::cout << "Update measurement type " << measType_ << " at " << t_ << " linked to " << staticParameterPointers_.size() << " static parameters" << std::endl;
 
 		initialize();
-
 
 		return id;
 	}
@@ -168,11 +173,11 @@ public:
 	bool initialized_ = false; ///< Indicates if the measurement should be used for optimization. If this is false, it won't be used in the ConFusor.
 							   ///< This can be set by false by the user to ignore certain measurements when desired.
 
-	std::vector<ParameterBase>* stateParameters_ = nullptr; ///< Pointer to the state parameter vector for the associated state
+	std::vector<ParameterBase*> stateParameters_; ///< Pointer to the state parameter vector for the associated state
 
 //	std::vector<double*> staticParameterPointers_; ///< Vector of addresses for the associated static parameters.
 												   ///< This should be populated by the user-defined functions.
-//	std::vector<ParameterBase*> staticParameters_; ///< Vector of pointers to the linked StaticParameters.
+	std::vector<ParameterBase*> staticParameters_; ///< Vector of pointers to the linked StaticParameters.
 												   ///< This is populated internally by ConFusion using the staticParameterPointers_.
 
 //	std::vector<int> stateParametersActive_; ///< This is used to communicate back to the state which parameters are constrained by this measurement.

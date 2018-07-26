@@ -55,8 +55,7 @@ void Diagram::assignUpdateSensors() {
 			const std::shared_ptr<UpdateMeasBase> updateMeas = stateVector[stateI]->updateMeasurements_[sensorI][0];
 
 			MeasurementConnections sensorConnections;
-			sensorConnections.stateTargets = processParameterBaseVectorPointer(
-					updateMeas->stateParameters_, updateMeas->stateParametersActive_);
+			sensorConnections.stateTargets = processParameterVector(updateMeas->stateParameters_);
 			sensorConnections.staticTargets = processStaticParameterVector(updateMeas->staticParameters_);
 			sensorConnections.name = updateMeas->name_;
 			connectionsPerState.push_back(sensorConnections);
@@ -115,6 +114,22 @@ std::vector<Diagram::Location> Diagram::processParameterBaseVectorPointer(const 
 	}
 	return out;
 }
+
+//std::vector<Diagram::Location> Diagram::processParameterBaseVectorPointer(
+//		const std::vector<ParameterBase*> in, const std::vector<Diagram::Location>& vectorToExtend) {
+//	std::vector<Diagram::Location> out(vectorToExtend);
+//	if (in.empty()) {
+//		return out;
+//	}
+//
+//	for (auto& parameterPointer : in) {
+//		if (parameterPointer == nullptr) {
+//			continue;
+//		}
+//		out.push_back(parameterPointerLocations.find(parameterPointer)->second);
+//	}
+//	return out;
+//}
 
 std::vector<std::size_t> Diagram::processStaticParameterVector(const std::vector<ParameterBase*>& in) {
 	std::vector<std::size_t> out;

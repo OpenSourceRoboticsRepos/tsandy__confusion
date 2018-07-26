@@ -174,53 +174,6 @@ public:
 		}
 	}
 
-	void addCostsToProblem(ceres::Problem* problem) {
-		for(int i=0; i<states_.size(); ++i) {
-			states_[i]->residualBlockIds_.clear();
-
-			int numUpdateCosts = 0;
-			int numProcessCosts = 0;
-			int numParameters = 0;
-			for (int j=0; j<numUpdateSensors_; ++j) {
-				for (int k=0; k<states_[i]->updateMeasurements_[j].size(); ++k) {
-#ifdef OPT_DEBUG
-					std::cout << "State at " << states_[i]->t_ << ". Adding update cost type " << j << " at index " << k << std::endl;
-#endif
-					//todo Check nullptr even though it should never be null?
-					states_[i]->residualBlockIds_.push_back(states_[i]->updateMeasurements_[j][k]->addCostToProblem(problem));
-					++numUpdateCosts;
-				}
-			}
-
-			if (i < states_.size()-1) { //The most recent state cannot have any process measurements active
-				for (int j=0; j<numProcessSensors_; ++j) {
-					if (states_[i]->processChains_[j]->initialized_) {
-#ifdef OPT_DEBUG
-						std::cout << "State at " << states_[i]->t_ << ". Adding process cost type " << j << std::endl;
-#endif
-						ceres::ResidualBlockId imuResidualId;
-						if (states_[i]->processChains_[j]->addCostToProblem(problem, imuResidualId)) {
-							states_[i]->residualBlockIds_.push_back(imuResidualId);
-							++numProcessCosts;
-						}
-					}
-				}
-			}
-
-			//Add the active state parameters to the problem
-			for (int j=0; j<states_[i]->parameters_.size(); ++j) {
-				if (states_[i]->parameters_[j].active_) {
-					states_[i]->parameters_[j].addToProblem(problem);
-					++numParameters;
-				}
-			}
-#ifdef OPT_DEBUG
-			std::cout << "Added " << numParameters << " of " << states_[i]->parameters_.size() << " parameters, " << numUpdateCosts <<
-					" update costs and " << numProcessCosts << " process costs for the state at " << states_[i]->t_ << std::endl;
-#endif
-		}
-	}
-
 	size_t size() const { return states_.size(); }
 
 	//todo Would be nicer if the user didn't need to pass a first state again, but then I need a method to clear the first state

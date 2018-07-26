@@ -211,8 +211,9 @@ public:
 	void addNewParametersToPrior(StaticParameterVector& staticParameters, PriorConstraint& priorConstraint) {
 		for (int i=0; i<numUpdateSensors_; ++i) {
 			for (int j=0; j<updateMeasurements_[i].size(); ++j) {
-				for (int k=0; k<updateMeasurements_[i][j]->staticParameterPointers_.size(); ++k) {
-					staticParameters.addParameterToPrior(updateMeasurements_[i][j]->staticParameterPointers_[k], priorConstraint);
+				for (int k=0; k<updateMeasurements_[i][j]->staticParameters_.size(); ++k) {
+//					staticParameters.addParameterToPrior(updateMeasurements_[i][j]->staticParameterPointers_[k], priorConstraint);
+					staticParameters.addParameterToPrior(*updateMeasurements_[i][j]->staticParameters_[k], priorConstraint);
 				}
 			}
 		}
