@@ -63,8 +63,51 @@ public:
 	 * @param stateParameters The parameter vector of the state to which the measurement is being assigned
 	 * @param staticParameterVector The static parameter vector for the overall sensor fusion problem
 	 */
-	void assignParameters(std::vector<ParameterBase>* stateParameters,
-			StaticParameterVector& staticParameterVector) {
+//	void assignParameters(std::vector<ParameterBase>* stateParameters,
+//			StaticParameterVector& staticParameterVector) {
+//		stateParameters_ = stateParameters;
+//
+//		//Activate the state parameters linked to this measurement
+//		for (int p=0; p<stateParametersActive_.size(); ++p)
+//			(*stateParameters_)[stateParametersActive_[p]].active_ = true;
+//
+//		//Link the static parameter data pointers to their ParameterBase objects
+//		for (int i=0; i<staticParameterPointers_.size(); ++i) {
+//			ParameterBase* param = staticParameterVector.getParameter(staticParameterPointers_[i]);
+//			if (param)
+//				staticParameters_.push_back(param);
+//			else
+//				std::cout << "ERROR: UpdateMeas couldn't find the static parameter at data pointer index " << i << std::endl;
+//		}
+////std::cout << "Update measurement type " << measType_ << " at " << t_ << " linked to " << staticParameterPointers_.size() << " static parameters" << std::endl;
+//
+//		initialize();
+//	}
+
+	/**
+	 * Called to initialize the measurement so that it will be used in the ConFusor.
+	 */
+	virtual void initialize() {
+		initialized_ = true;
+	}
+
+	/**
+	 * @brief Add the associated cost function to the optimization problem. This
+	 * will be called every time the MHE problem is built and solved.
+	 *
+	 * @param problem A pointer to the underlying Ceres problem
+	 * @return The residual id of the associated residual function. This is then used by the ConFusor during state marginalization.
+	 */
+	virtual ceres::ResidualBlockId addCostToProblemDerived(ceres::Problem* problem,
+			std::vector<int>& activeStateParameterIndices,
+			std::vector<double*>& staticParameterAddresses) = 0;
+
+	ceres::ResidualBlockId addCostToProblem(ceres::Problem* problem,
+			std::vector<int>& activeStateParameterIndices,
+			std::vector<double*>& staticParameterAddresses) {
+		ceres::ResidualBlockId id = addCostToProblemDerived(problem,
+				activeStateParameterIndices, staticParameterAddresses);
+
 		stateParameters_ = stateParameters;
 
 		//Activate the state parameters linked to this measurement
@@ -82,23 +125,11 @@ public:
 //std::cout << "Update measurement type " << measType_ << " at " << t_ << " linked to " << staticParameterPointers_.size() << " static parameters" << std::endl;
 
 		initialize();
+
+
+		return id;
 	}
 
-	/**
-	 * Called to initialize the measurement so that it will be used in the ConFusor.
-	 */
-	virtual void initialize() {
-		initialized_ = true;
-	}
-
-	/**
-	 * @brief Add the associated cost function to the optimization problem. This
-	 * will be called every time the MHE problem is built and solved.
-	 *
-	 * @param problem A pointer to the underlying Ceres problem
-	 * @return The residual id of the associated residual function. This is then used by the ConFusor during state marginalization.
-	 */
-	virtual ceres::ResidualBlockId addCostToProblem(ceres::Problem* problem) = 0;
 
 	/**
 	 * The derived update measurement class must specify its associated residual size.
@@ -113,13 +144,13 @@ public:
 	bool check() {
 		bool res = true;
 
-		if (initialized_) {
-			if (!stateParameters_) {
-				std::cout << "ERROR: Update measurement at t=" << t_ <<
-					" does not have any state parameters assigned to it!" << std::endl;
-				res = false;
-			}
-		}
+//		if (initialized_) {
+//			if (!stateParameters_) {
+//				std::cout << "ERROR: Update measurement at t=" << t_ <<
+//					" does not have any state parameters assigned to it!" << std::endl;
+//				res = false;
+//			}
+//		}
 
 		if (!checkDerived())
 			res = false;
@@ -139,12 +170,12 @@ public:
 
 	std::vector<ParameterBase>* stateParameters_ = nullptr; ///< Pointer to the state parameter vector for the associated state
 
-	std::vector<double*> staticParameterPointers_; ///< Vector of addresses for the associated static parameters.
+//	std::vector<double*> staticParameterPointers_; ///< Vector of addresses for the associated static parameters.
 												   ///< This should be populated by the user-defined functions.
-	std::vector<ParameterBase*> staticParameters_; ///< Vector of pointers to the linked StaticParameters.
+//	std::vector<ParameterBase*> staticParameters_; ///< Vector of pointers to the linked StaticParameters.
 												   ///< This is populated internally by ConFusion using the staticParameterPointers_.
 
-	std::vector<int> stateParametersActive_; ///< This is used to communicate back to the state which parameters are constrained by this measurement.
+//	std::vector<int> stateParametersActive_; ///< This is used to communicate back to the state which parameters are constrained by this measurement.
 
 	std::string name_ = ""; ///< Name assigned to the measurement type. This is only used for printing and for the automatically generated MHE diagrams
 };

@@ -81,13 +81,7 @@ public:
 	 */
 	bool addUpdateMeas(std::shared_ptr<UpdateMeasBase> measPtr,
 			StaticParameterVector& staticParameters) {
-		if (addUpdateMeasDerived(measPtr, staticParameters)) {
-			measPtr->assignParameters(&parameters_, staticParameters);
-		}
-		else
-			return false;
-
-		return true;
+		return addUpdateMeasDerived(measPtr, staticParameters);
 	}
 
 	/**
