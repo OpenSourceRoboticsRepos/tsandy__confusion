@@ -568,12 +568,29 @@ std::cout << "Last state: # of update measurements: " << stateVector_.back()->up
 }
 
 
-void ConFusor::setStaticParamConstant(double* param) {
+void ConFusor::setStaticParamsConstant(std::vector<double*> parameters) {
 	//If the parameter is not in the prior constraint, we can set it constant directly
 	ParameterBase* parameter = staticParameters_.getParameter(param);
 	if (!problem_ || !parameter->priorConstraintActive_) {
 		parameter->setConstant();
 		return;
+	}
+
+	for (auto& parameter : parameters) {
+		if (!parameter->priorConstraintActive_) {
+			parameter->setConstant();
+			continue;
+		}
+
+		//Get the location of the parameter in the prior constraint
+		int location = priorConstraint_.statePortionLocalSize_;
+		while ()
+
+
+		//Reorder the prior constraint matrices to move the parameter to the front
+		Eigen::VectorXd Hstar_reordered = Hstar_lastStateMarg_;
+		Eigen::MatrixXd bstar_reordered = bstar_lastStateMarg_;
+		Hstar
 	}
 
 	//Reorder the prior problem to bring the

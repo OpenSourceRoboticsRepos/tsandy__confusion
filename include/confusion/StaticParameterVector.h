@@ -76,6 +76,7 @@ public:
 		globalSize_ += param.size_;
 	}
 
+	//todo Returned address should be constant
 	ParameterBase* getParameter(double* dataPtr) {
 		ParameterBase* parameter;
 		try {
