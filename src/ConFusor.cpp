@@ -588,6 +588,7 @@ void ConFusor::setStaticParamsConstant(std::vector<double*> parameters) {
 
 
 		//Reorder the prior constraint matrices to move the parameter to the front
+		Eigen::MatrixXd permutation;
 		Eigen::VectorXd Hstar_reordered = Hstar_lastStateMarg_;
 		Eigen::MatrixXd bstar_reordered = bstar_lastStateMarg_;
 		Hstar

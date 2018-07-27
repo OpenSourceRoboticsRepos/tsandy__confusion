@@ -128,6 +128,7 @@ public:
 			std::vector<Eigen::VectorXd>& updateResiduals);
 //	void marginalizeState();
 	void marginalizeFrontStates(int numStatesToMarginalize, StateVector* statesOut = nullptr);
+	void setStaticParamsConstant(std::vector<double*> parameters);
 
 	/**
 	 * Remove a middle state from the batch by throwing out the update
