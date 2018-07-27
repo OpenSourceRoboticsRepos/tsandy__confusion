@@ -569,5 +569,19 @@ std::cout << "Last state: # of update measurements: " << stateVector_.back()->up
 
 
 void ConFusor::setStaticParamConstant(double* param) {
+	//If the parameter is not in the prior constraint, we can set it constant directly
+	ParameterBase* parameter = staticParameters_.getParameter(param);
+	if (!problem_ || !parameter->priorConstraintActive_) {
+		parameter->setConstant();
+		return;
+	}
+
+	//Reorder the prior problem to bring the
+
+	//Remove the state portion of the prior constraint
+	Eigen::VectorXd priorErrorOffset;
+	Eigen::MatrixXd priorCostWeighting;
+	schurMarginalize(Hstar_lastStateMarg_, bstar_lastStateMarg_, priorConstraint_.statePortionLocalSize_,
+			priorConstraint_.priorCostWeighting_, priorConstraint_.priorErrorOffset_);
 
 }
