@@ -568,31 +568,31 @@ std::cout << "Last state: # of update measurements: " << stateVector_.back()->up
 }
 
 
-void ConFusor::setStaticParamsConstant(std::vector<double*> parameters) {
-	//If the parameter is not in the prior constraint, we can set it constant directly
-	ParameterBase* parameter = staticParameters_.getParameter(param);
-	if (!problem_ || !parameter->priorConstraintActive_) {
-		parameter->setConstant();
-		return;
-	}
+void ConFusor::setStaticParamsConstant(std::vector<double*> parameterAddresses) {
+	std::vector<std::pair<int,int>> segmentPositionAndSize;
+	for (auto& parameterAddress : parameterAddresses) {
+		ParameterBase* parameter = staticParameters_.getParameter(parameterAddress);
 
-	for (auto& parameter : parameters) {
-		if (!parameter->priorConstraintActive_) {
-			parameter->setConstant();
+		if (!parameter) {
+			std::cout << "User requested to set an unknown parameter constant! Ignoring this and moving on." << std::endl;
 			continue;
 		}
 
-		//Get the location of the parameter in the prior constraint
+		//We can directly set the parameter constant if it isn't yet in the prior constraint
+		if (!parameter->priorConstraintActive_) {
+			parameter->constant_ = true;
+			continue;
+		}
+
+		//Get the location and size of the parameter in the prior constraint
 		int location = priorConstraint_.statePortionLocalSize_;
-		while ()
+//		while ()
 
 
-		//Reorder the prior constraint matrices to move the parameter to the front
-		Eigen::MatrixXd permutation;
-		Eigen::VectorXd Hstar_reordered = Hstar_lastStateMarg_;
-		Eigen::MatrixXd bstar_reordered = bstar_lastStateMarg_;
-		Hstar
 	}
+
+	//Reorder the prior constraint matrices to move the parameter to the front
+	reorderNormalEquations(Eigen::MatrixXd& Hstar, Eigen::VectorXd& bstar, const std::vector<std::pair<int,int>>& segmentPositionAndSize)
 
 	//Reorder the prior problem to bring the
 
