@@ -14,8 +14,6 @@
  * limitations under the License.
  */
 
-#ifndef CONFUSION_PRIORCOSTTEST_CPP_
-#define CONFUSION_PRIORCOSTTEST_CPP_
 
 //#define OPT_DEBUG
 #define PRINT_PRIOR_COST
@@ -310,6 +308,3 @@ int main(int argc, char** argv) {
 
     return RUN_ALL_TESTS();
 }
-
-
-#endif /* CONFUSION_PRIORCOSTTEST_CPP_ */
