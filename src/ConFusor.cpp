@@ -549,10 +549,14 @@ std::cout << "Last state: # of update measurements: " << stateVector_.back()->up
 	}
 
 	//Remove the state portion of the prior constraint
-	Eigen::VectorXd priorErrorOffset;
-	Eigen::MatrixXd priorCostWeighting;
+	Eigen::MatrixXd Hstar_temp;
+	Eigen::VectorXd bstar_temp;
 	schurMarginalize(Hstar_lastStateMarg_, bstar_lastStateMarg_, priorConstraint_.statePortionLocalSize_,
-			priorConstraint_.priorCostWeighting_, priorConstraint_.priorErrorOffset_);
+			priorConstraint_.priorCostWeighting_, priorConstraint_.priorErrorOffset_,
+			&Hstar_temp, &bstar_temp);
+
+	Hstar_lastStateMarg_ = Hstar_temp;
+	bstar_lastStateMarg_ = bstar_temp;
 
 //	std::cout << "Prior constraint after stopping tracking:\n priorErrorOffset: " << priorConstraint_.priorErrorOffset_.transpose() <<
 //			"\npriorCostWeighting:\n" << priorConstraint_.priorCostWeighting_ << std::endl;
@@ -570,4 +574,48 @@ std::cout << "Last state: # of update measurements: " << stateVector_.back()->up
 	std::cout << "---------Stopped the tracker-------\n\n" << std::endl;
 
 	priorConstraint_.check();
+}
+
+void ConFusor::setStaticParamsConstant(std::vector<double*> parameterAddresses) {
+	std::vector<std::pair<int,int>> segmentPositionAndSize;
+	int dimToMarginalize = 0;
+	for (auto& parameterAddress : parameterAddresses) {
+		ParameterBase* parameter = staticParameters_.getParameter(parameterAddress);
+
+		if (!parameter) {
+			std::cout << "User requested to set an unknown parameter constant! Ignoring this and moving on." << std::endl;
+			continue;
+		}
+
+		//We can directly set the parameter constant if it isn't yet in the prior constraint
+		if (!parameter->priorConstraintActive_) {
+			parameter->constant_ = true;
+			continue;
+		}
+
+		//Get the location and size of the parameter in the prior constraint
+		segmentPositionAndSize.push_back(std::make_pair(parameter->priorConstraintLocalPosition_, parameter->localSize_));
+		dimToMarginalize += parameter->localSize_;
+
+		//Remove the parameter from the prior constraint
+		priorConstraint_.removeStaticParameter(*parameter);
+	}
+
+	if (!segmentPositionAndSize.empty()) {
+		//Reorder the prior constraint matrices to move the parameter to the front
+		Eigen::MatrixXd H = Hstar_lastStateMarg_;
+		Eigen::VectorXd b = bstar_lastStateMarg_;
+		reorderNormalEquations(H, b, segmentPositionAndSize);
+
+		//Remove the static params through Gaussian elimination
+		//todo We could give the user the option to marginalize the other way to get the marginal confidence of the parameter being removed
+		Eigen::VectorXd priorErrorOffset;
+		Eigen::MatrixXd priorCostWeighting;
+		schurMarginalize(H, b, dimToMarginalize,
+				priorConstraint_.priorCostWeighting_, priorConstraint_.priorErrorOffset_,
+				&Hstar_lastStateMarg_, &bstar_lastStateMarg_);
+	}
+
+
+	priorConstraint_.fixMarginalizedParams();
 }

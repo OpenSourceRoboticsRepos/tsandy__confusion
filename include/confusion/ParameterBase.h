@@ -307,7 +307,8 @@ public:
 	bool immediatelyAddToPrior_ = false;
 	Eigen::MatrixXd initialConstraintWeighting_; //When a parameter should have some prior constraint when starting fusion, this weighting will be applied for it in the prior constraint when it is first active for a connected marginalized state.
 	bool priorConstraintActive_ = false;
-//	int priorConstraintLocalPosition;
+	int priorConstraintLocalPosition_; //Indicates where the parameter sits among the static parameters (NOT including the state parameters!) in the prior constraint.
+
 	std::string name_ = "";
 };
 
