@@ -45,9 +45,6 @@ target_link_libraries(Diagram ${OpenCV_LIBRARIES})
 add_executable(drawDiagramDemo src/DrawDiagramDemo.cpp)
 target_link_libraries(drawDiagramDemo ConFusor Diagram ${catkin_LIBRARIES} ${OpenCV_LIBRARIES} ${CERES_LIBRARIES})
 
-add_executable(permutationTest src/permutationTest.cpp)
-target_link_libraries(permutationTest ${catkin_LIBRARIES})
-
 
 
 #catkin_add_gtest(parameterizationTest test/parameterizationTest.cpp)
