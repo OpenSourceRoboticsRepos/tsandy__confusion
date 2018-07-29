@@ -122,6 +122,41 @@ public:
 		priorParameterLocalSize_ = priorParameterLocalSize_ + param.localSize_;
 	}
 
+	//Note that this will invalidate the marginalizedParams and the prior problem
+	//so these need to be re-constructed.
+	//todo Hold a flag indicating if these things are valid to notify the user if they are doing things in the wrong order?
+	void removeStaticParameter(ParameterBase& parameter) {
+		if (!parameter.priorConstraintActive_) {
+			std::cout << "ERROR: Trying to remove a static parameter from the prior problem that isn't in the prior problem!?" << std::endl;
+			return;
+		}
+
+		//todo Store the parameters by data address in a map to speed this up
+		int index = -1;
+		int i = 0;
+		for (auto& p: staticPriorParameters_) {
+			if (&parameter == p) {
+				index = i;
+			}
+			else if (index >= 0) {
+				//We need to shift the position of the parameters following the one removed
+				p->priorConstraintLocalPosition_ -= parameter.localSize_;
+			}
+			++i;
+		}
+
+		if (index < 0) {
+			std::cout << "ERROR: Didn't find the static parameter to remove in the prior constraint!?" << std::endl;
+			return;
+		}
+
+		staticPriorParameters_.erase(staticPriorParameters_.begin()+index);
+		parameter.priorConstraintActive_ = false;
+
+		staticPortionLocalSize_ -= parameter.localSize_;
+		priorParameterLocalSize_ -= parameter.localSize_;
+	}
+
 	//Fix the value of the parameters in the prior cost for the next problem
 	//Build the vector of prior parameter blocks for problem computation
 	void fixMarginalizedParams() {

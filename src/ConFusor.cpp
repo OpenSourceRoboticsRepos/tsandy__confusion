@@ -571,7 +571,6 @@ std::cout << "Last state: # of update measurements: " << stateVector_.back()->up
 	priorConstraint_.check();
 }
 
-
 void ConFusor::setStaticParamsConstant(std::vector<double*> parameterAddresses) {
 	std::vector<std::pair<int,int>> segmentPositionAndSize;
 	int dimToMarginalize = 0;
@@ -583,9 +582,6 @@ void ConFusor::setStaticParamsConstant(std::vector<double*> parameterAddresses) 
 			continue;
 		}
 
-		//Remove the parameter from the prior constraint and do all of the bookkeeping
-		todo;
-
 		//We can directly set the parameter constant if it isn't yet in the prior constraint
 		if (!parameter->priorConstraintActive_) {
 			parameter->constant_ = true;
@@ -595,6 +591,9 @@ void ConFusor::setStaticParamsConstant(std::vector<double*> parameterAddresses) 
 		//Get the location and size of the parameter in the prior constraint
 		segmentPositionAndSize.push_back(std::make_pair(parameter->priorConstraintLocalPosition_, parameter->localSize_));
 		dimToMarginalize += parameter->localSize_;
+
+		//Remove the parameter from the prior constraint
+		priorConstraint_.removeStaticParameter(*parameter);
 	}
 
 	if (!segmentPositionAndSize.empty()) {
@@ -604,10 +603,14 @@ void ConFusor::setStaticParamsConstant(std::vector<double*> parameterAddresses) 
 		reorderNormalEquations(H, b, segmentPositionAndSize);
 
 		//Remove the static params through Gaussian elimination
+		//todo We could give the user the option to marginalize the other way to get the marginal confidence of the parameter being removed
 		Eigen::VectorXd priorErrorOffset;
 		Eigen::MatrixXd priorCostWeighting;
 		schurMarginalize(H, b, dimToMarginalize,
 				priorConstraint_.priorCostWeighting_, priorConstraint_.priorErrorOffset_,
-				Hstar_lastStateMarg_, bstar_lastStateMarg_);
+				&Hstar_lastStateMarg_, &bstar_lastStateMarg_);
 	}
+
+
+	priorConstraint_.fixMarginalizedParams();
 }

@@ -19,6 +19,7 @@
 
 #include <Eigen/Core>
 #include <ros/ros.h>
+#include <ceres/ceres.h>
 
 //todo Remove the ros::ok check and move this somewhere else?
 /**
