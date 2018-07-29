@@ -7,6 +7,7 @@
 
 #include <iostream>
 #include <Eigen/Core>
+#include "confusion/utilities/utilities.h"
 
 //Note that this assumes that the segment moves are sent in increasing order of position!!
 void moveUpSegment(Eigen::PermutationMatrix<Eigen::Dynamic>& perm, int& perm_index, const int position, const int size) {
@@ -18,62 +19,6 @@ void moveUpSegment(Eigen::PermutationMatrix<Eigen::Dynamic>& perm, int& perm_ind
 	std::cout << "perm middle: " << perm.indices().transpose() << std::endl;
 	perm.indices().segment(perm_index,size) = targetSegment;
 	perm_index += size;
-}
-
-//Eigen::PermutationMatrix<Eigen::Dynamic> getPermutation(int dim, std::vector<std::pair<int,int>> segmentPositionAndSize) {
-//	Eigen::PermutationMatrix<Eigen::Dynamic> perm(dim);
-//	perm.indices().setConstant(-1);
-//
-//	std::cout << "Before sort -- " << std::endl;
-//	for(auto& s: segmentPositionAndSize) {
-//		std::cout << "position: " << s.first << ", size: " << s.second << std::endl;
-//	}
-//
-//	//Sort the positions in ascending order
-//	std::sort(segmentPositionAndSize.begin(), segmentPositionAndSize.end());
-//
-//	std::cout << "After sort -- " << std::endl;
-//	for(auto& s: segmentPositionAndSize) {
-//		std::cout << "position: " << s.first << ", size: " << s.second << std::endl;
-//	}
-//
-////	int perm_index = 0;
-////	for(auto& s: segmentPositionAndSize) {
-////		moveUpSegment(perm, perm_index, s.first, s.second);
-////	}
-//
-//	return perm;
-//}
-
-Eigen::PermutationMatrix<Eigen::Dynamic> getPermutation(const int dim, const std::vector<std::pair<int,int>>& segmentPositionAndSize) {
-	Eigen::PermutationMatrix<Eigen::Dynamic> perm(dim);
-	perm.indices().setConstant(-1);
-
-	//Put the target section at the front
-	int index = 0;
-	for(auto& s: segmentPositionAndSize) {
-		for(int i=0; i<s.second; ++i) {
-			perm.indices()[s.first+i] = index;
-			++index;
-		}
-	}
-
-	//Everything else goes to the back in the same order
-	for (int i=0; i<dim; ++i) {
-		if (perm.indices()[i] < 0) {
-			perm.indices()[i] = index;
-			++index;
-		}
-	}
-
-	return perm;
-}
-
-void reorderNormalEquations(Eigen::MatrixXd& Hstar, Eigen::VectorXd& bstar, const std::vector<std::pair<int,int>>& segmentPositionAndSize) {
-	Eigen::PermutationMatrix<Eigen::Dynamic> perm = getPermutation(Hstar.rows(), segmentPositionAndSize);
-//std::cout << "perm: " << perm.indices().transpose() << std::endl;
-	Hstar = perm * Hstar * perm.transpose();
-	bstar = perm * bstar;
 }
 
 int main() {

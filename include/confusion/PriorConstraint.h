@@ -91,6 +91,7 @@ public:
 		}
 		staticPriorParameters_.push_back(&param);
 		param.priorConstraintActive_ = true;
+		param.priorConstraintLocalPosition_ = staticPortionLocalSize_;
 
 		if (param.immediatelyAddToPrior_) {
 			//Add the parameter to the end of the prior constraint parameter vector
@@ -157,8 +158,11 @@ public:
 		}
 
 		int staticPortionLocalSize = 0;
-		for (const auto& p: staticPriorParameters_)
+		for (const auto& p: staticPriorParameters_) {
 			staticPortionLocalSize += p->localSize_;
+			if (p->priorConstraintLocalPosition_ != staticPortionLocalSize)
+				std::cout << "ERROR in PriorConstraint. Mismatch in a staticParameter's local position!" << std::endl;
+		}
 		if (staticPortionLocalSize != staticPortionLocalSize_) {
 			std::cout << "ERROR: PriorConstraint staticPriorParameter size (" << staticPortionLocalSize <<
 					") does not match staticPortionLocalSize (" << staticPortionLocalSize_ << ")!" << std::endl;

@@ -135,4 +135,35 @@ bool schurMarginalize(const Eigen::MatrixXd& H, const Eigen::VectorXd& b, const 
 	return res;
 }
 
+Eigen::PermutationMatrix<Eigen::Dynamic> getPermutation(const int dim, const std::vector<std::pair<int,int>>& segmentPositionAndSize) {
+	Eigen::PermutationMatrix<Eigen::Dynamic> perm(dim);
+	perm.indices().setConstant(-1);
+
+	//Put the target section at the front
+	int index = 0;
+	for(auto& s: segmentPositionAndSize) {
+		for(int i=0; i<s.second; ++i) {
+			perm.indices()[s.first+i] = index;
+			++index;
+		}
+	}
+
+	//Everything else goes to the back in the same order
+	for (int i=0; i<dim; ++i) {
+		if (perm.indices()[i] < 0) {
+			perm.indices()[i] = index;
+			++index;
+		}
+	}
+
+	return perm;
+}
+
+void reorderNormalEquations(Eigen::MatrixXd& Hstar, Eigen::VectorXd& bstar, const std::vector<std::pair<int,int>>& segmentPositionAndSize) {
+	Eigen::PermutationMatrix<Eigen::Dynamic> perm = getPermutation(Hstar.rows(), segmentPositionAndSize);
+//std::cout << "perm: " << perm.indices().transpose() << std::endl;
+	Hstar = perm * Hstar * perm.transpose();
+	bstar = perm * bstar;
+}
+
 #endif /* INCLUDE_CONFUSION_UTILITIES_H_ */
