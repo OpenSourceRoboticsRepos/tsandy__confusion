@@ -29,7 +29,10 @@ class TestUpdateMeas : public UpdateMeasBase {
 public:
     TestUpdateMeas(int measType, double t) : UpdateMeasBase(measType, t) { }
 
-    ceres::ResidualBlockId addCostToProblem(ceres::Problem* problem) {
+    ceres::ResidualBlockId addCostToProblemDerived(ceres::Problem* problem,
+			std::vector<ParameterBase>* stateParameters,
+			std::vector<int>& activeStateParameterIndices,
+			std::vector<double*>& staticParameterAddresses)  {
         return ceres::ResidualBlockId();
     }
 
