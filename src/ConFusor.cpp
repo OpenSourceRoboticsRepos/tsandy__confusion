@@ -530,9 +530,6 @@ void ConFusor::removeIntermediateState(int index) {
 }
 
 void ConFusor::stopTracking(StateVector* statesOut) {
-std::cout << "Last state: # of update measurements: " << stateVector_.back()->updateMeasurements_[0].size() << "," <<
-		stateVector_.back()->updateMeasurements_[1].size() << "," <<
-		stateVector_.back()->updateMeasurements_[2].size() << std::endl;
 	//Optionally copy the current states over for use later
 	if (statesOut) {
 		//We don't copy out the most recent state because it is reset so that tracking can be restarted when appropriate
@@ -571,7 +568,7 @@ std::cout << "Last state: # of update measurements: " << stateVector_.back()->up
 	//Remove all of the pending measurements from the MeasurementManager
 	measurementManager_.reset();
 
-	std::cout << "---------Stopped the tracker-------\n\n" << std::endl;
+	std::cout << "---------Stopped tracking-------\n\n" << std::endl;
 
 	priorConstraint_.check();
 }
@@ -579,6 +576,7 @@ std::cout << "Last state: # of update measurements: " << stateVector_.back()->up
 void ConFusor::setStaticParamsConstant(std::vector<double*> parameterAddresses) {
 	std::vector<std::pair<int,int>> segmentPositionAndSize;
 	int dimToMarginalize = 0;
+	std::vector<ParameterBase*> parametersForMarg;
 	for (auto& parameterAddress : parameterAddresses) {
 		ParameterBase* parameter = staticParameters_.getParameter(parameterAddress);
 
@@ -589,24 +587,25 @@ void ConFusor::setStaticParamsConstant(std::vector<double*> parameterAddresses) 
 
 		//We can directly set the parameter constant if it isn't yet in the prior constraint
 		if (!parameter->priorConstraintActive_) {
-			parameter->constant_ = true;
 			continue;
 		}
 
 		//Get the location and size of the parameter in the prior constraint
-		segmentPositionAndSize.push_back(std::make_pair(parameter->priorConstraintLocalPosition_, parameter->localSize_));
+		segmentPositionAndSize.push_back(std::make_pair(parameter->priorConstraintLocalPosition_ + priorConstraint_.statePortionLocalSize_, parameter->localSize_));
 		dimToMarginalize += parameter->localSize_;
+std::cout << "Removing static parameter of size " << parameter->localSize_ << " in position " << parameter->priorConstraintLocalPosition_ + priorConstraint_.statePortionLocalSize_ << std::endl;
 
-		//Remove the parameter from the prior constraint
-		priorConstraint_.removeStaticParameter(*parameter);
+		//Store the parameters being marginalized so we can go back and remove them from the prior constraint when we're done
+		parametersForMarg.push_back(parameter);
 	}
 
 	if (!segmentPositionAndSize.empty()) {
+std::cout << "H before:\n" << Hstar_lastStateMarg_ << std::endl;
 		//Reorder the prior constraint matrices to move the parameter to the front
 		Eigen::MatrixXd H = Hstar_lastStateMarg_;
 		Eigen::VectorXd b = bstar_lastStateMarg_;
 		reorderNormalEquations(H, b, segmentPositionAndSize);
-
+std::cout << "here 1.2" << std::endl;
 		//Remove the static params through Gaussian elimination
 		//todo We could give the user the option to marginalize the other way to get the marginal confidence of the parameter being removed
 		Eigen::VectorXd priorErrorOffset;
@@ -614,8 +613,25 @@ void ConFusor::setStaticParamsConstant(std::vector<double*> parameterAddresses) 
 		schurMarginalize(H, b, dimToMarginalize,
 				priorConstraint_.priorCostWeighting_, priorConstraint_.priorErrorOffset_,
 				&Hstar_lastStateMarg_, &bstar_lastStateMarg_);
+std::cout << "H after:\n" << Hstar_lastStateMarg_ << std::endl;
+	}
+
+	for (auto& parameter : parametersForMarg) {
+		//Remove the parameter from the prior constraint
+std::cout << "Removing static parameter of size " << parameter->localSize_ << " in position " << parameter->priorConstraintLocalPosition_ << std::endl;
+		priorConstraint_.removeStaticParameter(*parameter);
 	}
 
 
 	priorConstraint_.fixMarginalizedParams();
+	priorConstraint_.check();
+}
+
+//Note that the measurements will need to handle the removal of these parameters themselves. They will not be notified of the removal.
+void ConFusor::removeStaticParameters(std::vector<double*> parameterAddresses) {
+	//Make sure the parameters are not in the prior constraint
+	setStaticParamsConstant(parameterAddresses);
+
+	for (auto& parameter: parameterAddresses)
+		staticParameters_.removeParameter(parameter);
 }

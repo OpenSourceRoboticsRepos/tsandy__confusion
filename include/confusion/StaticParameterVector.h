@@ -120,6 +120,13 @@ public:
 			p.second.active_ = false;
 	}
 
+	void removeParameter(double* dataPtr) {
+		int numParamsRemoved = parameterMap_.erase(dataPtr);
+		if (numParamsRemoved != 1) {
+			std::cout << "Removng parameter from the StaticParameterVector actually removed " << numParamsRemoved << " parameters. Something is probably wrong!" << std::endl;
+		}
+	}
+
 	//todo Const?
 	//todo How to fail gracefully?
 	//Returns -1 if the parameter is not yet in the prior problem
@@ -132,13 +139,6 @@ public:
 ////			std::cerr << "ERROR: Didn't find the element at " << dataPtr << " in the prior parameter map!" << std::endl;
 //		}
 //		return priorPosition;
-//	}
-
-//	//Called by ConFusor to add the prior parameters to the prior problem
-//	//This needs to add the prior parameters in the correct order!
-//	void getPriorParameterBlocks(std::vector<double*>& parameterBlocks) {
-//		for (const auto &index : priorParameterIndices_)
-//			parameterBlocks.push_back(parameters_[index].data_);
 //	}
 
 //	void removeParameter() { } todo
