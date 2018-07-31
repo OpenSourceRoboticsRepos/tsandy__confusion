@@ -18,11 +18,12 @@
 #define INCLUDE_CONFUSION_TAGMEAS_H_
 
 #include <Eigen/Core>
+#include <array>
 #include "confusion/StateBase.h"
 
 #include "confusion/utilities/Pose.h"
 #include "confusion/utilities/ceres_utils.h"
-#include "include_test/april_tag_detector.h"
+#include "confusion/utilities/apriltag_utils.h"
 
 
 struct TagMeasCalibration {
@@ -61,15 +62,22 @@ public:
 
 class TagMeas : public UpdateMeasBase {
 public:
-	TagMeas(double t, const TagDetection tagDetection, confusion::Pose<double>& T_c_i,
+	TagMeas(double t, const int id, const std::array<std::array<double,2>,4> corners, confusion::Pose<double>& T_c_i,
 			const TagMeasCalibration& tagMeasCalibration, int measurementType = 0):
-		UpdateMeasBase(measurementType, t), tag_(nullptr), tagDetection_(tagDetection),
+		UpdateMeasBase(measurementType, t), tag_(nullptr), id_(id), corners_(corners),
 		T_c_i_(T_c_i), tagMeasCalibration_(tagMeasCalibration)
 	{
 		pose_cf = new ceres::AutoDiffCostFunction<TagCost, 8, 3, 4, 3, 4, 3, 4>(new TagCost(this));
 
 		name_ = "Tag";
 	}
+
+	//TODO Can not copy the raw pointer! Switch to a shared_ptr in the base class!
+//	TagMeas(const TagMeas& tagMeas):
+//		UpdateMeasBase(tagMeas.measType_, tagMeas.t_), tag_(tagMeas.tag_),
+//		id_(tagMeas.id_), corners_(tagMeas.corners_),
+//		T_c_i_(tagMeas.T_c_i_), tagMeasCalibration_(tagMeas.tagMeasCalibration_),
+//		pose_cf(tagMeas.pose_cf) { }
 
 	void assignTag(std::shared_ptr<Tag> tag) {
 		if (tag_) {
@@ -86,7 +94,7 @@ public:
 
 	//Used for state initialization
 	confusion::Pose<double> getTct() {
-		Eigen::Matrix4d T_c_t_mat = getRelativeTransform(tagDetection_, tagMeasCalibration_.tagSize_,
+		Eigen::Matrix4d T_c_t_mat = confusion::getRelativeTransform(corners_, tagMeasCalibration_.tagSize_,
 					tagMeasCalibration_.projMat_(0,0), tagMeasCalibration_.projMat_(1,1),
 					tagMeasCalibration_.projMat_(0,2), tagMeasCalibration_.projMat_(1,2));
 		return confusion::Pose<double>(T_c_t_mat);
@@ -145,9 +153,9 @@ public:
 //	void check() {
 //		if (!tag_)
 //			std::cout << "ERROR: TagMeas doesn't have a Tag assigned to it!" << std::endl;
-//		if (tagDetection_.id != tag_->tagId_)
+//		if (id_ != tag_->tagId_)
 //			std::cout << "Update meas at t=" << t_ << " had tag detection id " <<
-//			tagDetection_.id << " but tag id " << tag_->tagId_ << std::endl;
+//			id_ << " but tag id " << tag_->tagId_ << std::endl;
 //	}
 
 	bool checkDerived() {
@@ -156,15 +164,16 @@ public:
 			std::cout << "ERROR: TagMeas at " << t_ << " of type " << measType_ << " doesn't have a Tag assigned to it!" << std::endl;
 			res = false;
 		}
-		if (tagDetection_.id != tag_->tagId_) {
+		if (id_ != tag_->tagId_) {
 			std::cout << "Update meas at t=" << t_ << " had tag detection id " <<
-					tagDetection_.id << " but tag id " << tag_->tagId_ << std::endl;
+					id_ << " but tag id " << tag_->tagId_ << std::endl;
 			res = false;
 		}
 		return res;
 	}
 
-	const TagDetection tagDetection_;
+	const int id_;
+	const std::array<std::array<double,2>,4> corners_; //4x2 array of [x,y] image coordinates ordered BOTTOM_LEFT, BOTTOM_RIGHT, TOP_RIGHT, TOP_LEFT
 	const TagMeasCalibration& tagMeasCalibration_;
 	ceres::CostFunction* pose_cf = nullptr;
 
@@ -203,10 +212,10 @@ bool TagCost::operator()(T const* t_w_i_, T const* q_w_i_,
 		T px_y_est = T(tagMeas_->tagMeasCalibration_.projMat_(1,1))*(t_c_corner(1)/t_c_corner(2))+T(tagMeas_->tagMeasCalibration_.projMat_(1,2));
 
 		//Compute the residual
-		residual_[2*i] = (T(tagMeas_->tagDetection_.corners[i][0]) - px_x_est)*T(tagMeas_->tagMeasCalibration_.w_cx_);
-		residual_[2*i+1] = (T(tagMeas_->tagDetection_.corners[i][1]) - px_y_est)*T(tagMeas_->tagMeasCalibration_.w_cy_);
+		residual_[2*i] = (T(tagMeas_->corners_[i][0]) - px_x_est)*T(tagMeas_->tagMeasCalibration_.w_cx_);
+		residual_[2*i+1] = (T(tagMeas_->corners_[i][1]) - px_y_est)*T(tagMeas_->tagMeasCalibration_.w_cy_);
 
-//std::cout << "x meas: " << tagMeas_->tagDetection_.corners[i][0] << ", x est: "<< px_x_est << "; y meas: " << tagMeas_->tagDetection_.corners[i][1] << " y est: "<< px_y_est << std::endl;
+//std::cout << "x meas: " << tagMeas_->corners_[i][0] << ", x est: "<< px_x_est << "; y meas: " << tagMeas_->corners_[i][1] << " y est: "<< px_y_est << std::endl;
 	}
 
 #ifdef COST_DEBUG

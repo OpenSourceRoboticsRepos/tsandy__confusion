@@ -14,23 +14,21 @@
  * limitations under the License.
  */
 
-#ifndef CONFUSION_TEST_APRIL_TAG_DETECTOR_H_
-#define CONFUSION_TEST_APRIL_TAG_DETECTOR_H_
+#ifndef CONFUSION_TEST_APRILTAG_UTILS_H_
+#define CONFUSION_TEST_APRILTAG_UTILS_H_
 
 #include <vector>
 #include <Eigen/Core>
 #include <opencv2/opencv.hpp>
 
-struct TagDetection {
-	int id;
-	double corners[4][2];
-	int image_seq;
+//Minimal utilities for using fiducial measurements are included here to support
+//the TagMeas class and for unit testing.
+//To run a tag detector, use the adrl_tag_detector repo.
 
-	TagDetection(): id(-1), image_seq(-1) { }
-};
+namespace confusion {
 
 //This is copied from the apriltag version used in rcars because it was easier to understand
-Eigen::Matrix4d getRelativeTransform(TagDetection td, double tag_size,
+Eigen::Matrix4d getRelativeTransform(const std::array<std::array<double,2>,4> corners, double tag_size,
 		double fx, double fy, double cx, double cy) {
 	std::vector<cv::Point3d> objPts;
 	std::vector<cv::Point2d> imgPts;
@@ -40,10 +38,10 @@ Eigen::Matrix4d getRelativeTransform(TagDetection td, double tag_size,
 	objPts.push_back(cv::Point3d( s, s, 0)); // top right
 	objPts.push_back(cv::Point3d(-s, s, 0)); // top left
 
-	imgPts.push_back(cv::Point2d(td.corners[0][0], td.corners[0][1]));
-	imgPts.push_back(cv::Point2d(td.corners[1][0], td.corners[1][1]));
-	imgPts.push_back(cv::Point2d(td.corners[2][0], td.corners[2][1]));
-	imgPts.push_back(cv::Point2d(td.corners[3][0], td.corners[3][1]));
+	imgPts.push_back(cv::Point2d(corners[0][0], corners[0][1]));
+	imgPts.push_back(cv::Point2d(corners[1][0], corners[1][1]));
+	imgPts.push_back(cv::Point2d(corners[2][0], corners[2][1]));
+	imgPts.push_back(cv::Point2d(corners[3][0], corners[3][1]));
 
 	cv::Mat rvec, tvec;
 	cv::Matx33d cameraMatrix(
@@ -66,5 +64,6 @@ Eigen::Matrix4d getRelativeTransform(TagDetection td, double tag_size,
 	return T;
 }
 
+} //namespace confusion
 
-#endif /* CONFUSION_TEST_APRIL_TAG_DETECTOR_H_ */
+#endif /* CONFUSION_TEST_APRILTAG_UTILS_H_ */

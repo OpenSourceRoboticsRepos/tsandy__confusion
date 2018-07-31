@@ -27,7 +27,6 @@
 #include "confusion/StateBase.h"
 #include "SolverParameters.h"
 #include "confusion/models/TagMeas.h"
-//#include "adrl_tag_detector/april_tag_detector.hpp"
 #include "confusion/models/ImuChain.h"
 
 //#ifdef OPT_GRAVITY
@@ -175,9 +174,9 @@ T_c_t_init.print("T_c_t_init");
 T_w_t_init.print("First tag pose IC");
 
 		int tag_index = tagVector_.size();
-		tagVector_.push_back(std::make_shared<Tag>(tagMeasPtr->tagDetection_.id, T_w_t_init));
+		tagVector_.push_back(std::make_shared<Tag>(tagMeasPtr->id_, T_w_t_init));
 		tagVector_.back()->initialized_ = true;
-		tagIdMap_[tagMeasPtr->tagDetection_.id] = tag_index;
+		tagIdMap_[tagMeasPtr->id_] = tag_index;
 
 		//Add the tag pose to the static parameters
 #ifdef OPT_GRAVITY
@@ -197,7 +196,7 @@ T_w_t_init.print("First tag pose IC");
 		ftrParam.setInitialConstraintWeighting(ftrInitialWeighting);
 		staticParameters.addParameter(ftrParam);
 #endif
-		std::cout << "Added tag with id " << tagMeasPtr->tagDetection_.id << " to index " << tag_index << std::endl;
+		std::cout << "Added tag with id " << tagMeasPtr->id_ << " to index " << tag_index << std::endl;
 
 //		tagMeasPtr->tag_ = tagVector_.back();
 
@@ -284,7 +283,7 @@ T_w_i_.print("First pose IC");
 
 		int tag_index = -1;
 		try {
-			tag_index = tagIdMap_.at(tagMeasPtr->tagDetection_.id);
+			tag_index = tagIdMap_.at(tagMeasPtr->id_);
 		}
 		catch (const std::out_of_range& oor) {
 			confusion::Pose<double>T_c_t_init = tagMeasPtr->getTct();
@@ -293,10 +292,10 @@ T_w_i_.print("First pose IC");
 //					tagMeasPtr->tagMeasCalibration_.projMat_(0,2), tagMeasPtr->tagMeasCalibration_.projMat_(1,2));
 //			Pose<double>T_c_t_init(T_c_t_mat);
 			tag_index = tagVector_.size();
-			tagVector_.push_back(std::make_shared<Tag>(tagMeasPtr->tagDetection_.id, T_w_i_ * tagMeasPtr->T_c_i_.inverse() * T_c_t_init));
-			tagIdMap_[tagMeasPtr->tagDetection_.id] = tag_index;
+			tagVector_.push_back(std::make_shared<Tag>(tagMeasPtr->id_, T_w_i_ * tagMeasPtr->T_c_i_.inverse() * T_c_t_init));
+			tagIdMap_[tagMeasPtr->id_] = tag_index;
 			tagVector_.back()->initialized_ = true;
-std::cout << "\nInitialized tag " << tagMeasPtr->tagDetection_.id << " to:";
+std::cout << "\nInitialized tag " << tagMeasPtr->id_ << " to:";
 tagVector_.back()->T_w_t_.print("T_w_t_init");
 			//Add the tag pose to the static parameters
 			staticParameters.addParameter(ParameterBase(tagVector_.back()->T_w_t_.trans.data(), 3, "T_w_t"));

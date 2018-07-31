@@ -117,25 +117,18 @@ bool importDataFromBag(std::string bag_in,
 		if (tagMsg != NULL) {
 			//Add the pose measurements to the filter
 			for (int i=0; i<(tagMsg->tags).size(); ++i) {
-//				ct::sensorfusion::Pose<double> T_c_t(tagMsg->tags[i].pose.position.x, tagMsg->tags[i].pose.position.y, tagMsg->tags[i].pose.position.z,
-//						tagMsg->tags[i].pose.orientation.w, tagMsg->tags[i].pose.orientation.x,
-//						tagMsg->tags[i].pose.orientation.y, tagMsg->tags[i].pose.orientation.z);
-
-				TagDetection td;
-				td.id = tagMsg->tags[i].id;
-				td.image_seq = tagMsg->header.seq;
-
-				td.corners[3][0] = tagMsg->tags[i].corners[0].x;
-				td.corners[3][1] = tagMsg->tags[i].corners[0].y;
-				td.corners[2][0] = tagMsg->tags[i].corners[1].x;
-				td.corners[2][1] = tagMsg->tags[i].corners[1].y;
-				td.corners[0][0] = tagMsg->tags[i].corners[2].x;
-				td.corners[0][1] = tagMsg->tags[i].corners[2].y;
-				td.corners[1][0] = tagMsg->tags[i].corners[3].x;
-				td.corners[1][1] = tagMsg->tags[i].corners[3].y;
+				std::array<std::array<double,2>,4> corners;
+				corners[3][0] = tagMsg->tags[i].corners[0].x;
+				corners[3][1] = tagMsg->tags[i].corners[0].y;
+				corners[2][0] = tagMsg->tags[i].corners[1].x;
+				corners[2][1] = tagMsg->tags[i].corners[1].y;
+				corners[0][0] = tagMsg->tags[i].corners[2].x;
+				corners[0][1] = tagMsg->tags[i].corners[2].y;
+				corners[1][0] = tagMsg->tags[i].corners[3].x;
+				corners[1][1] = tagMsg->tags[i].corners[3].y;
 
 //				TagMeas tagMeas(tagMsg->header.stamp.toSec(), td, T_c_i, tagMeasCalibration, 0);
-				tagMeasVec.push_back(std::make_shared<TagMeas>(tagMsg->header.stamp.toSec(), td, T_c_i, tagMeasCalibration, TAG));
+				tagMeasVec.push_back(std::make_shared<TagMeas>(tagMsg->header.stamp.toSec(), (int)tagMsg->tags[i].id, corners, T_c_i, tagMeasCalibration, TAG));
 			}
 
 			continue;

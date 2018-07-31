@@ -23,6 +23,11 @@
 #include "confusion/ParameterBase.h"
 #include "confusion/StaticParameterVector.h"
 
+/**
+ * Base class for process measurements. This is typically just a bin for the
+ * measurement data and references to any relevant calibration data, with the
+ * sensor model / cost function implemented in the corresponding ProcessChain.
+ */
 class ProcessMeasBase {
 public:
 	/**
@@ -40,7 +45,7 @@ public:
 
 /**
  * The base class for update measurements (i.e. measurements which provide information
- * about the value of the parameters of  a single state instance)
+ * about the value of the parameters of a single state instance)
  */
 class UpdateMeasBase {
 public:

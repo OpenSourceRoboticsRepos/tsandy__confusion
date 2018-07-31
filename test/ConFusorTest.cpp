@@ -42,8 +42,7 @@
 #include "confusion/Diagram.h"
 #include "confusion/StaticParameterVector.h"
 
-
-#include "include_test/april_tag_detector.h" // TODO: Remove this dependency or add into con-fusion!!
+#include "confusion/utilities/apriltag_utils.h"
 #include "include_test/ImuState.h"
 #include "confusion/models/TagMeas.h"
 #include "include_test/io_utils.h"
