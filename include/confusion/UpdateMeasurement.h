@@ -92,8 +92,8 @@ protected:
 	bool initialized_ = false; ///< Indicates if the measurement should be used for optimization. If this is false, it won't be used in the ConFusor.
 							   ///< This can be set by false by the user to ignore certain measurements when desired.
 
-	std::vector<ParameterBase*> stateParameters_; ///< Pointer to the state parameter vector for the associated state
-	std::vector<ParameterBase*> staticParameters_; ///< Vector of pointers to the linked StaticParameters.
+	std::vector<ParameterBase*> linkedStateParameters_; ///< Pointer to the state parameter vector for the associated state
+	std::vector<ParameterBase*> linkedStaticParameters_; ///< Vector of pointers to the linked StaticParameters.
 												   ///< This is populated internally by ConFusion using the staticParameterPointers_.
 
 	std::unique_ptr<ceres::CostFunction> costFunctionPtr_; ///< Shared pointer to the underlying cost function. The measurement classes hold ownership to the cost function so that it can potentially be reused of multiple sensor fusion problems
@@ -107,6 +107,8 @@ private:
 };
 
 class UpdateMeasurement : public UpdateMeasurement {
+	virtual ~UpdateMeasurement() { }
+
 	//The use should create the cost function and fill in the stateParametersActive_ and staticParameterPointers_
 	//Return true when the cost function was successfully created
 	//Only called once, then the cost function is held until destruction
@@ -115,8 +117,8 @@ class UpdateMeasurement : public UpdateMeasurement {
 			std::unique_ptr<ceres::CostFunction>& costFunctionPtr,
 			std::unique_ptr<ceres::LossFunction>& lossFunctionPtr,
 			std::vector<double*>& parameterDataVector,
-			std::vector<ParameterBase*>& stateParameters,
-			std::vector<ParameterBase*>& staticParameters) = 0;
+			std::vector<ParameterBase*>& linkedStateParameters,
+			std::vector<ParameterBase*>& linkedStaticParameters) = 0;
 
 	/**
 	 * @brief Add the associated cost function to the optimization problem. This
@@ -135,7 +137,7 @@ class UpdateMeasurement : public UpdateMeasurement {
 			staticParameters_.clear();
 			if (createCostFunction(stateParameters, staticParameterVector,
 					costFunctionPtr_, lossFunctionPtr_, parameterDataVector_,
-					stateParameters_, staticParameters_)) {
+					linkedStateParameters_, linkedStaticParameters_)) {
 				if (!costFunctionPtr_) {
 					std::cout << "ERROR: createCostFunction returned true but the"
 						" cost function was not created!" << std::endl;

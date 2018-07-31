@@ -20,7 +20,6 @@
 #include <Eigen/Core>
 #include <array>
 #include "confusion/UpdateMeasurement.h"
-
 #include "confusion/utilities/Pose.h"
 #include "confusion/utilities/ceres_utils.h"
 #include "confusion/utilities/apriltag_utils.h"
@@ -65,10 +64,7 @@ public:
 	TagMeas(double t, const int id, const std::array<std::array<double,2>,4> corners, confusion::Pose<double>& T_c_i,
 			const TagMeasCalibration& tagMeasCalibration, int measurementType = 0):
 		UpdateMeasurement(measurementType, t, "Tag"), tag_(nullptr), id_(id), corners_(corners),
-		T_c_i_(T_c_i), tagMeasCalibration_(tagMeasCalibration)
-	{
-		pose_cf = new ceres::AutoDiffCostFunction<TagCost, 8, 3, 4, 3, 4, 3, 4>(new TagCost(this));
-	}
+		T_c_i_(T_c_i), tagMeasCalibration_(tagMeasCalibration) { }
 
 	void assignTag(std::shared_ptr<Tag> tag) {
 		if (tag_) {
@@ -78,10 +74,7 @@ public:
 		tag_ = tag;
 	}
 
-	~TagMeas() {
-		if (pose_cf)
-			delete pose_cf;
-	}
+//	~TagMeas() { }
 
 	//Used for state initialization
 	confusion::Pose<double> getTct() {
@@ -91,53 +84,96 @@ public:
 		return confusion::Pose<double>(T_c_t_mat);
 	}
 
-	ceres::ResidualBlockId addCostToProblemDerived(ceres::Problem* problem,
-			std::vector<ParameterBase>* stateParameters,
-			std::vector<int>& activeStateParameterIndices,
-			std::vector<double*>& staticParameterAddresses)  {
-		ceres::HuberLoss* lossFunctionPtr;
-		if (!tagMeasCalibration_.tagUseLossFunction_)
-			lossFunctionPtr = nullptr;
-		else
-			lossFunctionPtr = new ceres::HuberLoss(tagMeasCalibration_.tagLossCoefficient_);
-
-		//Indicate which state parameters are constrained by the measurement
-		if (measType_ == 0)
-			activeStateParameterIndices = {0,1};
-		else
-			activeStateParameterIndices = {5,6};
-
-		staticParameterAddresses.push_back(T_c_i_.trans.data());
-		staticParameterAddresses.push_back(T_c_i_.rot.coeffs().data());
-		staticParameterAddresses.push_back(tag_->T_w_t_.trans.data());
-		staticParameterAddresses.push_back(tag_->T_w_t_.rot.coeffs().data());
-
-		//This will only work with ImuStateR and HyaStateR. Can it be more general? What if the state decides which parameters to link?
-		ceres::ResidualBlockId residualId;
+	bool createCostFunction(const std::vector<ParameterBase>& stateParameters,
+			const StaticParameterVector& staticParameterVector,
+			std::unique_ptr<ceres::CostFunction>& costFunctionPtr,
+			std::unique_ptr<ceres::LossFunction>& lossFunctionPtr,
+			std::vector<double*>& parameterDataVector,
+			std::vector<ParameterBase*>& linkedStateParameters,
+			std::vector<ParameterBase*>& linkedStaticParameters) {
+		//If measType is 0, we assume that the IMU pose parameters are first in the state vector
+		//Otherwise we assume it is in the base portion of the ifmini state
+		//todo Make this more general, passing an index of the pose translation
 		if (measType_ == 0) {
-			residualId =
-					problem->AddResidualBlock(pose_cf, lossFunctionPtr,
-					(*stateParameters)[0].data_,
-					(*stateParameters)[1].data_,
-					T_c_i_.trans.data(),
-					T_c_i_.rot.coeffs().data(),
-					tag_->T_w_t_.trans.data(),
-					tag_->T_w_t_.rot.coeffs().data());
+			linkedStateParameters.push_back(&stateParameters[0]);
+			linkedStateParameters.push_back(&stateParameters[1]);
+			parameterDataVector.push_back(stateParameters[0].data_);
+			parameterDataVector.push_back(stateParameters[1].data_);
 		}
 		else {
-			//Measurement is from the base camera
-			residualId =
-					problem->AddResidualBlock(pose_cf, lossFunctionPtr,
-					(*stateParameters)[5].data_,
-					(*stateParameters)[6].data_,
-					T_c_i_.trans.data(),
-					T_c_i_.rot.coeffs().data(),
-					tag_->T_w_t_.trans.data(),
-					tag_->T_w_t_.rot.coeffs().data());
+			linkedStateParameters.push_back(&stateParameters[5]);
+			linkedStateParameters.push_back(&stateParameters[6]);
+			parameterDataVector.push_back(stateParameters[5].data_);
+			parameterDataVector.push_back(stateParameters[6].data_);
 		}
 
-		return residualId;
+		linkedStaticParameters.push_back(staticParameterVector.getParameter(T_c_i_.trans.data()));
+		linkedStaticParameters.push_back(staticParameterVector.getParameter(T_c_i_.rot.coeffs().data()));
+		linkedStaticParameters.push_back(staticParameterVector.getParameter(tag_->T_w_t_.trans.data()));
+		linkedStaticParameters.push_back(staticParameterVector.getParameter(tag_->T_w_t_.rot.coeffs().data()));
+
+		std::unique_ptr<ceres::CostFunction> constFunctionPtr_(new ceres::AutoDiffCostFunction<TagCost, 8, 3, 4, 3, 4, 3, 4>(new TagCost(this)))
+		costFunctionPtr = std::move(constFunctionPtr_);
+
+		ceres::HuberLoss* lossFunctionPtr;
+		if (!tagMeasCalibration_.tagUseLossFunction_)
+			lossFunctionPtr.reset();
+		else {
+			std::unique_ptr<ceres::LossFunction> lossFunctionPtr_(new ceres::HuberLoss(tagMeasCalibration_.tagLossCoefficient_));
+			lossFunctionPtr = std::move(lossFunctionPtr_);
+		}
+
+		return true;
+
 	}
+
+//	ceres::ResidualBlockId addCostToProblemDerived(ceres::Problem* problem,
+//			std::vector<ParameterBase>* stateParameters,
+//			std::vector<int>& activeStateParameterIndices,
+//			std::vector<double*>& staticParameterAddresses)  {
+//		ceres::HuberLoss* lossFunctionPtr;
+//		if (!tagMeasCalibration_.tagUseLossFunction_)
+//			lossFunctionPtr = nullptr;
+//		else
+//			lossFunctionPtr = new ceres::HuberLoss(tagMeasCalibration_.tagLossCoefficient_);
+//
+//		//Indicate which state parameters are constrained by the measurement
+//		if (measType_ == 0)
+//			activeStateParameterIndices = {0,1};
+//		else
+//			activeStateParameterIndices = {5,6};
+//
+//		staticParameterAddresses.push_back(T_c_i_.trans.data());
+//		staticParameterAddresses.push_back(T_c_i_.rot.coeffs().data());
+//		staticParameterAddresses.push_back(tag_->T_w_t_.trans.data());
+//		staticParameterAddresses.push_back(tag_->T_w_t_.rot.coeffs().data());
+//
+//		//This will only work with ImuStateR and HyaStateR. Can it be more general? What if the state decides which parameters to link?
+//		ceres::ResidualBlockId residualId;
+//		if (measType_ == 0) {
+//			residualId =
+//					problem->AddResidualBlock(pose_cf, lossFunctionPtr,
+//					(*stateParameters)[0].data_,
+//					(*stateParameters)[1].data_,
+//					T_c_i_.trans.data(),
+//					T_c_i_.rot.coeffs().data(),
+//					tag_->T_w_t_.trans.data(),
+//					tag_->T_w_t_.rot.coeffs().data());
+//		}
+//		else {
+//			//Measurement is from the base camera
+//			residualId =
+//					problem->AddResidualBlock(pose_cf, lossFunctionPtr,
+//					(*stateParameters)[5].data_,
+//					(*stateParameters)[6].data_,
+//					T_c_i_.trans.data(),
+//					T_c_i_.rot.coeffs().data(),
+//					tag_->T_w_t_.trans.data(),
+//					tag_->T_w_t_.rot.coeffs().data());
+//		}
+//
+//		return residualId;
+//	}
 
 	int residualDimension() { return 8; }
 
@@ -166,7 +202,7 @@ public:
 	const int id_;
 	const std::array<std::array<double,2>,4> corners_; //4x2 array of [x,y] image coordinates ordered BOTTOM_LEFT, BOTTOM_RIGHT, TOP_RIGHT, TOP_LEFT
 	const TagMeasCalibration& tagMeasCalibration_;
-	ceres::CostFunction* pose_cf = nullptr;
+//	ceres::CostFunction* pose_cf = nullptr;
 
 	std::shared_ptr<Tag> tag_;
 	confusion::Pose<double>& T_c_i_;
