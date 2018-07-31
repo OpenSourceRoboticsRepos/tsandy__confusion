@@ -19,7 +19,7 @@
 
 #include <Eigen/Core>
 #include <array>
-#include "confusion/StateBase.h"
+#include "confusion/UpdateMeasurement.h"
 
 #include "confusion/utilities/Pose.h"
 #include "confusion/utilities/ceres_utils.h"
@@ -60,24 +60,15 @@ public:
 };
 
 
-class TagMeas : public UpdateMeasBase {
+class TagMeas : public UpdateMeasurement {
 public:
 	TagMeas(double t, const int id, const std::array<std::array<double,2>,4> corners, confusion::Pose<double>& T_c_i,
 			const TagMeasCalibration& tagMeasCalibration, int measurementType = 0):
-		UpdateMeasBase(measurementType, t), tag_(nullptr), id_(id), corners_(corners),
+		UpdateMeasurement(measurementType, t, "Tag"), tag_(nullptr), id_(id), corners_(corners),
 		T_c_i_(T_c_i), tagMeasCalibration_(tagMeasCalibration)
 	{
 		pose_cf = new ceres::AutoDiffCostFunction<TagCost, 8, 3, 4, 3, 4, 3, 4>(new TagCost(this));
-
-		name_ = "Tag";
 	}
-
-	//TODO Can not copy the raw pointer! Switch to a shared_ptr in the base class!
-//	TagMeas(const TagMeas& tagMeas):
-//		UpdateMeasBase(tagMeas.measType_, tagMeas.t_), tag_(tagMeas.tag_),
-//		id_(tagMeas.id_), corners_(tagMeas.corners_),
-//		T_c_i_(tagMeas.T_c_i_), tagMeasCalibration_(tagMeas.tagMeasCalibration_),
-//		pose_cf(tagMeas.pose_cf) { }
 
 	void assignTag(std::shared_ptr<Tag> tag) {
 		if (tag_) {

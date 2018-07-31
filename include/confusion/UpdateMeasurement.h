@@ -1,0 +1,218 @@
+/*
+ * Copyright 2018 Timothy Sandy
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#ifndef INCLUDE_CONFUSION_UPDATEMEASUREMENT_H_
+#define INCLUDE_CONFUSION_UPDATEMEASUREMENT_H_
+
+#include <memory>
+#include <deque>
+#include <string>
+#include <ceres/ceres.h>
+#include "confusion/ParameterBase.h"
+#include "confusion/StaticParameterVector.h"
+
+/**
+ * The base class for update measurements (i.e. measurements which provide information
+ * about the value of the parameters of a single state instance)
+ */
+class UpdateMeasurementBase {
+public:
+	/**
+	 * Base class constructor
+	 *
+	 * @param measType The integer identifier for the measurement type.
+	 * @param t The timestamp for the measurement
+	 */
+	UpdateMeasurementBase(int measType, double t, std::string name):
+		measType_(measType), t_(t), name(name_) { }
+
+	virtual ~UpdateMeasurementBase() { }
+
+	/**
+	 * @brief Add the associated cost function to the optimization problem. This
+	 * will be called every time the MHE problem is built and solved.
+	 *
+	 * @param problem A pointer to the underlying Ceres problem
+	 * @return The residual id of the associated residual function. This is then used by the ConFusor during state marginalization.
+	 */
+	virtual bool addCostToProblem(ceres::Problem* problem,
+			const std::vector<ParameterBase>& stateParameters,
+			const StaticParameterVector& staticParameterVector,
+			ceres::ResidualBlockId& residualBlockId) = 0;
+
+	/**
+	 * The derived update measurement class must specify its associated residual size.
+	 */
+	virtual int residualDimension() = 0;
+
+	/**
+	 * Perform sanity checks on the measurement setup
+	 *
+	 * @return Return false if a problem is identified
+	 */
+	bool check() {
+		bool res = true;
+
+		if (initialized_) {
+			if (!stateParameters_) {
+				std::cout << "ERROR: Update measurement at t=" << t_ <<
+					" does not have any state parameters assigned to it!" << std::endl;
+				res = false;
+			}
+		}
+
+		if (!checkDerived())
+			res = false;
+
+		return res;
+	}
+
+	/**
+	 * User defined sanity checks
+	 */
+	virtual bool checkDerived() { return true; }
+
+	const int getMeasType() { return measType_; }
+	const double t() { return t_; }
+
+protected:
+	bool initialized_ = false; ///< Indicates if the measurement should be used for optimization. If this is false, it won't be used in the ConFusor.
+							   ///< This can be set by false by the user to ignore certain measurements when desired.
+
+	std::vector<ParameterBase*> stateParameters_; ///< Pointer to the state parameter vector for the associated state
+	std::vector<ParameterBase*> staticParameters_; ///< Vector of pointers to the linked StaticParameters.
+												   ///< This is populated internally by ConFusion using the staticParameterPointers_.
+
+	std::unique_ptr<ceres::CostFunction> costFunctionPtr_; ///< Shared pointer to the underlying cost function. The measurement classes hold ownership to the cost function so that it can potentially be reused of multiple sensor fusion problems
+	std::unique_ptr<ceres::LossFunction> lossFunctionPtr_;
+	std::vector<double*> parameterDataVector_;
+
+private:
+	int measType_; ///< Measurement index identifier
+	double t_; ///< Timestamp
+	std::string name_ = ""; ///< Name assigned to the measurement type. This is only used for printing and for the automatically generated MHE diagrams
+};
+
+class UpdateMeasurement : public UpdateMeasurement {
+	//The use should create the cost function and fill in the stateParametersActive_ and staticParameterPointers_
+	//Return true when the cost function was successfully created
+	//Only called once, then the cost function is held until destruction
+	virtual bool createCostFunction(const std::vector<ParameterBase>& stateParameters,
+			const StaticParameterVector& staticParameterVector,
+			std::unique_ptr<ceres::CostFunction>& costFunctionPtr,
+			std::unique_ptr<ceres::LossFunction>& lossFunctionPtr,
+			std::vector<double*>& parameterDataVector,
+			std::vector<ParameterBase*>& stateParameters,
+			std::vector<ParameterBase*>& staticParameters) = 0;
+
+	/**
+	 * @brief Add the associated cost function to the optimization problem. This
+	 * will be called every time the MHE problem is built and solved.
+	 *
+	 * @param problem A pointer to the underlying Ceres problem
+	 * @return The residual id of the associated residual function. This is then used by the ConFusor during state marginalization.
+	 */
+	 bool addCostToProblem(ceres::Problem* problem,
+			const std::vector<ParameterBase>& stateParameters,
+			const StaticParameterVector& staticParameterVector,
+			ceres::ResidualBlockId& residualBlockId) {
+		if (!initialized_) {
+			parameterDataVector_.clear();
+			stateParameters_.clear();
+			staticParameters_.clear();
+			if (createCostFunction(stateParameters, staticParameterVector,
+					costFunctionPtr_, lossFunctionPtr_, parameterDataVector_,
+					stateParameters_, staticParameters_)) {
+				if (!costFunctionPtr_) {
+					std::cout << "ERROR: createCostFunction returned true but the"
+						" cost function was not created!" << std::endl;
+					return false;
+				}
+
+				if (parameterDataVector_.empty()) {
+					std::cout << "ERROR: createCostFunction returned true but the"
+						" parameter vector is empty!" << std::endl;
+					return false;
+				}
+
+				if (stateParameters_.empty() && staticParameters_.empty()) {
+					std::cout << "ERROR: createCostFunction returned true but there"
+						" are no state or static parameters linked to the cost function!" << std::endl;
+					return false;
+				}
+
+				initialized_ = true;
+			}
+		}
+
+		int numParams = parameterDataVector_.size();
+		if (numParams > 10)
+			residualBlockId = problem->AddResidualBlock(costFunctionPtr_.get(), lossFunctionPtr_.get(),
+					parameterDataVector_);
+		else if (numParams == 10)
+			residualBlockId = problem->AddResidualBlock(costFunctionPtr_.get(), lossFunctionPtr_.get(),
+					parameterDataVector_[0], parameterDataVector_[1], parameterDataVector_[2],
+					parameterDataVector_[3], parameterDataVector_[4], parameterDataVector_[5],
+					parameterDataVector_[6], parameterDataVector_[7], parameterDataVector_[8],
+					parameterDataVector_[9]);
+		else if (numParams == 9)
+			residualBlockId = problem->AddResidualBlock(costFunctionPtr_.get(), lossFunctionPtr_.get(),
+					parameterDataVector_[0], parameterDataVector_[1], parameterDataVector_[2],
+					parameterDataVector_[3], parameterDataVector_[4], parameterDataVector_[5],
+					parameterDataVector_[6], parameterDataVector_[7], parameterDataVector_[8]);
+		else if (numParams == 8)
+			residualBlockId = problem->AddResidualBlock(costFunctionPtr_.get(), lossFunctionPtr_.get(),
+					parameterDataVector_[0], parameterDataVector_[1], parameterDataVector_[2],
+					parameterDataVector_[3], parameterDataVector_[4], parameterDataVector_[5],
+					parameterDataVector_[6], parameterDataVector_[7]);
+		else if (numParams == 7)
+			residualBlockId = problem->AddResidualBlock(costFunctionPtr_.get(), lossFunctionPtr_.get(),
+					parameterDataVector_[0], parameterDataVector_[1], parameterDataVector_[2],
+					parameterDataVector_[3], parameterDataVector_[4], parameterDataVector_[5],
+					parameterDataVector_[6]);
+		else if (numParams == 6)
+			residualBlockId = problem->AddResidualBlock(costFunctionPtr_.get(), lossFunctionPtr_.get(),
+					parameterDataVector_[0], parameterDataVector_[1], parameterDataVector_[2],
+					parameterDataVector_[3], parameterDataVector_[4], parameterDataVector_[5]);
+		else if (numParams == 5)
+			residualBlockId = problem->AddResidualBlock(costFunctionPtr_.get(), lossFunctionPtr_.get(),
+					parameterDataVector_[0], parameterDataVector_[1], parameterDataVector_[2],
+					parameterDataVector_[3], parameterDataVector_[4]);
+		else if (numParams == 4)
+			residualBlockId = problem->AddResidualBlock(costFunctionPtr_.get(), lossFunctionPtr_.get(),
+					parameterDataVector_[0], parameterDataVector_[1], parameterDataVector_[2],
+					parameterDataVector_[3]);
+		else if (numParams == 3)
+			residualBlockId = problem->AddResidualBlock(costFunctionPtr_.get(), lossFunctionPtr_.get(),
+					parameterDataVector_[0], parameterDataVector_[1], parameterDataVector_[2]);
+		else if (numParams == 2)
+			residualBlockId = problem->AddResidualBlock(costFunctionPtr_.get(), lossFunctionPtr_.get(),
+					parameterDataVector_[0], parameterDataVector_[1]);
+		else
+			residualBlockId = problem->AddResidualBlock(costFunctionPtr_.get(), lossFunctionPtr_.get(),
+					parameterDataVector_[0]);
+
+		return true;
+	}
+};
+
+//class DynamicUpdateMeasurement : public UpdateMeasurement {
+//
+//	void assignParameters(std::vector<ParameterBase>* stateParameters,
+//			StaticParameterVector& staticParameterVector) { }
+//};
+
+#endif /* INCLUDE_CONFUSION_UPDATEMEASUREMENT_H_ */
