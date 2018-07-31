@@ -36,7 +36,7 @@
 //This imports imu, tag and igps data from one data file. Used on the 230617 datasets.
 bool importDataFromBag(std::string bag_in,
 		std::deque<std::shared_ptr<ImuMeas>>& imuMeasVec, std::vector<std::shared_ptr<TagMeas>>& tagMeasVec,
-		const ImuCalibration& imuCalibration, const TagMeasCalibration& tagMeasCalibration,
+		ImuCalibration& imuCalibration, const TagMeasCalibration& tagMeasCalibration,
 		Eigen::Vector2d& gravity_rot, Eigen::Matrix<double,3,4>& projMat,
 		confusion::Pose<double>& T_c_i) {
 	//Open the bag file
