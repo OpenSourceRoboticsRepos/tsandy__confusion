@@ -25,7 +25,6 @@ ConFusor::ConFusor(std::shared_ptr<StateBase> firstStatePtr):
 	problemOptions_.local_parameterization_ownership = ceres::DO_NOT_TAKE_OWNERSHIP;
 
 	//todo These need to be configurable by the user
-	//todo Better solver type for the block diagonal batch?
 //	solverOptions_.minimizer_progress_to_stdout = true;
 //	options.initial_trust_region_radius = 1e-2;
 //	options.minimizer_type = ceres::LINE_SEARCH;
@@ -55,7 +54,7 @@ void ConFusor::addProcessMeasurement(std::shared_ptr<ProcessMeasBase> processMea
 }
 
 
-void ConFusor::addUpdateMeasurement(std::shared_ptr<UpdateMeasBase> updateMeasurement) {
+void ConFusor::addUpdateMeasurement(std::shared_ptr<UpdateMeasurementBase> updateMeasurement) {
 	measurementManager_.addUpdateMeasurement(updateMeasurement);
 }
 
@@ -66,7 +65,7 @@ void ConFusor::addProcessMeasurements(std::vector<std::shared_ptr<ProcessMeasBas
 }
 
 
-void ConFusor::addUpdateMeasurements(std::vector<std::shared_ptr<UpdateMeasBase>> updateMeasurements) {
+void ConFusor::addUpdateMeasurements(std::vector<std::shared_ptr<UpdateMeasurementBase>> updateMeasurements) {
 	for (const auto& updateMeas: updateMeasurements)
 		measurementManager_.addUpdateMeasurement(updateMeas);
 }
@@ -107,6 +106,7 @@ void ConFusor::checkCovariance(const double* param1, const size_t param1_size,
 
 void ConFusor::setUpProblem() {
 	//Start with all static parameters deactivated and activate them as they appear linked to measurements
+	stateVector_.deactivateParameters();
 	staticParameters_.deactivateParameters();
 
 	for(int i=0; i<stateVector_.size(); ++i) {
@@ -118,25 +118,16 @@ void ConFusor::setUpProblem() {
 		//Add update residual blocks
 		for (int j=0; j<stateVector_[i]->numUpdateSensors_; ++j) {
 			for (int k=0; k<stateVector_[i]->updateMeasurements_[j].size(); ++k) {
-//				if (stateVector_[i]->updateMeasurements_[j][k]->initialized_) {
 #ifdef OPT_DEBUG
-					std::cout << "State at " << stateVector_[i]->t_ << ". Adding update cost type " << j << " at index " << k << std::endl;
+				std::cout << "State at " << stateVector_[i]->t_ << ". Adding update cost type " << j << " at index " << k << std::endl;
 #endif
-					//todo Check nullptr even though it should never be null?
-					ceres::ResidualBlockId residualBlockId;
-					if (stateVector_[i]->updateMeasurements_[j][k]->addCostToProblem(problem_,
-							stateVector_[i]->parameters_, staticParameters_, residualBlockId)) {
-						stateVector_[i]->residualBlockIds_.push_back(residualBlockId);
-						++numUpdateCosts;
-
-						//Set the connected static parameters active
-						for (auto& p: stateVector_[i]->updateMeasurements_[j][k]->staticParameters_)
-							p->active_ = true;
-					}
-//				}
-//				else {
-//					std::cout << "Update measurement is not initialized. i=" << i << ",j=" << j << ",k=" << k << std::endl;
-//				}
+				//todo Check nullptr even though it should never be null?
+				ceres::ResidualBlockId residualBlockId;
+				if (stateVector_[i]->updateMeasurements_[j][k]->addCostToProblem(problem_,
+						stateVector_[i]->parameters_, staticParameters_, residualBlockId)) {
+					stateVector_[i]->residualBlockIds_.push_back(residualBlockId);
+					++numUpdateCosts;
+				}
 			}
 		}
 

@@ -31,7 +31,7 @@
 class UpdateMeasurementBase {
 
 	friend class StateBase;
-	friend class BatchFusor;
+	friend class Diagram;
 
 public:
 	/**
@@ -165,6 +165,8 @@ class UpdateMeasurement : public UpdateMeasurementBase {
 			}
 		}
 
+		//Add the cost function to the problem
+		//Note that we assume that a Dynamic ceres cost function type is not used unless there are more than 10 associated parameters
 		int numParams = parameterDataVector_.size();
 		if (numParams > 10)
 			residualBlockId = problem->AddResidualBlock(costFunctionPtr_.get(), lossFunctionPtr_.get(),
@@ -211,6 +213,12 @@ class UpdateMeasurement : public UpdateMeasurementBase {
 		else
 			residualBlockId = problem->AddResidualBlock(costFunctionPtr_.get(), lossFunctionPtr_.get(),
 					parameterDataVector_[0]);
+
+		//Active the linked state and static parameters
+		for (auto& param: linkedStateParameters_)
+			param->active_ = true;
+		for (auto& param: linkedStaticParameters_)
+			param->active_ = true;
 
 		return true;
 	}

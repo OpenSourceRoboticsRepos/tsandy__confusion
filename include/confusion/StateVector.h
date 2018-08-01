@@ -174,6 +174,12 @@ public:
 		}
 	}
 
+	void deactivateParameters() {
+		for (auto& state: states_)
+			for (auto& param: state->parameters_)
+				param.active_ = false;
+	}
+
 	size_t size() const { return states_.size(); }
 
 	//todo Would be nicer if the user didn't need to pass a first state again, but then I need a method to clear the first state
