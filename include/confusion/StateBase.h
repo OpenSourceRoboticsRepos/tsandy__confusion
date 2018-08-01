@@ -255,7 +255,7 @@ public:
 		residualBlockIds_.clear();
 	}
 
-	const double t() { return t_; }
+	const double t() const { return t_; }
 
 //private:
 	double t_; ///< Timestamp assigned to the state

@@ -137,13 +137,13 @@ bool importDataFromBag(std::string bag_in,
 
 	if (!imuMeasVec.empty())
 		std::cout << "Imported " << imuMeasVec.size() << " imu measurements between " <<
-				imuMeasVec.front()->t_-imuMeasVec.front()->t_ << " and " << imuMeasVec.back()->t_-imuMeasVec.front()->t_ << std::endl;
+				imuMeasVec.front()->t()-imuMeasVec.front()->t() << " and " << imuMeasVec.back()->t()-imuMeasVec.front()->t() << std::endl;
 	else
 		std::cout << "No imu measurements found???" << std::endl;
 
 	if (!tagMeasVec.empty())
 		std::cout << "Imported " << tagMeasVec.size() << " pose measurements between " <<
-				tagMeasVec.front()->t_-imuMeasVec.front()->t_ << " and " << tagMeasVec.back()->t_-imuMeasVec.front()->t_ << std::endl;
+				tagMeasVec.front()->t()-imuMeasVec.front()->t() << " and " << tagMeasVec.back()->t()-imuMeasVec.front()->t() << std::endl;
 	else
 		std::cout << "No pose measurements found???" << std::endl;
 

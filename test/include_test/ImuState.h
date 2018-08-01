@@ -74,7 +74,7 @@ public:
 		gyroBias_.setZero();
 	}
 
-	ImuState(const ImuState* stateIn): StateBase(stateIn->t_, NUM_PROCESS_SENSORS, NUM_UPDATE_SENSORS),
+	ImuState(const ImuState* stateIn): StateBase(stateIn->t(), NUM_PROCESS_SENSORS, NUM_UPDATE_SENSORS),
 			T_w_i_(stateIn->T_w_i_),
 			angVel_(stateIn->angVel_),
 			linVel_(stateIn->linVel_),
@@ -104,7 +104,7 @@ public:
 	//Initialize the pose from the tag measurement
 //	bool initFirstState(
 //			const std::vector<std::deque<std::shared_ptr<ProcessMeasBase>>>& processMeasBuffer,
-//			const std::vector<std::deque<std::shared_ptr<UpdateMeasBase>>>& updateMeasBuffer) {
+//			const std::vector<std::deque<std::shared_ptr<UpdateMeasurementBase>>>& updateMeasBuffer) {
 //std::cout << "here1" << std::endl;
 //		//Make sure that there are process measurements before the first state
 //		if (processMeasBuffer[0].empty())
@@ -140,7 +140,7 @@ public:
 	//Initialize the pose and the first tag pose from the acceleration and tag measurement assuming no sensor acceleration
 	bool initFirstState(
 			const std::vector<std::deque<std::shared_ptr<ProcessMeasBase>>>& processMeasBuffer,
-			const std::vector<std::deque<std::shared_ptr<UpdateMeasBase>>>& updateMeasBuffer,
+			const std::vector<std::deque<std::shared_ptr<UpdateMeasurementBase>>>& updateMeasBuffer,
 			StaticParameterVector& staticParameters) {
 		//The tag vector should be empty
 		if (!tagVector_.empty())
@@ -149,15 +149,15 @@ public:
 		//Make sure that there are process measurements before the first state
 		if (processMeasBuffer[0].empty())
 			return false;
-		else if (processMeasBuffer[0].back()->t_ < updateMeasBuffer[0].front()->t_)
+		else if (processMeasBuffer[0].back()->t() < updateMeasBuffer[0].front()->t())
 			return false;
 
 		//Get the IMU measurement closest to the first state instance
 		int index = 0;
-		while (index < processMeasBuffer[0].size()-1 && processMeasBuffer[0][index+1]->t_ <= updateMeasBuffer[0].front()->t_)
+		while (index < processMeasBuffer[0].size()-1 && processMeasBuffer[0][index+1]->t() <= updateMeasBuffer[0].front()->t())
 			++index;
-		std::cout << "Initializing the first state at t=" << updateMeasBuffer[0].front()->t_ <<
-				" with IMU measurement at t=" << processMeasBuffer[0][index]->t_ << std::endl;
+		std::cout << "Initializing the first state at t=" << updateMeasBuffer[0].front()->t() <<
+				" with IMU measurement at t=" << processMeasBuffer[0][index]->t() << std::endl;
 
 		//Align the first pose with the accelerometer measurement
 		auto imuMeasPtr = std::dynamic_pointer_cast<ImuMeas>(processMeasBuffer[0][index]);
@@ -166,7 +166,7 @@ public:
 
 		//Initialize the first tag pose. It is coincident with the world origin, but rotated.
 		auto tagMeasPtr = std::dynamic_pointer_cast<TagMeas>(updateMeasBuffer[0].front());
-		t_ = tagMeasPtr->t_;
+		t_ = tagMeasPtr->t();
 		confusion::Pose<double>T_c_t_init = tagMeasPtr->getTct();
 T_c_t_init.print("T_c_t_init");
 		confusion::Pose<double> T_w_t_init;
@@ -211,7 +211,7 @@ T_w_i_.print("First pose IC");
 
 //	std::shared_ptr<StateBase> createNextState(
 //			const std::vector<std::deque<std::shared_ptr<ProcessMeasBase>>>& processMeasBuffer,
-//			const std::vector<std::deque<std::shared_ptr<UpdateMeasBase>>>& updateMeasBuffer) {
+//			const std::vector<std::deque<std::shared_ptr<UpdateMeasurementBase>>>& updateMeasBuffer) {
 //		//todo Could pass the pose to the constructor instead...
 //		auto newStatePtr = std::make_shared<ImuState>(updateMeasBuffer[0].front()->t_);
 //
@@ -238,9 +238,9 @@ T_w_i_.print("First pose IC");
 	//There is risk that this will process the update measurements in a different order than the StateVector. Is that a problem?
 	std::shared_ptr<StateBase> createNextState(
 			const std::vector<std::deque<std::shared_ptr<ProcessMeasBase>>>& processMeasBuffer,
-			const std::vector<std::deque<std::shared_ptr<UpdateMeasBase>>>& updateMeasBuffer,
+			const std::vector<std::deque<std::shared_ptr<UpdateMeasurementBase>>>& updateMeasBuffer,
 			StaticParameterVector& staticParameters) {
-		if (processMeasBuffer[0].back()->t_ < updateMeasBuffer[0].front()->t_) {
+		if (processMeasBuffer[0].back()->t() < updateMeasBuffer[0].front()->t()) {
 			std::cout << "Not enough process measurements received to initialize the new state. Waiting." << std::endl;
 			return nullptr;
 		}
@@ -252,7 +252,7 @@ T_w_i_.print("First pose IC");
 
 		//Forward propagate through the IMU measurements
 		auto state = std::make_shared<ImuState>(this);
-		double t_des = updateMeasBuffer[0].front()->t_;
+		double t_des = updateMeasBuffer[0].front()->t();
 
 #ifdef OPT_GRAVITY
 		auto firstMeasPtr = std::dynamic_pointer_cast<ImuMeas>(processMeasBuffer[0].front());
@@ -272,9 +272,9 @@ T_w_i_.print("First pose IC");
 		return std::dynamic_pointer_cast<StateBase>(state);
 	}
 
-	bool addUpdateMeasDerived(std::shared_ptr<UpdateMeasBase> measPtr,
+	bool addUpdateMeasDerived(std::shared_ptr<UpdateMeasurementBase> measPtr,
 			StaticParameterVector& staticParameters) {
-		updateMeasurements_[measPtr->measType_].push_back(measPtr);
+		updateMeasurements_[measPtr->measType()].push_back(measPtr);
 
 		//Initialize the tag pose if a new tag was observed
 		auto tagMeasPtr = std::dynamic_pointer_cast<TagMeas>(measPtr);

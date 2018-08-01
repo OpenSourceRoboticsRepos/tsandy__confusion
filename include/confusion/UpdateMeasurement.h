@@ -53,8 +53,8 @@ public:
 	 * @return The residual id of the associated residual function. This is then used by the ConFusor during state marginalization.
 	 */
 	virtual bool addCostToProblem(ceres::Problem* problem,
-			const std::vector<ParameterBase>& stateParameters,
-			const StaticParameterVector& staticParameterVector,
+			std::vector<ParameterBase>& stateParameters,
+			StaticParameterVector& staticParameterVector,
 			ceres::ResidualBlockId& residualBlockId) = 0;
 
 	/**
@@ -89,9 +89,9 @@ public:
 	 */
 	virtual bool checkDerived() { return true; }
 
-	const int measType() { return measType_; }
-	const double t() { return t_; }
-	const bool initialized() { return initialized_; }
+	const int measType() const { return measType_; }
+	const double t() const { return t_; }
+	const bool initialized() const { return initialized_; }
 
 protected:
 	bool initialized_ = false; ///< Indicates if the measurement should be used for optimization. If this is false, it won't be used in the ConFusor.
@@ -112,13 +112,17 @@ private:
 };
 
 class UpdateMeasurement : public UpdateMeasurementBase {
+public:
+	UpdateMeasurement(int measType, double t, std::string name):
+		UpdateMeasurementBase(measType, t, name) { }
+
 	virtual ~UpdateMeasurement() { }
 
 	//The use should create the cost function and fill in the stateParametersActive_ and staticParameterPointers_
 	//Return true when the cost function was successfully created
 	//Only called once, then the cost function is held until destruction
-	virtual bool createCostFunction(const std::vector<ParameterBase>& stateParameters,
-			const StaticParameterVector& staticParameterVector,
+	virtual bool createCostFunction(std::vector<ParameterBase>& stateParameters,
+			StaticParameterVector& staticParameterVector,
 			std::unique_ptr<ceres::CostFunction>& costFunctionPtr,
 			std::unique_ptr<ceres::LossFunction>& lossFunctionPtr,
 			std::vector<double*>& parameterDataVector,
@@ -133,8 +137,8 @@ class UpdateMeasurement : public UpdateMeasurementBase {
 	 * @return The residual id of the associated residual function. This is then used by the ConFusor during state marginalization.
 	 */
 	 bool addCostToProblem(ceres::Problem* problem,
-			const std::vector<ParameterBase>& stateParameters,
-			const StaticParameterVector& staticParameterVector,
+			std::vector<ParameterBase>& stateParameters,
+			StaticParameterVector& staticParameterVector,
 			ceres::ResidualBlockId& residualBlockId) {
 		if (!initialized_) {
 			parameterDataVector_.clear();

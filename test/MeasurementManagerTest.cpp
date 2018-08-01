@@ -20,25 +20,29 @@
 
 #include "confusion/ConFusor.h"
 #include "confusion/MeasurementBase.h"
+#include "confusion/UpdateMeasurement.h"
 #include "confusion/MeasurementManager.h"
 #include "confusion/StateBase.h"
 #include "confusion/StateVector.h"
 #include "confusion/StaticParameterVector.h"
 
-class TestUpdateMeas : public UpdateMeasBase {
+class TestUpdateMeas : public UpdateMeasurement {
 public:
-    TestUpdateMeas(int measType, double t) : UpdateMeasBase(measType, t) { }
+    TestUpdateMeas(int measType, double t) : UpdateMeasurement(measType, t, "test") { }
 
-    ceres::ResidualBlockId addCostToProblemDerived(ceres::Problem* problem,
-			std::vector<ParameterBase>* stateParameters,
-			std::vector<int>& activeStateParameterIndices,
-			std::vector<double*>& staticParameterAddresses)  {
-        return ceres::ResidualBlockId();
+    ~TestUpdateMeas() { }
+
+    bool createCostFunction(std::vector<ParameterBase>& stateParameters,
+			StaticParameterVector& staticParameterVector,
+			std::unique_ptr<ceres::CostFunction>& costFunctionPtr,
+			std::unique_ptr<ceres::LossFunction>& lossFunctionPtr,
+			std::vector<double*>& parameterDataVector,
+			std::vector<ParameterBase*>& linkedStateParameters,
+			std::vector<ParameterBase*>& linkedStaticParameters)  {
+        return true;
     }
 
-    int residualDimension() {
-        return 1;
-    }
+    int residualDimension() { return 1; }
 };
 
 class TestProcessChain : public ProcessChain {
@@ -71,7 +75,7 @@ public:
     }
 
     bool initFirstState(const std::vector<std::deque<std::shared_ptr<ProcessMeasBase>>>& processMeasBuffer,
-            const std::vector<std::deque<std::shared_ptr<UpdateMeasBase>>>& updateMeasBuffer,
+            const std::vector<std::deque<std::shared_ptr<UpdateMeasurementBase>>>& updateMeasBuffer,
             StaticParameterVector& staticParameters) {
         return true;
     }
@@ -82,7 +86,7 @@ public:
 
     std::shared_ptr<StateBase> createNextState(
                 const std::vector<std::deque<std::shared_ptr<ProcessMeasBase>>>& processMeasBuffer,
-                const std::vector<std::deque<std::shared_ptr<UpdateMeasBase>>>& updateMeasBuffer,
+                const std::vector<std::deque<std::shared_ptr<UpdateMeasurementBase>>>& updateMeasBuffer,
                 StaticParameterVector& staticParameters) {
         TestState out(this);
 
@@ -94,7 +98,7 @@ public:
         double tMin = out.t_ + 1;
         for (auto&& updateMeas : updateMeasBuffer) {
             if (!updateMeas.empty()) {
-                tMin = std::min(updateMeas.front()->t_, tMin);
+                tMin = std::min(updateMeas.front()->t(), tMin);
             }
         }
         out.t_ = tMin;
@@ -116,7 +120,7 @@ void setupConfusor(ConFusor& confusor, const int numProcessSensors, const int nu
         }
         if (i > 0 && i % freq == 0) {
             for (int sensor = 0; sensor < numUpdateSensors; ++sensor) {
-                confusor.addUpdateMeasurement(std::make_shared<TestUpdateMeas>(TestUpdateMeas(sensor, t)));
+                confusor.addUpdateMeasurement(std::make_shared<TestUpdateMeas>(sensor, t));
             }
             confusor.assignMeasurements();
         }
@@ -138,11 +142,11 @@ TEST(LastProcessMeasurement, ShouldPass) {
     confusor.addProcessMeasurement(std::make_shared<ProcessMeasBase>(ProcessMeasBase(0, tProcess + 0.25)));
     confusor.assignMeasurements();
 
-    confusor.addUpdateMeasurement(std::make_shared<TestUpdateMeas>(TestUpdateMeas(0, 3)));
+    confusor.addUpdateMeasurement(std::make_shared<TestUpdateMeas>(0, 3));
     confusor.assignMeasurements();
 
     // Expect that the last process measurement at 2.75 was not added
-    EXPECT_DOUBLE_EQ(confusor.stateVector_[2]->processChains_[0]->measurements_.back()->t_, tProcess);
+    EXPECT_DOUBLE_EQ(confusor.stateVector_[2]->processChains_[0]->measurements_.back()->t(), tProcess);
 }
 
 // Two update measurements with one call to assignMeasurement()
@@ -154,8 +158,8 @@ TEST(TwoUpdateMeasurementsWithOneAssign, ShouldPass) {
     ConFusor confusor(firstState.sharedBasePointer());
     setupConfusor(confusor, numProcessSensors, numUpdateSensors);
 
-    confusor.addUpdateMeasurement(std::make_shared<TestUpdateMeas>(TestUpdateMeas(0, 3)));
-    confusor.addUpdateMeasurement(std::make_shared<TestUpdateMeas>(TestUpdateMeas(0, 4)));
+    confusor.addUpdateMeasurement(std::make_shared<TestUpdateMeas>(0, 3));
+    confusor.addUpdateMeasurement(std::make_shared<TestUpdateMeas>(0, 4));
     confusor.assignMeasurements();
 
     EXPECT_FALSE(confusor.stateVector_[3]->updateMeasurements_[0].empty());
@@ -175,7 +179,7 @@ TEST(OldUpdateMeasurement, ShouldPass) {
         confusor.stateVector_.pushState(TestState(tState, numProcessSensors, numUpdateSensors).sharedBasePointer());
     }
 
-    confusor.addUpdateMeasurement(std::make_shared<TestUpdateMeas>(TestUpdateMeas(0, 4)));
+    confusor.addUpdateMeasurement(std::make_shared<TestUpdateMeas>(0, 4));
     confusor.assignMeasurements();
 
     EXPECT_FALSE(confusor.stateVector_[4]->updateMeasurements_[0].empty());
@@ -191,7 +195,7 @@ TEST(OldProcessMeasurement, ShouldPass) {
     setupConfusor(confusor, numProcessSensors, numUpdateSensors);
 
     for (double tUpdate = 3; tUpdate <= 6; ++tUpdate) {
-        confusor.addUpdateMeasurement(std::make_shared<TestUpdateMeas>(TestUpdateMeas(0, tUpdate)));
+        confusor.addUpdateMeasurement(std::make_shared<TestUpdateMeas>(0, tUpdate));
     }
 
     // Add old process measurement, check that this gets added to state 2
@@ -203,7 +207,7 @@ TEST(OldProcessMeasurement, ShouldPass) {
     confusor.addProcessMeasurement(std::make_shared<ProcessMeasBase>(ProcessMeasBase(0, 5)));
     confusor.assignMeasurements();
 
-    EXPECT_DOUBLE_EQ(confusor.stateVector_[3]->processChains_[0]->measurements_.back()->t_, tProcess);
+    EXPECT_DOUBLE_EQ(confusor.stateVector_[3]->processChains_[0]->measurements_.back()->t(), tProcess);
 }
 
 
@@ -216,11 +220,11 @@ TEST(OneDelayedUpdateMeasurement, ShouldPass) {
     ConFusor confusor(firstState.sharedBasePointer());
     setupConfusor(confusor, numProcessSensors, numUpdateSensors);
 
-    confusor.addUpdateMeasurement(std::make_shared<TestUpdateMeas>(TestUpdateMeas(0, 3)));
-    confusor.addUpdateMeasurement(std::make_shared<TestUpdateMeas>(TestUpdateMeas(0, 4)));
+    confusor.addUpdateMeasurement(std::make_shared<TestUpdateMeas>(0, 3));
+    confusor.addUpdateMeasurement(std::make_shared<TestUpdateMeas>(0, 4));
     confusor.assignMeasurements();
 
-    confusor.addUpdateMeasurement(std::make_shared<TestUpdateMeas>(TestUpdateMeas(1, 3)));
+    confusor.addUpdateMeasurement(std::make_shared<TestUpdateMeas>(1, 3));
     confusor.assignMeasurements();
 
     EXPECT_FALSE(confusor.stateVector_[3]->updateMeasurements_[0].empty());
@@ -241,30 +245,30 @@ TEST(NoProcessMeasurementBetweenStates, ShouldPass) {
 
     double tProcess = 2.5;
     confusor.addProcessMeasurement(std::make_shared<ProcessMeasBase>(ProcessMeasBase(0, tProcess)));
-    confusor.addUpdateMeasurement(std::make_shared<TestUpdateMeas>(TestUpdateMeas(0, 3)));
+    confusor.addUpdateMeasurement(std::make_shared<TestUpdateMeas>(0, 3));
     confusor.assignMeasurements();
 
     // No process measurements between t = 3 and 4
-    confusor.addUpdateMeasurement(std::make_shared<TestUpdateMeas>(TestUpdateMeas(0, 4)));
+    confusor.addUpdateMeasurement(std::make_shared<TestUpdateMeas>(0, 4));
     confusor.assignMeasurements();
 
     double tProcessLast = 4.5;
     confusor.addProcessMeasurement(std::make_shared<ProcessMeasBase>(ProcessMeasBase(0, tProcessLast)));
-    confusor.addUpdateMeasurement(std::make_shared<TestUpdateMeas>(TestUpdateMeas(0, 5)));
+    confusor.addUpdateMeasurement(std::make_shared<TestUpdateMeas>(0, 5));
     confusor.assignMeasurements();
 
     // Add additional process measurement
     confusor.addProcessMeasurement(std::make_shared<ProcessMeasBase>(ProcessMeasBase(0, 5.5)));
-    confusor.addUpdateMeasurement(std::make_shared<TestUpdateMeas>(TestUpdateMeas(0, 6)));
+    confusor.addUpdateMeasurement(std::make_shared<TestUpdateMeas>(0, 6));
     confusor.assignMeasurements();
 
     // Expect that process measurement at t = 2.5 is added to states 2, 3 and 4, but not to state 5
-    EXPECT_DOUBLE_EQ(confusor.stateVector_[2]->processChains_[0]->measurements_.back()->t_, tProcess);
-    EXPECT_DOUBLE_EQ(confusor.stateVector_[3]->processChains_[0]->measurements_.front()->t_, tProcess);
-    EXPECT_DOUBLE_EQ(confusor.stateVector_[3]->processChains_[0]->measurements_.back()->t_, tProcess);
-    EXPECT_DOUBLE_EQ(confusor.stateVector_[4]->processChains_[0]->measurements_.front()->t_, tProcess);
-    EXPECT_DOUBLE_EQ(confusor.stateVector_[4]->processChains_[0]->measurements_.back()->t_, tProcessLast);
-    EXPECT_DOUBLE_EQ(confusor.stateVector_[5]->processChains_[0]->measurements_.front()->t_, tProcessLast);
+    EXPECT_DOUBLE_EQ(confusor.stateVector_[2]->processChains_[0]->measurements_.back()->t(), tProcess);
+    EXPECT_DOUBLE_EQ(confusor.stateVector_[3]->processChains_[0]->measurements_.front()->t(), tProcess);
+    EXPECT_DOUBLE_EQ(confusor.stateVector_[3]->processChains_[0]->measurements_.back()->t(), tProcess);
+    EXPECT_DOUBLE_EQ(confusor.stateVector_[4]->processChains_[0]->measurements_.front()->t(), tProcess);
+    EXPECT_DOUBLE_EQ(confusor.stateVector_[4]->processChains_[0]->measurements_.back()->t(), tProcessLast);
+    EXPECT_DOUBLE_EQ(confusor.stateVector_[5]->processChains_[0]->measurements_.front()->t(), tProcessLast);
 }
 
 
@@ -290,8 +294,8 @@ TEST(ProcessMeasAligned, ShouldPass) {
     confusor.assignMeasurements();
 
     // Check that process measurement was only assigned to state 3, not to state 2
-    EXPECT_GT(std::abs(confusor.stateVector_[2]->processChains_[0]->measurements_.back()->t_ - tProcess), 0.1);
-    EXPECT_DOUBLE_EQ(confusor.stateVector_[3]->processChains_[0]->measurements_.front()->t_, tProcess);
+    EXPECT_GT(std::abs(confusor.stateVector_[2]->processChains_[0]->measurements_.back()->t() - tProcess), 0.1);
+    EXPECT_DOUBLE_EQ(confusor.stateVector_[3]->processChains_[0]->measurements_.front()->t(), tProcess);
 }
 
 
@@ -317,8 +321,8 @@ TEST(ProcessMeasNotAligned, ShouldPass) {
     confusor.assignMeasurements();
 
     // Check that process measurement was assigned to both state 2 and 3
-    EXPECT_DOUBLE_EQ(confusor.stateVector_[2]->processChains_[0]->measurements_.back()->t_, tProcess);
-    EXPECT_DOUBLE_EQ(confusor.stateVector_[3]->processChains_[0]->measurements_.front()->t_, tProcess);
+    EXPECT_DOUBLE_EQ(confusor.stateVector_[2]->processChains_[0]->measurements_.back()->t(), tProcess);
+    EXPECT_DOUBLE_EQ(confusor.stateVector_[3]->processChains_[0]->measurements_.front()->t(), tProcess);
 }
 
 
@@ -338,9 +342,9 @@ TEST(UpdateOutOfSequence, ShouldPass) {
     testing::internal::CaptureStdout();
 
     // Add update measurements out of sequence
-    confusor.addUpdateMeasurement(std::make_shared<TestUpdateMeas>(TestUpdateMeas(0, 4)));
+    confusor.addUpdateMeasurement(std::make_shared<TestUpdateMeas>(0, 4));
     confusor.assignMeasurements();
-    confusor.addUpdateMeasurement(std::make_shared<TestUpdateMeas>(TestUpdateMeas(0, 3)));
+    confusor.addUpdateMeasurement(std::make_shared<TestUpdateMeas>(0, 3));
     confusor.assignMeasurements();
 
     std::string output = testing::internal::GetCapturedStdout();
@@ -393,11 +397,11 @@ TEST(OneOfTwoProcessSensorsDelayed, ShouldPass) {
     confusor.assignMeasurements();
 
     // Check that signals of second sensor were added to state 2
-    EXPECT_DOUBLE_EQ(confusor.stateVector_[2]->processChains_[1]->measurements_[1]->t_, 2.3);
-    EXPECT_DOUBLE_EQ(confusor.stateVector_[2]->processChains_[1]->measurements_.back()->t_, 2.6);
+    EXPECT_DOUBLE_EQ(confusor.stateVector_[2]->processChains_[1]->measurements_[1]->t(), 2.3);
+    EXPECT_DOUBLE_EQ(confusor.stateVector_[2]->processChains_[1]->measurements_.back()->t(), 2.6);
     // Check that no signals of second sensor were added to state 3 (except the one immediately preceding it)
-    EXPECT_DOUBLE_EQ(confusor.stateVector_[3]->processChains_[1]->measurements_.front()->t_, 2.6);
-    EXPECT_DOUBLE_EQ(confusor.stateVector_[3]->processChains_[1]->measurements_.back()->t_, 2.6);
+    EXPECT_DOUBLE_EQ(confusor.stateVector_[3]->processChains_[1]->measurements_.front()->t(), 2.6);
+    EXPECT_DOUBLE_EQ(confusor.stateVector_[3]->processChains_[1]->measurements_.back()->t(), 2.6);
 }
 
 
@@ -426,8 +430,8 @@ TEST(ProcessSensorOutOfSequence, ShouldPass) {
     confusor.assignMeasurements();
 
     // Check that process measurement at 3.3 was not added
-    EXPECT_DOUBLE_EQ(confusor.stateVector_[3]->processChains_[0]->measurements_.front()->t_, 3);
-    EXPECT_DOUBLE_EQ(confusor.stateVector_[3]->processChains_[0]->measurements_.back()->t_, 3.6);
+    EXPECT_DOUBLE_EQ(confusor.stateVector_[3]->processChains_[0]->measurements_.front()->t(), 3);
+    EXPECT_DOUBLE_EQ(confusor.stateVector_[3]->processChains_[0]->measurements_.back()->t(), 3.6);
     EXPECT_EQ(confusor.stateVector_[3]->processChains_[0]->measurements_.size(), 2);
 }
 
@@ -442,7 +446,7 @@ TEST(TooOldProcessMeasurement, ShouldPass) {
 
     // Set up confusor
     for (tState = 2; tState <= 3; tState++) {
-        confusor.addUpdateMeasurement(std::make_shared<TestUpdateMeas>(TestUpdateMeas(0, tState)));
+        confusor.addUpdateMeasurement(std::make_shared<TestUpdateMeas>(0, tState));
         confusor.addProcessMeasurement(std::make_shared<ProcessMeasBase>(ProcessMeasBase(0, tState - 1)));
         confusor.addProcessMeasurement(std::make_shared<ProcessMeasBase>(ProcessMeasBase(0, tState - 0.5)));
         confusor.assignMeasurements();
@@ -464,7 +468,7 @@ TEST(TooOldProcessMeasurement, ShouldPass) {
 
 
 // TODO: Currently goes into infinite recursion because MeasurementManager.h l. 286
-//      if (stateVector.states_[stateVector.updateMeasStateIndex[i]]->t_ < updateMeasBuffer_[i].front()->t_)
+//      if (stateVector.states_[stateVector.updateMeasStateIndex[i]]->t() < updateMeasBuffer_[i].front()->t())
 // will always be true for i = 0 in this test
 // createNextState() returns nullptr -> still add all states
 TEST(createNextStateReturnsNullPtr, ShouldPass) {
@@ -477,12 +481,12 @@ TEST(createNextStateReturnsNullPtr, ShouldPass) {
 
     // Add only update measurement for sensor 1 and trigger nullptr
     double tUpdate = 3;
-    confusor.addUpdateMeasurement(std::make_shared<TestUpdateMeas>(TestUpdateMeas(1, tUpdate)));
+    confusor.addUpdateMeasurement(std::make_shared<TestUpdateMeas>(1, tUpdate));
     confusor.assignMeasurements();
 
     tUpdate = 4;
-    confusor.addUpdateMeasurement(std::make_shared<TestUpdateMeas>(TestUpdateMeas(0, tUpdate)));
-    confusor.addUpdateMeasurement(std::make_shared<TestUpdateMeas>(TestUpdateMeas(1, tUpdate)));
+    confusor.addUpdateMeasurement(std::make_shared<TestUpdateMeas>(0, tUpdate));
+    confusor.addUpdateMeasurement(std::make_shared<TestUpdateMeas>(1, tUpdate));
     confusor.assignMeasurements();
 
     EXPECT_TRUE(confusor.stateVector_[3]->updateMeasurements_[0].empty());

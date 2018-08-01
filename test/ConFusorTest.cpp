@@ -138,10 +138,10 @@ void runConFusor(std::deque<std::shared_ptr<ImuMeas>>& imuMeasVec,
 	size_t poseIndex = 0;
 	size_t numPosesProcessed = 0;
 	size_t imuIndex = 0;
-	double t0 = tagMeasVec.front()->t_;
+	double t0 = tagMeasVec.front()->t();
 
 	//Throw out old imu measurements
-	while (imuMeasVec[imuIndex+1]->t_ <= tagMeasVec[poseIndex]->t_) {
+	while (imuMeasVec[imuIndex+1]->t() <= tagMeasVec[poseIndex]->t()) {
 		++imuIndex;
 	}
 
@@ -151,18 +151,18 @@ void runConFusor(std::deque<std::shared_ptr<ImuMeas>>& imuMeasVec,
 		ros::Time t_iter_start = ros::Time::now();
 
 		while (imuIndex < imuMeasVec.size() &&
-				imuMeasVec[imuIndex]->t_ <= tagMeasVec[poseIndex]->t_+0.01) {
+				imuMeasVec[imuIndex]->t() <= tagMeasVec[poseIndex]->t()+0.01) {
 			conFusor.addProcessMeasurement(imuMeasVec[imuIndex]);
 			++imuIndex;
 		}
 
-		double t_meas = tagMeasVec[poseIndex]->t_;
+		double t_meas = tagMeasVec[poseIndex]->t();
 
 		conFusor.addUpdateMeasurement(tagMeasVec[poseIndex]);
 		++poseIndex;
 
 		//Add all pose measurements from the same image at the same time
-		if (poseIndex < tagMeasVec.size() && tagMeasVec[poseIndex]->t_ == t_meas) {
+		if (poseIndex < tagMeasVec.size() && tagMeasVec[poseIndex]->t() == t_meas) {
 			continue;
 		}
 

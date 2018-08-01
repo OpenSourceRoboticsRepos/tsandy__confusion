@@ -74,7 +74,7 @@ public:
 		tag_ = tag;
 	}
 
-//	~TagMeas() { }
+	~TagMeas() { }
 
 	//Used for state initialization
 	confusion::Pose<double> getTct() {
@@ -84,8 +84,8 @@ public:
 		return confusion::Pose<double>(T_c_t_mat);
 	}
 
-	bool createCostFunction(const std::vector<ParameterBase>& stateParameters,
-			const StaticParameterVector& staticParameterVector,
+	bool createCostFunction(std::vector<ParameterBase>& stateParameters,
+			StaticParameterVector& staticParameterVector,
 			std::unique_ptr<ceres::CostFunction>& costFunctionPtr,
 			std::unique_ptr<ceres::LossFunction>& lossFunctionPtr,
 			std::vector<double*>& parameterDataVector,
@@ -94,8 +94,8 @@ public:
 		//If measType is 0, we assume that the IMU pose parameters are first in the state vector
 		//Otherwise we assume it is in the base portion of the ifmini state
 		//todo Make this more general, passing an index of the pose translation
-		if (measType_ == 0) {
-			linkedStateParameters.push_back(&stateParameters[0]);
+		if (measType() == 0) {
+			linkedStateParameters.push_back(&(stateParameters[0]));
 			linkedStateParameters.push_back(&stateParameters[1]);
 			parameterDataVector.push_back(stateParameters[0].data_);
 			parameterDataVector.push_back(stateParameters[1].data_);
@@ -112,10 +112,9 @@ public:
 		linkedStaticParameters.push_back(staticParameterVector.getParameter(tag_->T_w_t_.trans.data()));
 		linkedStaticParameters.push_back(staticParameterVector.getParameter(tag_->T_w_t_.rot.coeffs().data()));
 
-		std::unique_ptr<ceres::CostFunction> constFunctionPtr_(new ceres::AutoDiffCostFunction<TagCost, 8, 3, 4, 3, 4, 3, 4>(new TagCost(this)))
+		std::unique_ptr<ceres::CostFunction> constFunctionPtr_(new ceres::AutoDiffCostFunction<TagCost, 8, 3, 4, 3, 4, 3, 4>(new TagCost(this)));
 		costFunctionPtr = std::move(constFunctionPtr_);
 
-		ceres::HuberLoss* lossFunctionPtr;
 		if (!tagMeasCalibration_.tagUseLossFunction_)
 			lossFunctionPtr.reset();
 		else {
@@ -188,11 +187,11 @@ public:
 	bool checkDerived() {
 		bool res = true;
 		if (!tag_) {
-			std::cout << "ERROR: TagMeas at " << t_ << " of type " << measType_ << " doesn't have a Tag assigned to it!" << std::endl;
+			std::cout << "ERROR: TagMeas at " << t() << " of type " << measType() << " doesn't have a Tag assigned to it!" << std::endl;
 			res = false;
 		}
 		if (id_ != tag_->tagId_) {
-			std::cout << "Update meas at t=" << t_ << " had tag detection id " <<
+			std::cout << "Update meas at t=" << t() << " had tag detection id " <<
 					id_ << " but tag id " << tag_->tagId_ << std::endl;
 			res = false;
 		}
