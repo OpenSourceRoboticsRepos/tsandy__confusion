@@ -95,7 +95,7 @@ public:
 		//Otherwise we assume it is in the base portion of the ifmini state
 		//todo Make this more general, passing an index of the pose translation
 		if (measType() == 0) {
-			linkedStateParameters.push_back(&(stateParameters[0]));
+			linkedStateParameters.push_back(&stateParameters[0]);
 			linkedStateParameters.push_back(&stateParameters[1]);
 			parameterDataVector.push_back(stateParameters[0].data_);
 			parameterDataVector.push_back(stateParameters[1].data_);

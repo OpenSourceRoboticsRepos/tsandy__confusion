@@ -85,6 +85,22 @@ public:
 	}
 
 	/**
+	 * Evaluate the underlying cost function for use outside of the sensor fusion problem.
+	 *
+	 * @return The computed residual vector
+	 */
+	std::vector<double> evaluateResidual() {
+		if (!initialized()) {
+			std::cout << "The user requested to externally evaluate a cost function"
+				" that has not yet been initialized!" << std::endl;
+			return std::vector<double>();
+		}
+		std::vector<double> residual(residualDimension());
+		costFunctionPtr_->Evaluate(parameterDataVector_.data(), residual.data(), nullptr);
+		return residual;
+	}
+
+	/**
 	 * User defined sanity checks
 	 */
 	virtual bool checkDerived() { return true; }
@@ -118,7 +134,7 @@ public:
 
 	virtual ~UpdateMeasurement() { }
 
-	//The use should create the cost function and fill in the stateParametersActive_ and staticParameterPointers_
+	//The user should create the cost function and fill in the stateParametersActive_ and staticParameterPointers_
 	//Return true when the cost function was successfully created
 	//Only called once, then the cost function is held until destruction
 	virtual bool createCostFunction(std::vector<ParameterBase>& stateParameters,
@@ -141,6 +157,8 @@ public:
 			StaticParameterVector& staticParameterVector,
 			ceres::ResidualBlockId& residualBlockId) {
 		if (!initialized_) {
+			costFunctionPtr_.reset();
+			lossFunctionPtr_.reset();
 			parameterDataVector_.clear();
 			linkedStateParameters_.clear();
 			linkedStaticParameters_.clear();
@@ -228,10 +246,81 @@ public:
 	}
 };
 
-//class DynamicUpdateMeasurement : public UpdateMeasurement {
-//
-//	void assignParameters(std::vector<ParameterBase>* stateParameters,
-//			StaticParameterVector& staticParameterVector) { }
-//};
+class DynamicUpdateMeasurement : public UpdateMeasurementBase {
+public:
+	DynamicUpdateMeasurement(int measType, double t, std::string name):
+		UpdateMeasurementBase(measType, t, name) { }
+
+	virtual ~DynamicUpdateMeasurement() { }
+
+	//The user should create the cost function and fill in the stateParametersActive_ and staticParameterPointers_
+	//Return true when the cost function was successfully created
+	//Only called once, then the cost function is held until destruction
+	virtual bool createCostFunction(std::vector<ParameterBase>& stateParameters,
+			StaticParameterVector& staticParameterVector,
+			std::unique_ptr<ceres::CostFunction>& costFunctionPtr,
+			std::unique_ptr<ceres::LossFunction>& lossFunctionPtr,
+			std::vector<double*>& parameterDataVector,
+			std::vector<ParameterBase*>& linkedStateParameters,
+			std::vector<ParameterBase*>& linkedStaticParameters) = 0;
+
+	/**
+	 * @brief Add the associated cost function to the optimization problem. This
+	 * will be called every time the MHE problem is built and solved.
+	 *
+	 * @param problem A pointer to the underlying Ceres problem
+	 * @return The residual id of the associated residual function. This is then used by the ConFusor during state marginalization.
+	 */
+	 bool addCostToProblem(ceres::Problem* problem,
+			std::vector<ParameterBase>& stateParameters,
+			StaticParameterVector& staticParameterVector,
+			ceres::ResidualBlockId& residualBlockId) {
+		//todo Is the initialized flag needed here at all?
+		initialized_ = false;
+
+		costFunctionPtr_.reset();
+		lossFunctionPtr_.reset();
+		parameterDataVector_.clear();
+		linkedStateParameters_.clear();
+		linkedStaticParameters_.clear();
+		if (createCostFunction(stateParameters, staticParameterVector,
+				costFunctionPtr_, lossFunctionPtr_, parameterDataVector_,
+				linkedStateParameters_, linkedStaticParameters_)) {
+			if (!costFunctionPtr_) {
+				std::cout << "ERROR: createCostFunction returned true but the"
+					" cost function was not created!" << std::endl;
+				return false;
+			}
+
+			if (parameterDataVector_.empty()) {
+				std::cout << "ERROR: createCostFunction returned true but the"
+					" parameter vector is empty!" << std::endl;
+				return false;
+			}
+
+			if (linkedStateParameters_.empty() && linkedStaticParameters_.empty()) {
+				std::cout << "ERROR: createCostFunction returned true but there"
+					" are no state or static parameters linked to the cost function!" << std::endl;
+				return false;
+			}
+		}
+
+		//Add the cost function to the problem
+		//Note that we assume that Dynamic ceres cost function types are used because the number of parameters can change over time
+		residualBlockId = problem->AddResidualBlock(costFunctionPtr_.get(), lossFunctionPtr_.get(),
+				parameterDataVector_);
+
+		//Active the linked state and static parameters
+		for (auto& param: linkedStateParameters_)
+			param->active_ = true;
+		for (auto& param: linkedStaticParameters_)
+			param->active_ = true;
+
+		initialized_ = true;
+
+		return true;
+	}
+
+};
 
 #endif /* INCLUDE_CONFUSION_UPDATEMEASUREMENT_H_ */
