@@ -378,19 +378,19 @@ struct ImuCalibration {
 };
 
 
-class ImuMeas : public ProcessMeasBase {
+class ImuMeas : public ProcessMeasurement {
 public:
 	ImuMeas(double t, Eigen::Vector3d& a_in, Eigen::Vector3d& w_in,
 			ImuCalibration& imuCalibration, Eigen::Vector2d& gravity_rot, int measurementType = 0):
-		ProcessMeasBase(measurementType, t), a_(a_in), w_(w_in),
+		ProcessMeasurement(measurementType, t), a_(a_in), w_(w_in),
 		imuCalibration_(imuCalibration), gravity_rot_(gravity_rot) { }
 
 	ImuMeas& operator=(const ImuMeas& meas) {
 		if(this == &meas)
 			return *this;
 
-		t_ = meas.t_;
-		measType_ = meas.measType_;
+		t_ = meas.t();
+		measType_ = meas.measType();
 		a_ = meas.a_;
 		w_ = meas.w_;
 		imuCalibration_ = meas.imuCalibration_;
@@ -646,48 +646,48 @@ void forwardPropagateImuMeas(const std::deque<std::shared_ptr<ProcessMeasBase>>&
 		const double& t_in, const double& t_des, const Eigen::Vector3d& g_w, confusion::Pose<double>& T_w_i,
 		Eigen::Vector3d& linVel, Eigen::Vector3d& accelBias, Eigen::Vector3d& gyroBias) {
 	//Do some timing checks
-//	if (imuMeasurements.front()->t_ > t_in) {
+//	if (imuMeasurements.front()->t() > t_in) {
 	//TODO I made this check less aggressive because of the logic problem in adding process measurements in MeasMan
-	if (imuMeasurements.front()->t_-t_in > 0.01) {
+	if (imuMeasurements.front()->t()-t_in > 0.01) {
 		std::cout << "forwardPropagateImuMeas: The current state is older than the first IMU measurement. t_imu_front-t_state=" <<
-				imuMeasurements.front()->t_ - t_in <<  "; t_imu_back-t_imu_front=" <<
-				imuMeasurements.back()->t_ - imuMeasurements.front()->t_ << std::endl;
+				imuMeasurements.front()->t() - t_in <<  "; t_imu_back-t_imu_front=" <<
+				imuMeasurements.back()->t() - imuMeasurements.front()->t() << std::endl;
 	}
-	if (t_des > imuMeasurements.back()->t_ + 0.01) {
-		std::cout << "forwardPropagateImuMeas: The last imu measurement is " << t_des-imuMeasurements.back()->t_ <<
+	if (t_des > imuMeasurements.back()->t() + 0.01) {
+		std::cout << "forwardPropagateImuMeas: The last imu measurement is " << t_des-imuMeasurements.back()->t() <<
 				" sec past the lastest IMU measurement. t_des=" << t_des << "; t_imu_back:" <<
-				imuMeasurements.back()->t_ << std::endl;
+				imuMeasurements.back()->t() << std::endl;
 	}
 
 	std::deque<std::shared_ptr<ProcessMeasBase>>::const_iterator imu_current = imuMeasurements.begin();
 
 	//Move to the imu measurement at or before t_in
-	while ((imu_current+1) != imuMeasurements.end() && (*(imu_current+1))->t_ <= t_in)
+	while ((imu_current+1) != imuMeasurements.end() && (*(imu_current+1))->t() <= t_in)
 		++imu_current;
 
 	//Propagate from ti_ to t_imu_1
-	if ((imu_current+1) != imuMeasurements.end() && (*imu_current)->t_ <= t_in) {
+	if ((imu_current+1) != imuMeasurements.end() && (*imu_current)->t() <= t_in) {
 		integrate_no_jacob(T_w_i.trans, T_w_i.rot, linVel, accelBias, gyroBias,
-			*imu_current, g_w, (*(imu_current+1))->t_ - t_in);
+			*imu_current, g_w, (*(imu_current+1))->t() - t_in);
 		++imu_current;
 	}
 	else {
 		//This when there is no imu measurement preceeding t_
 		integrate_no_jacob(T_w_i.trans, T_w_i.rot, linVel, accelBias, gyroBias,
-			*imu_current, g_w, (*imu_current)->t_ - t_in);
+			*imu_current, g_w, (*imu_current)->t() - t_in);
 	}
 //std::cout << "cov_x out 1:\n" << cov_x << std::endl << std::endl;
 	//Iterate through the imu measurements
-	while ((imu_current+1) != imuMeasurements.end() && (*(imu_current+1))->t_ <= t_des) {
+	while ((imu_current+1) != imuMeasurements.end() && (*(imu_current+1))->t() <= t_des) {
 		integrate_no_jacob(T_w_i.trans, T_w_i.rot, linVel, accelBias, gyroBias,
-			*imu_current, g_w, (*(imu_current+1))->t_ - (*imu_current)->t_);
+			*imu_current, g_w, (*(imu_current+1))->t() - (*imu_current)->t());
 		++imu_current;
 	}
 
-	//Propogate the last chunk of time. Don't do anything else if the last IMU measurement is directly at t_des
-	if ((*imu_current)->t_ < t_des) {
+	//Propagate the last chunk of time. Don't do anything else if the last IMU measurement is directly at t_des
+	if ((*imu_current)->t() < t_des) {
 		integrate_no_jacob(T_w_i.trans, T_w_i.rot, linVel, accelBias, gyroBias,
-			*imu_current, g_w, t_des - (*imu_current)->t_);
+			*imu_current, g_w, t_des - (*imu_current)->t());
 	}
 }
 
