@@ -39,6 +39,9 @@ public:
 	ProcessMeasBase(int measType, double t): measType_(measType), t_(t) { }
 	virtual ~ProcessMeasBase() { }
 
+	const int measType() { return measType_; }
+	const double t() { return t_; }
+
 	int measType_; ///< Measurement index identifier
 	double t_; ///< Timestamp
 };

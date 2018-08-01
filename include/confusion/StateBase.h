@@ -22,6 +22,7 @@
 #include <vector>
 #include <Eigen/Core>
 #include "confusion/MeasurementBase.h"
+#include "confusion/UpdateMeasurement.h"
 #include "confusion/ParameterBase.h"
 #include "confusion/PriorConstraint.h"
 #include "confusion/StaticParameterVector.h"
@@ -31,6 +32,7 @@
  */
 class StateBase {
 public:
+
 	StateBase(double t, int numProcessSensors, int numUpdateSensors):
 		t_(t), numProcessSensors_(numProcessSensors), numUpdateSensors_(numUpdateSensors),
 		updateMeasurements_(numUpdateSensors), processChains_(numProcessSensors) { }
@@ -79,7 +81,7 @@ public:
 	 * 		new update measurement (e.g. if a new feature is observed in the latest image).
 	 * @return Return true if the measurement was accepted and added to the state, false otherwise.
 	 */
-	bool addUpdateMeas(std::shared_ptr<UpdateMeasBase> measPtr,
+	bool addUpdateMeas(std::shared_ptr<UpdateMeasurementBase> measPtr,
 			StaticParameterVector& staticParameters) {
 		return addUpdateMeasDerived(measPtr, staticParameters);
 	}
@@ -97,12 +99,12 @@ public:
 	 * 		new update measurement.
 	 * @return Return true if the measurement was accepted and added to the state, false otherwise.
 	 */
-	virtual bool addUpdateMeasDerived(std::shared_ptr<UpdateMeasBase> measPtr,
+	virtual bool addUpdateMeasDerived(std::shared_ptr<UpdateMeasurementBase> measPtr,
 			StaticParameterVector& staticParameters) {
 		//This check is in the default derived implementation so that the user
 		//can optionally pass measurements beyond the specified number of sensors
-		if (measPtr->measType_ < updateMeasurements_.size())
-			updateMeasurements_[measPtr->measType_].push_back(measPtr);
+		if (measPtr->measType() < updateMeasurements_.size())
+			updateMeasurements_[measPtr->measType()].push_back(measPtr);
 		else {
 			std::cout << "WARNING: State tried adding an update measurement with undefined type! Dropping the measurement." << std::endl;
 			return false;
@@ -122,11 +124,11 @@ public:
 	virtual void addProcessMeas(std::shared_ptr<ProcessMeasBase> measPtr) {
 		//todo Is there a case where a derived implementation is required?
 		//todo Return a boolean like addUpdateMeas?
-		if (measPtr->measType_ < processChains_.size())
-			processChains_[measPtr->measType_]->measurements_.push_back(measPtr);
+		if (measPtr->measType() < processChains_.size())
+			processChains_[measPtr->measType()]->measurements_.push_back(measPtr);
 		else
 			std::cout << "WARNING: State tried adding a process measurement with undefined type! Dropping the measurement." << std::endl;
-//std::cout << "Added process meas at " << measPtr->t_ << " to state at " << t_ << ". There are now " << processChains_[measPtr->measType_]->measurements_.size() << " measurements_." << std::endl;
+//std::cout << "Added process meas at " << measPtr->t() << " to state at " << t_ << ". There are now " << processChains_[measPtr->measType_]->measurements_.size() << " measurements_." << std::endl;
 	}
 
 	/**
@@ -153,7 +155,7 @@ public:
 	 */
 	virtual bool initFirstState(
 			const std::vector<std::deque<std::shared_ptr<ProcessMeasBase>>>& processMeasBuffer,
-			const std::vector<std::deque<std::shared_ptr<UpdateMeasBase>>>& updateMeasBuffer,
+			const std::vector<std::deque<std::shared_ptr<UpdateMeasurementBase>>>& updateMeasBuffer,
 			StaticParameterVector& staticParameters) = 0;
 
 	/**
@@ -179,7 +181,7 @@ public:
 	 */
 	virtual std::shared_ptr<StateBase> createNextState(
 			const std::vector<std::deque<std::shared_ptr<ProcessMeasBase>>>& processMeasBuffer,
-			const std::vector<std::deque<std::shared_ptr<UpdateMeasBase>>>& updateMeasBuffer,
+			const std::vector<std::deque<std::shared_ptr<UpdateMeasurementBase>>>& updateMeasBuffer,
 			StaticParameterVector& staticParameters) = 0;
 
 	/**
@@ -211,9 +213,9 @@ public:
 	void addNewParametersToPrior(StaticParameterVector& staticParameters, PriorConstraint& priorConstraint) {
 		for (int i=0; i<numUpdateSensors_; ++i) {
 			for (int j=0; j<updateMeasurements_[i].size(); ++j) {
-				for (int k=0; k<updateMeasurements_[i][j]->staticParameters_.size(); ++k) {
+				for (int k=0; k<updateMeasurements_[i][j]->linkedStaticParameters_.size(); ++k) {
 //					staticParameters.addParameterToPrior(updateMeasurements_[i][j]->staticParameterPointers_[k], priorConstraint);
-					staticParameters.addParameterToPrior(*updateMeasurements_[i][j]->staticParameters_[k], priorConstraint);
+					staticParameters.addParameterToPrior(*updateMeasurements_[i][j]->linkedStaticParameters_[k], priorConstraint);
 				}
 			}
 		}
@@ -253,6 +255,8 @@ public:
 		residualBlockIds_.clear();
 	}
 
+	const double t() { return t_; }
+
 //private:
 	double t_; ///< Timestamp assigned to the state
 
@@ -264,7 +268,7 @@ public:
 							///< state in local space (will be smaller than
 							///< StateBase::stateGlobalSize_ when a ParameterBase::parameterization_ is used).
 
-	std::vector<std::deque<std::shared_ptr<UpdateMeasBase>>> updateMeasurements_; ///< Holds all of the update measurements linked to the state.
+	std::vector<std::deque<std::shared_ptr<UpdateMeasurementBase>>> updateMeasurements_; ///< Holds all of the update measurements linked to the state.
 	std::vector<std::shared_ptr<ProcessChain>> processChains_; ///< Holds all of the process chains starting from this state.
 
 	std::vector<ParameterBase> parameters_; ///< Holds all of the parameter blocks in the state.

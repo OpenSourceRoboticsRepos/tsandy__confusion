@@ -20,7 +20,7 @@
 
 void BatchFusor::createStatesFromMeasurements(
 		std::deque<std::shared_ptr<ProcessMeasBase>>& processMeasurements,
-		std::deque<std::shared_ptr<UpdateMeasBase>>& updateMeasurements) {
+		std::deque<std::shared_ptr<UpdateMeasurementBase>>& updateMeasurements) {
 	if (stateVector_.size() > 1) {
 		std::cout << "ERROR in BatchFusor: You must call reset before createStatesFromMeasurements!" << std::endl;
 		return;
@@ -73,20 +73,22 @@ void BatchFusor::buildProblem() {
 		int numProcessCosts = 0;
 		for (int j=0; j<stateVector_[i]->numUpdateSensors_; ++j) {
 			for (int k=0; k<stateVector_[i]->updateMeasurements_[j].size(); ++k) {
-				if (stateVector_[i]->updateMeasurements_[j][k]->initialized_) {
+				if (stateVector_[i]->updateMeasurements_[j][k]->initialized()) {
 #ifdef OPT_DEBUG
 					std::cout << "State at " << stateVector_[i]->t_ << ". Adding update cost type " << j << " at index " << k << std::endl;
 #endif
 					//todo Check nullptr even though it should never be null?
-					stateVector_[i]->residualBlockIds_.push_back(
-							stateVector_[i]->updateMeasurements_[j][k]->addCostToProblem(problem_,
-							&stateVector_[i]->parameters_,
-							staticParameters_));
-					++numUpdateCosts;
+					ceres::ResidualBlockId residualBlockId;
+					if (stateVector_[i]->updateMeasurements_[j][k]->addCostToProblem(problem_,
+							stateVector_[i]->parameters_, staticParameters_, residualBlockId)) {
+						stateVector_[i]->residualBlockIds_.push_back(residualBlockId);
 
-					//Set the connected static parameters active
-					for (auto& p: stateVector_[i]->updateMeasurements_[j][k]->staticParameters_)
-						p->active_ = true;
+						++numUpdateCosts;
+
+						//Set the connected static parameters active
+						for (auto& p: stateVector_[i]->updateMeasurements_[j][k]->linkedStaticParameters_)
+							p->active_ = true;
+					}
 				}
 			}
 		}

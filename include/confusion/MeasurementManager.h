@@ -39,17 +39,17 @@ public:
 #endif
 	}
 
-	void addUpdateMeasurement(std::shared_ptr<UpdateMeasBase> measPtr) {
-		if (measPtr->measType_ < numUpdateSensors_) {
+	void addUpdateMeasurement(std::shared_ptr<UpdateMeasurementBase> measPtr) {
+		if (measPtr->measType() < numUpdateSensors_) {
 			std::lock_guard<std::mutex> lock(measMtx);
-			updateMeasBuffer_[measPtr->measType_].push_back(measPtr);
+			updateMeasBuffer_[measPtr->measType()].push_back(measPtr);
 		}
 	}
 
 	void addProcessMeasurement(std::shared_ptr<ProcessMeasBase> measPtr) {
-		if (measPtr->measType_ < numProcessSensors_) {
+		if (measPtr->measType() < numProcessSensors_) {
 			std::lock_guard<std::mutex> lock(measMtx);
-			processMeasBuffer_[measPtr->measType_].push_back(measPtr);
+			processMeasBuffer_[measPtr->measType()].push_back(measPtr);
 		}
 	}
 
@@ -83,7 +83,7 @@ public:
 	const size_t numUpdateSensors_;
 
 	std::vector<std::deque<std::shared_ptr<ProcessMeasBase>>> processMeasBuffer_;
-	std::vector<std::deque<std::shared_ptr<UpdateMeasBase>>> updateMeasBuffer_;
+	std::vector<std::deque<std::shared_ptr<UpdateMeasurementBase>>> updateMeasBuffer_;
 
 	std::mutex measMtx;
 
@@ -117,8 +117,8 @@ private:
 //				     recursionDepth--;
 					 return;
 				 }
-				 else if (firstOne || processMeasBuffer_[i].front()->t_ < tProcessFront) {
-					 tProcessFront = processMeasBuffer_[i].front()->t_;
+				 else if (firstOne || processMeasBuffer_[i].front()->t() < tProcessFront) {
+					 tProcessFront = processMeasBuffer_[i].front()->t();
 					 firstOne = false;
 				 }
 			}
@@ -129,16 +129,16 @@ private:
 			for (int i=0; i<numUpdateSensors_; ++i) {
 				if (updateMeasBuffer_[i].empty())
 					continue;
-				while (updateMeasBuffer_[i].front()->t_ < tProcessFront) {
+				while (updateMeasBuffer_[i].front()->t() < tProcessFront) {
 					if (updateMeasBuffer_[i].size() > 1)
 						updateMeasBuffer_[i].pop_front();
 					else
 						break;
 				}
-				if (updateMeasBuffer_[i].front()->t_ >= tProcessFront) {
+				if (updateMeasBuffer_[i].front()->t() >= tProcessFront) {
 					validUpdateMeasFound = true;
 #ifdef DEBUG_MEAS_MAN
-					std::cout << "Valid first update meas found at " << updateMeasBuffer_[i].front()->t_ <<
+					std::cout << "Valid first update meas found at " << updateMeasBuffer_[i].front()->t() <<
 							". tProcessFront=" << tProcessFront << std::endl;
 #endif
 				}
@@ -177,22 +177,22 @@ private:
 		bool addedProcessMeas = false;
 		if (stateVector.states_.size() > 1) {
 #ifdef DEBUG_MEAS_MAN
-			std::cout << "assignMeasurements: assigning process measurements. t_state_back=" << stateVector.back()->t_ << std::endl;
+			std::cout << "assignMeasurements: assigning process measurements. t_state_back=" << stateVector.back()->t() << std::endl;
 			for (int i=0; i<numProcessSensors_; ++i) {
 				if (processMeasBuffer_[i].empty())
 					std::cout << "process " << i << " is empty" << std::endl;
 				else
-					std::cout << "process " << i << ": t_state=" << stateVector.states_[stateVector.processMeasStateIndex[i]]->t_ <<
-							"; t_meas_front=" << processMeasBuffer_[i].front()->t_ <<
-							"; t_meas_back=" << processMeasBuffer_[i].back()->t_ << std::endl;
+					std::cout << "process " << i << ": t_state=" << stateVector.states_[stateVector.processMeasStateIndex[i]]->t() <<
+							"; t_meas_front=" << processMeasBuffer_[i].front()->t() <<
+							"; t_meas_back=" << processMeasBuffer_[i].back()->t() << std::endl;
 			}
 #endif
 			for (int i=0; i<numProcessSensors_; ++i) {
 				//Throw out the measurement if it is too old. This should never happen.
-				while (processMeasBuffer_[i].size() > 1 && stateVector.states_[stateVector.processMeasStateIndex[i]]->t_ >= processMeasBuffer_[i][1]->t_) {
+				while (processMeasBuffer_[i].size() > 1 && stateVector.states_[stateVector.processMeasStateIndex[i]]->t() >= processMeasBuffer_[i][1]->t()) {
 //						if (stateVector.states_.size() > 1) //Don't print the warning for the first state because it is normal to throw out the old process measurements then
 							std::cout << "Process measurement is behind the current state. processMeasStateIndex=" << stateVector.processMeasStateIndex[i] <<
-								". Throwing it out. t_state-t_meas=" << stateVector.states_[stateVector.processMeasStateIndex[i]]->t_ - processMeasBuffer_[i].front()->t_ << std::endl;
+								". Throwing it out. t_state-t_meas=" << stateVector.states_[stateVector.processMeasStateIndex[i]]->t() - processMeasBuffer_[i].front()->t() << std::endl;
 					processMeasBuffer_[i].pop_front();
 				}
 
@@ -202,13 +202,13 @@ private:
 				if (stateVector.processMeasStateIndex[i] < stateVector.states_.size() - 1) {
 					while (processMeasBuffer_[i].size() > 1) {
 						bool moveToNextState = false;
-						if (stateVector.states_[stateVector.processMeasStateIndex[i]+1]->t_ >= processMeasBuffer_[i][1]->t_) {
+						if (stateVector.states_[stateVector.processMeasStateIndex[i]+1]->t() >= processMeasBuffer_[i][1]->t()) {
 							//Assign the measurement to the current state
 							stateVector.states_[stateVector.processMeasStateIndex[i]]->addProcessMeas(processMeasBuffer_[i].front());
 							processMeasBuffer_[i].pop_front();
 							addedProcessMeas = true;
 						}
-						else if (stateVector.states_[stateVector.processMeasStateIndex[i]+1]->t_ > processMeasBuffer_[i].front()->t_) {
+						else if (stateVector.states_[stateVector.processMeasStateIndex[i]+1]->t() > processMeasBuffer_[i].front()->t()) {
 							//The front measurement is not aligned with the next state so the ProcessChains should overlap.
 							//Add the measurement to the current state, but save it to assign to the next state later
 							stateVector.states_[stateVector.processMeasStateIndex[i]]->addProcessMeas(processMeasBuffer_[i].front());
@@ -224,18 +224,18 @@ private:
 							if (!stateVector.states_[stateVector.processMeasStateIndex[i]]->processChains_[i]->measurements_.empty()) {
 								//The processChain for this state state is ready for cost computations
 								stateVector.states_[stateVector.processMeasStateIndex[i]]->processChains_[i]->assignParameters(
-										&(stateVector.states_[stateVector.processMeasStateIndex[i]]->parameters_), stateVector.states_[stateVector.processMeasStateIndex[i]]->t_,
-										&(stateVector.states_[stateVector.processMeasStateIndex[i]+1]->parameters_), stateVector.states_[stateVector.processMeasStateIndex[i]+1]->t_,
+										&(stateVector.states_[stateVector.processMeasStateIndex[i]]->parameters_), stateVector.states_[stateVector.processMeasStateIndex[i]]->t(),
+										&(stateVector.states_[stateVector.processMeasStateIndex[i]+1]->parameters_), stateVector.states_[stateVector.processMeasStateIndex[i]+1]->t(),
 										staticParameters);
 #ifdef DEBUG_MEAS_MAN
 								std::cout << "Finished applying process meas type " << i << " to state. Assigned measurements are from t=" <<
-										stateVector.states_[stateVector.processMeasStateIndex[i]]->processChains_[i]->measurements_.front()->t_ - stateVector.states_[stateVector.processMeasStateIndex[i]]->t_ << " to " <<
-										stateVector.states_[stateVector.processMeasStateIndex[i]]->processChains_[i]->measurements_.back()->t_ - stateVector.states_[stateVector.processMeasStateIndex[i]]->t_ <<
+										stateVector.states_[stateVector.processMeasStateIndex[i]]->processChains_[i]->measurements_.front()->t() - stateVector.states_[stateVector.processMeasStateIndex[i]]->t() << " to " <<
+										stateVector.states_[stateVector.processMeasStateIndex[i]]->processChains_[i]->measurements_.back()->t() - stateVector.states_[stateVector.processMeasStateIndex[i]]->t() <<
 										" relative to the state time" << std::endl;
 #endif
 							}
 							else {
-								std::cout << "No process measurements of type " << i << " were assigned to the state at t=" << stateVector.states_[stateVector.processMeasStateIndex[i]]->t_ << std::endl;
+								std::cout << "No process measurements of type " << i << " were assigned to the state at t=" << stateVector.states_[stateVector.processMeasStateIndex[i]]->t() << std::endl;
 							}
 							++stateVector.processMeasStateIndex[i];
 
@@ -249,24 +249,24 @@ private:
 		else if (!stateVector.states_.empty()) {
 			for (int i=0; i<numProcessSensors_; ++i) {
 				//Throw out measurements older than the first state except for the last one before
-				while (processMeasBuffer_[i].size() > 1 && stateVector.states_.front()->t_ >= processMeasBuffer_[i][1]->t_) {
+				while (processMeasBuffer_[i].size() > 1 && stateVector.states_.front()->t() >= processMeasBuffer_[i][1]->t()) {
 					processMeasBuffer_[i].pop_front();
 				}
 			}
 		}
 #ifdef DEBUG_MEAS_MAN
-		std::cout << "addedProcessMeas  = " << addedProcessMeas << ". t_process0_front=" << processMeasBuffer_[0].front()->t_ << ". processBufferSize=" << processMeasBuffer_[0].size() << std::endl;
+		std::cout << "addedProcessMeas  = " << addedProcessMeas << ". t_process0_front=" << processMeasBuffer_[0].front()->t() << ". processBufferSize=" << processMeasBuffer_[0].size() << std::endl;
 #endif
 #ifdef DEBUG_MEAS_MAN
-		std::cout << "assignMeasurements: assigning update measurements. t_state_back=" << stateVector.back()->t_ << "; num_states=" << stateVector.size() << std::endl;
+		std::cout << "assignMeasurements: assigning update measurements. t_state_back=" << stateVector.back()->t() << "; num_states=" << stateVector.size() << std::endl;
 		for (int i=0; i<numUpdateSensors_; ++i) {
 			if (updateMeasBuffer_[i].empty())
 				std::cout << "update " << i << " is empty, state index = " << stateVector.updateMeasStateIndex[i] << std::endl;
 			else {
 				std::cout << "update " << i << ", state index " << stateVector.updateMeasStateIndex[i] << std::endl;
-				std::cout << "t_state=" << stateVector.states_[stateVector.updateMeasStateIndex[i]]->t_ <<
-					"; t_meas_front=" << updateMeasBuffer_[i].front()->t_ <<
-					"; t_meas_back=" << updateMeasBuffer_[i].back()->t_ << std::endl;
+				std::cout << "t_state=" << stateVector.states_[stateVector.updateMeasStateIndex[i]]->t() <<
+					"; t_meas_front=" << updateMeasBuffer_[i].front()->t() <<
+					"; t_meas_back=" << updateMeasBuffer_[i].back()->t() << std::endl;
 			}
 		}
 #endif
@@ -275,27 +275,27 @@ private:
 		for (int i=0; i<numUpdateSensors_; ++i) {
 			while (!updateMeasBuffer_[i].empty()) {
 				//Throw out the measurement if it is too old. This should never happen
-				if (stateVector.states_[stateVector.updateMeasStateIndex[i]]->t_ > updateMeasBuffer_[i].front()->t_) {
+				if (stateVector.states_[stateVector.updateMeasStateIndex[i]]->t() > updateMeasBuffer_[i].front()->t()) {
 					std::cout << "Update measurement is behind the current updateMeasStateIndex time. Throwing it out. "
-							"t_state=" << stateVector.states_[stateVector.updateMeasStateIndex[i]]->t_ <<
-							"; t_meas=" << updateMeasBuffer_[i].front()->t_ << std::endl;
+							"t_state=" << stateVector.states_[stateVector.updateMeasStateIndex[i]]->t() <<
+							"; t_meas=" << updateMeasBuffer_[i].front()->t() << std::endl;
 					updateMeasBuffer_[i].pop_front();
 					continue;
 				}
 
 				//March through the states forward in time up to the time of the measurement
 				while (stateVector.updateMeasStateIndex[i] < stateVector.states_.size() - 1 &&
-						stateVector.states_[stateVector.updateMeasStateIndex[i]]->t_ < updateMeasBuffer_[i].front()->t_) {
+						stateVector.states_[stateVector.updateMeasStateIndex[i]]->t() < updateMeasBuffer_[i].front()->t()) {
 					++stateVector.updateMeasStateIndex[i];
 				}
 
 				//Add the measurement if the timestamps agree
-				if (stateVector.states_[stateVector.updateMeasStateIndex[i]]->t_ == updateMeasBuffer_[i].front()->t_) {
+				if (stateVector.states_[stateVector.updateMeasStateIndex[i]]->t() == updateMeasBuffer_[i].front()->t()) {
 					if (stateVector.states_[stateVector.updateMeasStateIndex[i]]->addUpdateMeas(updateMeasBuffer_[i].front(), staticParameters)) {
 #ifdef DEBUG_MEAS_MAN
 						std::cout << "Added update measurement type " << i << " at t=" <<
-								updateMeasBuffer_[i].front()->t_ << " to state at t=" <<
-								stateVector.states_[stateVector.updateMeasStateIndex[i]]->t_ << std::endl;
+								updateMeasBuffer_[i].front()->t() << " to state at t=" <<
+								stateVector.states_[stateVector.updateMeasStateIndex[i]]->t() << std::endl;
 #endif
 					}
 					updateMeasBuffer_[i].pop_front();
@@ -310,13 +310,13 @@ private:
 
 		//Try to add a new state if a more recent update measurement has been received
 		for (int i=0; i<numUpdateSensors_; ++i) {
-			if (!updateMeasBuffer_[i].empty() && stateVector.states_.back()->t_ < updateMeasBuffer_[i].front()->t_) {
+			if (!updateMeasBuffer_[i].empty() && stateVector.states_.back()->t() < updateMeasBuffer_[i].front()->t()) {
 				std::shared_ptr<StateBase> newStatePtr = stateVector.states_.back()->createNextState(processMeasBuffer_, updateMeasBuffer_, staticParameters);
 				if (newStatePtr) {
 					stateVector.pushState(newStatePtr);
 					res = true;
 #ifdef DEBUG_MEAS_MAN
-					std::cout << "Added new state at t=" << newStatePtr->t_ << ", i=" << i << ", stateIndex=" << stateVector.updateMeasStateIndex[i] << std::endl;
+					std::cout << "Added new state at t=" << newStatePtr->t() << ", i=" << i << ", stateIndex=" << stateVector.updateMeasStateIndex[i] << std::endl;
 #endif
 					++stateVector.updateMeasStateIndex[i];
 

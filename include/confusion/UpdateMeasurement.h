@@ -29,6 +29,10 @@
  * about the value of the parameters of a single state instance)
  */
 class UpdateMeasurementBase {
+
+	friend class StateBase;
+	friend class BatchFusor;
+
 public:
 	/**
 	 * Base class constructor
@@ -37,7 +41,7 @@ public:
 	 * @param t The timestamp for the measurement
 	 */
 	UpdateMeasurementBase(int measType, double t, std::string name):
-		measType_(measType), t_(t), name(name_) { }
+		measType_(measType), t_(t), name_(name) { }
 
 	virtual ~UpdateMeasurementBase() { }
 
@@ -67,7 +71,7 @@ public:
 		bool res = true;
 
 		if (initialized_) {
-			if (!stateParameters_) {
+			if (linkedStateParameters_.empty()) {
 				std::cout << "ERROR: Update measurement at t=" << t_ <<
 					" does not have any state parameters assigned to it!" << std::endl;
 				res = false;
@@ -85,8 +89,9 @@ public:
 	 */
 	virtual bool checkDerived() { return true; }
 
-	const int getMeasType() { return measType_; }
+	const int measType() { return measType_; }
 	const double t() { return t_; }
+	const bool initialized() { return initialized_; }
 
 protected:
 	bool initialized_ = false; ///< Indicates if the measurement should be used for optimization. If this is false, it won't be used in the ConFusor.
@@ -106,7 +111,7 @@ private:
 	std::string name_ = ""; ///< Name assigned to the measurement type. This is only used for printing and for the automatically generated MHE diagrams
 };
 
-class UpdateMeasurement : public UpdateMeasurement {
+class UpdateMeasurement : public UpdateMeasurementBase {
 	virtual ~UpdateMeasurement() { }
 
 	//The use should create the cost function and fill in the stateParametersActive_ and staticParameterPointers_
@@ -133,8 +138,8 @@ class UpdateMeasurement : public UpdateMeasurement {
 			ceres::ResidualBlockId& residualBlockId) {
 		if (!initialized_) {
 			parameterDataVector_.clear();
-			stateParameters_.clear();
-			staticParameters_.clear();
+			linkedStateParameters_.clear();
+			linkedStaticParameters_.clear();
 			if (createCostFunction(stateParameters, staticParameterVector,
 					costFunctionPtr_, lossFunctionPtr_, parameterDataVector_,
 					linkedStateParameters_, linkedStaticParameters_)) {
@@ -150,7 +155,7 @@ class UpdateMeasurement : public UpdateMeasurement {
 					return false;
 				}
 
-				if (stateParameters_.empty() && staticParameters_.empty()) {
+				if (linkedStateParameters_.empty() && linkedStaticParameters_.empty()) {
 					std::cout << "ERROR: createCostFunction returned true but there"
 						" are no state or static parameters linked to the cost function!" << std::endl;
 					return false;

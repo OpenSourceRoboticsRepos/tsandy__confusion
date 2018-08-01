@@ -51,11 +51,11 @@ public:
 
 	void pushState(const std::shared_ptr<StateBase>& newState) {
 		states_.push_back(newState);
-//std::cout << "Created new state at " << newState->t_ << std::endl;
+//std::cout << "Created new state at " << newState->t() << std::endl;
 	}
 
 	void popState() {
-//std::cout << "Removed state at " << states_.front()->t_ << std::endl;
+//std::cout << "Removed state at " << states_.front()->t() << std::endl;
 		states_.pop_front();
 
 		//We additionally need to shift the measurement assignment indices
@@ -90,34 +90,34 @@ public:
 		for (int i=0; i<numProcessSensors_; ++i) {
 			for (int j=0; j<states_.size()-1; ++j) {
 //				if (!states_[j]->processChains_[i]->initialized_) {
-//					std::cout << "Process measurement " << i << " for the state at t=" << states_[j]->t_ << " is not initialized!" << std::endl;
+//					std::cout << "Process measurement " << i << " for the state at t=" << states_[j]->t() << " is not initialized!" << std::endl;
 //					return false;
 //				}
 //				else if (states_[j]->processChains_[i]->measurements_.empty()) {
-//					std::cout << "Process measurement " << i << " for the state at t=" << states_[j]->t_ << " contains no measurments!" << std::endl;
+//					std::cout << "Process measurement " << i << " for the state at t=" << states_[j]->t() << " contains no measurments!" << std::endl;
 //					return false;
 //				}
 //
 //				//Check for process measurement at or before each state
-//				if (states_[j]->processChains_[i]->measurements_.front()->t_ > states_[j]->t_) {
-//					std::cout << "There is no process measurement at or before the state at t=" << states_[j]->t_ <<
-//							"; t_process_front=" << states_[j]->processChains_[i]->measurements_.front()->t_ <<
-//							"; t_state-t_meas=" << states_[j]->t_-states_[j]->processChains_[i]->measurements_.front()->t_ << std::endl;
+//				if (states_[j]->processChains_[i]->measurements_.front()->t() > states_[j]->t()) {
+//					std::cout << "There is no process measurement at or before the state at t=" << states_[j]->t() <<
+//							"; t_process_front=" << states_[j]->processChains_[i]->measurements_.front()->t() <<
+//							"; t_state-t_meas=" << states_[j]->t()-states_[j]->processChains_[i]->measurements_.front()->t() << std::endl;
 //					res = false;
 //				}
 //
 //				//Check for process measurements coming at or after the following state
-//				if (states_[j]->processChains_[i]->measurements_.back()->t_ >= states_[j+1]->t_) {
+//				if (states_[j]->processChains_[i]->measurements_.back()->t() >= states_[j+1]->t()) {
 //					std::cout << "There is a process measurement assigned to the state at t=" <<
-//						states_[j]->t_ << " which is at or after the following state at " << states_[j+1]->t_ <<
-//						"; t_process_back=" << states_[j]->processChains_[i]->measurements_.back()->t_ << std::endl;
+//						states_[j]->t() << " which is at or after the following state at " << states_[j+1]->t() <<
+//						"; t_process_back=" << states_[j]->processChains_[i]->measurements_.back()->t() << std::endl;
 //					res = false;
 //				}
 
 				if (states_[j]->processChains_[i]->initialized_) {
-					if (states_[j]->processChains_[i]->ti_ != states_[j]->t_) {
+					if (states_[j]->processChains_[i]->ti_ != states_[j]->t()) {
 						std::cout << "ERROR: ProcessChain at t=" << states_[j]->processChains_[i]->ti_ <<
-								" incorrectly assigned to state at t=" << states_[j]->t_ << std::endl;
+								" incorrectly assigned to state at t=" << states_[j]->t() << std::endl;
 						res = false;
 					}
 
@@ -129,9 +129,9 @@ public:
 		for (int i=0; i<numUpdateSensors_; ++i) {
 			for (int j=0; j<states_.size(); ++j) {
 				for (int k=0; k<states_[j]->updateMeasurements_[i].size(); ++k) {
-					if (states_[j]->updateMeasurements_[i][k]->initialized_) {
-						if (states_[j]->updateMeasurements_[i][k]->t_ != states_[j]->t_) {
-							std::cout << "Update measurement at " << states_[j]->updateMeasurements_[i][k]->t_ << " incorrectly assigned to state at " << states_[j]->t_ << std::endl;
+					if (states_[j]->updateMeasurements_[i][k]->initialized()) {
+						if (states_[j]->updateMeasurements_[i][k]->t() != states_[j]->t()) {
+							std::cout << "Update measurement at " << states_[j]->updateMeasurements_[i][k]->t() << " incorrectly assigned to state at " << states_[j]->t() << std::endl;
 							res = false;
 						}
 						states_[j]->updateMeasurements_[i][k]->check();
@@ -145,17 +145,17 @@ public:
 
 	void print() {
 		for (int i=0; i<states_.size(); ++i) {
-			std::cout << "State at T=" << states_[i]->t_ << " has ";
+			std::cout << "State at T=" << states_[i]->t() << " has ";
 
 
 			//Print process measurement times
 			for (int j=0; j<numProcessSensors_; ++j) {
 				if (!states_[i]->processChains_[j]->measurements_.empty()) {
 					std::cout << states_[i]->processChains_[j]->measurements_.size() << " of process type " << j <<
-							": t_front=" << states_[i]->processChains_[j]->measurements_.front()->t_ <<
-							": t_back=" << states_[i]->processChains_[j]->measurements_.back()->t_ << std::endl;
+							": t_front=" << states_[i]->processChains_[j]->measurements_.front()->t() <<
+							": t_back=" << states_[i]->processChains_[j]->measurements_.back()->t() << std::endl;
 //					for (int k=0; k<states_[i]->processChains_[j]->measurements_.size(); ++k) {
-//						std::cout << states_[i]->processChains_[j]->measurements_[k]->t_ << ", ";
+//						std::cout << states_[i]->processChains_[j]->measurements_[k]->t() << ", ";
 //					}
 				}
 			}
@@ -165,7 +165,7 @@ public:
 				if (!states_[i]->updateMeasurements_[j].empty()) {
 					std::cout << "Update type " << j << " at time: ";
 					for (int k=0; k<states_[i]->updateMeasurements_[j].size(); ++k) {
-						std::cout << states_[i]->updateMeasurements_[j][k]->t_ << ", ";
+						std::cout << states_[i]->updateMeasurements_[j][k]->t() << ", ";
 					}
 				}
 				std::cout << "\n";
