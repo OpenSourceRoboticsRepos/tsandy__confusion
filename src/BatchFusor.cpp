@@ -20,7 +20,7 @@
 
 void BatchFusor::createStatesFromMeasurements(
 		std::deque<std::shared_ptr<ProcessMeasBase>>& processMeasurements,
-		std::deque<std::shared_ptr<UpdateMeasurementBase>>& updateMeasurements) {
+		std::deque<std::shared_ptr<UpdateMeasurement>>& updateMeasurements) {
 	if (stateVector_.size() > 1) {
 		std::cout << "ERROR in BatchFusor: You must call reset before createStatesFromMeasurements!" << std::endl;
 		return;

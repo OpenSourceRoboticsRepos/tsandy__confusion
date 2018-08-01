@@ -28,9 +28,11 @@
  * The base class for update measurements (i.e. measurements which provide information
  * about the value of the parameters of a single state instance)
  */
-class UpdateMeasurementBase {
+class UpdateMeasurement {
 
 	friend class StateBase;
+	friend class ConFusor;
+	friend class BatchFusor;
 	friend class Diagram;
 
 public:
@@ -39,23 +41,25 @@ public:
 	 *
 	 * @param measType The integer identifier for the measurement type.
 	 * @param t The timestamp for the measurement
+	 * @param name A name for this type of measurement
+	 * @param dynamicParameters Indicates if the parameters linked to this measurement might change while this measurement is active in the sensor fusion problem
 	 */
-	UpdateMeasurementBase(int measType, double t, std::string name):
-		measType_(measType), t_(t), name_(name) { }
+	UpdateMeasurement(int measType, double t, std::string name, bool dynamicParameters):
+		measType_(measType), t_(t), name_(name), dynamicParameters_(dynamicParameters) { }
 
-	virtual ~UpdateMeasurementBase() { }
+	virtual ~UpdateMeasurement() { }
 
-	/**
-	 * @brief Add the associated cost function to the optimization problem. This
-	 * will be called every time the MHE problem is built and solved.
-	 *
-	 * @param problem A pointer to the underlying Ceres problem
-	 * @return The residual id of the associated residual function. This is then used by the ConFusor during state marginalization.
-	 */
-	virtual bool addCostToProblem(ceres::Problem* problem,
-			std::vector<ParameterBase>& stateParameters,
+	//The user should create the cost function and fill in the stateParametersActive_ and staticParameterPointers_
+	//Return true when the cost function was successfully created
+	//Only called once, then the cost function is held until destruction
+	virtual bool createCostFunction(std::vector<ParameterBase>& stateParameters,
 			StaticParameterVector& staticParameterVector,
-			ceres::ResidualBlockId& residualBlockId) = 0;
+			std::unique_ptr<ceres::CostFunction>& costFunctionPtr,
+			std::unique_ptr<ceres::LossFunction>& lossFunctionPtr,
+			std::vector<double*>& parameterDataVector,
+			std::vector<ParameterBase*>& linkedStateParameters,
+			std::vector<ParameterBase*>& linkedStaticParameters) = 0;
+
 
 	/**
 	 * The derived update measurement class must specify its associated residual size.
@@ -110,42 +114,8 @@ public:
 	const bool initialized() const { return initialized_; }
 
 protected:
-	bool initialized_ = false; ///< Indicates if the measurement should be used for optimization. If this is false, it won't be used in the ConFusor.
-							   ///< This can be set by false by the user to ignore certain measurements when desired.
 
-	std::vector<ParameterBase*> linkedStateParameters_; ///< Pointer to the state parameter vector for the associated state
-	std::vector<ParameterBase*> linkedStaticParameters_; ///< Vector of pointers to the linked StaticParameters.
-												   ///< This is populated internally by ConFusion using the staticParameterPointers_.
-
-	std::unique_ptr<ceres::CostFunction> costFunctionPtr_; ///< Shared pointer to the underlying cost function. The measurement classes hold ownership to the cost function so that it can potentially be reused of multiple sensor fusion problems
-	std::unique_ptr<ceres::LossFunction> lossFunctionPtr_;
-	std::vector<double*> parameterDataVector_;
-
-private:
-	int measType_; ///< Measurement index identifier
-	double t_; ///< Timestamp
-	std::string name_ = ""; ///< Name assigned to the measurement type. This is only used for printing and for the automatically generated MHE diagrams
-};
-
-class UpdateMeasurement : public UpdateMeasurementBase {
-public:
-	UpdateMeasurement(int measType, double t, std::string name):
-		UpdateMeasurementBase(measType, t, name) { }
-
-	virtual ~UpdateMeasurement() { }
-
-	//The user should create the cost function and fill in the stateParametersActive_ and staticParameterPointers_
-	//Return true when the cost function was successfully created
-	//Only called once, then the cost function is held until destruction
-	virtual bool createCostFunction(std::vector<ParameterBase>& stateParameters,
-			StaticParameterVector& staticParameterVector,
-			std::unique_ptr<ceres::CostFunction>& costFunctionPtr,
-			std::unique_ptr<ceres::LossFunction>& lossFunctionPtr,
-			std::vector<double*>& parameterDataVector,
-			std::vector<ParameterBase*>& linkedStateParameters,
-			std::vector<ParameterBase*>& linkedStaticParameters) = 0;
-
-	/**
+	 /**
 	 * @brief Add the associated cost function to the optimization problem. This
 	 * will be called every time the MHE problem is built and solved.
 	 *
@@ -156,7 +126,7 @@ public:
 			std::vector<ParameterBase>& stateParameters,
 			StaticParameterVector& staticParameterVector,
 			ceres::ResidualBlockId& residualBlockId) {
-		if (!initialized_) {
+		if (dynamicParameters_ || !initialized_) {
 			costFunctionPtr_.reset();
 			lossFunctionPtr_.reset();
 			parameterDataVector_.clear();
@@ -190,7 +160,7 @@ public:
 		//Add the cost function to the problem
 		//Note that we assume that a Dynamic ceres cost function type is not used unless there are more than 10 associated parameters
 		int numParams = parameterDataVector_.size();
-		if (numParams > 10)
+		if (dynamicParameters_ || numParams > 10)
 			residualBlockId = problem->AddResidualBlock(costFunctionPtr_.get(), lossFunctionPtr_.get(),
 					parameterDataVector_);
 		else if (numParams == 10)
@@ -244,83 +214,24 @@ public:
 
 		return true;
 	}
-};
 
-class DynamicUpdateMeasurement : public UpdateMeasurementBase {
-public:
-	DynamicUpdateMeasurement(int measType, double t, std::string name):
-		UpdateMeasurementBase(measType, t, name) { }
 
-	virtual ~DynamicUpdateMeasurement() { }
+	bool initialized_ = false; ///< Indicates if the measurement should be used for optimization. If this is false, it won't be used in the ConFusor.
+							   ///< This can be set by false by the user to ignore certain measurements when desired.
 
-	//The user should create the cost function and fill in the stateParametersActive_ and staticParameterPointers_
-	//Return true when the cost function was successfully created
-	//Only called once, then the cost function is held until destruction
-	virtual bool createCostFunction(std::vector<ParameterBase>& stateParameters,
-			StaticParameterVector& staticParameterVector,
-			std::unique_ptr<ceres::CostFunction>& costFunctionPtr,
-			std::unique_ptr<ceres::LossFunction>& lossFunctionPtr,
-			std::vector<double*>& parameterDataVector,
-			std::vector<ParameterBase*>& linkedStateParameters,
-			std::vector<ParameterBase*>& linkedStaticParameters) = 0;
+	std::vector<ParameterBase*> linkedStateParameters_; ///< Pointer to the state parameter vector for the associated state
+	std::vector<ParameterBase*> linkedStaticParameters_; ///< Vector of pointers to the linked StaticParameters.
+												   ///< This is populated internally by ConFusion using the staticParameterPointers_.
 
-	/**
-	 * @brief Add the associated cost function to the optimization problem. This
-	 * will be called every time the MHE problem is built and solved.
-	 *
-	 * @param problem A pointer to the underlying Ceres problem
-	 * @return The residual id of the associated residual function. This is then used by the ConFusor during state marginalization.
-	 */
-	 bool addCostToProblem(ceres::Problem* problem,
-			std::vector<ParameterBase>& stateParameters,
-			StaticParameterVector& staticParameterVector,
-			ceres::ResidualBlockId& residualBlockId) {
-		//todo Is the initialized flag needed here at all?
-		initialized_ = false;
+	std::unique_ptr<ceres::CostFunction> costFunctionPtr_; ///< Shared pointer to the underlying cost function. The measurement classes hold ownership to the cost function so that it can potentially be reused of multiple sensor fusion problems
+	std::unique_ptr<ceres::LossFunction> lossFunctionPtr_;
+	std::vector<double*> parameterDataVector_;
 
-		costFunctionPtr_.reset();
-		lossFunctionPtr_.reset();
-		parameterDataVector_.clear();
-		linkedStateParameters_.clear();
-		linkedStaticParameters_.clear();
-		if (createCostFunction(stateParameters, staticParameterVector,
-				costFunctionPtr_, lossFunctionPtr_, parameterDataVector_,
-				linkedStateParameters_, linkedStaticParameters_)) {
-			if (!costFunctionPtr_) {
-				std::cout << "ERROR: createCostFunction returned true but the"
-					" cost function was not created!" << std::endl;
-				return false;
-			}
-
-			if (parameterDataVector_.empty()) {
-				std::cout << "ERROR: createCostFunction returned true but the"
-					" parameter vector is empty!" << std::endl;
-				return false;
-			}
-
-			if (linkedStateParameters_.empty() && linkedStaticParameters_.empty()) {
-				std::cout << "ERROR: createCostFunction returned true but there"
-					" are no state or static parameters linked to the cost function!" << std::endl;
-				return false;
-			}
-		}
-
-		//Add the cost function to the problem
-		//Note that we assume that Dynamic ceres cost function types are used because the number of parameters can change over time
-		residualBlockId = problem->AddResidualBlock(costFunctionPtr_.get(), lossFunctionPtr_.get(),
-				parameterDataVector_);
-
-		//Active the linked state and static parameters
-		for (auto& param: linkedStateParameters_)
-			param->active_ = true;
-		for (auto& param: linkedStaticParameters_)
-			param->active_ = true;
-
-		initialized_ = true;
-
-		return true;
-	}
-
+private:
+	int measType_; ///< Measurement index identifier
+	double t_; ///< Timestamp
+	std::string name_; ///< Name assigned to the measurement type. This is only used for printing and for the automatically generated MHE diagrams
+	bool dynamicParameters_; ///< If true, the parameters assigned to the class can be changed after the cost function is build the first time.
 };
 
 #endif /* INCLUDE_CONFUSION_UPDATEMEASUREMENT_H_ */

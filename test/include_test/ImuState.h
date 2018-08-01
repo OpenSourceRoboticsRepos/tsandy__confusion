@@ -104,7 +104,7 @@ public:
 	//Initialize the pose from the tag measurement
 //	bool initFirstState(
 //			const std::vector<std::deque<std::shared_ptr<ProcessMeasBase>>>& processMeasBuffer,
-//			const std::vector<std::deque<std::shared_ptr<UpdateMeasurementBase>>>& updateMeasBuffer) {
+//			const std::vector<std::deque<std::shared_ptr<UpdateMeasurement>>>& updateMeasBuffer) {
 //std::cout << "here1" << std::endl;
 //		//Make sure that there are process measurements before the first state
 //		if (processMeasBuffer[0].empty())
@@ -140,7 +140,7 @@ public:
 	//Initialize the pose and the first tag pose from the acceleration and tag measurement assuming no sensor acceleration
 	bool initFirstState(
 			const std::vector<std::deque<std::shared_ptr<ProcessMeasBase>>>& processMeasBuffer,
-			const std::vector<std::deque<std::shared_ptr<UpdateMeasurementBase>>>& updateMeasBuffer,
+			const std::vector<std::deque<std::shared_ptr<UpdateMeasurement>>>& updateMeasBuffer,
 			StaticParameterVector& staticParameters) {
 		//The tag vector should be empty
 		if (!tagVector_.empty())
@@ -211,7 +211,7 @@ T_w_i_.print("First pose IC");
 
 //	std::shared_ptr<StateBase> createNextState(
 //			const std::vector<std::deque<std::shared_ptr<ProcessMeasBase>>>& processMeasBuffer,
-//			const std::vector<std::deque<std::shared_ptr<UpdateMeasurementBase>>>& updateMeasBuffer) {
+//			const std::vector<std::deque<std::shared_ptr<UpdateMeasurement>>>& updateMeasBuffer) {
 //		//todo Could pass the pose to the constructor instead...
 //		auto newStatePtr = std::make_shared<ImuState>(updateMeasBuffer[0].front()->t_);
 //
@@ -238,7 +238,7 @@ T_w_i_.print("First pose IC");
 	//There is risk that this will process the update measurements in a different order than the StateVector. Is that a problem?
 	std::shared_ptr<StateBase> createNextState(
 			const std::vector<std::deque<std::shared_ptr<ProcessMeasBase>>>& processMeasBuffer,
-			const std::vector<std::deque<std::shared_ptr<UpdateMeasurementBase>>>& updateMeasBuffer,
+			const std::vector<std::deque<std::shared_ptr<UpdateMeasurement>>>& updateMeasBuffer,
 			StaticParameterVector& staticParameters) {
 		if (processMeasBuffer[0].back()->t() < updateMeasBuffer[0].front()->t()) {
 			std::cout << "Not enough process measurements received to initialize the new state. Waiting." << std::endl;
@@ -272,7 +272,7 @@ T_w_i_.print("First pose IC");
 		return std::dynamic_pointer_cast<StateBase>(state);
 	}
 
-	bool addUpdateMeasDerived(std::shared_ptr<UpdateMeasurementBase> measPtr,
+	bool addUpdateMeasDerived(std::shared_ptr<UpdateMeasurement> measPtr,
 			StaticParameterVector& staticParameters) {
 		updateMeasurements_[measPtr->measType()].push_back(measPtr);
 

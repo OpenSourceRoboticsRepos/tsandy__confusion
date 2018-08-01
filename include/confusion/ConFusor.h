@@ -64,7 +64,7 @@ public:
 	 *
 	 * @param Shared pointer to the measurement
 	 */
-	void addUpdateMeasurement(std::shared_ptr<UpdateMeasurementBase> updateMeasurement);
+	void addUpdateMeasurement(std::shared_ptr<UpdateMeasurement> updateMeasurement);
 	/**
 	 * Add a new set of process measurements to the ConFusor. It will be assigned to the
 	 * appropriate state the next time assignMeasurements() is called. The
@@ -82,7 +82,7 @@ public:
 	 *
 	 * @param Vector of shared pointers to the measurements
 	 */
-	void addUpdateMeasurements(std::vector<std::shared_ptr<UpdateMeasurementBase>> updateMeasurements);
+	void addUpdateMeasurements(std::vector<std::shared_ptr<UpdateMeasurement>> updateMeasurements);
 
 	/**
 	 * @brief Set the solver options for the MHE optimization problems

@@ -53,7 +53,7 @@ void Diagram::assignUpdateSensors() {
 				continue;
 			}
 			//todo Need to loop over the update measurements of each type!!
-			const std::shared_ptr<UpdateMeasurementBase> updateMeas = stateVector[stateI]->updateMeasurements_[sensorI][0];
+			const std::shared_ptr<UpdateMeasurement> updateMeas = stateVector[stateI]->updateMeasurements_[sensorI][0];
 
 			MeasurementConnections sensorConnections;
 			sensorConnections.stateTargets = processParameterVector(updateMeas->linkedStateParameters_);

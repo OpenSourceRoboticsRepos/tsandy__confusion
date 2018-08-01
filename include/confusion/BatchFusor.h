@@ -63,7 +63,7 @@ public:
 
 	void createStatesFromMeasurements(
 		std::deque<std::shared_ptr<ProcessMeasBase>>& processMeasurements,
-		std::deque<std::shared_ptr<UpdateMeasurementBase>>& updateMeasurements);
+		std::deque<std::shared_ptr<UpdateMeasurement>>& updateMeasurements);
 
 	void buildProblem();
 	void optimize();

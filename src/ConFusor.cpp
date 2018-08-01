@@ -54,7 +54,7 @@ void ConFusor::addProcessMeasurement(std::shared_ptr<ProcessMeasBase> processMea
 }
 
 
-void ConFusor::addUpdateMeasurement(std::shared_ptr<UpdateMeasurementBase> updateMeasurement) {
+void ConFusor::addUpdateMeasurement(std::shared_ptr<UpdateMeasurement> updateMeasurement) {
 	measurementManager_.addUpdateMeasurement(updateMeasurement);
 }
 
@@ -65,7 +65,7 @@ void ConFusor::addProcessMeasurements(std::vector<std::shared_ptr<ProcessMeasBas
 }
 
 
-void ConFusor::addUpdateMeasurements(std::vector<std::shared_ptr<UpdateMeasurementBase>> updateMeasurements) {
+void ConFusor::addUpdateMeasurements(std::vector<std::shared_ptr<UpdateMeasurement>> updateMeasurements) {
 	for (const auto& updateMeas: updateMeasurements)
 		measurementManager_.addUpdateMeasurement(updateMeas);
 }

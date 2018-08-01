@@ -39,7 +39,7 @@ public:
 #endif
 	}
 
-	void addUpdateMeasurement(std::shared_ptr<UpdateMeasurementBase> measPtr) {
+	void addUpdateMeasurement(std::shared_ptr<UpdateMeasurement> measPtr) {
 		if (measPtr->measType() < numUpdateSensors_) {
 			std::lock_guard<std::mutex> lock(measMtx);
 			updateMeasBuffer_[measPtr->measType()].push_back(measPtr);
@@ -83,7 +83,7 @@ public:
 	const size_t numUpdateSensors_;
 
 	std::vector<std::deque<std::shared_ptr<ProcessMeasBase>>> processMeasBuffer_;
-	std::vector<std::deque<std::shared_ptr<UpdateMeasurementBase>>> updateMeasBuffer_;
+	std::vector<std::deque<std::shared_ptr<UpdateMeasurement>>> updateMeasBuffer_;
 
 	std::mutex measMtx;
 

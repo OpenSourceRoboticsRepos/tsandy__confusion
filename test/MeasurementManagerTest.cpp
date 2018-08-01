@@ -28,7 +28,7 @@
 
 class TestUpdateMeas : public UpdateMeasurement {
 public:
-    TestUpdateMeas(int measType, double t) : UpdateMeasurement(measType, t, "test") { }
+    TestUpdateMeas(int measType, double t) : UpdateMeasurement(measType, t, "test", false) { }
 
     ~TestUpdateMeas() { }
 
@@ -75,7 +75,7 @@ public:
     }
 
     bool initFirstState(const std::vector<std::deque<std::shared_ptr<ProcessMeasBase>>>& processMeasBuffer,
-            const std::vector<std::deque<std::shared_ptr<UpdateMeasurementBase>>>& updateMeasBuffer,
+            const std::vector<std::deque<std::shared_ptr<UpdateMeasurement>>>& updateMeasBuffer,
             StaticParameterVector& staticParameters) {
         return true;
     }
@@ -86,7 +86,7 @@ public:
 
     std::shared_ptr<StateBase> createNextState(
                 const std::vector<std::deque<std::shared_ptr<ProcessMeasBase>>>& processMeasBuffer,
-                const std::vector<std::deque<std::shared_ptr<UpdateMeasurementBase>>>& updateMeasBuffer,
+                const std::vector<std::deque<std::shared_ptr<UpdateMeasurement>>>& updateMeasBuffer,
                 StaticParameterVector& staticParameters) {
         TestState out(this);
 

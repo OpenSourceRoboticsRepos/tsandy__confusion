@@ -81,7 +81,7 @@ public:
 	 * 		new update measurement (e.g. if a new feature is observed in the latest image).
 	 * @return Return true if the measurement was accepted and added to the state, false otherwise.
 	 */
-	bool addUpdateMeas(std::shared_ptr<UpdateMeasurementBase> measPtr,
+	bool addUpdateMeas(std::shared_ptr<UpdateMeasurement> measPtr,
 			StaticParameterVector& staticParameters) {
 		return addUpdateMeasDerived(measPtr, staticParameters);
 	}
@@ -99,7 +99,7 @@ public:
 	 * 		new update measurement.
 	 * @return Return true if the measurement was accepted and added to the state, false otherwise.
 	 */
-	virtual bool addUpdateMeasDerived(std::shared_ptr<UpdateMeasurementBase> measPtr,
+	virtual bool addUpdateMeasDerived(std::shared_ptr<UpdateMeasurement> measPtr,
 			StaticParameterVector& staticParameters) {
 		//This check is in the default derived implementation so that the user
 		//can optionally pass measurements beyond the specified number of sensors
@@ -155,7 +155,7 @@ public:
 	 */
 	virtual bool initFirstState(
 			const std::vector<std::deque<std::shared_ptr<ProcessMeasBase>>>& processMeasBuffer,
-			const std::vector<std::deque<std::shared_ptr<UpdateMeasurementBase>>>& updateMeasBuffer,
+			const std::vector<std::deque<std::shared_ptr<UpdateMeasurement>>>& updateMeasBuffer,
 			StaticParameterVector& staticParameters) = 0;
 
 	/**
@@ -181,7 +181,7 @@ public:
 	 */
 	virtual std::shared_ptr<StateBase> createNextState(
 			const std::vector<std::deque<std::shared_ptr<ProcessMeasBase>>>& processMeasBuffer,
-			const std::vector<std::deque<std::shared_ptr<UpdateMeasurementBase>>>& updateMeasBuffer,
+			const std::vector<std::deque<std::shared_ptr<UpdateMeasurement>>>& updateMeasBuffer,
 			StaticParameterVector& staticParameters) = 0;
 
 	/**
@@ -268,7 +268,7 @@ public:
 							///< state in local space (will be smaller than
 							///< StateBase::stateGlobalSize_ when a ParameterBase::parameterization_ is used).
 
-	std::vector<std::deque<std::shared_ptr<UpdateMeasurementBase>>> updateMeasurements_; ///< Holds all of the update measurements linked to the state.
+	std::vector<std::deque<std::shared_ptr<UpdateMeasurement>>> updateMeasurements_; ///< Holds all of the update measurements linked to the state.
 	std::vector<std::shared_ptr<ProcessChain>> processChains_; ///< Holds all of the process chains starting from this state.
 
 	std::vector<ParameterBase> parameters_; ///< Holds all of the parameter blocks in the state.
