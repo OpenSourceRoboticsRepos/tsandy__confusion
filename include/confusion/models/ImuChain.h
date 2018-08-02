@@ -18,16 +18,14 @@
 #define CONFUSION_IMU_CHAIN_H_
 
 #include "ceres/ceres.h"
-//#include "confusion/utilities/ImuMeas.h"
 #include "confusion/utilities/distances.h"
-//#include "confusion/utilities/imu_utils.h"
 #include "confusion/utilities/rotation_utils.h"
 #include "confusion/utilities/ceres_utils.h"
 #include <deque>
 #include <Eigen/Core>
 
 #include "confusion/utilities/imu_utils.h"
-#include "confusion/MeasurementBase.h"
+#include "confusion/ProcessChain.h"
 
 //todo Note that we assume that the error weighting is constant local to the current parameter values! Should investigate this further...
 

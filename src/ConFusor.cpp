@@ -49,7 +49,7 @@ ConFusor::~ConFusor() {
 }
 
 
-void ConFusor::addProcessMeasurement(std::shared_ptr<ProcessMeasBase> processMeasurement) {
+void ConFusor::addProcessMeasurement(std::shared_ptr<ProcessMeasurement> processMeasurement) {
 	measurementManager_.addProcessMeasurement(processMeasurement);
 }
 
@@ -59,7 +59,7 @@ void ConFusor::addUpdateMeasurement(std::shared_ptr<UpdateMeasurement> updateMea
 }
 
 
-void ConFusor::addProcessMeasurements(std::vector<std::shared_ptr<ProcessMeasBase>> processMeasurements) {
+void ConFusor::addProcessMeasurements(std::vector<std::shared_ptr<ProcessMeasurement>> processMeasurements) {
 	for (const auto& processMeas: processMeasurements)
 		measurementManager_.addProcessMeasurement(processMeas);
 }
@@ -134,18 +134,16 @@ void ConFusor::setUpProblem() {
 		//Add process update residual blocks
 		if (i < stateVector_.size()-1) { //The most recent state does not have any process measurements active
 			for (int j=0; j<stateVector_[i]->numProcessSensors_; ++j) {
-				if (stateVector_[i]->processChains_[j]->initialized_) {
+				if (stateVector_[i]->processChains_[j]->ready()) {
 #ifdef OPT_DEBUG
 					std::cout << "State at " << stateVector_[i]->t_ << ". Adding process cost type " << j << std::endl;
 #endif
 					ceres::ResidualBlockId imuResidualId;
-					if (stateVector_[i]->processChains_[j]->addCostToProblem(problem_, imuResidualId)) {
+					if (stateVector_[i]->processChains_[j]->addCostToProblem(problem_,
+							stateVector_[i]->parameters_, stateVector_[i+1]->parameters_,
+							staticParameters_, imuResidualId)) {
 						stateVector_[i]->residualBlockIds_.push_back(imuResidualId);
 						++numProcessCosts;
-
-						//Set the connected static parameters active
-						for (auto& p: stateVector_[i]->processChains_[j]->staticParameters_)
-							p->active_ = true;
 					}
 				}
 			}
@@ -410,14 +408,13 @@ void ConFusor::marginalizeFrontStates(int numStatesToMarginalize, StateVector* s
 	int stayParamLocalSize = 0;
 	for (int i=0; i<stateVector_[numStatesToMarginalize-1]->processChains_.size(); ++i) {
 //std::cout << "add state param i=" << i << std::endl;
-		if (stateVector_[numStatesToMarginalize-1]->processChains_[i]->initialized_) {
-			for (const auto& j: stateVector_[numStatesToMarginalize-1]->processChains_[i]->statejParametersActive_) {
+		if (stateVector_[numStatesToMarginalize-1]->processChains_[i]->initialized()) {
+			for (auto& param: stateVector_[numStatesToMarginalize-1]->processChains_[i]->linkedEndStateParameters_) {
 //std::cout << "add state param j=" << j << std::endl;
-				ParameterBase& p = stateVector_[numStatesToMarginalize]->parameters_[j];
-				if (!p.priorConstraintActive_) {
-					priorParameterBlocks.push_back(p.data_);
-					stayParamLocalSize += p.localSize_;
-					priorConstraint_.addStateParameter(p);
+				if (!param->priorConstraintActive_) {
+					priorParameterBlocks.push_back(param->data_);
+					stayParamLocalSize += param->localSize_;
+					priorConstraint_.addStateParameter(*param);
 				}
 			}
 		}
@@ -493,12 +490,12 @@ void ConFusor::removeIntermediateState(int index) {
 	//Reset the process chains of the previous state and merge the measurements
 	//with those from the state being removed
 	for (int i=0; i<stateVector_[index-1]->numProcessSensors_; ++i) {
-		std::deque<std::shared_ptr<ProcessMeasBase>> measurements = stateVector_[index-1]->processChains_[i]->measurements_;
+		std::deque<std::shared_ptr<ProcessMeasurement>> measurements = stateVector_[index-1]->processChains_[i]->measurements_;
 		measurements.insert(measurements.end(),
 				stateVector_[index]->processChains_[i]->measurements_.begin(),
 				stateVector_[index]->processChains_[i]->measurements_.end());
 
-		bool wasInitialized = stateVector_[index]->processChains_[i]->initialized_;
+		bool wasReady = stateVector_[index]->processChains_[i]->ready();
 
 		//Reset the processChain from the previous state and add the new measurements
 		stateVector_[index-1]->processChains_[i]->reset();
@@ -506,12 +503,9 @@ void ConFusor::removeIntermediateState(int index) {
 
 		//If the processChain of the state to be removed is already in use,
 		//assign the new state parameters to the last state's processChain
-		if (wasInitialized) {
-			stateVector_[index-1]->processChains_[i]->assignParameters(
-					&stateVector_[index-1]->parameters_, stateVector_[index-1]->t_,
-					&stateVector_[index+1]->parameters_, stateVector_[index+1]->t_,
-					staticParameters_);
-
+		if (wasReady) {
+			stateVector_[index-1]->processChains_[i]->assignTimes(
+					stateVector_[index-1]->t(), stateVector_[index+1]->t());
 		}
 	}
 

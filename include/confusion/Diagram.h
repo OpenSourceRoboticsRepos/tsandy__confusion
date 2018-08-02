@@ -55,12 +55,7 @@ private:
 	void assignPrior();
 	void assignUpdateSensors();
 	void assignProcessSensors();
-	std::vector<Diagram::Location> processParameterVector(const std::vector<ParameterBase*>& in);
-	std::vector<Location> processParameterBaseVectorPointer(const std::vector<ParameterBase>* in,
-			const std::vector<int>& stateParametersActive,
-			const std::vector<Diagram::Location>& vectorToExtend = std::vector<Diagram::Location>());
-	std::vector<Location> processParameterBaseVectorPointer(const std::vector<ParameterBase*> in,
-			const std::vector<Diagram::Location>& vectorToExtend = std::vector<Diagram::Location>());
+	void processStateParameterVector(const std::vector<ParameterBase*>& in, std::vector<Diagram::Location>& locations);
 	std::vector<std::size_t> processStaticParameterVector(const std::vector<ParameterBase*>& in);
 	void run();
 

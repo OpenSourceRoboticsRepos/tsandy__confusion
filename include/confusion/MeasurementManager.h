@@ -46,7 +46,7 @@ public:
 		}
 	}
 
-	void addProcessMeasurement(std::shared_ptr<ProcessMeasBase> measPtr) {
+	void addProcessMeasurement(std::shared_ptr<ProcessMeasurement> measPtr) {
 		if (measPtr->measType() < numProcessSensors_) {
 			std::lock_guard<std::mutex> lock(measMtx);
 			processMeasBuffer_[measPtr->measType()].push_back(measPtr);
@@ -82,7 +82,7 @@ public:
 	const size_t numProcessSensors_;
 	const size_t numUpdateSensors_;
 
-	std::vector<std::deque<std::shared_ptr<ProcessMeasBase>>> processMeasBuffer_;
+	std::vector<std::deque<std::shared_ptr<ProcessMeasurement>>> processMeasBuffer_;
 	std::vector<std::deque<std::shared_ptr<UpdateMeasurement>>> updateMeasBuffer_;
 
 	std::mutex measMtx;
@@ -223,10 +223,9 @@ private:
 						if (moveToNextState) {
 							if (!stateVector.states_[stateVector.processMeasStateIndex[i]]->processChains_[i]->measurements_.empty()) {
 								//The processChain for this state state is ready for cost computations
-								stateVector.states_[stateVector.processMeasStateIndex[i]]->processChains_[i]->assignParameters(
-										&(stateVector.states_[stateVector.processMeasStateIndex[i]]->parameters_), stateVector.states_[stateVector.processMeasStateIndex[i]]->t(),
-										&(stateVector.states_[stateVector.processMeasStateIndex[i]+1]->parameters_), stateVector.states_[stateVector.processMeasStateIndex[i]+1]->t(),
-										staticParameters);
+								stateVector.states_[stateVector.processMeasStateIndex[i]]->processChains_[i]->assignTimes(
+										stateVector.states_[stateVector.processMeasStateIndex[i]]->t(),
+										stateVector.states_[stateVector.processMeasStateIndex[i]+1]->t());
 #ifdef DEBUG_MEAS_MAN
 								std::cout << "Finished applying process meas type " << i << " to state. Assigned measurements are from t=" <<
 										stateVector.states_[stateVector.processMeasStateIndex[i]]->processChains_[i]->measurements_.front()->t() - stateVector.states_[stateVector.processMeasStateIndex[i]]->t() << " to " <<

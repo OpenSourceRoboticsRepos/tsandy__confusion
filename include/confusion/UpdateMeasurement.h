@@ -216,8 +216,6 @@ protected:
 	}
 
 
-	bool initialized_ = false; ///< Indicates if the measurement should be used for optimization. If this is false, it won't be used in the ConFusor.
-							   ///< This can be set by false by the user to ignore certain measurements when desired.
 
 	std::vector<ParameterBase*> linkedStateParameters_; ///< Pointer to the state parameter vector for the associated state
 	std::vector<ParameterBase*> linkedStaticParameters_; ///< Vector of pointers to the linked StaticParameters.
@@ -232,6 +230,8 @@ private:
 	double t_; ///< Timestamp
 	std::string name_; ///< Name assigned to the measurement type. This is only used for printing and for the automatically generated MHE diagrams
 	bool dynamicParameters_; ///< If true, the parameters assigned to the class can be changed after the cost function is build the first time.
+	bool initialized_ = false; ///< Indicates if the measurement should be used for optimization. If this is false, it won't be used in the ConFusor.
+							   ///< This can be set by false by the user to ignore certain measurements when desired.
 };
 
 #endif /* INCLUDE_CONFUSION_UPDATEMEASUREMENT_H_ */

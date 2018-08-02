@@ -21,7 +21,7 @@
 #include "confusion/utilities/ceres_utils.h"
 #include <deque>
 #include <Eigen/Core>
-#include "confusion/MeasurementBase.h"
+#include "confusion/ProcessChain.h"
 
 namespace confusion {
 /**
@@ -411,7 +411,7 @@ public:
 };
 
 
-//todo TEMP Copied from ct_sensorfusion to take a ProcessMeasBase as input
+//todo TEMP Copied from ct_sensorfusion to take a ProcessMeasurement as input
 //I should eventually switch everything in ct_sensorfusion?
 /**
  * Forward propagate the pose of a body due to the specified IMU measurements
@@ -432,7 +432,7 @@ public:
 template <typename T>
 void integrate(Eigen::Matrix<T,3,1>& p_, Eigen::Quaternion<T>& q_,
 		Eigen::Matrix<T,3,1>& v_, Eigen::Matrix<T,3,1>& ba_,
-		Eigen::Matrix<T,3,1>& bg_, const std::shared_ptr<ProcessMeasBase> meas_,
+		Eigen::Matrix<T,3,1>& bg_, const std::shared_ptr<ProcessMeasurement> meas_,
 		const Eigen::Matrix<T,3,1>& gw_, const T& dt_,
 		Eigen::Matrix<T,16,16>& cov_x_,  //Used for calculating the stiffness matrix
 		Eigen::Matrix<T,16,16>& dx1_dx0, //Used for Jacobian calculation
@@ -524,7 +524,7 @@ void integrate(Eigen::Matrix<T,3,1>& p_, Eigen::Quaternion<T>& q_,
 template <typename T>
 void integrate_opt_gravity(Eigen::Matrix<T,3,1>& p_, Eigen::Quaternion<T>& q_,
 		Eigen::Matrix<T,3,1>& v_, Eigen::Matrix<T,3,1>& ba_,
-		Eigen::Matrix<T,3,1>& bg_, const std::shared_ptr<ProcessMeasBase> meas_,
+		Eigen::Matrix<T,3,1>& bg_, const std::shared_ptr<ProcessMeasurement> meas_,
 		const Eigen::Matrix<T,3,1>& gw_, const T& dt_,
 		Eigen::Matrix<T,16,16>& cov_x_,  //Used for calculating the stiffness matrix
 		Eigen::Matrix<T,16,16>& dx1_dx0, //Used for Jacobian calculation
@@ -634,7 +634,7 @@ bool integrate_no_jacob(Eigen::Matrix<T,3,1>& p_, Eigen::Quaternion<T>& q_,
 template <typename T>
 bool integrate_no_jacob(Eigen::Matrix<T,3,1>& p_, Eigen::Quaternion<T>& q_,
 		Eigen::Matrix<T,3,1>& v_, Eigen::Matrix<T,3,1>& ba_,
-		Eigen::Matrix<T,3,1>& bg_, const std::shared_ptr<ProcessMeasBase>& meas_,
+		Eigen::Matrix<T,3,1>& bg_, const std::shared_ptr<ProcessMeasurement>& meas_,
 		const Eigen::Matrix<T,3,1>& gw_, const T& dt_) {
 	auto u_ = std::dynamic_pointer_cast<ImuMeas>(meas_);
 
@@ -642,7 +642,7 @@ bool integrate_no_jacob(Eigen::Matrix<T,3,1>& p_, Eigen::Quaternion<T>& q_,
 }
 
 //This is used in createNextState in ImuState and HyaState
-void forwardPropagateImuMeas(const std::deque<std::shared_ptr<ProcessMeasBase>>& imuMeasurements,
+void forwardPropagateImuMeas(const std::deque<std::shared_ptr<ProcessMeasurement>>& imuMeasurements,
 		const double& t_in, const double& t_des, const Eigen::Vector3d& g_w, confusion::Pose<double>& T_w_i,
 		Eigen::Vector3d& linVel, Eigen::Vector3d& accelBias, Eigen::Vector3d& gyroBias) {
 	//Do some timing checks
@@ -659,7 +659,7 @@ void forwardPropagateImuMeas(const std::deque<std::shared_ptr<ProcessMeasBase>>&
 				imuMeasurements.back()->t() << std::endl;
 	}
 
-	std::deque<std::shared_ptr<ProcessMeasBase>>::const_iterator imu_current = imuMeasurements.begin();
+	std::deque<std::shared_ptr<ProcessMeasurement>>::const_iterator imu_current = imuMeasurements.begin();
 
 	//Move to the imu measurement at or before t_in
 	while ((imu_current+1) != imuMeasurements.end() && (*(imu_current+1))->t() <= t_in)

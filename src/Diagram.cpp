@@ -37,11 +37,11 @@ void Diagram::getParameterPointerLocations() {
 
 void Diagram::assignPrior() {
 	const PriorConstraint& priorConstraint = confusor.priorConstraint_;
-	priorMeasurements.stateTargets = processParameterVector(priorConstraint.statePriorParameters_);
+	processStateParameterVector(priorConstraint.statePriorParameters_, priorMeasurements.stateTargets);
 	priorMeasurements.staticTargets = processStaticParameterVector(priorConstraint.staticPriorParameters_);
 
 //	staticPriorTargets = processStaticParameterVector(priorConstraint.staticPriorParameters_);
-//	priorTargets = processParameterVector(priorConstraint.statePriorParameters_);
+//	priorTargets = processStateParameterVector(priorConstraint.statePriorParameters_);
 }
 
 void Diagram::assignUpdateSensors() {
@@ -56,7 +56,7 @@ void Diagram::assignUpdateSensors() {
 			const std::shared_ptr<UpdateMeasurement> updateMeas = stateVector[stateI]->updateMeasurements_[sensorI][0];
 
 			MeasurementConnections sensorConnections;
-			sensorConnections.stateTargets = processParameterVector(updateMeas->linkedStateParameters_);
+			processStateParameterVector(updateMeas->linkedStateParameters_, sensorConnections.stateTargets);
 			sensorConnections.staticTargets = processStaticParameterVector(updateMeas->linkedStaticParameters_);
 			sensorConnections.name = updateMeas->name_;
 			connectionsPerState.push_back(sensorConnections);
@@ -73,11 +73,9 @@ void Diagram::assignProcessSensors() {
 			const std::shared_ptr<ProcessChain> processChain = stateVector[stateI]->processChains_[sensorI];
 
 			MeasurementConnections sensorConnections;
-			sensorConnections.stateTargets = processParameterBaseVectorPointer(processChain->xi_parameters_,
-					processChain->stateiParametersActive_);
-			sensorConnections.stateTargets = processParameterBaseVectorPointer(processChain->xj_parameters_,
-					processChain->statejParametersActive_, sensorConnections.stateTargets);
-			sensorConnections.staticTargets = processStaticParameterVector(processChain->staticParameters_);
+			processStateParameterVector(processChain->linkedStartStateParameters_, sensorConnections.stateTargets);
+			processStateParameterVector(processChain->linkedEndStateParameters_, sensorConnections.stateTargets);
+			sensorConnections.staticTargets = processStaticParameterVector(processChain->linkedStaticParameters_);
 			sensorConnections.name = processChain->name_;
 			connectionsPerState.push_back(sensorConnections);
 		}
@@ -85,52 +83,14 @@ void Diagram::assignProcessSensors() {
 	}
 }
 
-std::vector<Diagram::Location> Diagram::processParameterVector(const std::vector<ParameterBase*>& in) {
-	std::vector<Location> out;
+void Diagram::processStateParameterVector(const std::vector<ParameterBase*>& in, std::vector<Diagram::Location>& locations) {
 	for (ParameterBase* parameterPointer : in) {
 		if (parameterPointer == nullptr) {
 			continue;
 		}
-		out.push_back(parameterPointerLocations.find(parameterPointer)->second);
+		locations.push_back(parameterPointerLocations.find(parameterPointer)->second);
 	}
-	return out;
 }
-
-std::vector<Diagram::Location> Diagram::processParameterBaseVectorPointer(const std::vector<ParameterBase>* in,
-		const std::vector<int>& stateParametersActive, const std::vector<Diagram::Location>& vectorToExtend) {
-	std::vector<Diagram::Location> out(vectorToExtend);
-	if (in == nullptr) {
-		return out;
-	}
-	if (in->empty()) {
-		return out;
-	}
-
-	for (auto&& stateParameterI : stateParametersActive) {
-		const ParameterBase* parameterPointer = &((*in)[stateParameterI]);
-		if (parameterPointer == nullptr) {
-			continue;
-		}
-		out.push_back(parameterPointerLocations.find(parameterPointer)->second);
-	}
-	return out;
-}
-
-//std::vector<Diagram::Location> Diagram::processParameterBaseVectorPointer(
-//		const std::vector<ParameterBase*> in, const std::vector<Diagram::Location>& vectorToExtend) {
-//	std::vector<Diagram::Location> out(vectorToExtend);
-//	if (in.empty()) {
-//		return out;
-//	}
-//
-//	for (auto& parameterPointer : in) {
-//		if (parameterPointer == nullptr) {
-//			continue;
-//		}
-//		out.push_back(parameterPointerLocations.find(parameterPointer)->second);
-//	}
-//	return out;
-//}
 
 std::vector<std::size_t> Diagram::processStaticParameterVector(const std::vector<ParameterBase*>& in) {
 	std::vector<std::size_t> out;

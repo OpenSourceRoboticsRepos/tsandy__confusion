@@ -19,7 +19,7 @@
 #include <gtest/gtest.h>
 
 #include "confusion/ConFusor.h"
-#include "confusion/MeasurementBase.h"
+#include "confusion/ProcessChain.h"
 #include "confusion/UpdateMeasurement.h"
 #include "confusion/MeasurementManager.h"
 #include "confusion/StateBase.h"
@@ -74,7 +74,7 @@ public:
         check();
     }
 
-    bool initFirstState(const std::vector<std::deque<std::shared_ptr<ProcessMeasBase>>>& processMeasBuffer,
+    bool initFirstState(const std::vector<std::deque<std::shared_ptr<ProcessMeasurement>>>& processMeasBuffer,
             const std::vector<std::deque<std::shared_ptr<UpdateMeasurement>>>& updateMeasBuffer,
             StaticParameterVector& staticParameters) {
         return true;
@@ -85,7 +85,7 @@ public:
     }
 
     std::shared_ptr<StateBase> createNextState(
-                const std::vector<std::deque<std::shared_ptr<ProcessMeasBase>>>& processMeasBuffer,
+                const std::vector<std::deque<std::shared_ptr<ProcessMeasurement>>>& processMeasBuffer,
                 const std::vector<std::deque<std::shared_ptr<UpdateMeasurement>>>& updateMeasBuffer,
                 StaticParameterVector& staticParameters) {
         TestState out(this);
@@ -116,7 +116,7 @@ void setupConfusor(ConFusor& confusor, const int numProcessSensors, const int nu
     for (int i = 0; i <= 2*freq; i += 1) {
         double t = i / static_cast<double>(freq);
         for (int sensor = 0; sensor < numProcessSensors; ++sensor) {
-            confusor.addProcessMeasurement(std::make_shared<ProcessMeasBase>(ProcessMeasBase(sensor, t)));
+            confusor.addProcessMeasurement(std::make_shared<ProcessMeasurement>(sensor, t));
         }
         if (i > 0 && i % freq == 0) {
             for (int sensor = 0; sensor < numUpdateSensors; ++sensor) {
@@ -138,8 +138,8 @@ TEST(LastProcessMeasurement, ShouldPass) {
     setupConfusor(confusor, numProcessSensors, numUpdateSensors);
 
     double tProcess = 2.5;
-    confusor.addProcessMeasurement(std::make_shared<ProcessMeasBase>(ProcessMeasBase(0, tProcess)));
-    confusor.addProcessMeasurement(std::make_shared<ProcessMeasBase>(ProcessMeasBase(0, tProcess + 0.25)));
+    confusor.addProcessMeasurement(std::make_shared<ProcessMeasurement>(0, tProcess));
+    confusor.addProcessMeasurement(std::make_shared<ProcessMeasurement>(0, tProcess + 0.25));
     confusor.assignMeasurements();
 
     confusor.addUpdateMeasurement(std::make_shared<TestUpdateMeas>(0, 3));
@@ -200,11 +200,11 @@ TEST(OldProcessMeasurement, ShouldPass) {
 
     // Add old process measurement, check that this gets added to state 2
     double tProcess = 3.5;
-    confusor.addProcessMeasurement(std::make_shared<ProcessMeasBase>(ProcessMeasBase(0, tProcess)));
+    confusor.addProcessMeasurement(std::make_shared<ProcessMeasurement>(0, tProcess));
     confusor.assignMeasurements();
 
     // Add additional process measurement
-    confusor.addProcessMeasurement(std::make_shared<ProcessMeasBase>(ProcessMeasBase(0, 5)));
+    confusor.addProcessMeasurement(std::make_shared<ProcessMeasurement>(0, 5));
     confusor.assignMeasurements();
 
     EXPECT_DOUBLE_EQ(confusor.stateVector_[3]->processChains_[0]->measurements_.back()->t(), tProcess);
@@ -244,7 +244,7 @@ TEST(NoProcessMeasurementBetweenStates, ShouldPass) {
     setupConfusor(confusor, numProcessSensors, numUpdateSensors);
 
     double tProcess = 2.5;
-    confusor.addProcessMeasurement(std::make_shared<ProcessMeasBase>(ProcessMeasBase(0, tProcess)));
+    confusor.addProcessMeasurement(std::make_shared<ProcessMeasurement>(0, tProcess));
     confusor.addUpdateMeasurement(std::make_shared<TestUpdateMeas>(0, 3));
     confusor.assignMeasurements();
 
@@ -253,12 +253,12 @@ TEST(NoProcessMeasurementBetweenStates, ShouldPass) {
     confusor.assignMeasurements();
 
     double tProcessLast = 4.5;
-    confusor.addProcessMeasurement(std::make_shared<ProcessMeasBase>(ProcessMeasBase(0, tProcessLast)));
+    confusor.addProcessMeasurement(std::make_shared<ProcessMeasurement>(0, tProcessLast));
     confusor.addUpdateMeasurement(std::make_shared<TestUpdateMeas>(0, 5));
     confusor.assignMeasurements();
 
     // Add additional process measurement
-    confusor.addProcessMeasurement(std::make_shared<ProcessMeasBase>(ProcessMeasBase(0, 5.5)));
+    confusor.addProcessMeasurement(std::make_shared<ProcessMeasurement>(0, 5.5));
     confusor.addUpdateMeasurement(std::make_shared<TestUpdateMeas>(0, 6));
     confusor.assignMeasurements();
 
@@ -285,12 +285,12 @@ TEST(ProcessMeasAligned, ShouldPass) {
     confusor.stateVector_.pushState(TestState(tState, numProcessSensors, numUpdateSensors).sharedBasePointer());
 
     double tProcess = tState;
-    confusor.addProcessMeasurement(std::make_shared<ProcessMeasBase>(ProcessMeasBase(0, tProcess)));
+    confusor.addProcessMeasurement(std::make_shared<ProcessMeasurement>(0, tProcess));
     confusor.assignMeasurements();
 
     // Add additional process measurement, to circumvent error in LastProcessMeasurement
     confusor.stateVector_.pushState(TestState(4, numProcessSensors, numUpdateSensors).sharedBasePointer());
-    confusor.addProcessMeasurement(std::make_shared<ProcessMeasBase>(ProcessMeasBase(0, 3.5)));
+    confusor.addProcessMeasurement(std::make_shared<ProcessMeasurement>(0, 3.5));
     confusor.assignMeasurements();
 
     // Check that process measurement was only assigned to state 3, not to state 2
@@ -312,12 +312,12 @@ TEST(ProcessMeasNotAligned, ShouldPass) {
     confusor.stateVector_.pushState(TestState(tState, numProcessSensors, numUpdateSensors).sharedBasePointer());
 
     double tProcess = tState - 0.1;
-    confusor.addProcessMeasurement(std::make_shared<ProcessMeasBase>(ProcessMeasBase(0, tProcess)));
+    confusor.addProcessMeasurement(std::make_shared<ProcessMeasurement>(0, tProcess));
     confusor.assignMeasurements();
 
     // Add additional process measurement, to circumvent error in LastProcessMeasurement
     confusor.stateVector_.pushState(TestState(4, numProcessSensors, numUpdateSensors).sharedBasePointer());
-    confusor.addProcessMeasurement(std::make_shared<ProcessMeasBase>(ProcessMeasBase(0, 3.5)));
+    confusor.addProcessMeasurement(std::make_shared<ProcessMeasurement>(0, 3.5));
     confusor.assignMeasurements();
 
     // Check that process measurement was assigned to both state 2 and 3
@@ -368,7 +368,7 @@ TEST(OneOfTwoProcessSensorsDelayed, ShouldPass) {
 
     double tProcess = 2.5;
     int sensor = 0;
-    confusor.addProcessMeasurement(std::make_shared<ProcessMeasBase>(ProcessMeasBase(sensor, tProcess)));
+    confusor.addProcessMeasurement(std::make_shared<ProcessMeasurement>(sensor, tProcess));
     confusor.assignMeasurements();
 
     tState = 4;
@@ -376,24 +376,24 @@ TEST(OneOfTwoProcessSensorsDelayed, ShouldPass) {
 
     tProcess = 3.5;
     sensor = 0;
-    confusor.addProcessMeasurement(std::make_shared<ProcessMeasBase>(ProcessMeasBase(sensor, tProcess)));
+    confusor.addProcessMeasurement(std::make_shared<ProcessMeasurement>(sensor, tProcess));
     confusor.assignMeasurements();
 
     // Add delayed second sensor
     tProcess = 2.3;
     sensor = 1;
-    confusor.addProcessMeasurement(std::make_shared<ProcessMeasBase>(ProcessMeasBase(sensor, tProcess)));
+    confusor.addProcessMeasurement(std::make_shared<ProcessMeasurement>(sensor, tProcess));
     confusor.assignMeasurements();
 
     tProcess = 2.6;
     sensor = 1;
-    confusor.addProcessMeasurement(std::make_shared<ProcessMeasBase>(ProcessMeasBase(sensor, tProcess)));
+    confusor.addProcessMeasurement(std::make_shared<ProcessMeasurement>(sensor, tProcess));
     confusor.assignMeasurements();
 
     // Add additional process measurements, to circumvent error in LastProcessMeasurement
     confusor.stateVector_.pushState(TestState(5, numProcessSensors, numUpdateSensors).sharedBasePointer());
-    confusor.addProcessMeasurement(std::make_shared<ProcessMeasBase>(ProcessMeasBase(0, 4.5)));
-    confusor.addProcessMeasurement(std::make_shared<ProcessMeasBase>(ProcessMeasBase(1, 4.5)));
+    confusor.addProcessMeasurement(std::make_shared<ProcessMeasurement>(0, 4.5));
+    confusor.addProcessMeasurement(std::make_shared<ProcessMeasurement>(1, 4.5));
     confusor.assignMeasurements();
 
     // Check that signals of second sensor were added to state 2
@@ -418,15 +418,15 @@ TEST(ProcessSensorOutOfSequence, ShouldPass) {
     confusor.stateVector_.pushState(TestState(4, numProcessSensors, numUpdateSensors).sharedBasePointer());
 
     double tProcess = 3.0;
-    confusor.addProcessMeasurement(std::make_shared<ProcessMeasBase>(ProcessMeasBase(0, tProcess)));
+    confusor.addProcessMeasurement(std::make_shared<ProcessMeasurement>(0, tProcess));
     confusor.assignMeasurements();
 
     tProcess = 3.6;
-    confusor.addProcessMeasurement(std::make_shared<ProcessMeasBase>(ProcessMeasBase(0, tProcess)));
+    confusor.addProcessMeasurement(std::make_shared<ProcessMeasurement>(0, tProcess));
     confusor.assignMeasurements();
 
     tProcess = 3.3;
-    confusor.addProcessMeasurement(std::make_shared<ProcessMeasBase>(ProcessMeasBase(0, tProcess)));
+    confusor.addProcessMeasurement(std::make_shared<ProcessMeasurement>(0, tProcess));
     confusor.assignMeasurements();
 
     // Check that process measurement at 3.3 was not added
@@ -447,8 +447,8 @@ TEST(TooOldProcessMeasurement, ShouldPass) {
     // Set up confusor
     for (tState = 2; tState <= 3; tState++) {
         confusor.addUpdateMeasurement(std::make_shared<TestUpdateMeas>(0, tState));
-        confusor.addProcessMeasurement(std::make_shared<ProcessMeasBase>(ProcessMeasBase(0, tState - 1)));
-        confusor.addProcessMeasurement(std::make_shared<ProcessMeasBase>(ProcessMeasBase(0, tState - 0.5)));
+        confusor.addProcessMeasurement(std::make_shared<ProcessMeasurement>(0, tState - 1));
+        confusor.addProcessMeasurement(std::make_shared<ProcessMeasurement>(0, tState - 0.5));
         confusor.assignMeasurements();
     }
 
@@ -456,7 +456,7 @@ TEST(TooOldProcessMeasurement, ShouldPass) {
 
     // Add process measurement out of sequence
     double tProcess = 0.5;
-    confusor.addProcessMeasurement(std::make_shared<ProcessMeasBase>(ProcessMeasBase(0, tProcess)));
+    confusor.addProcessMeasurement(std::make_shared<ProcessMeasurement>(0, tProcess));
     confusor.assignMeasurements();
 
     std::string output = testing::internal::GetCapturedStdout();

@@ -60,7 +60,7 @@ public:
 		check();
 	}
 
-	bool initFirstState(const std::vector<std::deque<std::shared_ptr<ProcessMeasBase>>>& processMeasBuffer,
+	bool initFirstState(const std::vector<std::deque<std::shared_ptr<ProcessMeasurement>>>& processMeasBuffer,
 			const std::vector<std::deque<std::shared_ptr<UpdateMeasBase>>>& updateMeasBuffer,
 			StaticParameterVector& staticParameters) {
 		return true;
@@ -71,7 +71,7 @@ public:
 	}
 
 	std::shared_ptr<StateBase> createNextState(
-			const std::vector<std::deque<std::shared_ptr<ProcessMeasBase>>>& processMeasBuffer,
+			const std::vector<std::deque<std::shared_ptr<ProcessMeasurement>>>& processMeasBuffer,
 			const std::vector<std::deque<std::shared_ptr<UpdateMeasBase>>>& updateMeasBuffer,
 			StaticParameterVector& staticParameters) {
 		TestState out(this);
@@ -102,7 +102,7 @@ void setupConfusor(ConFusor& confusor, const int numProcessSensors, const int nu
 	for (int i = 0; i <= 2*freq; i += 1) {
 		double t = i / static_cast<double>(freq);
 		for (int sensor = 0; sensor < numProcessSensors; ++sensor) {
-			confusor.addProcessMeasurement(std::make_shared<ProcessMeasBase>(ProcessMeasBase(sensor, t)));
+			confusor.addProcessMeasurement(std::make_shared<ProcessMeasurement>(ProcessMeasurement(sensor, t)));
 		}
 		if (i > 0 && i % freq == 0) {
 			for (int sensor = 0; sensor < numUpdateSensors; ++sensor) {

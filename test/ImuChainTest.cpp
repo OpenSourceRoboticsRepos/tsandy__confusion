@@ -61,14 +61,14 @@ public:
 	}
 
 	bool initFirstState(
-			const std::vector<std::deque<std::shared_ptr<ProcessMeasBase>>>& processMeasBuffer,
+			const std::vector<std::deque<std::shared_ptr<ProcessMeasurement>>>& processMeasBuffer,
 			const std::vector<std::deque<std::shared_ptr<UpdateMeasurement>>>& updateMeasBuffer,
 			StaticParameterVector& staticParameters) {
 		return true;
 	}
 
 	std::shared_ptr<StateBase> createNextState(
-			const std::vector<std::deque<std::shared_ptr<ProcessMeasBase>>>& processMeasBuffer,
+			const std::vector<std::deque<std::shared_ptr<ProcessMeasurement>>>& processMeasBuffer,
 			const std::vector<std::deque<std::shared_ptr<UpdateMeasurement>>>& updateMeasBuffer,
 			StaticParameterVector& staticParameters) {
 		auto state = std::make_shared<ImuTestState>(this);

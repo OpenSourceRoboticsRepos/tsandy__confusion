@@ -21,7 +21,7 @@
 #include <deque>
 #include <vector>
 #include <Eigen/Core>
-#include "confusion/MeasurementBase.h"
+#include "confusion/ProcessChain.h"
 #include "confusion/UpdateMeasurement.h"
 #include "confusion/ParameterBase.h"
 #include "confusion/PriorConstraint.h"
@@ -121,7 +121,7 @@ public:
 	 *
 	 * @param measPtr Pointer to the measurement being added.
 	 */
-	virtual void addProcessMeas(std::shared_ptr<ProcessMeasBase> measPtr) {
+	virtual void addProcessMeas(std::shared_ptr<ProcessMeasurement> measPtr) {
 		//todo Is there a case where a derived implementation is required?
 		//todo Return a boolean like addUpdateMeas?
 		if (measPtr->measType() < processChains_.size())
@@ -154,7 +154,7 @@ public:
 	 * 			false if the first state has not yet been initialized.
 	 */
 	virtual bool initFirstState(
-			const std::vector<std::deque<std::shared_ptr<ProcessMeasBase>>>& processMeasBuffer,
+			const std::vector<std::deque<std::shared_ptr<ProcessMeasurement>>>& processMeasBuffer,
 			const std::vector<std::deque<std::shared_ptr<UpdateMeasurement>>>& updateMeasBuffer,
 			StaticParameterVector& staticParameters) = 0;
 
@@ -180,7 +180,7 @@ public:
 	 * return a null pointer.
 	 */
 	virtual std::shared_ptr<StateBase> createNextState(
-			const std::vector<std::deque<std::shared_ptr<ProcessMeasBase>>>& processMeasBuffer,
+			const std::vector<std::deque<std::shared_ptr<ProcessMeasurement>>>& processMeasBuffer,
 			const std::vector<std::deque<std::shared_ptr<UpdateMeasurement>>>& updateMeasBuffer,
 			StaticParameterVector& staticParameters) = 0;
 
@@ -220,8 +220,8 @@ public:
 			}
 		}
 		for (int i=0; i<numProcessSensors_; ++i) {
-			for (int j=0; j<processChains_[i]->staticParameterPointers_.size(); ++j) {
-				staticParameters.addParameterToPrior(processChains_[i]->staticParameterPointers_[j], priorConstraint);
+			for (int j=0; j<processChains_[i]->linkedStaticParameters_.size(); ++j) {
+				staticParameters.addParameterToPrior(*processChains_[i]->linkedStaticParameters_[j], priorConstraint);
 			}
 		}
 	}

@@ -25,7 +25,8 @@
 #include <ros/ros.h>
 #include "confusion/StateVector.h"
 #include "confusion/MeasurementManager.h"
-#include "confusion/MeasurementBase.h"
+#include "confusion/ProcessChain.h"
+#include "confusion/UpdateMeasurement.h"
 #include "confusion/ParameterBase.h"
 #include "confusion/StateBase.h"
 #include "confusion/StaticParameterVector.h"
@@ -56,7 +57,7 @@ public:
 	 *
 	 * @param Shared pointer to the measurement
 	 */
-	void addProcessMeasurement(std::shared_ptr<ProcessMeasBase> processMeasurement);
+	void addProcessMeasurement(std::shared_ptr<ProcessMeasurement> processMeasurement);
 	/**
 	 * Add a new update measurement to the ConFusor. It will be assigned to the
 	 * appropriate state the next time assignMeasurements() is called.
@@ -73,7 +74,7 @@ public:
 	 *
 	 * @param Vector of shared pointers to the measurements
 	 */
-	void addProcessMeasurements(std::vector<std::shared_ptr<ProcessMeasBase>> processMeasurements);
+	void addProcessMeasurements(std::vector<std::shared_ptr<ProcessMeasurement>> processMeasurements);
 	/**
 	 * Add a new set of process measurement to the ConFusor. It will be assigned to the
 	 * appropriate state the next time assignMeasurements() is called. The

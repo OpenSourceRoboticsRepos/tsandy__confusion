@@ -19,7 +19,8 @@
 
 #include <memory>
 #include <deque>
-#include "confusion/MeasurementBase.h"
+#include "confusion/ProcessChain.h"
+#include "confusion/UpdateMeasurement.h"
 #include "confusion/StateBase.h"
 
 //todo Support adding a state in the middle of the batch
@@ -114,9 +115,9 @@ public:
 //					res = false;
 //				}
 
-				if (states_[j]->processChains_[i]->initialized_) {
-					if (states_[j]->processChains_[i]->ti_ != states_[j]->t()) {
-						std::cout << "ERROR: ProcessChain at t=" << states_[j]->processChains_[i]->ti_ <<
+				if (states_[j]->processChains_[i]->initialized()) {
+					if (states_[j]->processChains_[i]->tStart() != states_[j]->t()) {
+						std::cout << "ERROR: ProcessChain at t=" << states_[j]->processChains_[i]->tEnd() <<
 								" incorrectly assigned to state at t=" << states_[j]->t() << std::endl;
 						res = false;
 					}

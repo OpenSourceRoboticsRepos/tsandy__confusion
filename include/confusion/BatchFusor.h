@@ -24,7 +24,8 @@
 #include <ceres/ceres.h>
 //#include <ros/ros.h>
 #include "confusion/StateVector.h"
-#include "confusion/MeasurementBase.h"
+#include "confusion/ProcessChain.h"
+#include "confusion/UpdateMeasurement.h"
 #include "confusion/MeasurementManager.h"
 #include "confusion/StaticParameterVector.h"
 #include "confusion/utilities/ceres_utils.h"
@@ -62,7 +63,7 @@ public:
 	}
 
 	void createStatesFromMeasurements(
-		std::deque<std::shared_ptr<ProcessMeasBase>>& processMeasurements,
+		std::deque<std::shared_ptr<ProcessMeasurement>>& processMeasurements,
 		std::deque<std::shared_ptr<UpdateMeasurement>>& updateMeasurements);
 
 	void buildProblem();

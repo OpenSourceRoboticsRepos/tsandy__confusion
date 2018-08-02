@@ -19,7 +19,7 @@
 
 
 void BatchFusor::createStatesFromMeasurements(
-		std::deque<std::shared_ptr<ProcessMeasBase>>& processMeasurements,
+		std::deque<std::shared_ptr<ProcessMeasurement>>& processMeasurements,
 		std::deque<std::shared_ptr<UpdateMeasurement>>& updateMeasurements) {
 	if (stateVector_.size() > 1) {
 		std::cout << "ERROR in BatchFusor: You must call reset before createStatesFromMeasurements!" << std::endl;
@@ -74,7 +74,7 @@ void BatchFusor::buildProblem() {
 		int numProcessCosts = 0;
 		for (int j=0; j<stateVector_[i]->numUpdateSensors_; ++j) {
 			for (int k=0; k<stateVector_[i]->updateMeasurements_[j].size(); ++k) {
-				if (stateVector_[i]->updateMeasurements_[j][k]->initialized()) {
+//				if (stateVector_[i]->updateMeasurements_[j][k]->initialized()) {
 #ifdef OPT_DEBUG
 					std::cout << "State at " << stateVector_[i]->t_ << ". Adding update cost type " << j << " at index " << k << std::endl;
 #endif
@@ -85,24 +85,22 @@ void BatchFusor::buildProblem() {
 						stateVector_[i]->residualBlockIds_.push_back(residualBlockId);
 						++numUpdateCosts;
 					}
-				}
+//				}
 			}
 		}
 
 		if (i < stateVector_.size()-1) { //The most recent state does not have any process measurements active
 			for (int j=0; j<stateVector_[i]->numProcessSensors_; ++j) {
-				if (stateVector_[i]->processChains_[j]->initialized_) {
+				if (stateVector_[i]->processChains_[j]->ready()) {
 #ifdef OPT_DEBUG
 					std::cout << "State at " << stateVector_[i]->t_ << ". Adding process cost type " << j << std::endl;
 #endif
 					ceres::ResidualBlockId imuResidualId;
-					if (stateVector_[i]->processChains_[j]->addCostToProblem(problem_, imuResidualId)) {
+					if (stateVector_[i]->processChains_[j]->addCostToProblem(problem_,
+							stateVector_[i]->parameters_, stateVector_[i+1]->parameters_,
+							staticParameters_, imuResidualId)) {
 						stateVector_[i]->residualBlockIds_.push_back(imuResidualId);
 						++numProcessCosts;
-
-						//Set the connected static parameters active
-						for (auto& p: stateVector_[i]->processChains_[j]->staticParameters_)
-							p->active_ = true;
 					}
 				}
 			}

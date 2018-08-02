@@ -52,6 +52,10 @@ private:
  * The base class for a chain of process measurements linking two states.
  */
 class ProcessChain {
+	friend class StateBase;
+	friend class ConFusor;
+	friend class BatchFusor;
+	friend class Diagram;
 public:
 	/**
 	 * The constructor is empty so that the ProcessChains can be created within
@@ -93,6 +97,7 @@ public:
 	void assignTimes(double tStart, double tEnd) {
 		tStart_ = tStart;
 		tEnd_ = tEnd;
+		ready_ = true;
 	}
 
 	/**
@@ -128,7 +133,7 @@ public:
 				}
 
 				//Check for process measurements coming at or after the following state
-				if (measurements_.back()->t_ >= tEnd()) {
+				if (measurements_.back()->t() >= tEnd()) {
 					std::cout << "ERROR: ProcessChain has a measurement following the trailing state! "
 							"t_state=" << tEnd() << ". t_meas_back=" << measurements_.back()->t() << std::endl;
 					res = false;
@@ -139,9 +144,13 @@ public:
 		return res;
 	}
 
+	//todo Make these protected? They are accessed by at least StateBase and StateVector
+	std::deque<std::shared_ptr<ProcessMeasurement>> measurements_; ///< The process measurements that make up the process chain
+
 	const double tStart() const { return tStart_; }
 	const double tEnd() const { return tEnd_; }
 	const bool initialized() const { return initialized_; }
+	const bool ready() const { return ready_; }
 
 protected:
 
@@ -278,11 +287,6 @@ protected:
 
 
 
-	std::deque<std::shared_ptr<ProcessMeasurement>> measurements_; ///< The process measurements that make up the process chain
-
-	bool initialized_ = false; ///< Indicates if the measurement should be used for optimization. If this is false, it won't be used in the ConFusor.
-							   ///< This can be set by false by the user to ignore certain measurements when desired.
-
 	std::vector<ParameterBase*> linkedStartStateParameters_; ///< Pointer to the state parameter vector for the associated state
 	std::vector<ParameterBase*> linkedEndStateParameters_; ///< Pointer to the state parameter vector for the associated state
 	std::vector<ParameterBase*> linkedStaticParameters_; ///< Vector of pointers to the linked StaticParameters.
@@ -297,6 +301,9 @@ private:
 	double tEnd_ = 0.0; ///< The timestamp of the state at the back end of the process chain.
 	std::string name_; ///< Name assigned to the measurement type. This is only used for printing and for the automatically generated MHE diagrams
 	bool dynamicParameters_; ///< If true, the parameters assigned to the class can be changed after the cost function is build the first time.
+	bool initialized_ = false; ///< Indicates if the measurement should be used for optimization. If this is false, it won't be used in the ConFusor.
+							   ///< This can be set by false by the user to ignore certain measurements when desired.
+	bool ready_ = false; ///< This is set true once all of the ProcessMeasurements have been added and the start and end times have been assigned.
 };
 
 
