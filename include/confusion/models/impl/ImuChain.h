@@ -14,8 +14,7 @@
  * limitations under the License.
  */
 
-//Needs to be a dynamically sized cost function because we need more than 10 parameter blocks
-bool ImuChain::Evaluate(double const* const* x,
+bool ImuChainCostFuntion::Evaluate(double const* const* x,
 		double* residuals,
 		double** jacobians) const {
 #ifdef COST_DEBUG
@@ -34,9 +33,9 @@ bool ImuChain::Evaluate(double const* const* x,
 	Eigen::Matrix<double,3,1> b_g_prop(x[4]);
 
 	//Get the current estimate of the gravity vector
-	auto firstMeasPtr = std::dynamic_pointer_cast<ImuMeas>(measurements_.front());
+	auto firstMeasPtr = std::dynamic_pointer_cast<ImuMeas>(imuChain_->measurements_.front());
 	Eigen::Vector3d g_w;
-	if (optGravity_)
+	if (imuChain_->optGravity_)
 		g_w = confusion::gravityVec(x[10], firstMeasPtr->imuCalibration_.gravityMagnitude_);
 	else
 		g_w = firstMeasPtr->imuCalibration_.g_w_;
@@ -45,8 +44,8 @@ bool ImuChain::Evaluate(double const* const* x,
 	Eigen::Quaterniond q_i_prop = q_i_prev;
 	Eigen::Matrix<double,3,1> v_i_prop = v_i_prev;
 
-	std::deque<std::shared_ptr<ProcessMeasBase>>::const_iterator imu_current;
-	imu_current = measurements_.begin();
+	std::deque<std::shared_ptr<ProcessMeasurement>>::const_iterator imu_current;
+	imu_current = imuChain_->measurements_.begin();
 
 	//Start with no state uncertainty
 	Eigen::Matrix<double,16,16> cov_x(Eigen::Matrix<double,16,16>::Zero());// = cov_x0; //We have the option to specify the leading covariance
@@ -58,63 +57,63 @@ bool ImuChain::Evaluate(double const* const* x,
 			"; v: " << v_i_prop.transpose() << "; ba: " << b_a_prop.transpose() << "; bg: " << b_g_prop.transpose() << std::endl;
 #endif
 
-	if (optGravity_) {
+	if (imuChain_->optGravity_) {
 		//Propagate from ti_ to t_imu_1
-		if ((imu_current+1) != measurements_.end() && (*imu_current)->t_ <= ti_) {
+		if ((imu_current+1) != imuChain_->measurements_.end() && (*imu_current)->t() <= imuChain_->tStart()) {
 			integrate_opt_gravity(p_i_prop, q_i_prop, v_i_prop, b_a_prop, b_g_prop,
-				*imu_current, g_w, (*(imu_current+1))->t_ - ti_, cov_x, dx1_dx0, dx1_dgw,
+				*imu_current, g_w, (*(imu_current+1))->t() - imuChain_->tStart(), cov_x, dx1_dx0, dx1_dgw,
 				firstMeasPtr->imuCalibration_.cov_imu_nominal_);
 			++imu_current;
 		}
 		else {
 			//This when there is no imu measurement preceeding ti_
 			integrate_opt_gravity(p_i_prop, q_i_prop, v_i_prop, b_a_prop, b_g_prop,
-				*imu_current, g_w, ((*imu_current)->t_ - ti_), cov_x, dx1_dx0, dx1_dgw,
+				*imu_current, g_w, ((*imu_current)->t() - imuChain_->tStart()), cov_x, dx1_dx0, dx1_dgw,
 				firstMeasPtr->imuCalibration_.cov_imu_nominal_);
 		}
 
 		//Iterate through the imu measurements
-		while ((imu_current+1) != measurements_.end() && (*(imu_current+1))->t_ <= tj_) {
+		while ((imu_current+1) != imuChain_->measurements_.end() && (*(imu_current+1))->t() <= imuChain_->tEnd()) {
 			integrate_opt_gravity(p_i_prop, q_i_prop, v_i_prop, b_a_prop, b_g_prop,
-				*imu_current, g_w, (*(imu_current+1))->t_ - (*imu_current)->t_,
+				*imu_current, g_w, (*(imu_current+1))->t() - (*imu_current)->t(),
 				cov_x, dx1_dx0, dx1_dgw, firstMeasPtr->imuCalibration_.cov_imu_nominal_);
 			++imu_current;
 		}
 
 		//Propogate the last chunk of time. Don't do anything else if the last IMU measurement is directly at tj_
-		if ((*imu_current)->t_ < tj_) {
+		if ((*imu_current)->t() < imuChain_->tEnd()) {
 			integrate_opt_gravity(p_i_prop, q_i_prop, v_i_prop, b_a_prop, b_g_prop,
-				*imu_current, g_w, tj_ - (*imu_current)->t_, cov_x, dx1_dx0, dx1_dgw,
+				*imu_current, g_w, imuChain_->tEnd() - (*imu_current)->t(), cov_x, dx1_dx0, dx1_dgw,
 				firstMeasPtr->imuCalibration_.cov_imu_nominal_);
 		}
 	}
 	else {
 		//Propagate from ti_ to t_imu_1
-		if ((imu_current+1) != measurements_.end() && (*imu_current)->t_ <= ti_) {
+		if ((imu_current+1) != imuChain_->measurements_.end() && (*imu_current)->t() <= imuChain_->tStart()) {
 			integrate(p_i_prop, q_i_prop, v_i_prop, b_a_prop, b_g_prop,
-				*imu_current, g_w, (*(imu_current+1))->t_ - ti_, cov_x, dx1_dx0,
+				*imu_current, g_w, (*(imu_current+1))->t() - imuChain_->tStart(), cov_x, dx1_dx0,
 				firstMeasPtr->imuCalibration_.cov_imu_nominal_);
 			++imu_current;
 		}
 		else {
 			//This when there is no imu measurement preceeding ti_
 			integrate(p_i_prop, q_i_prop, v_i_prop, b_a_prop, b_g_prop,
-				*imu_current, g_w, ((*imu_current)->t_ - ti_), cov_x, dx1_dx0,
+				*imu_current, g_w, ((*imu_current)->t() - imuChain_->tStart()), cov_x, dx1_dx0,
 				firstMeasPtr->imuCalibration_.cov_imu_nominal_);
 		}
 
 		//Iterate through the imu measurements
-		while ((imu_current+1) != measurements_.end() && (*(imu_current+1))->t_ <= tj_) {
+		while ((imu_current+1) != imuChain_->measurements_.end() && (*(imu_current+1))->t() <= imuChain_->tEnd()) {
 			integrate(p_i_prop, q_i_prop, v_i_prop, b_a_prop, b_g_prop,
-				*imu_current, g_w, (*(imu_current+1))->t_ - (*imu_current)->t_,
+				*imu_current, g_w, (*(imu_current+1))->t() - (*imu_current)->t(),
 				cov_x, dx1_dx0, firstMeasPtr->imuCalibration_.cov_imu_nominal_);
 			++imu_current;
 		}
 
 		//Propogate the last chunk of time. Don't do anything else if the last IMU measurement is directly at tj_
-		if ((*imu_current)->t_ < tj_) {
+		if ((*imu_current)->t() < imuChain_->tEnd()) {
 			integrate(p_i_prop, q_i_prop, v_i_prop, b_a_prop, b_g_prop,
-				*imu_current, g_w, tj_ - (*imu_current)->t_, cov_x, dx1_dx0,
+				*imu_current, g_w, imuChain_->tEnd() - (*imu_current)->t(), cov_x, dx1_dx0,
 				firstMeasPtr->imuCalibration_.cov_imu_nominal_);
 		}
 	}
@@ -234,7 +233,7 @@ bool ImuChain::Evaluate(double const* const* x,
 			Eigen::Map<Eigen::Matrix<double,15,3,Eigen::RowMajor> > de_dbg(jacobians[9]);
 			de_dbg = c2.block<15,3>(0,13);
 		}
-		if (optGravity_ && jacobians[10]) {
+		if (imuChain_->optGravity_ && jacobians[10]) {
 			//de_dgw
 			Eigen::Matrix<double,15,3> de_dgw = c1 * dx1_dgw;
 

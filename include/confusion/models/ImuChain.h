@@ -34,25 +34,26 @@
 class ImuChainCostFuntion : public ceres::CostFunction {
 public:
 	ImuChainCostFuntion(ImuChain* imuChain): imuChain_(imuChain) {
-		//Set the parameter block sizes
-		//[p0,q0,v0,p1,q1,v1,ba,bg,gr]
-		std::vector<int>* param_sizes = mutable_parameter_block_sizes();
-		param_sizes->push_back(3); //p0
-		param_sizes->push_back(4); //q0
-		param_sizes->push_back(3); //v0
-		param_sizes->push_back(3); //ba0
-		param_sizes->push_back(3); //bg0
-		param_sizes->push_back(3); //p1
-		param_sizes->push_back(4); //q1
-		param_sizes->push_back(3); //v1
-		param_sizes->push_back(3); //ba1
-		param_sizes->push_back(3); //bg1
-
-		if (imuChain_->optGravity_)
+		if (imuChain_->optGravity_) {
+			//We have to use a dynamically sized cost function here because we require 11 parameters
+			//Set the parameter block sizes
+			//[p0,q0,v0,p1,q1,v1,ba,bg,gr]
+			std::vector<int>* param_sizes = mutable_parameter_block_sizes();
+			param_sizes->push_back(3); //p0
+			param_sizes->push_back(4); //q0
+			param_sizes->push_back(3); //v0
+			param_sizes->push_back(3); //ba0
+			param_sizes->push_back(3); //bg0
+			param_sizes->push_back(3); //p1
+			param_sizes->push_back(4); //q1
+			param_sizes->push_back(3); //v1
+			param_sizes->push_back(3); //ba1
+			param_sizes->push_back(3); //bg1
 			param_sizes->push_back(2); //gravity_roll_pitch
 
-		//Set the number of residuals
-		set_num_residuals(15);
+			//Set the number of residuals
+			set_num_residuals(15);
+		}
 	}
 
 	/**
@@ -70,7 +71,7 @@ public:
             double** jacobians) const;
 
 	ImuChain* imuChain_;
-}
+};
 
 /**
  * This class is an error term for a chain of IMU measurements between two state instances.
@@ -165,14 +166,13 @@ public:
 		else
 			lossFunctionPtr.reset();
 
-		std::unique_ptr<ceres::CostFunction> constFunctionPtr_(new ceres::AutoDiffCostFunction<TagCost, 8, 3, 4, 3, 4, 3, 4>(new TagCost(this)));
-		costFunctionPtr = std::move(constFunctionPtr_);
-
-		if (!use_loss_function_) {
-			residualId = problem->AddResidualBlock(this, NULL, x_data_);
+		if (optGravity_) {
+			std::unique_ptr<ceres::CostFunction> constFunctionPtr_(new ImuChainCostFuntion(this));
+			costFunctionPtr = std::move(constFunctionPtr_);
 		}
 		else {
-			residualId = problem->AddResidualBlock(this, new ceres::CauchyLoss(loss_coeff_), x_data_);
+			std::unique_ptr<ceres::CostFunction> constFunctionPtr_(new ceres::SizedCostFunction<15,3,4,3,3,3,3,4,3,3,3>(new ImuChainCostFuntion(this)));
+			costFunctionPtr = std::move(constFunctionPtr_);
 		}
 
 		return true;
