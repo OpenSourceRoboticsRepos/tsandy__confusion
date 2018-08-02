@@ -126,63 +126,7 @@ public:
 
 	}
 
-//	ceres::ResidualBlockId addCostToProblemDerived(ceres::Problem* problem,
-//			std::vector<ParameterBase>* stateParameters,
-//			std::vector<int>& activeStateParameterIndices,
-//			std::vector<double*>& staticParameterAddresses)  {
-//		ceres::HuberLoss* lossFunctionPtr;
-//		if (!tagMeasCalibration_.tagUseLossFunction_)
-//			lossFunctionPtr = nullptr;
-//		else
-//			lossFunctionPtr = new ceres::HuberLoss(tagMeasCalibration_.tagLossCoefficient_);
-//
-//		//Indicate which state parameters are constrained by the measurement
-//		if (measType_ == 0)
-//			activeStateParameterIndices = {0,1};
-//		else
-//			activeStateParameterIndices = {5,6};
-//
-//		staticParameterAddresses.push_back(T_c_i_.trans.data());
-//		staticParameterAddresses.push_back(T_c_i_.rot.coeffs().data());
-//		staticParameterAddresses.push_back(tag_->T_w_t_.trans.data());
-//		staticParameterAddresses.push_back(tag_->T_w_t_.rot.coeffs().data());
-//
-//		//This will only work with ImuStateR and HyaStateR. Can it be more general? What if the state decides which parameters to link?
-//		ceres::ResidualBlockId residualId;
-//		if (measType_ == 0) {
-//			residualId =
-//					problem->AddResidualBlock(pose_cf, lossFunctionPtr,
-//					(*stateParameters)[0].data_,
-//					(*stateParameters)[1].data_,
-//					T_c_i_.trans.data(),
-//					T_c_i_.rot.coeffs().data(),
-//					tag_->T_w_t_.trans.data(),
-//					tag_->T_w_t_.rot.coeffs().data());
-//		}
-//		else {
-//			//Measurement is from the base camera
-//			residualId =
-//					problem->AddResidualBlock(pose_cf, lossFunctionPtr,
-//					(*stateParameters)[5].data_,
-//					(*stateParameters)[6].data_,
-//					T_c_i_.trans.data(),
-//					T_c_i_.rot.coeffs().data(),
-//					tag_->T_w_t_.trans.data(),
-//					tag_->T_w_t_.rot.coeffs().data());
-//		}
-//
-//		return residualId;
-//	}
-
 	int residualDimension() { return 8; }
-
-//	void check() {
-//		if (!tag_)
-//			std::cout << "ERROR: TagMeas doesn't have a Tag assigned to it!" << std::endl;
-//		if (id_ != tag_->tagId_)
-//			std::cout << "Update meas at t=" << t_ << " had tag detection id " <<
-//			id_ << " but tag id " << tag_->tagId_ << std::endl;
-//	}
 
 	bool checkDerived() {
 		bool res = true;

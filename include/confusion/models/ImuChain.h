@@ -31,23 +31,9 @@
 
 //todo Note that we assume that the error weighting is constant local to the current parameter values! Should investigate this further...
 
-/**
- * This class is an error term for a chain of IMU measurements between two state instances.
- * The state is: [w_pos_i, w_quat_i, w_linVel_i, accelBias, gyroBias].
- * It assumes that the IMU state appears
- * at the front of the state vector. If this is not the case, a derived version
- * can be created with a derived initialize() function.
- */
-class ImuChain : public ceres::CostFunction, public ProcessChain {
+class ImuChainCostFuntion : public ceres::CostFunction {
 public:
-	EIGEN_MAKE_ALIGNED_OPERATOR_NEW;
-
-	/**
-	 * Constructor
-	 * @param optGravity Set true when the roll and pitch of the gravity vector are used as optimized parameters.
-	 * 		When false, the world reference frame must be aligned with gravity.
-	 */
-	ImuChain(bool optGravity = true): optGravity_(optGravity) {
+	ImuChainCostFuntion(ImuChain* imuChain): imuChain_(imuChain) {
 		//Set the parameter block sizes
 		//[p0,q0,v0,p1,q1,v1,ba,bg,gr]
 		std::vector<int>* param_sizes = mutable_parameter_block_sizes();
@@ -61,17 +47,13 @@ public:
 		param_sizes->push_back(3); //v1
 		param_sizes->push_back(3); //ba1
 		param_sizes->push_back(3); //bg1
-		
-		if (optGravity_)
+
+		if (imuChain_->optGravity_)
 			param_sizes->push_back(2); //gravity_roll_pitch
 
 		//Set the number of residuals
 		set_num_residuals(15);
-
-		name_ = "IMU";
 	}
-
-	~ImuChain() {}
 
 	/**
 	 * Compute the error. This also computes the analytical Jacobians. See the Ceres
@@ -87,82 +69,104 @@ public:
             double* residuals,
             double** jacobians) const;
 
+	ImuChain* imuChain_;
+}
+
+/**
+ * This class is an error term for a chain of IMU measurements between two state instances.
+ * The state is: [w_pos_i, w_quat_i, w_linVel_i, accelBias, gyroBias].
+ * It assumes that the IMU state appears
+ * at the front of the state vector. If this is not the case, a derived version
+ * can be created with a derived initialize() function.
+ */
+class ImuChain : public ProcessChain {
+public:
 	/**
-	 * This is called internally be ConFusion once a complete set of measurements between
-	 * two states has been received. It links the cost function with the appropriate
-	 * optimized parameters. The user should create a derived version if the IMU
-	 * portion of the state is not at the front of the state vector.
+	 * Constructor
+	 * @param optGravity Set true when the roll and pitch of the gravity vector are used as optimized parameters.
+	 * 		When false, the world reference frame must be aligned with gravity.
 	 */
-	virtual void initialize() {
-		if (measurements_.size() < 2)
-			std::cout << "Calling initialize without less than two measurements in the ImuChain! "
-				"Unsupported functionality! ti=" << ti_ << ", tj=" << tj_ << std::endl;
+	ImuChain(bool optGravity = true): ProcessChain("IMU",false), optGravity_(optGravity) { }
 
-		if (xi_parameters_->empty()) {
-			std::cout << "xi_parameters are empty for an ImuChain!?" << std::endl;
-		}
-		if (xj_parameters_->empty()) {
-			std::cout << "xj_parameters are empty for an ImuChain!?" << std::endl;
-		}
+	~ImuChain() {}
 
+	bool createCostFunction(std::vector<ParameterBase>& startStateParameters,
+			std::vector<ParameterBase>& endStateParameters,
+			StaticParameterVector& staticParameterVector,
+			std::unique_ptr<ceres::CostFunction>& costFunctionPtr,
+			std::unique_ptr<ceres::LossFunction>& lossFunctionPtr,
+			std::vector<double*>& parameterDataVector,
+			std::vector<ParameterBase*>& linkedStartStateParameters,
+			std::vector<ParameterBase*>& linkedEndStateParameters,
+			std::vector<ParameterBase*>& linkedStaticParameters) {
 		auto firstMeasPtr = std::dynamic_pointer_cast<ImuMeas>(measurements_.front());
-		
-		if (optGravity_)
-			staticParameterPointers_.push_back(firstMeasPtr->gravity_rot_.data());
 
 		//This selects whether the end-effector or the base component of the state is effected
-		if (measurements_.front()->measType_ == 0) {
-			stateiParametersActive_ = {0,1,2,3,4};
-			statejParametersActive_ = {0,1,2,3,4};
+		//todo Make this more general by passing a first state parameter index?
+		if (measurements_.front()->measType() == 0) {
+			linkedStartStateParameters.push_back(&startStateParameters[0]);
+			linkedStartStateParameters.push_back(&startStateParameters[1]);
+			linkedStartStateParameters.push_back(&startStateParameters[2]);
+			linkedStartStateParameters.push_back(&startStateParameters[3]);
+			linkedStartStateParameters.push_back(&startStateParameters[4]);
 
-			x_data_.push_back((*xi_parameters_)[0].data_);
-			x_data_.push_back((*xi_parameters_)[1].data_);
-			x_data_.push_back((*xi_parameters_)[2].data_);
-			x_data_.push_back((*xi_parameters_)[3].data_);
-			x_data_.push_back((*xi_parameters_)[4].data_);
-			x_data_.push_back((*xj_parameters_)[0].data_);
-			x_data_.push_back((*xj_parameters_)[1].data_);
-			x_data_.push_back((*xj_parameters_)[2].data_);
-			x_data_.push_back((*xj_parameters_)[3].data_);
-			x_data_.push_back((*xj_parameters_)[4].data_);
+			linkedEndStateParameters.push_back(&endStateParameters[0]);
+			linkedEndStateParameters.push_back(&endStateParameters[1]);
+			linkedEndStateParameters.push_back(&endStateParameters[2]);
+			linkedEndStateParameters.push_back(&endStateParameters[3]);
+			linkedEndStateParameters.push_back(&endStateParameters[4]);
+
+			parameterDataVector.push_back(startStateParameters[0].data_);
+			parameterDataVector.push_back(startStateParameters[1].data_);
+			parameterDataVector.push_back(startStateParameters[2].data_);
+			parameterDataVector.push_back(startStateParameters[3].data_);
+			parameterDataVector.push_back(startStateParameters[4].data_);
+			parameterDataVector.push_back(endStateParameters[0].data_);
+			parameterDataVector.push_back(endStateParameters[1].data_);
+			parameterDataVector.push_back(endStateParameters[2].data_);
+			parameterDataVector.push_back(endStateParameters[3].data_);
+			parameterDataVector.push_back(endStateParameters[4].data_);
 		}
 		else {
-			stateiParametersActive_ = {5,6,7,8,9};
-			statejParametersActive_ = {5,6,7,8,9};
+			linkedStartStateParameters.push_back(&startStateParameters[5]);
+			linkedStartStateParameters.push_back(&startStateParameters[6]);
+			linkedStartStateParameters.push_back(&startStateParameters[7]);
+			linkedStartStateParameters.push_back(&startStateParameters[8]);
+			linkedStartStateParameters.push_back(&startStateParameters[9]);
 
-			x_data_.push_back((*xi_parameters_)[5].data_);
-			x_data_.push_back((*xi_parameters_)[6].data_);
-			x_data_.push_back((*xi_parameters_)[7].data_);
-			x_data_.push_back((*xi_parameters_)[8].data_);
-			x_data_.push_back((*xi_parameters_)[9].data_);
-			x_data_.push_back((*xj_parameters_)[5].data_);
-			x_data_.push_back((*xj_parameters_)[6].data_);
-			x_data_.push_back((*xj_parameters_)[7].data_);
-			x_data_.push_back((*xj_parameters_)[8].data_);
-			x_data_.push_back((*xj_parameters_)[9].data_);
+			linkedEndStateParameters.push_back(&endStateParameters[5]);
+			linkedEndStateParameters.push_back(&endStateParameters[6]);
+			linkedEndStateParameters.push_back(&endStateParameters[7]);
+			linkedEndStateParameters.push_back(&endStateParameters[8]);
+			linkedEndStateParameters.push_back(&endStateParameters[9]);
+
+			parameterDataVector.push_back(startStateParameters[5].data_);
+			parameterDataVector.push_back(startStateParameters[6].data_);
+			parameterDataVector.push_back(startStateParameters[7].data_);
+			parameterDataVector.push_back(startStateParameters[8].data_);
+			parameterDataVector.push_back(startStateParameters[9].data_);
+			parameterDataVector.push_back(endStateParameters[5].data_);
+			parameterDataVector.push_back(endStateParameters[6].data_);
+			parameterDataVector.push_back(endStateParameters[7].data_);
+			parameterDataVector.push_back(endStateParameters[8].data_);
+			parameterDataVector.push_back(endStateParameters[9].data_);
 		}
-		
-		if (optGravity_)
-			x_data_.push_back(firstMeasPtr->gravity_rot_.data());
 
-		use_loss_function_ = firstMeasPtr->imuCalibration_.imu_use_loss_func;
-		loss_coeff_ = firstMeasPtr->imuCalibration_.imu_loss_coeff;
-
-		initialized_ = true;
-	}
-
-	/**
-	 * This is called internally by ConFusion to add the associated cost function
-	 * to the optimization problem
-	 *
-	 * \param problem Pointer to the Ceres problem being built
-	 * \param residualId return the id number of the error function within Ceres
-	 */
-	bool addCostToProblem(ceres::Problem* problem, ceres::ResidualBlockId& residualId) {
-		if (!initialized_) {
-			std::cout << "ImuChain is not yet initialized and addCostToProblem was called!" << std::endl;
-			return false;
+		if (optGravity_) {
+			linkedStaticParameters.push_back(
+					staticParameterVector.getParameter(firstMeasPtr->gravity_rot_.data()));
+			parameterDataVector.push_back(firstMeasPtr->gravity_rot_.data());
 		}
+
+		if (firstMeasPtr->imuCalibration_.imu_use_loss_func) {
+			std::unique_ptr<ceres::LossFunction> lossFunctionPtr_(new ceres::CauchyLoss(firstMeasPtr->imuCalibration_.imu_loss_coeff));
+			lossFunctionPtr = std::move(lossFunctionPtr_);
+		}
+		else
+			lossFunctionPtr.reset();
+
+		std::unique_ptr<ceres::CostFunction> constFunctionPtr_(new ceres::AutoDiffCostFunction<TagCost, 8, 3, 4, 3, 4, 3, 4>(new TagCost(this)));
+		costFunctionPtr = std::move(constFunctionPtr_);
 
 		if (!use_loss_function_) {
 			residualId = problem->AddResidualBlock(this, NULL, x_data_);
@@ -176,16 +180,8 @@ public:
 
 	int residualDimension() { return 15; }
 
-	void derivedReset() {
-		x_data_.clear();
-	}
-
 protected:
 	bool optGravity_;
-
-	std::vector<double*> x_data_; //This is passed to Ceres before optimization
-	bool use_loss_function_;
-	double loss_coeff_;
 };
 
 #include "confusion/models/impl/ImuChain.h"
