@@ -39,10 +39,10 @@ public:
 	ProcessMeasurement(int measType, double t): measType_(measType), t_(t) { }
 	virtual ~ProcessMeasurement() { }
 
-	const int measType() { return measType_; }
-	const double t() { return t_; }
+	const int measType() const { return measType_; }
+	const double t() const { return t_; }
 
-private:
+protected:
 	int measType_; ///< Measurement index identifier
 	double t_; ///< Timestamp
 };

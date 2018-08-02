@@ -14,6 +14,29 @@
  * limitations under the License.
  */
 
+ImuChainCostFuntion::ImuChainCostFuntion(ImuChain* imuChain): imuChain_(imuChain) {
+	if (imuChain_->optGravity_) {
+		//We have to use a dynamically sized cost function here because we require 11 parameters
+		//Set the parameter block sizes
+		//[p0,q0,v0,p1,q1,v1,ba,bg,gr]
+		std::vector<int>* param_sizes = mutable_parameter_block_sizes();
+		param_sizes->push_back(3); //p0
+		param_sizes->push_back(4); //q0
+		param_sizes->push_back(3); //v0
+		param_sizes->push_back(3); //ba0
+		param_sizes->push_back(3); //bg0
+		param_sizes->push_back(3); //p1
+		param_sizes->push_back(4); //q1
+		param_sizes->push_back(3); //v1
+		param_sizes->push_back(3); //ba1
+		param_sizes->push_back(3); //bg1
+		param_sizes->push_back(2); //gravity_roll_pitch
+
+		//Set the number of residuals
+		set_num_residuals(15);
+	}
+}
+
 bool ImuChainCostFuntion::Evaluate(double const* const* x,
 		double* residuals,
 		double** jacobians) const {

@@ -29,6 +29,8 @@
 
 //todo Note that we assume that the error weighting is constant local to the current parameter values! Should investigate this further...
 
+class ImuChain;
+
 class ImuChainCostFuntion : public ceres::CostFunction {
 public:
 	ImuChainCostFuntion(ImuChain* imuChain): imuChain_(imuChain) {
