@@ -23,12 +23,8 @@
 #include <Eigen/Dense>
 #include "confusion/models/ImuChain.h"
 #include "confusion/StateBase.h"
-#include "confusion/StateBase.h"
-//#include "hya_est/ImuStateR.h"
-//#include <ct_sensorfusion/imu_utils.h>
-////#include <ct_sensorfusion/ImuCost.h>
+#include "confusion/StaticParameterVector.h"
 #include <confusion/utilities/Pose.h>
-//#include <ct_sensorfusion/ImuCostOptGravity.h>
 
 
 using namespace confusion;
@@ -103,7 +99,7 @@ void check_vec(Eigen::VectorXd v1, Eigen::VectorXd v2, Eigen::VectorXd dv_est, b
 }
 
 //NOTE: This doesn't pass unless S is set to identity in the imu_cost evaluation
-TEST(imu_cost_opt_gravity_jacob_test, ShouldPass) {
+TEST(imu_cost_jacob_test, ShouldPass) {
 
 	StaticParameterVector staticParameterVector;
 	Eigen::Vector2d gwr(Eigen::Vector2d::Random());
@@ -170,23 +166,35 @@ TEST(imu_cost_opt_gravity_jacob_test, ShouldPass) {
 			imuChain.measurements_.push_back(meas3);
 			imuChain.measurements_.push_back(meas4);
 			imuChain.measurements_.push_back(meas5);
-			imuChain.assignParameters(&state0->parameters_, state0->t_,&state1->parameters_, state1->t_, staticParameterVector);
+			imuChain.assignTimes(state0->t(), state1->t());
 
-			std::vector<double*> x_data;
-			x_data.push_back(p0.data());
-			x_data.push_back(q0.coeffs().data());
-			x_data.push_back(v0.data());
-			x_data.push_back(ba0.data());
-			x_data.push_back(bg0.data());
-			x_data.push_back(p1.data());
-			x_data.push_back(q1.coeffs().data());
-			x_data.push_back(v1.data());
-			x_data.push_back(ba1.data());
-			x_data.push_back(bg1.data());
+			StaticParameterVector staticParameterVector;
+			ParameterBase gravityRotParam(gwr.data(), 2, "g_rot");
+			staticParameterVector.addParameter(gravityRotParam);
+
+			std::unique_ptr<ceres::CostFunction> costFunctionPtr;
+			std::unique_ptr<ceres::LossFunction> lossFunctionPtr;
+			std::vector<double*> parameterDataVector;
+			std::vector<ParameterBase*> linkedStartStateParameters;
+			std::vector<ParameterBase*> linkedEndStateParameters;
+			std::vector<ParameterBase*> linkedStaticParameters;
+			EXPECT_TRUE(imuChain.createCostFunction(state0->parameters_,
+					state1->parameters_,
+					staticParameterVector,
+					costFunctionPtr,
+					lossFunctionPtr,
+					parameterDataVector,
+					linkedStartStateParameters,
+					linkedEndStateParameters,
+					linkedStaticParameters));
+
+			EXPECT_EQ(linkedStartStateParameters.size(),5);
+			EXPECT_EQ(linkedEndStateParameters.size(), 5);
 			if (optGravity)
-				x_data.push_back(gwr.data());
+				EXPECT_EQ(linkedStaticParameters.size(), 1);
+			else
+				EXPECT_EQ(linkedStaticParameters.size(), 0);
 
-			//Make this row-major so we can easily pass the data through Ceres
 			Eigen::Matrix<double,15,3,Eigen::RowMajor> de_dp0(Eigen::Matrix<double,15,3,Eigen::RowMajor>::Zero());
 			Eigen::Matrix<double,15,4,Eigen::RowMajor> de_dq0(Eigen::Matrix<double,15,4,Eigen::RowMajor>::Zero());
 			Eigen::Matrix<double,15,3,Eigen::RowMajor> de_dv0(Eigen::Matrix<double,15,3,Eigen::RowMajor>::Zero());
@@ -214,7 +222,7 @@ TEST(imu_cost_opt_gravity_jacob_test, ShouldPass) {
 				jacobians.push_back(de_dgwr.data());
 
 			Eigen::Matrix<double,15,1> e;
-			imuChain.Evaluate(x_data.data(),e.data(),jacobians.data());
+			costFunctionPtr->Evaluate(parameterDataVector.data(),e.data(),jacobians.data());
 
 
 			Eigen::Matrix<double,15,1> de_est;
@@ -224,13 +232,13 @@ TEST(imu_cost_opt_gravity_jacob_test, ShouldPass) {
 			Eigen::Vector3d dp0(Eigen::Vector3d::Random());
 			dp0 *= pertMagnitude;
 			Eigen::Vector3d p0_p = p0 + dp0;
-			x_data[0] = p0_p.data();
+			parameterDataVector[0] = p0_p.data();
 
-			imuChain.Evaluate(x_data.data(),e_p.data(),nullptr); //jacobians_p.data());
+			costFunctionPtr->Evaluate(parameterDataVector.data(),e_p.data(),nullptr); //jacobians_p.data());
 
 			de_est = de_dp0 * dp0;
 			check_vec(e,e_p,de_est,printTests);
-			x_data[0] = p0.data();
+			parameterDataVector[0] = p0.data();
 
 
 			//Check de_q0
@@ -238,66 +246,66 @@ TEST(imu_cost_opt_gravity_jacob_test, ShouldPass) {
 			dq0 *= pertMagnitude;
 			//Order dq [x,y,z,w] to match Eigen's underlying data structure, which is also the order of the returned Jacobian
 			Eigen::Quaterniond q0_p(q0.w()+dq0(3),q0.x()+dq0(0),q0.y()+dq0(1),q0.z()+dq0(2));
-			x_data[1] = q0_p.coeffs().data();
+			parameterDataVector[1] = q0_p.coeffs().data();
 
-			imuChain.Evaluate(x_data.data(),e_p.data(),nullptr); //jacobians_p.data());
+			costFunctionPtr->Evaluate(parameterDataVector.data(),e_p.data(),nullptr); //jacobians_p.data());
 
 			de_est = de_dq0 * dq0;
 			check_vec(e,e_p,de_est,printTests);
-			x_data[1] = q0.coeffs().data();
+			parameterDataVector[1] = q0.coeffs().data();
 
 
 			//Check de_v0
 			Eigen::Vector3d dv0(Eigen::Vector3d::Random());
 			dv0 *= pertMagnitude;
 			Eigen::Vector3d v0_p = v0 + dv0;
-			x_data[2] = v0_p.data();
+			parameterDataVector[2] = v0_p.data();
 
-			imuChain.Evaluate(x_data.data(),e_p.data(),nullptr); //jacobians_p.data());
+			costFunctionPtr->Evaluate(parameterDataVector.data(),e_p.data(),nullptr); //jacobians_p.data());
 
 			de_est = de_dv0 * dv0;
 			check_vec(e,e_p,de_est,printTests);
-			x_data[2] = v0.data();
+			parameterDataVector[2] = v0.data();
 
 
 			//Check de_ba0
 			Eigen::Vector3d dba0(Eigen::Vector3d::Random());
 			dba0 *= pertMagnitude;
 			Eigen::Vector3d ba0_p = ba0 + dba0;
-			x_data[3] = ba0_p.data();
+			parameterDataVector[3] = ba0_p.data();
 
-			imuChain.Evaluate(x_data.data(),e_p.data(),nullptr); //jacobians_p.data());
+			costFunctionPtr->Evaluate(parameterDataVector.data(),e_p.data(),nullptr); //jacobians_p.data());
 
 			de_est = de_dba0 * dba0;
 			check_vec(e,e_p,de_est,printTests);
-			x_data[3] = ba0.data();
+			parameterDataVector[3] = ba0.data();
 
 
 			//Check de_bg0
 			Eigen::Vector3d dbg0(Eigen::Vector3d::Random());
 			dbg0 *= pertMagnitude;
 			Eigen::Vector3d bg0_p = bg0 + dbg0;
-			x_data[4] = bg0_p.data();
+			parameterDataVector[4] = bg0_p.data();
 
-			imuChain.Evaluate(x_data.data(),e_p.data(),nullptr); //jacobians_p.data());
+			costFunctionPtr->Evaluate(parameterDataVector.data(),e_p.data(),nullptr); //jacobians_p.data());
 
 			de_est = de_dbg0 * dbg0;
 			check_vec(e,e_p,de_est,printTests);
-			x_data[4] = bg0.data();
+			parameterDataVector[4] = bg0.data();
 
 
 			//Check de_p1
 			Eigen::Vector3d dp1(Eigen::Vector3d::Random());
 			dp1 *= pertMagnitude;
 			Eigen::Vector3d p1_p = p1 + dp1;
-			x_data[5] = p1_p.data();
+			parameterDataVector[5] = p1_p.data();
 
-			imuChain.Evaluate(x_data.data(),e_p.data(),nullptr); //jacobians_p.data());
+			costFunctionPtr->Evaluate(parameterDataVector.data(),e_p.data(),nullptr); //jacobians_p.data());
 
 			de_est = de_dp1 * dp1;
 			check_vec(e,e_p,de_est,printTests);
 
-			x_data[5] = p1.data();
+			parameterDataVector[5] = p1.data();
 
 
 			//Check de_q1
@@ -305,51 +313,51 @@ TEST(imu_cost_opt_gravity_jacob_test, ShouldPass) {
 			dq1 *= pertMagnitude;
 			//Order dq [x,y,z,w] to match Eigen's underlying data structure, which is also the order of the returned Jacobian
 			Eigen::Quaterniond q1_p(q1.w()+dq1(3),q1.x()+dq1(0),q1.y()+dq1(1),q1.z()+dq1(2));
-			x_data[6] = q1_p.coeffs().data();
+			parameterDataVector[6] = q1_p.coeffs().data();
 
-			imuChain.Evaluate(x_data.data(),e_p.data(),nullptr); //jacobians_p.data());
+			costFunctionPtr->Evaluate(parameterDataVector.data(),e_p.data(),nullptr); //jacobians_p.data());
 
 			de_est = de_dq1 * dq1;
 			check_vec(e,e_p,de_est,printTests);
-			x_data[6] = q1.coeffs().data();
+			parameterDataVector[6] = q1.coeffs().data();
 
 			//Check de_v1
 			Eigen::Vector3d dv1(Eigen::Vector3d::Random());
 			dv1 *= pertMagnitude;
 			Eigen::Vector3d v1_p = v1 + dv1;
-			x_data[7] = v1_p.data();
+			parameterDataVector[7] = v1_p.data();
 
-			imuChain.Evaluate(x_data.data(),e_p.data(),nullptr); //jacobians_p.data());
+			costFunctionPtr->Evaluate(parameterDataVector.data(),e_p.data(),nullptr); //jacobians_p.data());
 
 			de_est = de_dv1 * dv1;
 			check_vec(e,e_p,de_est,printTests);
-			x_data[7] = v1.data();
+			parameterDataVector[7] = v1.data();
 
 
 			//Check de_ba1
 			Eigen::Vector3d dba1(Eigen::Vector3d::Random());
 			dba1 *= pertMagnitude;
 			Eigen::Vector3d ba1_p = ba1 + dba1;
-			x_data[8] = ba1_p.data();
+			parameterDataVector[8] = ba1_p.data();
 
-			imuChain.Evaluate(x_data.data(),e_p.data(),nullptr); //jacobians_p.data());
+			costFunctionPtr->Evaluate(parameterDataVector.data(),e_p.data(),nullptr); //jacobians_p.data());
 
 			de_est = de_dba1 * dba1;
 			check_vec(e,e_p,de_est,printTests);
-			x_data[8] = ba1.data();
+			parameterDataVector[8] = ba1.data();
 
 
 			//Check de_bg1
 			Eigen::Vector3d dbg1(Eigen::Vector3d::Random());
 			dbg1 *= pertMagnitude;
 			Eigen::Vector3d bg1_p = bg1 + dbg1;
-			x_data[9] = bg1_p.data();
+			parameterDataVector[9] = bg1_p.data();
 
-			imuChain.Evaluate(x_data.data(),e_p.data(),nullptr); //jacobians_p.data());
+			costFunctionPtr->Evaluate(parameterDataVector.data(),e_p.data(),nullptr); //jacobians_p.data());
 
 			de_est = de_dbg1 * dbg1;
 			check_vec(e,e_p,de_est,printTests);
-			x_data[9] = bg1.data();
+			parameterDataVector[9] = bg1.data();
 
 
 			//Check de_dgw
@@ -357,13 +365,13 @@ TEST(imu_cost_opt_gravity_jacob_test, ShouldPass) {
 				Eigen::Vector2d dgwr(Eigen::Vector2d::Random());
 				dgwr *= 0.00001;
 				Eigen::Vector2d gwr_p = gwr + dgwr;
-				x_data[10] = gwr_p.data();
+				parameterDataVector[10] = gwr_p.data();
 
-				imuChain.Evaluate(x_data.data(),e_p.data(),nullptr); //jacobians_p.data());
+				costFunctionPtr->Evaluate(parameterDataVector.data(),e_p.data(),nullptr); //jacobians_p.data());
 
 				de_est = de_dgwr * dgwr;
 				check_vec(e,e_p,de_est,printTests);
-				x_data[10] = gwr.data();
+				parameterDataVector[10] = gwr.data();
 			}
 		}
 	}

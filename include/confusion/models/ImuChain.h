@@ -28,32 +28,59 @@
 #include "confusion/ProcessChain.h"
 
 //todo Note that we assume that the error weighting is constant local to the current parameter values! Should investigate this further...
+//A complicated structure is required here to support different type ceres cost
+//functions depending on whether the gravity direction attitude is being estimated
+//while using a common cost function evaluator function.
 
 class ImuChain;
 
-class ImuChainCostFuntion : public ceres::CostFunction {
-public:
-	ImuChainCostFuntion(ImuChain* imuChain): imuChain_(imuChain) {
-		if (imuChain_->optGravity_) {
-			//We have to use a dynamically sized cost function here because we require 11 parameters
-			//Set the parameter block sizes
-			//[p0,q0,v0,p1,q1,v1,ba,bg,gr]
-			std::vector<int>* param_sizes = mutable_parameter_block_sizes();
-			param_sizes->push_back(3); //p0
-			param_sizes->push_back(4); //q0
-			param_sizes->push_back(3); //v0
-			param_sizes->push_back(3); //ba0
-			param_sizes->push_back(3); //bg0
-			param_sizes->push_back(3); //p1
-			param_sizes->push_back(4); //q1
-			param_sizes->push_back(3); //v1
-			param_sizes->push_back(3); //ba1
-			param_sizes->push_back(3); //bg1
-			param_sizes->push_back(2); //gravity_roll_pitch
+bool evaluateImuChainCost(ImuChain* imuChain, double const* const* x,
+		double* residuals, double** jacobians);
 
-			//Set the number of residuals
-			set_num_residuals(15);
-		}
+class ImuChainCostFuntion : public ceres::SizedCostFunction<15,3,4,3,3,3,3,4,3,3,3> {
+public:
+	ImuChainCostFuntion(ImuChain* imuChain): imuChain_(imuChain) { }
+
+	/**
+	 * Compute the error. This also computes the analytical Jacobians. See the Ceres
+	 * documentation for AnalyticalCostFunction for implementation details. NOTE:
+	 * The cost function assumes that the cost weighting (i.e. the stiffness matrix)
+	 * is constant. This seems to be a sufficiently good approximation.
+	 * @param parameters
+	 * @param residuals
+	 * @param jacobians
+	 * @return
+	 */
+	bool Evaluate(double const* const* parameters,
+            double* residuals,
+            double** jacobians) const {
+		return evaluateImuChainCost(imuChain_, parameters, residuals, jacobians);
+	}
+
+	ImuChain* imuChain_;
+};
+
+class ImuChainCostFuntionOptGravity : public ceres::CostFunction {
+public:
+	ImuChainCostFuntionOptGravity(ImuChain* imuChain): imuChain_(imuChain) {
+		//We have to use a dynamically sized cost function here because we require 11 parameters
+		//Set the parameter block sizes
+		//[p0,q0,v0,p1,q1,v1,ba,bg,gr]
+		std::vector<int>* param_sizes = mutable_parameter_block_sizes();
+		param_sizes->push_back(3); //p0
+		param_sizes->push_back(4); //q0
+		param_sizes->push_back(3); //v0
+		param_sizes->push_back(3); //ba0
+		param_sizes->push_back(3); //bg0
+		param_sizes->push_back(3); //p1
+		param_sizes->push_back(4); //q1
+		param_sizes->push_back(3); //v1
+		param_sizes->push_back(3); //ba1
+		param_sizes->push_back(3); //bg1
+		param_sizes->push_back(2); //gravity_roll_pitch
+
+		//Set the number of residuals
+		set_num_residuals(15);
 	}
 
 	/**
@@ -68,7 +95,9 @@ public:
 	 */
 	bool Evaluate(double const* const* parameters,
             double* residuals,
-            double** jacobians) const;
+            double** jacobians) const {
+		return evaluateImuChainCost(imuChain_, parameters, residuals, jacobians);
+	}
 
 	ImuChain* imuChain_;
 };
@@ -167,11 +196,11 @@ public:
 			lossFunctionPtr.reset();
 
 		if (optGravity_) {
-			std::unique_ptr<ceres::CostFunction> constFunctionPtr_(new ImuChainCostFuntion(this));
+			std::unique_ptr<ceres::CostFunction> constFunctionPtr_(new ImuChainCostFuntionOptGravity(this));
 			costFunctionPtr = std::move(constFunctionPtr_);
 		}
 		else {
-			std::unique_ptr<ceres::CostFunction> constFunctionPtr_(new ceres::SizedCostFunction<15,3,4,3,3,3,3,4,3,3,3>(new ImuChainCostFuntion(this)));
+			std::unique_ptr<ceres::CostFunction> constFunctionPtr_(new ImuChainCostFuntion(this));
 			costFunctionPtr = std::move(constFunctionPtr_);
 		}
 
@@ -180,7 +209,7 @@ public:
 
 	int residualDimension() { return 15; }
 
-protected:
+//protected:
 	bool optGravity_;
 };
 

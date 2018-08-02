@@ -46,13 +46,22 @@ public:
 };
 
 class TestProcessChain : public ProcessChain {
-    bool addCostToProblem(ceres::Problem* problem, ceres::ResidualBlockId& residualId) {
-        return true;
+public:
+	TestProcessChain(): ProcessChain("test", false) { }
+
+    bool createCostFunction(std::vector<ParameterBase>& startStateParameters,
+			std::vector<ParameterBase>& endStateParameters,
+			StaticParameterVector& staticParameterVector,
+			std::unique_ptr<ceres::CostFunction>& costFunctionPtr,
+			std::unique_ptr<ceres::LossFunction>& lossFunctionPtr,
+			std::vector<double*>& parameterDataVector,
+			std::vector<ParameterBase*>& linkedStartStateParameters,
+			std::vector<ParameterBase*>& linkedEndStateParameters,
+			std::vector<ParameterBase*>& linkedStaticParameters) {
+    	return true;
     }
 
-    int residualDimension() {
-        return 1;
-    }
+    int residualDimension() { return 1; }
 };
 
 class TestState : public StateBase {
