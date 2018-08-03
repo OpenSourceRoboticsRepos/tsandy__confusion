@@ -26,6 +26,8 @@
 
 //This does not take ownership of the parameter data
 class ParameterBase {
+	friend class FixedParameter;
+	friend class PriorConstraint;
 public:
 	/**
 	 * Create a new Parameter. Parameters are set with constant_ = false by default.
@@ -62,7 +64,11 @@ public:
 			localSize_ = size_;
 	}
 
-	//This tells the ConFusor to add the parameter to the prior constraint once it becomes active
+	/**
+	 * When there is a prior likelihood on an estimated parameter, this function
+	 * sets the confidence in the initial parameter values.
+	 * @param w The stiffness matrix (inverse standard deviation) of the prior confidence in the parameter values. Should be a square matrix with size equal to the local size of the parameter.
+	 */
 	void setInitialConstraintWeighting(const Eigen::MatrixXd& w) {
 		if (w.rows() != localSize_ || w.cols() != localSize_) {
 			//todo Throw an exception
@@ -93,6 +99,14 @@ public:
 		}
 	}
 
+	//Called from StateBase::addNewParametersToPrior when marginalizing a state
+//	void addParameterToPrior(PriorConstraint& priorConstraint) {
+//		if (!constant_ && !priorConstraintActive_) {
+//			priorConstraint.addStaticParameter(*this);
+//			std::cout << "Added static parameter with size " << size_ << " to the prior problem" << std::endl;
+//		}
+//	}
+
 	//Clone the parameter, copying the data into the desired location, but preserving the internal state of the parameter
 	//This is used for passing that state of parameters within the state over time
 	ParameterBase clone(double* data) const {
@@ -121,23 +135,37 @@ public:
 
 	void setConstant() {
 		if (priorConstraintActive_) {
+			//todo Note that it is not yet supported to set parameters of the
+			//first state constant during operation
 			std::cout << "ERROR: Cannot directly set parameter " << name_ <<
-					" constant because it is active in the prior constraint!" << std::endl;
+					" constant because it is active in the prior constraint! "
+					"To set a parameter constant during operation, use "
+					"ConFusor::setStaticParamsConstant" << std::endl;
 			return;
 		}
 		constant_ = true;
 	}
 	void unsetConstant() { constant_ = true; }
 
-//protected:
+	const size_t size() const { return size_; }
+	const size_t localSize() const { return localSize_; }
+	const bool isConstant() const { return constant_; }
+	const bool isActive() const { return active_; }
+	const bool immediatelyAddToPrior() const { return immediatelyAddToPrior_; }
+	const bool priorConstraintActive() const { return priorConstraintActive_; }
+	const int priorConstraintLocalPosition() const { return priorConstraintLocalPosition_; }
+	const std::string name() const { return name_; }
 
 	double* data_;
+
+
+
 	size_t size_; //The size of the parameter before applying the local parameterization (e.g. 4 for a quaternion)
 	size_t localSize_;
 	std::shared_ptr<LocalParameterizationBase> parameterization_; //Would be nice not to have this here to avoid the ceres dependency. Also, does ceres have to take ownership of the parameterization?
 	bool constant_ = false;
 	bool active_ = false;
-
+protected:
 	bool immediatelyAddToPrior_ = false; ///< When true, a prior distribution on this parameter is specified, and the parameter will be immediately added to the prior constraint when it first goes active
 	Eigen::MatrixXd initialConstraintWeighting_; //When a parameter should have some prior constraint when starting fusion, this weighting will be applied for it in the prior constraint when it is first active for a connected marginalized state.
 	bool priorConstraintActive_ = false;
@@ -149,20 +177,21 @@ public:
 //This class copies and fixes the values of a parameter for use in marginalization
 class FixedParameter {
 public:
-	FixedParameter(ParameterBase paramIn) {
+	FixedParameter(ParameterBase paramIn): size_(paramIn.size_),
+			localSize_(paramIn.localSize_),	parameterization_(paramIn.parameterization_),
+			constant_(paramIn.constant_), name_(paramIn.name_) {
 		copyOfData_.resize(paramIn.size_);
 		for (int i=0; i<paramIn.size_; ++i)
 			copyOfData_(i) = paramIn.data_[i];
-		size_ = paramIn.size_;
-		localSize_ = paramIn.localSize_;
-		parameterization_ = paramIn.parameterization_;
-		constant_ = paramIn.constant_;
-		name_ = paramIn.name_;
-//std::cout << "parameter fixed at " << copyOfData_.transpose() << std::endl;
 	}
 
+	const size_t size() const { return size_; }
+	const size_t localSize() const { return localSize_; }
+	const bool isConstant() const { return constant_; }
+	const std::string name() const { return name_; }
+
+protected:
 	Eigen::VectorXd copyOfData_;
-//	double* data_;
 	size_t size_; //The size of the parameter before applying the local parameterization (e.g. 4 for a quaternion)
 	size_t localSize_;
 	std::shared_ptr<LocalParameterizationBase> parameterization_; //Would be nice not to have this here to avoid the ceres dependency. Also, does ceres have to take ownership of the parameterization?

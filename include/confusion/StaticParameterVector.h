@@ -20,7 +20,6 @@
 #include <map>
 #include <list>
 #include "confusion/ParameterBase.h"
-#include "confusion/PriorConstraint.h"
 
 class StaticParameterVector {
 public:
@@ -43,46 +42,6 @@ public:
 
 	//	size_t localSize() const { return priorLocalSize_; }
 	size_t numParameters() const { return parameterMap_.size(); }
-
-	//Called from StateBase::addNewParametersToPrior when marginalizing a state
-	void addParameterToPrior(double* dataPtr, PriorConstraint& priorConstraint) {
-		ParameterBase* parameter = getParameter(dataPtr);
-		if (parameter) {
-			addParameterToPrior(*parameter, priorConstraint);
-//			if (!parameter->constant_ && !parameter->priorConstraintActive_) {
-//				priorConstraint.addStaticParameter(*parameter);
-//				std::cout << "Added static parameter with size " <<
-//						parameter->size_ << " to the prior problem" << std::endl;
-//			}
-//			else {
-//				std::cout << "WARNING: User requested to add parameter to the prior"
-//						" problem but: const=" << parameter->constant_ << " and "
-//						"priorConstraintActive=" << parameter->priorConstraintActive_ << std::endl;
-//			}
-		}
-	}
-	//todo parameter can be const?
-	void addParameterToPrior(ParameterBase& parameter, PriorConstraint& priorConstraint) {
-			if (!parameter.constant_ && !parameter.priorConstraintActive_) {
-				priorConstraint.addStaticParameter(parameter);
-				std::cout << "Added static parameter with size " <<
-						parameter.size_ << " to the prior problem" << std::endl;
-			}
-//			else {
-//				std::cout << "WARNING: User requested to add parameter to the prior"
-//						" problem but: const=" << parameter.constant_ << " and "
-//						"priorConstraintActive=" << parameter.priorConstraintActive_ << std::endl;
-//			}
-	}
-//	void addParameterToPrior(int parameterIndex, PriorConstraint& priorConstraint) {
-////		if (parameters_[parameterIndex].constant_)
-////			std::cout << "WARNING: Trying to add a constant static parameter to the prior constraint!? This shouldn't happen." << std::endl;
-//		if (!parameters_[parameterIndex].constant_ && !parameters_[parameterIndex].priorConstraintActive_) {
-//			priorConstraint.addStaticParameter(parameters_[parameterIndex]);
-//			std::cout << "Added static parameter at index " << parameterIndex << " with size " <<
-//					parameters_[parameterIndex].size_ << " to the prior problem" << std::endl;
-//		}
-//	}
 
 	void addParameter(ParameterBase param) {
 		parameterMap_.emplace(std::make_pair(param.data_, param));

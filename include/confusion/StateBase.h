@@ -214,14 +214,13 @@ public:
 		for (int i=0; i<numUpdateSensors_; ++i) {
 			for (int j=0; j<updateMeasurements_[i].size(); ++j) {
 				for (int k=0; k<updateMeasurements_[i][j]->linkedStaticParameters_.size(); ++k) {
-//					staticParameters.addParameterToPrior(updateMeasurements_[i][j]->staticParameterPointers_[k], priorConstraint);
-					staticParameters.addParameterToPrior(*updateMeasurements_[i][j]->linkedStaticParameters_[k], priorConstraint);
+					priorConstraint.addStaticParameter(*updateMeasurements_[i][j]->linkedStaticParameters_[k]);
 				}
 			}
 		}
 		for (int i=0; i<numProcessSensors_; ++i) {
 			for (int j=0; j<processChains_[i]->linkedStaticParameters_.size(); ++j) {
-				staticParameters.addParameterToPrior(*processChains_[i]->linkedStaticParameters_[j], priorConstraint);
+				priorConstraint.addStaticParameter(*processChains_[i]->linkedStaticParameters_[j]);
 			}
 		}
 	}

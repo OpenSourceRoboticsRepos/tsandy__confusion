@@ -178,8 +178,8 @@ void ConFusor::optimize() {
 		//Set up the prior constraint for the first problem
 		for (int i=0; i<stateVector_.front()->parameters_.size(); ++i) {
 			if (stateVector_.front()->parameters_[i].active_ &&
-					stateVector_.front()->parameters_[i].immediatelyAddToPrior_ &&
-					!stateVector_.front()->parameters_[i].priorConstraintActive_) {
+					stateVector_.front()->parameters_[i].immediatelyAddToPrior() &&
+					!stateVector_.front()->parameters_[i].priorConstraintActive()) {
 //std::cout << "initializing prior constraint. i=" << i << std::endl;
 				priorConstraint_.addStateParameterAndActivate(stateVector_.front()->parameters_[i]);
 			}
@@ -192,8 +192,8 @@ void ConFusor::optimize() {
 	//Check if there are static parameters that need to be immediately added to the prior constraint
 	for (auto& iter: staticParameters_) {
 		if (iter.second.active_ &&
-				iter.second.immediatelyAddToPrior_ &&
-				!iter.second.priorConstraintActive_ &&
+				iter.second.immediatelyAddToPrior() &&
+				!iter.second.priorConstraintActive() &&
 				!iter.second.constant_) {
 			//Add the parameter to the prior constraint the first time it goes active
 			//todo Make this a separate function in the prior constraint?
@@ -240,7 +240,7 @@ void ConFusor::optimize() {
 #ifdef OPT_DEBUG
 			std::cout << "Added static parameter with size " <<
 					iter.second.size_ << " to the problem. priorConstraintActive=" <<
-					iter.second.priorConstraintActive_ << std::endl;
+					iter.second.priorConstraintActive() << std::endl;
 #endif
 		}
 	}
@@ -400,7 +400,7 @@ void ConFusor::marginalizeFrontStates(int numStatesToMarginalize, StateVector* s
 		for (int j=0; j<stateVector_[i]->parameters_.size(); ++j) {
 			if (stateVector_[i]->parameters_[j].active_ && !stateVector_[i]->parameters_[j].constant_) {
 				priorParameterBlocks.push_back(stateVector_[i]->parameters_[j].data_);
-				margParamLocalSize += stateVector_[i]->parameters_[j].localSize_;
+				margParamLocalSize += stateVector_[i]->parameters_[j].localSize();
 			}
 		}
 	}
@@ -414,9 +414,9 @@ void ConFusor::marginalizeFrontStates(int numStatesToMarginalize, StateVector* s
 		if (stateVector_[numStatesToMarginalize-1]->processChains_[i]->initialized()) {
 			for (auto& param: stateVector_[numStatesToMarginalize-1]->processChains_[i]->linkedEndStateParameters_) {
 //std::cout << "add state param j=" << j << std::endl;
-				if (!param->priorConstraintActive_) {
+				if (!param->priorConstraintActive()) {
 					priorParameterBlocks.push_back(param->data_);
-					stayParamLocalSize += param->localSize_;
+					stayParamLocalSize += param->localSize();
 					priorConstraint_.addStateParameter(*param);
 				}
 			}
@@ -575,14 +575,14 @@ void ConFusor::setStaticParamsConstant(std::vector<double*> parameterAddresses) 
 		}
 
 		//We can directly set the parameter constant if it isn't yet in the prior constraint
-		if (!parameter->priorConstraintActive_) {
+		if (!parameter->priorConstraintActive()) {
 			continue;
 		}
 
 		//Get the location and size of the parameter in the prior constraint
-		segmentPositionAndSize.push_back(std::make_pair(parameter->priorConstraintLocalPosition_ + priorConstraint_.statePortionLocalSize_, parameter->localSize_));
-		dimToMarginalize += parameter->localSize_;
-std::cout << "Removing static parameter of size " << parameter->localSize_ << " in position " << parameter->priorConstraintLocalPosition_ + priorConstraint_.statePortionLocalSize_ << std::endl;
+		segmentPositionAndSize.push_back(std::make_pair(parameter->priorConstraintLocalPosition() + priorConstraint_.statePortionLocalSize_, parameter->localSize()));
+		dimToMarginalize += parameter->localSize();
+std::cout << "Removing static parameter of size " << parameter->localSize() << " in position " << parameter->priorConstraintLocalPosition() + priorConstraint_.statePortionLocalSize_ << std::endl;
 
 		//Store the parameters being marginalized so we can go back and remove them from the prior constraint when we're done
 		parametersForMarg.push_back(parameter);
@@ -607,7 +607,7 @@ std::cout << "Removing static parameter of size " << parameter->localSize_ << " 
 
 	for (auto& parameter : parametersForMarg) {
 		//Remove the parameter from the prior constraint
-std::cout << "Removing static parameter of size " << parameter->localSize_ << " in position " << parameter->priorConstraintLocalPosition_ << std::endl;
+std::cout << "Removing static parameter of size " << parameter->localSize() << " in position " << parameter->priorConstraintLocalPosition() << std::endl;
 		priorConstraint_.removeStaticParameter(*parameter);
 	}
 

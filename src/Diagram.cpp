@@ -58,7 +58,7 @@ void Diagram::assignUpdateSensors() {
 			MeasurementConnections sensorConnections;
 			processStateParameterVector(updateMeas->linkedStateParameters_, sensorConnections.stateTargets);
 			sensorConnections.staticTargets = processStaticParameterVector(updateMeas->linkedStaticParameters_);
-			sensorConnections.name = updateMeas->name_;
+			sensorConnections.name = updateMeas->name();
 			connectionsPerState.push_back(sensorConnections);
 		}
 		updateSensors.push_back(connectionsPerState);
@@ -76,7 +76,7 @@ void Diagram::assignProcessSensors() {
 			processStateParameterVector(processChain->linkedStartStateParameters_, sensorConnections.stateTargets);
 			processStateParameterVector(processChain->linkedEndStateParameters_, sensorConnections.stateTargets);
 			sensorConnections.staticTargets = processStaticParameterVector(processChain->linkedStaticParameters_);
-			sensorConnections.name = processChain->name_;
+			sensorConnections.name = processChain->name();
 			connectionsPerState.push_back(sensorConnections);
 		}
 		processSensors.push_back(connectionsPerState);
@@ -202,7 +202,7 @@ void Diagram::drawStates(cv::Mat& image, const std::map<const ParameterBase*, Lo
 
 		cv::circle(image, cv::Point(x, y), radius, color, -1);
 
-		cv::putText(image, parameter.first->name_, cv::Point(x + 5, y + 3), cv::FONT_HERSHEY_SIMPLEX, 0.5, color);
+		cv::putText(image, parameter.first->name(), cv::Point(x + 5, y + 3), cv::FONT_HERSHEY_SIMPLEX, 0.5, color);
 	}
 
 	cv::Point legendOrigin(100, 900);
@@ -220,7 +220,7 @@ void Diagram::drawStaticParameters(cv::Mat& image, const StaticParameterVector& 
 			it != staticParameters.end(); ++it) {
 		const int x = x0 + i * dxStatic;
 		cv::circle(image, cv::Point(x0 + i * dxStatic, y0Static), radius, color, -1);
-		cv::putText(image, it->second.name_, cv::Point(x + 5, y0Static + 3), cv::FONT_HERSHEY_SIMPLEX, 0.5, color);
+		cv::putText(image, it->second.name(), cv::Point(x + 5, y0Static + 3), cv::FONT_HERSHEY_SIMPLEX, 0.5, color);
 
 		++i;
 	}

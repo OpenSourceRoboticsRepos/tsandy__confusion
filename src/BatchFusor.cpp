@@ -136,7 +136,7 @@ void BatchFusor::buildProblem() {
 #ifdef OPT_DEBUG
 			std::cout << "Added static parameter with size " <<
 					iter.second.size_ << " to the problem. priorConstraintActive=" <<
-					iter.second.priorConstraintActive_ << std::endl;
+					iter.second.priorConstraintActive() << std::endl;
 #endif
 		}
 	}

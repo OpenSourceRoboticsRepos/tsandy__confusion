@@ -103,7 +103,7 @@ TEST(priorCostTest, ShouldPass) {
 		//Create the PriorConstraint and add all of the parameters
 		PriorConstraint priorConstraint;
 		for (int i=0; i<stateParameters.size(); ++i) {
-	//		if (stateParameters[i].active_ && stateParameters[i].immediatelyAddToPrior_) {
+	//		if (stateParameters[i].active_ && stateParameters[i].immediatelyAddToPrior()) {
 #ifdef OPT_DEBUG
 				std::cout << "Adding the first state to the prior constraint. i=" << i << std::endl;
 #endif
@@ -123,8 +123,8 @@ TEST(priorCostTest, ShouldPass) {
 
 		for (auto& iter: staticParameters) {
 			if (//iter.second.active_ &&
-					iter.second.immediatelyAddToPrior_ &&
-					!iter.second.constant_) {
+					iter.second.immediatelyAddToPrior() &&
+					!iter.second.isConstant()) {
 				//Add the parameter to the prior constraint the first time it goes active
 				//todo Make this a separate function in the prior constraint?
 				priorConstraint.addStaticParameter(iter.second);
