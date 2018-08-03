@@ -177,7 +177,9 @@ void ConFusor::optimize() {
 	if (!priorConstraint_.initialized()) {
 		//Set up the prior constraint for the first problem
 		for (int i=0; i<stateVector_.front()->parameters_.size(); ++i) {
-			if (stateVector_.front()->parameters_[i].active_ && stateVector_.front()->parameters_[i].immediatelyAddToPrior_) {
+			if (stateVector_.front()->parameters_[i].active_ &&
+					stateVector_.front()->parameters_[i].immediatelyAddToPrior_ &&
+					!stateVector_.front()->parameters_[i].priorConstraintActive_) {
 //std::cout << "initializing prior constraint. i=" << i << std::endl;
 				priorConstraint_.addStateParameterAndActivate(stateVector_.front()->parameters_[i]);
 			}
@@ -191,6 +193,7 @@ void ConFusor::optimize() {
 	for (auto& iter: staticParameters_) {
 		if (iter.second.active_ &&
 				iter.second.immediatelyAddToPrior_ &&
+				!iter.second.priorConstraintActive_ &&
 				!iter.second.constant_) {
 			//Add the parameter to the prior constraint the first time it goes active
 			//todo Make this a separate function in the prior constraint?
@@ -586,12 +589,12 @@ std::cout << "Removing static parameter of size " << parameter->localSize_ << " 
 	}
 
 	if (!segmentPositionAndSize.empty()) {
-std::cout << "H before:\n" << Hstar_lastStateMarg_ << std::endl;
+//std::cout << "H before:\n" << Hstar_lastStateMarg_ << std::endl;
 		//Reorder the prior constraint matrices to move the parameter to the front
 		Eigen::MatrixXd H = Hstar_lastStateMarg_;
 		Eigen::VectorXd b = bstar_lastStateMarg_;
 		reorderNormalEquations(H, b, segmentPositionAndSize);
-std::cout << "here 1.2" << std::endl;
+
 		//Remove the static params through Gaussian elimination
 		//todo We could give the user the option to marginalize the other way to get the marginal confidence of the parameter being removed
 		Eigen::VectorXd priorErrorOffset;
@@ -599,7 +602,7 @@ std::cout << "here 1.2" << std::endl;
 		schurMarginalize(H, b, dimToMarginalize,
 				priorConstraint_.priorCostWeighting_, priorConstraint_.priorErrorOffset_,
 				&Hstar_lastStateMarg_, &bstar_lastStateMarg_);
-std::cout << "H after:\n" << Hstar_lastStateMarg_ << std::endl;
+//std::cout << "H after:\n" << Hstar_lastStateMarg_ << std::endl;
 	}
 
 	for (auto& parameter : parametersForMarg) {

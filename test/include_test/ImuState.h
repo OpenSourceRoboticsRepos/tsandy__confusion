@@ -53,7 +53,7 @@ public:
 #endif
 
 		parameters_.emplace_back(ParameterBase(T_w_i_.trans.data(), 3, "t_w_i"));
-		parameters_.emplace_back(ParameterBase(T_w_i_.rot.coeffs().data(), 4, std::make_shared<QuatParam>(), "q_w_i"));
+		parameters_.emplace_back(ParameterBase(T_w_i_.rot.coeffs().data(), 4, "q_w_i", false, std::make_shared<QuatParam>()));
 		parameters_.emplace_back(ParameterBase(linVel_.data(), 3, "linVel"));
 		parameters_.emplace_back(ParameterBase(accelBias_.data(), 3, "b_a"));
 		parameters_.emplace_back(ParameterBase(gyroBias_.data(), 3, "b_g"));
@@ -85,7 +85,7 @@ public:
 #endif
 
 		parameters_.emplace_back(ParameterBase(T_w_i_.trans.data(), 3, "t_w_i"));
-		parameters_.emplace_back(ParameterBase(T_w_i_.rot.coeffs().data(), 4, std::make_shared<QuatParam>(), "q_w_i"));
+		parameters_.emplace_back(ParameterBase(T_w_i_.rot.coeffs().data(), 4, "q_w_i", false, std::make_shared<QuatParam>()));
 		parameters_.emplace_back(ParameterBase(linVel_.data(), 3, "linVel"));
 		parameters_.emplace_back(ParameterBase(accelBias_.data(), 3, "b_a"));
 		parameters_.emplace_back(ParameterBase(gyroBias_.data(), 3, "b_g"));
@@ -175,19 +175,15 @@ T_w_t_init.print("First tag pose IC");
 
 		//Add the tag pose to the static parameters
 #ifdef OPT_GRAVITY
-		staticParameters.addParameter(ParameterBase(
-				tagVector_.back()->T_w_t_.trans.data(), 3, nullptr, true, "t_w_t"));
-		staticParameters.addParameter(ParameterBase(
-				tagVector_.back()->T_w_t_.rot.coeffs().data(), 4,
-				std::make_shared<QuatParam>(), true, "q_w_t"));
+		staticParameters.addParameter(ParameterBase(tagVector_.back()->T_w_t_.trans.data(), 3, "t_w_t", true));
+		staticParameters.addParameter(ParameterBase(tagVector_.back()->T_w_t_.rot.coeffs().data(), 4, "q_w_t", true, std::make_shared<QuatParam>()));
 #else
-		staticParameters.addParameter(ParameterBase(
-				tagVector_.back()->T_w_t_.trans.data(), 3, nullptr, true, "t_w_t"));
+		staticParameters.addParameter(ParameterBase(tagVector_.back()->T_w_t_.trans.data(), 3, "t_w_t", true));
 		Eigen::MatrixXd ftrInitialWeighting(2,2);
 		ftrInitialWeighting.setIdentity();
 		ftrInitialWeighting /= tagMeasPtr->tagMeasCalibration_.ftr_init_stddev_;
 		ParameterBase ftrParam(tagVector_.back()->T_w_t_.rot.coeffs().data(), 4,
-				std::make_shared<FixedYawParameterization>(), "q_w_t");
+				"q_w_t", false, std::make_shared<FixedYawParameterization>());
 		ftrParam.setInitialConstraintWeighting(ftrInitialWeighting);
 		staticParameters.addParameter(ftrParam);
 #endif
@@ -294,7 +290,7 @@ std::cout << "\nInitialized tag " << tagMeasPtr->id_ << " to:";
 tagVector_.back()->T_w_t_.print("T_w_t_init");
 			//Add the tag pose to the static parameters
 			staticParameters.addParameter(ParameterBase(tagVector_.back()->T_w_t_.trans.data(), 3, "T_w_t"));
-			staticParameters.addParameter(ParameterBase(tagVector_.back()->T_w_t_.rot.coeffs().data(), 4, std::make_shared<QuatParam>(), "q_w_t"));
+			staticParameters.addParameter(ParameterBase(tagVector_.back()->T_w_t_.rot.coeffs().data(), 4, "q_w_t", false, std::make_shared<QuatParam>()));
 		}
 
 		tagMeasPtr->assignTag(tagVector_[tag_index]);

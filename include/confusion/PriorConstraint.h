@@ -69,7 +69,6 @@ public:
 		priorCostWeighting.block(statePortionLocalSize_, statePortionLocalSize_, param.localSize_, param.localSize_) = param.initialConstraintWeighting_;
 		priorCostWeighting_ = priorCostWeighting;
 //std::cout << "state: priorCostWeighting:\n" << priorCostWeighting_ << std::endl;
-		param.immediatelyAddToPrior_ = false; //So that this isn't done multiple times for the same parameter
 
 		statePriorParameters_.push_back(&param);
 		param.priorConstraintActive_ = true;
@@ -108,7 +107,6 @@ public:
 			priorCostWeighting_ = priorCostWeighting;
 //std::cout << "static: priorCostWeighting size: " << priorCostWeighting_.rows() << std::endl;
 //std::cout << "static: priorCostWeighting:\n" << priorCostWeighting_ << std::endl;
-			param.immediatelyAddToPrior_ = false;
 
 			//Fix the value of the parameter immediately as well
 			//Note that this step is not there for adding state parameters

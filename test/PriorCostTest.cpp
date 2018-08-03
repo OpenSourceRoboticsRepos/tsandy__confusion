@@ -65,7 +65,7 @@ TEST(priorCostTest, ShouldPass) {
 		gyroBias.setRandom();
 		stateParameters.emplace_back(ParameterBase(T_w_i.trans.data(), 3, "t_w_i"));
 		stateParameters.back().setInitialConstraintWeighting(Eigen::Matrix3d::Random());
-		stateParameters.emplace_back(ParameterBase(T_w_i.rot.coeffs().data(), 4, std::make_shared<QuatParam>(), "q_w_i"));
+		stateParameters.emplace_back(ParameterBase(T_w_i.rot.coeffs().data(), 4, "q_w_i", std::make_shared<QuatParam>()));
 		stateParameters.back().setInitialConstraintWeighting(Eigen::Matrix3d::Random());
 		stateParameters.emplace_back(ParameterBase(linVel.data(), 3, "linVel"));
 		stateParameters.back().setInitialConstraintWeighting(Eigen::Matrix3d::Random());
@@ -86,17 +86,17 @@ TEST(priorCostTest, ShouldPass) {
 		paramPose.rot.coeffs().setRandom();
 		paramPose.rot.coeffs().normalize();
 		StaticParameterVector staticParameters;
-		ParameterBase param2(param2data.data(), 2);
+		ParameterBase param2(param2data.data(), 2, "param2");
 		param2.setInitialConstraintWeighting(Eigen::Matrix2d::Random());
-		ParameterBase param2_const(param2cdata.data(), 2, true);
-		ParameterBase param2_other(param2_other_data.data(), 2);
+		ParameterBase param2_const(param2cdata.data(), 2, "param2_const", true);
+		ParameterBase param2_other(param2_other_data.data(), 2, "param2_other");
 		staticParameters.addParameter(param2);
 		staticParameters.addParameter(param2_const);
 		staticParameters.addParameter(param2_other); //This one isnt immediately added to the prior problem
-		ParameterBase transParam(paramPose.trans.data(), 3);
+		ParameterBase transParam(paramPose.trans.data(), 3, "transParam");
 		transParam.setInitialConstraintWeighting(Eigen::Matrix3d::Random());
 		staticParameters.addParameter(transParam);
-		ParameterBase rotParam(paramPose.rot.coeffs().data(), 4, std::make_shared<QuatParam>());
+		ParameterBase rotParam(paramPose.rot.coeffs().data(), 4, "rot", std::make_shared<QuatParam>());
 		rotParam.setInitialConstraintWeighting(Eigen::Matrix3d::Random());
 		staticParameters.addParameter(rotParam);
 

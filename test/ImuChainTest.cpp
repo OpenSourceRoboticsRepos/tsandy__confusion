@@ -46,11 +46,11 @@ public:
 	ImuTestState(bool optGravity, double t = 0.0): StateBase(t, 1, 1) {
 		processChains_[0] = std::make_shared<ImuChain>(optGravity);
 
-		parameters_.emplace_back(ParameterBase(T_w_i_.trans.data(), 3));
-		parameters_.emplace_back(ParameterBase(T_w_i_.rot.coeffs().data(), 4, std::make_shared<QuatParam>()));
-		parameters_.emplace_back(ParameterBase(linVel_.data(), 3));
-		parameters_.emplace_back(ParameterBase(accelBias_.data(), 3));
-		parameters_.emplace_back(ParameterBase(gyroBias_.data(), 3));
+		parameters_.emplace_back(ParameterBase(T_w_i_.trans.data(), 3, "t_w_i"));
+		parameters_.emplace_back(ParameterBase(T_w_i_.rot.coeffs().data(), 4,"q_w_i", false, std::make_shared<QuatParam>()));
+		parameters_.emplace_back(ParameterBase(linVel_.data(), 3, "linVel"));
+		parameters_.emplace_back(ParameterBase(accelBias_.data(), 3, "accelBias"));
+		parameters_.emplace_back(ParameterBase(gyroBias_.data(), 3, "gyroBias"));
 
 		stateGlobalSize_ = 16;
 		stateLocalSize_ = 15;
@@ -103,7 +103,7 @@ TEST(imu_cost_jacob_test, ShouldPass) {
 
 	StaticParameterVector staticParameterVector;
 	Eigen::Vector2d gwr(Eigen::Vector2d::Random());
-	staticParameterVector.addParameter(ParameterBase(gwr.data(), 2));
+	staticParameterVector.addParameter(ParameterBase(gwr.data(), 2, "g_r"));
 
 	bool optGravitySettings[] = {true, false};
 	for (auto optGravity: optGravitySettings) {
