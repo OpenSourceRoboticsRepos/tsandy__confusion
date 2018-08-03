@@ -139,6 +139,12 @@ public:
 					res = false;
 				}
 			}
+
+			if (linkedStartStateParameters_.size() + linkedEndStateParameters_.size() +
+					linkedStaticParameters_.size() != parameterDataVector_.size()) {
+				std::cout << "ERROR in ProcessChain! Mismatch between "
+						" the number of linked parameters and parameter blocks!" << std::endl;
+			}
 		}
 
 		return res;
@@ -151,6 +157,8 @@ public:
 	const double tEnd() const { return tEnd_; }
 	const bool initialized() const { return initialized_; }
 	const bool ready() const { return ready_; }
+
+	//todo Assign a measType in here?
 
 protected:
 

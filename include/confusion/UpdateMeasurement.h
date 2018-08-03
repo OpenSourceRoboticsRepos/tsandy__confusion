@@ -80,6 +80,10 @@ public:
 					" does not have any state parameters assigned to it!" << std::endl;
 				res = false;
 			}
+			if (linkedStateParameters_.size() + linkedStaticParameters_.size() != parameterDataVector_.size()) {
+				std::cout << "ERROR in UpdateMeasurement type " << measType() << "! Mismatch between "
+						" the number of linked parameters and parameter blocks!" << std::endl;
+			}
 		}
 
 		if (!checkDerived())

@@ -111,6 +111,10 @@ public:
 		linkedStaticParameters.push_back(staticParameterVector.getParameter(T_c_i_.rot.coeffs().data()));
 		linkedStaticParameters.push_back(staticParameterVector.getParameter(tag_->T_w_t_.trans.data()));
 		linkedStaticParameters.push_back(staticParameterVector.getParameter(tag_->T_w_t_.rot.coeffs().data()));
+		parameterDataVector.push_back(T_c_i_.trans.data());
+		parameterDataVector.push_back(T_c_i_.rot.coeffs().data());
+		parameterDataVector.push_back(tag_->T_w_t_.trans.data());
+		parameterDataVector.push_back(tag_->T_w_t_.rot.coeffs().data());
 
 		std::unique_ptr<ceres::CostFunction> constFunctionPtr_(new ceres::AutoDiffCostFunction<TagCost, 8, 3, 4, 3, 4, 3, 4>(new TagCost(this)));
 		costFunctionPtr = std::move(constFunctionPtr_);

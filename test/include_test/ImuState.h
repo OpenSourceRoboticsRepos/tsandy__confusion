@@ -29,11 +29,6 @@
 #include "confusion/models/TagMeas.h"
 #include "confusion/models/ImuChain.h"
 
-//#ifdef OPT_GRAVITY
-//#include "hya_est/ImuChainOptGravity.h"
-//#else
-//#include "hya_est/ImuChain.h"
-//#endif
 
 
 enum PROCESS_TYPE {

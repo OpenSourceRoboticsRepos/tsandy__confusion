@@ -316,6 +316,8 @@ TEST(ConFusorTest, ShouldPass) {
 }
 
 int main(int argc, char **argv) {
+	google::InitGoogleLogging(argv[0]);
+
 	srand(time(NULL));
 	std::cout.precision(12);
     testing::InitGoogleTest(&argc, argv);

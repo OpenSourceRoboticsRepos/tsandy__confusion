@@ -116,7 +116,8 @@ public:
 	 * @param optGravity Set true when the roll and pitch of the gravity vector are used as optimized parameters.
 	 * 		When false, the world reference frame must be aligned with gravity.
 	 */
-	ImuChain(bool optGravity = true): ProcessChain("IMU",false), optGravity_(optGravity) { }
+	ImuChain(bool optGravity = true, int startingStateParamIndex = 0):
+		ProcessChain("IMU",false), optGravity_(optGravity) { }
 
 	~ImuChain() {}
 
@@ -210,11 +211,10 @@ public:
 	int residualDimension() { return 15; }
 
 //protected:
-	bool optGravity_;
+	const bool optGravity_;
+	const int startingStateParamIndex_;
 };
 
 #include "confusion/models/impl/ImuChain.h"
-
-
 
 #endif // CONFUSION_IMU_CHAIN_H_
