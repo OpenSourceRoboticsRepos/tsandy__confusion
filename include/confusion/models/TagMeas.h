@@ -62,9 +62,9 @@ public:
 class TagMeas : public UpdateMeasurement {
 public:
 	TagMeas(double t, const int id, const std::array<std::array<double,2>,4> corners, confusion::Pose<double>& T_c_i,
-			const TagMeasCalibration& tagMeasCalibration, int measurementType = 0):
+			const TagMeasCalibration& tagMeasCalibration, int measurementType = 0, int startingStateParamIndex = 0):
 		UpdateMeasurement(measurementType, t, "Tag", false), tag_(nullptr), id_(id), corners_(corners),
-		T_c_i_(T_c_i), tagMeasCalibration_(tagMeasCalibration) { }
+		T_c_i_(T_c_i), tagMeasCalibration_(tagMeasCalibration), startingStateParamIndex_(startingStateParamIndex) { }
 
 	void assignTag(std::shared_ptr<Tag> tag) {
 		if (tag_) {
@@ -91,21 +91,10 @@ public:
 			std::vector<double*>& parameterDataVector,
 			std::vector<ParameterBase*>& linkedStateParameters,
 			std::vector<ParameterBase*>& linkedStaticParameters) {
-		//If measType is 0, we assume that the IMU pose parameters are first in the state vector
-		//Otherwise we assume it is in the base portion of the ifmini state
-		//todo Make this more general, passing an index of the pose translation
-		if (measType() == 0) {
-			linkedStateParameters.push_back(&stateParameters[0]);
-			linkedStateParameters.push_back(&stateParameters[1]);
-			parameterDataVector.push_back(stateParameters[0].data_);
-			parameterDataVector.push_back(stateParameters[1].data_);
-		}
-		else {
-			linkedStateParameters.push_back(&stateParameters[5]);
-			linkedStateParameters.push_back(&stateParameters[6]);
-			parameterDataVector.push_back(stateParameters[5].data_);
-			parameterDataVector.push_back(stateParameters[6].data_);
-		}
+		linkedStateParameters.push_back(&stateParameters[startingStateParamIndex_]);
+		linkedStateParameters.push_back(&stateParameters[startingStateParamIndex_+1]);
+		parameterDataVector.push_back(stateParameters[startingStateParamIndex_].data_);
+		parameterDataVector.push_back(stateParameters[startingStateParamIndex_+1].data_);
 
 		linkedStaticParameters.push_back(staticParameterVector.getParameter(T_c_i_.trans.data()));
 		linkedStaticParameters.push_back(staticParameterVector.getParameter(T_c_i_.rot.coeffs().data()));
@@ -153,6 +142,8 @@ public:
 
 	std::shared_ptr<Tag> tag_;
 	confusion::Pose<double>& T_c_i_;
+
+	const int startingStateParamIndex_; ///< Indicates the index of the state parameters which contains the position of the measured body pose. It is assumed that the orientation is then the next parameter.
 };
 
 template <typename T>
