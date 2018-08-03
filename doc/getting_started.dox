@@ -38,49 +38,32 @@ To create a new state class deriving from StateBase, define the following:
 		static parameters when update measurements are added to a state (e.g. to
 		add new tracked features extracted from the image newly associated with the state).  [ImuState::addUpdateMeasDerived]
 
-To create a new update sensor model deriving from UpdateMeasBase, define the following:
+To create a new update sensor model deriving from UpdateMeasurement, define the following:
 	- Create the constructor, which should take as input any relevant measurement
 		and calibration data and references/pointers to any dependent static parameters (e.g. the
 		visual feature whose observation is the source of the measurement). [TagMeas::TagMeas]
 	- Create the associated cost function, following the normal syntax of the
 		Ceres Solver (see the Ceres Solver documentation for guidance). It is left up to the user to decide what type of cost 
-		function should be used. [TagCost]
-	- Define the addCostToProblem function which should add the cost function
-		for the measurement to the passed Ceres optimization problem using the 
-		standard Ceres syntax and return the residualId. [TagMeas::addCostToProblem]
+		function should be used, though if the dynamicParameters_ flag is false, it 
+		is assumed that Dynamic-type ceres cost funtions are only used if there
+		are more than 10 associated parameter blocks. [TagCost]
+	- Implement the createCostFunction function which creates the cost function
+		for the measurement and specifies which state and static parameters are
+		linked to that cost function. [TagMeas::addCostToProblem]
 	- Specify the residualDimension. [TagMeas::residualDimension]
-	- To link the update measurement and cost to the appropriate static parameters,
-		UpdateMeasBase::staticParameterPointers_ should be populated with the raw 
-		pointers to the static parameter data. This can be done either in the
-		constructor, if the static parameters are known at the time of creation
-		and can be passed to the constructor [TagMeas::TagMeas], or a function can be used to assign
-		them, which can be called in the derived StateBase::initFirstState, 
-		StateBase::createNextState, or StateBase::addUpdateMeas functions. [TagMeas::assignTag]
-	- To link the update measurement to that appropriate state parameters, 
-		UpdateMeasBase::stateParametersActive_ should be populated with the indices
-		of the state parameters that are linked to the update measurement. This can
-		be done similarly as described in the previous step. The state parameter
-		indices refer to the parameter's location in the StateBase::parameters_ vector. [TagMeas::TagMeas]
 		
 To create a new process chain model deriving from ProcessChain, define the following:
-	- Create a derived ProcessMeasBase for this ProcessChain. This class, as
+	- Create a derived ProcessMeasurement class for this ProcessChain. This class, as
 		opposed to the ProcessChain, should hold all of the measurement and 
-		calibration data required and references to 
-		any associated static parameters. [ImuMeas]
+		calibration data required and references to any associated static parameters. [ImuMeas]
 	- Create the associated cost function, following the normal syntax of the
 		Ceres Solver (see the Ceres Solver documentation for guidance). It is left up to the user to decide what type of cost 
-		function should be used. [ImuChain::Evaluate]
-	- Specify which state and static parameters are linked to the chain.
-		- Pointers to the raw data of static parameters should be populated in
-		ProcessChain::staticParameterPointers_. [ImuChain::initialize]
-		- ProcessChain::stateiParametersActive_ and ProcessChain::statejParametersActive_ should be populated with the indices of the state
-		parameters of the preceding and following states, respectively, which are linked to by the measurement. [ImuChain::initialize]
-		- This can be done either in the constructor [ProcessChain::ProcessChain], or in a derived implementation
-		of the initialize function [ProcessChain::initialize] (if these things can only be defined once the
-		process chain contains some measurements).
-	- Define the ProcessChain::addCostToProblem function which should add the associated cost function
-		to the passed Ceres optimization problem using the 
-		standard Ceres syntax and return the residualId. [ImuChain::addCostToProblem]
+		function should be used, though if the dynamicParameters_ flag is false, it 
+		is assumed that Dynamic-type ceres cost funtions are only used if there
+		are more than 10 associated parameter blocks. [ImuChainCostFuntion]
+	- Implement the createCostFunction function which creates the cost function
+		for the measurement and specifies which state and static parameters are
+		linked to that cost function. [ImuChain::createCostFunction]
 	- Specify the ProcessChain::residualDimension. [ImuChain::residualDimension]
 	
 To create a program which runs a ConFusor sensor fusion problem:
@@ -96,7 +79,7 @@ To create a program which runs a ConFusor sensor fusion problem:
 		being added from one or more threads (via i.e. ConFusor::addUpdateMeasurement), and running the estimator (ConFusor::assignMeasurements() and ConFusor::optimize())
 		from another thread.
 	- While the ConFusor exposes the functions to marginalize states and parameters during operation (ConFusor::marginalizeFrontStates, ConFusor::removeIntermediateState), it is up to
-		the user to create the logic to decide when states should be removed. This is typically done between the
+		the user to create the logic to decide when states should be removed. This should be done between the
 		calls to ConFusor::assignMeasurements() and ConFusor::optimize().
 	
 */
