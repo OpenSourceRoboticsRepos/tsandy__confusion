@@ -177,7 +177,7 @@ void ConFusor::optimize() {
 	if (!priorConstraint_.initialized()) {
 		//Set up the prior constraint for the first problem
 		for (int i=0; i<stateVector_.front()->parameters_.size(); ++i) {
-			if (stateVector_.front()->parameters_[i].active_ &&
+			if (stateVector_.front()->parameters_[i].isActive() &&
 					stateVector_.front()->parameters_[i].immediatelyAddToPrior() &&
 					!stateVector_.front()->parameters_[i].priorConstraintActive()) {
 //std::cout << "initializing prior constraint. i=" << i << std::endl;
@@ -191,15 +191,15 @@ void ConFusor::optimize() {
 
 	//Check if there are static parameters that need to be immediately added to the prior constraint
 	for (auto& iter: staticParameters_) {
-		if (iter.second.active_ &&
+		if (iter.second.isActive() &&
 				iter.second.immediatelyAddToPrior() &&
 				!iter.second.priorConstraintActive() &&
-				!iter.second.constant_) {
+				!iter.second.isConstant()) {
 			//Add the parameter to the prior constraint the first time it goes active
 			//todo Make this a separate function in the prior constraint?
 			priorConstraint_.addStaticParameter(iter.second);
 #ifdef OPT_DEBUG
-			std::cout << "Added static parameter with size " << iter.second.size_ <<
+			std::cout << "Added static parameter with size " << iter.second.size() <<
 					" to the problem and immediately activated it." << std::endl;
 #endif
 		}
@@ -209,17 +209,11 @@ void ConFusor::optimize() {
 	PriorCost* priorCostPtr = priorConstraint_.createPriorCost();
 	priorResidualId_ = problem_->AddResidualBlock(priorCostPtr, NULL, priorConstraint_.priorParams_);
 
-	//Activate the parameters linked to the prior constraint
-	for (auto& p: priorConstraint_.statePriorParameters_)
-		p->active_ = true;
-	for (auto& p: priorConstraint_.staticPriorParameters_)
-		p->active_ = true;
-
 	//Add the active state parameters to the problem
 	for(int i=0; i<stateVector_.size(); ++i) {
 		int numParameters = 0;
 		for (int j=0; j<stateVector_[i]->parameters_.size(); ++j) {
-			if (stateVector_[i]->parameters_[j].active_) {
+			if (stateVector_[i]->parameters_[j].isActive()) {
 //std::cout << "Adding state parameter. i=" << i << "; j=" << j << std::endl;
 				stateVector_[i]->parameters_[j].addToProblem(problem_);
 				++numParameters;
@@ -234,12 +228,12 @@ void ConFusor::optimize() {
 	//Add the active static parameters to the problem
 	for (auto& iter: staticParameters_) {
 //	for (int i=0; i<staticParameters_.numParameters(); ++i) {
-		if (iter.second.active_) {
+		if (iter.second.isActive()) {
 			iter.second.addToProblem(problem_);
 
 #ifdef OPT_DEBUG
 			std::cout << "Added static parameter with size " <<
-					iter.second.size_ << " to the problem. priorConstraintActive=" <<
+					iter.second.size() << " to the problem. priorConstraintActive=" <<
 					iter.second.priorConstraintActive() << std::endl;
 #endif
 		}
@@ -341,7 +335,7 @@ void ConFusor::getResiduals(Eigen::VectorXd& priorResidual,
 //	int numStateParams = 0;
 //	int numStaticParams = 0;
 //	for (int j=0; j<stateVector_.front()->parameters_.size(); ++j) {
-//		if (stateVector_.front()->parameters_[j].active_ && !stateVector_.front()->parameters_[j].constant_) {
+//		if (stateVector_.front()->parameters_[j].isActive() && !stateVector_.front()->parameters_[j].isConstant()) {
 //			marginalizedParams_.push_back(FixedParameter(stateVector_.front()->parameters_[j]));
 //			priorParams_.push_back(stateVector_.front()->parameters_[j].data_);
 //			++numStateParams;
@@ -398,7 +392,7 @@ void ConFusor::marginalizeFrontStates(int numStatesToMarginalize, StateVector* s
 	int margParamLocalSize = 0;
 	for (int i=0; i<numStatesToMarginalize; ++i) {
 		for (int j=0; j<stateVector_[i]->parameters_.size(); ++j) {
-			if (stateVector_[i]->parameters_[j].active_ && !stateVector_[i]->parameters_[j].constant_) {
+			if (stateVector_[i]->parameters_[j].isActive() && !stateVector_[i]->parameters_[j].isConstant()) {
 				priorParameterBlocks.push_back(stateVector_[i]->parameters_[j].data_);
 				margParamLocalSize += stateVector_[i]->parameters_[j].localSize();
 			}
@@ -425,7 +419,7 @@ void ConFusor::marginalizeFrontStates(int numStatesToMarginalize, StateVector* s
 	priorConstraint_.statePortionLocalSize_ = stayParamLocalSize;
 	priorConstraint_.priorParameterLocalSize_ = priorConstraint_.statePortionLocalSize_ + priorConstraint_.staticPortionLocalSize_;
 //	for (int j=0; j<stateVector_[numStatesToMarginalize]->parameters_.size(); ++j) {
-//		if (stateVector_[numStatesToMarginalize]->parameters_[j].active_ && !stateVector_[numStatesToMarginalize]->parameters_[j].constant_)
+//		if (stateVector_[numStatesToMarginalize]->parameters_[j].isActive() && !stateVector_[numStatesToMarginalize]->parameters_[j].isConstant())
 //			priorParameterBlocks.push_back(stateVector_[numStatesToMarginalize]->parameters_[j].data_);
 //	}
 

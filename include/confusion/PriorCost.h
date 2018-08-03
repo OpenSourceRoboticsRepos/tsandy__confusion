@@ -40,7 +40,7 @@ public:
 
 		//Do the bookkeeping on the parameter sizes for ceres
 		for (const auto &param: marginalizedParams) {
-			param_sizes->push_back(param.size_);
+			param_sizes->push_back(param.size());
 			priorParameterLocalDim += param.localSize();
 		}
 
@@ -79,27 +79,27 @@ public:
 		//Evaluate for the static parameters
 		for (int i=0; i<marginalizedParams_.size(); ++i) {
 //std::cout << "i=" << i << "; errorSize: " << errorSize << std::endl;
-			if (!marginalizedParams_[i].constant_) {
+			if (!marginalizedParams_[i].isConstant()) {
 				if (marginalizedParams_[i].parameterization_) {
 //std::cout << "i=" << i << "; p0_check=" << marginalizedParams_[i].copyOfData_[0] << "; p0=" << x[0][0] << std::endl;
 					marginalizedParams_[i].parameterization_->boxMinus(
 							marginalizedParams_[i].copyOfData_.data(), x[i],
 							e.data()+residualIndex);
 					if (jacobians && jacobians[i]) {
-//std::cout << "getting local jacobian for param " << i << " of size " << marginalizedParams_[i].size_ << " and local size " << marginalizedParams_[i].localSize() << std::endl;
+//std::cout << "getting local jacobian for param " << i << " of size " << marginalizedParams_[i].size() << " and local size " << marginalizedParams_[i].localSize() << std::endl;
 						Eigen::MatrixXd dd_dxi =
 								marginalizedParams_[i].parameterization_->boxMinusJacobian(
 								marginalizedParams_[i].copyOfData_.data(), x[i]);
 //std::cout << "dd_dxi: " << dd_dxi << std::endl;
 						Eigen::Map<Eigen::Matrix<double,Eigen::Dynamic,Eigen::Dynamic,Eigen::RowMajor> > de_dxi(
-								jacobians[i], errorSize, marginalizedParams_[i].size_);
+								jacobians[i], errorSize, marginalizedParams_[i].size());
 //std::cout << "W portion: " << W.block(0, residualIndex, errorSize, marginalizedParams_[i].localSize()) << std::endl;
 						de_dxi = W.block(0, residualIndex, errorSize, marginalizedParams_[i].localSize()) * dd_dxi;
 					}
 				}
 				else {
 					//No local parameterization
-					for (int j=0; j<marginalizedParams_[i].size_; ++j) {
+					for (int j=0; j<marginalizedParams_[i].size(); ++j) {
 						e[residualIndex+j] = marginalizedParams_[i].copyOfData_(j) - x[i][j];
 //std::cout << "xi_param=" << x[i][j] << "; xi_marg=" << marginalizedParams_[i].copyOfData_(j) << std::endl;
 					}
@@ -107,8 +107,8 @@ public:
 //std::cout << "getting jacobian for param " << i << std::endl;
 						//The Jacobian is W.col[xi]*Identity
 						Eigen::Map<Eigen::Matrix<double,Eigen::Dynamic,Eigen::Dynamic,Eigen::RowMajor> > de_dxi(
-								jacobians[i], errorSize, marginalizedParams_[i].size_);
-						de_dxi = -1.0 * W.block(0, residualIndex, errorSize, marginalizedParams_[i].size_);
+								jacobians[i], errorSize, marginalizedParams_[i].size());
+						de_dxi = -1.0 * W.block(0, residualIndex, errorSize, marginalizedParams_[i].size());
 					}
 				}
 				residualIndex += marginalizedParams_[i].localSize();

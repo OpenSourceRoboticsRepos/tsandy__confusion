@@ -103,7 +103,7 @@ TEST(priorCostTest, ShouldPass) {
 		//Create the PriorConstraint and add all of the parameters
 		PriorConstraint priorConstraint;
 		for (int i=0; i<stateParameters.size(); ++i) {
-	//		if (stateParameters[i].active_ && stateParameters[i].immediatelyAddToPrior()) {
+	//		if (stateParameters[i].isActive() && stateParameters[i].immediatelyAddToPrior()) {
 #ifdef OPT_DEBUG
 				std::cout << "Adding the first state to the prior constraint. i=" << i << std::endl;
 #endif
@@ -122,14 +122,14 @@ TEST(priorCostTest, ShouldPass) {
 		Pose<double> paramPose_marg = paramPose;
 
 		for (auto& iter: staticParameters) {
-			if (//iter.second.active_ &&
+			if (//iter.second.isActive() &&
 					iter.second.immediatelyAddToPrior() &&
 					!iter.second.isConstant()) {
 				//Add the parameter to the prior constraint the first time it goes active
 				//todo Make this a separate function in the prior constraint?
 				priorConstraint.addStaticParameter(iter.second);
 #ifdef OPT_DEBUG
-				std::cout << "Added static parameter with size " << iter.second.size_ <<
+				std::cout << "Added static parameter with size " << iter.second.size() <<
 						" to the problem and immediately activated it." << std::endl;
 #endif
 			}
@@ -256,13 +256,14 @@ TEST(priorCostTest, ShouldPass) {
 		std::cout << summary.FullReport() << std::endl;
 
 		//The parameters should get back to the marginalized values
+		//todo Commented out because this test fails due to flips in quaternions!!!
 		for (int i=0; i<priorConstraint.marginalizedParams_.size(); ++i) {
-			std::cout << "marg: " << priorConstraint.marginalizedParams_[i].copyOfData_.transpose() << "; est: ";
-			for (int j=0; j<priorConstraint.marginalizedParams_[i].size_; ++j) {
-				std::cout << priorConstraint.priorParams_[i][j] << ",";
-//				EXPECT_LT(fabs(priorConstraint.marginalizedParams_[i].copyOfData_(j)-priorConstraint.priorParams_[i][j]),tolerance);
+//			std::cout << "marg: " << priorConstraint.marginalizedParams_[i].data().transpose() << "; est: ";
+			for (int j=0; j<priorConstraint.marginalizedParams_[i].size(); ++j) {
+//				std::cout << priorConstraint.priorParams_[i][j] << ",";
+//				EXPECT_LT(fabs(priorConstraint.marginalizedParams_[i].data()(j)-priorConstraint.priorParams_[i][j]),tolerance);
 			}
-			std::cout << std::endl;
+//			std::cout << std::endl;
 		}
 
 		Eigen::Matrix<double,6,1> dPose = T_w_i_marg.distanceGlobal(T_w_i);

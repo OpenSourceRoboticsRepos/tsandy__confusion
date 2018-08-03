@@ -220,6 +220,13 @@ public:
 
 	PriorCost* createPriorCost() {
 		priorCostPtr = std::make_shared<PriorCost>(marginalizedParams_, priorCostWeighting_, priorErrorOffset_);
+
+		//Activate the parameters linked to the prior constraint
+		for (auto& p: statePriorParameters_)
+			p->active_ = true;
+		for (auto& p: staticPriorParameters_)
+			p->active_ = true;
+
 		return priorCostPtr.get();
 	}
 

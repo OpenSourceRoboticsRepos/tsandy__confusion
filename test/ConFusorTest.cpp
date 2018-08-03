@@ -57,7 +57,7 @@ confusion::Pose<double> T_c_i;
 std::vector<double> saveStaticParameterValues(const StaticParameterVector& staticParameters) {
 	std::vector<double> values;
 	for (auto&& staticParameter : staticParameters) {
-		for (std::size_t i = 0; i < staticParameter.second.size_; ++i) {
+		for (std::size_t i = 0; i < staticParameter.second.size(); ++i) {
 			values.push_back(staticParameter.first[i]);
 		}
 	}
@@ -227,14 +227,14 @@ void runConFusor(std::deque<std::shared_ptr<ImuMeas>>& imuMeasVec,
 
 
 	//Optimize Tci
-	conFusor.staticParameters_.getParameter(T_c_i.trans.data())->constant_ = false;
-	conFusor.staticParameters_.getParameter(T_c_i.rot.coeffs().data())->constant_ = false;
+	conFusor.staticParameters_.getParameter(T_c_i.trans.data())->unsetConstant();
+	conFusor.staticParameters_.getParameter(T_c_i.rot.coeffs().data())->unsetConstant();
 
 	std::vector<double> conFusorStaticParameters = saveStaticParameterValues(conFusor.staticParameters_);
 
 	// Disturb parameter to make it harder for batchFusor
 	for (auto&& staticParameter : conFusor.staticParameters_) {
-		for (std::size_t i = 0; i < staticParameter.second.size_; ++i) {
+		for (std::size_t i = 0; i < staticParameter.second.size(); ++i) {
 			staticParameter.first[i] * 0.9;
 		}
 	}

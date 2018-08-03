@@ -46,7 +46,7 @@ public:
 	void addParameter(ParameterBase param) {
 		parameterMap_.emplace(std::make_pair(param.data_, param));
 //		parameterMap_[param.data_] = param;
-		globalSize_ += param.size_;
+		globalSize_ += param.size();
 	}
 
 	//todo Returned address should be constant

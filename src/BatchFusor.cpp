@@ -116,7 +116,7 @@ void BatchFusor::buildProblem() {
 	for(int i=0; i<stateVector_.size(); ++i) {
 		int numParameters = 0;
 		for (int j=0; j<stateVector_[i]->parameters_.size(); ++j) {
-			if (stateVector_[i]->parameters_[j].active_) {
+			if (stateVector_[i]->parameters_[j].isActive()) {
 //std::cout << "i=" << i << "; j=" << j << std::endl;
 				stateVector_[i]->parameters_[j].addToProblem(problem_);
 				++numParameters;
@@ -130,12 +130,12 @@ void BatchFusor::buildProblem() {
 
 	//Add the active static parameters to the problem
 	for (auto& iter: staticParameters_) {
-		if (iter.second.active_) {
+		if (iter.second.isActive()) {
 			iter.second.addToProblem(problem_);
 
 #ifdef OPT_DEBUG
 			std::cout << "Added static parameter with size " <<
-					iter.second.size_ << " to the problem. priorConstraintActive=" <<
+					iter.second.size() << " to the problem. priorConstraintActive=" <<
 					iter.second.priorConstraintActive() << std::endl;
 #endif
 		}

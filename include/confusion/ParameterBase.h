@@ -23,8 +23,10 @@
 #include <ceres/ceres.h>
 #include "confusion/LocalParameterization.h"
 
-
-//This does not take ownership of the parameter data
+/**
+ * Class containing all of the internal status information of estimated parameters (either
+ * as part of a state or static parameter).
+ */
 class ParameterBase {
 	friend class FixedParameter;
 	friend class PriorConstraint;
@@ -84,7 +86,10 @@ public:
 		immediatelyAddToPrior_ = true;
 	}
 
-	//todo Use the active flag instead of HasParameterBlock. Need to set the parameter active even if it is constant, though.
+	/**
+	 * Add the parameter to the current optimization problem being built
+	 * @param problem Pointer to the ceres optimization problem
+	 */
 	void addToProblem(ceres::Problem* problem) const {
 		if (constant_) {
 			//todo Remove this check once I am sure that its not needed
@@ -99,16 +104,14 @@ public:
 		}
 	}
 
-	//Called from StateBase::addNewParametersToPrior when marginalizing a state
-//	void addParameterToPrior(PriorConstraint& priorConstraint) {
-//		if (!constant_ && !priorConstraintActive_) {
-//			priorConstraint.addStaticParameter(*this);
-//			std::cout << "Added static parameter with size " << size_ << " to the prior problem" << std::endl;
-//		}
-//	}
-
-	//Clone the parameter, copying the data into the desired location, but preserving the internal state of the parameter
-	//This is used for passing that state of parameters within the state over time
+	//
+	/**
+	 * Clone the parameter, copying the current data values into the new parameter, but
+	 * maintaining the current parameter's internal state. This is used when a
+	 * new state is created from the previous state during online operation.
+	 * @param data The address of the new parameter data
+	 * @return The cloned ParameterBase
+	 */
 	ParameterBase clone(double* data) const {
 		ParameterBase param(data, size_, name_, constant_, parameterization_);
 
@@ -123,6 +126,9 @@ public:
 		return param;
 	}
 
+	/**
+	 * Convenience function to print the current data values
+	 */
 	void toCout() const {
 		std::cout << "[";
 		for(int i=0; i<size_; ++i) {
@@ -133,6 +139,12 @@ public:
 		std::cout << "]";
 	}
 
+	/**
+	 * Set the parameter constant. This should only be used before sensor fusion
+	 * has started! If you want to set a parameter constant during operation
+	 * use ConFusor::setStaticParamsConstant. Setting a state parameter constant
+	 * during operation is not yet supported.
+	 */
 	void setConstant() {
 		if (priorConstraintActive_) {
 			//todo Note that it is not yet supported to set parameters of the
@@ -145,6 +157,10 @@ public:
 		}
 		constant_ = true;
 	}
+	/**
+	 * Set the parameter to be optimized, starting from the creation of the next
+	 * optimization problem.
+	 */
 	void unsetConstant() { constant_ = true; }
 
 	const size_t size() const { return size_; }
@@ -156,26 +172,26 @@ public:
 	const int priorConstraintLocalPosition() const { return priorConstraintLocalPosition_; }
 	const std::string name() const { return name_; }
 
-	double* data_;
+	double* data_; ///< Address of the associated parameter data. The ParameterBase does not take ownership of the data.
+	std::shared_ptr<LocalParameterizationBase> parameterization_; ///< Pointer to the parameter's local parameterization. Set to nullptr when no local parameterization is active.
+	bool active_ = false; ///< This flag indicates if the parameter is linked to any of the cost functions in the current optimization problem.
+							//todo It needs to be set by many different classes, so it is left public for now
 
-
-
-	size_t size_; //The size of the parameter before applying the local parameterization (e.g. 4 for a quaternion)
-	size_t localSize_;
-	std::shared_ptr<LocalParameterizationBase> parameterization_; //Would be nice not to have this here to avoid the ceres dependency. Also, does ceres have to take ownership of the parameterization?
-	bool constant_ = false;
-	bool active_ = false;
 protected:
-	bool immediatelyAddToPrior_ = false; ///< When true, a prior distribution on this parameter is specified, and the parameter will be immediately added to the prior constraint when it first goes active
-	Eigen::MatrixXd initialConstraintWeighting_; //When a parameter should have some prior constraint when starting fusion, this weighting will be applied for it in the prior constraint when it is first active for a connected marginalized state.
-	bool priorConstraintActive_ = false;
-	int priorConstraintLocalPosition_; //Indicates where the parameter sits among the static parameters (NOT including the state parameters!) in the prior constraint.
+	size_t size_; ///< Global size of the parameter (e.g. 4 for a quaternion)
+	size_t localSize_; ///< Local size of the parameter (e.g. 3 for a quaternion)
+	bool constant_ = false; ///< When true, the parameter will not be optimized
+	std::string name_; ///< Name of the parameter. Just used for diagnostics.
 
-	std::string name_ = "";
+	bool immediatelyAddToPrior_ = false; ///< When true, a prior distribution on this parameter is specified, and the parameter will be immediately added to the prior constraint when it first goes active
+	Eigen::MatrixXd initialConstraintWeighting_; ///< The inverse standard deviation for the prior confidence in the parameter values
+	bool priorConstraintActive_ = false; ///< Indicates if this parameter is linked to the prior constraint of the current problem
+	int priorConstraintLocalPosition_; ///< Indicates where the parameter sits among the static parameters (NOT including the state parameters!) in the prior constraint.
 };
 
 //This class copies and fixes the values of a parameter for use in marginalization
 class FixedParameter {
+	friend class PriorCost;
 public:
 	FixedParameter(ParameterBase paramIn): size_(paramIn.size_),
 			localSize_(paramIn.localSize_),	parameterization_(paramIn.parameterization_),
@@ -189,12 +205,13 @@ public:
 	const size_t localSize() const { return localSize_; }
 	const bool isConstant() const { return constant_; }
 	const std::string name() const { return name_; }
+	const Eigen::VectorXd data() const { return copyOfData_; }
 
 protected:
 	Eigen::VectorXd copyOfData_;
 	size_t size_; //The size of the parameter before applying the local parameterization (e.g. 4 for a quaternion)
 	size_t localSize_;
-	std::shared_ptr<LocalParameterizationBase> parameterization_; //Would be nice not to have this here to avoid the ceres dependency. Also, does ceres have to take ownership of the parameterization?
+	std::shared_ptr<LocalParameterizationBase> parameterization_;
 	bool constant_;
 	std::string name_;
 };
