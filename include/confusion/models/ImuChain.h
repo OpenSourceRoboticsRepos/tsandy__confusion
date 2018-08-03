@@ -115,9 +115,14 @@ public:
 	 * Constructor
 	 * @param optGravity Set true when the roll and pitch of the gravity vector are used as optimized parameters.
 	 * 		When false, the world reference frame must be aligned with gravity.
+	 * @param startingStateParamIndex The state parameter indices linked to this
+	 * 		measurement model start at the specified index. It is then assumed that
+	 * 		the IMU translation, rotation, linear velocity, accel bias, and gyro
+	 * 		bias are ordered sequentially in this order starting from that index.
 	 */
 	ImuChain(bool optGravity = true, int startingStateParamIndex = 0):
-		ProcessChain("IMU",false), optGravity_(optGravity) { }
+		ProcessChain("IMU",false), optGravity_(optGravity),
+		startingStateParamIndex_(startingStateParamIndex) { }
 
 	~ImuChain() {}
 
@@ -132,56 +137,28 @@ public:
 			std::vector<ParameterBase*>& linkedStaticParameters) {
 		auto firstMeasPtr = std::dynamic_pointer_cast<ImuMeas>(measurements_.front());
 
-		//This selects whether the end-effector or the base component of the state is effected
-		//todo Make this more general by passing a first state parameter index?
-		if (measurements_.front()->measType() == 0) {
-			linkedStartStateParameters.push_back(&startStateParameters[0]);
-			linkedStartStateParameters.push_back(&startStateParameters[1]);
-			linkedStartStateParameters.push_back(&startStateParameters[2]);
-			linkedStartStateParameters.push_back(&startStateParameters[3]);
-			linkedStartStateParameters.push_back(&startStateParameters[4]);
+		linkedStartStateParameters.push_back(&startStateParameters[startingStateParamIndex_]);
+		linkedStartStateParameters.push_back(&startStateParameters[startingStateParamIndex_+1]);
+		linkedStartStateParameters.push_back(&startStateParameters[startingStateParamIndex_+2]);
+		linkedStartStateParameters.push_back(&startStateParameters[startingStateParamIndex_+3]);
+		linkedStartStateParameters.push_back(&startStateParameters[startingStateParamIndex_+4]);
 
-			linkedEndStateParameters.push_back(&endStateParameters[0]);
-			linkedEndStateParameters.push_back(&endStateParameters[1]);
-			linkedEndStateParameters.push_back(&endStateParameters[2]);
-			linkedEndStateParameters.push_back(&endStateParameters[3]);
-			linkedEndStateParameters.push_back(&endStateParameters[4]);
+		linkedEndStateParameters.push_back(&endStateParameters[startingStateParamIndex_]);
+		linkedEndStateParameters.push_back(&endStateParameters[startingStateParamIndex_+1]);
+		linkedEndStateParameters.push_back(&endStateParameters[startingStateParamIndex_+2]);
+		linkedEndStateParameters.push_back(&endStateParameters[startingStateParamIndex_+3]);
+		linkedEndStateParameters.push_back(&endStateParameters[startingStateParamIndex_+4]);
 
-			parameterDataVector.push_back(startStateParameters[0].data_);
-			parameterDataVector.push_back(startStateParameters[1].data_);
-			parameterDataVector.push_back(startStateParameters[2].data_);
-			parameterDataVector.push_back(startStateParameters[3].data_);
-			parameterDataVector.push_back(startStateParameters[4].data_);
-			parameterDataVector.push_back(endStateParameters[0].data_);
-			parameterDataVector.push_back(endStateParameters[1].data_);
-			parameterDataVector.push_back(endStateParameters[2].data_);
-			parameterDataVector.push_back(endStateParameters[3].data_);
-			parameterDataVector.push_back(endStateParameters[4].data_);
-		}
-		else {
-			linkedStartStateParameters.push_back(&startStateParameters[5]);
-			linkedStartStateParameters.push_back(&startStateParameters[6]);
-			linkedStartStateParameters.push_back(&startStateParameters[7]);
-			linkedStartStateParameters.push_back(&startStateParameters[8]);
-			linkedStartStateParameters.push_back(&startStateParameters[9]);
-
-			linkedEndStateParameters.push_back(&endStateParameters[5]);
-			linkedEndStateParameters.push_back(&endStateParameters[6]);
-			linkedEndStateParameters.push_back(&endStateParameters[7]);
-			linkedEndStateParameters.push_back(&endStateParameters[8]);
-			linkedEndStateParameters.push_back(&endStateParameters[9]);
-
-			parameterDataVector.push_back(startStateParameters[5].data_);
-			parameterDataVector.push_back(startStateParameters[6].data_);
-			parameterDataVector.push_back(startStateParameters[7].data_);
-			parameterDataVector.push_back(startStateParameters[8].data_);
-			parameterDataVector.push_back(startStateParameters[9].data_);
-			parameterDataVector.push_back(endStateParameters[5].data_);
-			parameterDataVector.push_back(endStateParameters[6].data_);
-			parameterDataVector.push_back(endStateParameters[7].data_);
-			parameterDataVector.push_back(endStateParameters[8].data_);
-			parameterDataVector.push_back(endStateParameters[9].data_);
-		}
+		parameterDataVector.push_back(startStateParameters[startingStateParamIndex_].data_);
+		parameterDataVector.push_back(startStateParameters[startingStateParamIndex_+1].data_);
+		parameterDataVector.push_back(startStateParameters[startingStateParamIndex_+2].data_);
+		parameterDataVector.push_back(startStateParameters[startingStateParamIndex_+3].data_);
+		parameterDataVector.push_back(startStateParameters[startingStateParamIndex_+4].data_);
+		parameterDataVector.push_back(endStateParameters[startingStateParamIndex_].data_);
+		parameterDataVector.push_back(endStateParameters[startingStateParamIndex_+1].data_);
+		parameterDataVector.push_back(endStateParameters[startingStateParamIndex_+2].data_);
+		parameterDataVector.push_back(endStateParameters[startingStateParamIndex_+3].data_);
+		parameterDataVector.push_back(endStateParameters[startingStateParamIndex_+4].data_);
 
 		if (optGravity_) {
 			linkedStaticParameters.push_back(
