@@ -181,7 +181,6 @@ public:
 	bool enable = true; ///< If false, this measurement will be ignored and not considered when building the sensor fusion problems.
 
 protected:
-
 	/**
 	 * @brief Add the associated cost function to the optimization problem. This
 	 * is called every time the MHE problem is built and solved.
@@ -316,7 +315,6 @@ protected:
 	 * This should reset any internal memory in the derived ProcessChain when reset() is called.
 	 */
 	virtual void derivedReset() { };
-
 
 
 	std::vector<ParameterBase*> linkedStartStateParameters_; ///< The parameters of the leading state which are linked to this ProcessChain
