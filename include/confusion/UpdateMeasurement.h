@@ -116,6 +116,9 @@ public:
 	const int measType() const { return measType_; }
 	const double t() const { return t_; }
 	const bool initialized() const { return initialized_; }
+	const std::string name() const { return name_; }
+
+	bool enable = true; ///< If false, this measurement will be ignored and not considered when building the sensor fusion problems.
 
 protected:
 
@@ -130,7 +133,7 @@ protected:
 			std::vector<ParameterBase>& stateParameters,
 			StaticParameterVector& staticParameterVector,
 			ceres::ResidualBlockId& residualBlockId) {
-		if (dynamicParameters_ || !initialized_) {
+		if (enable && (dynamicParameters_ || !initialized_)) {
 			costFunctionPtr_.reset();
 			lossFunctionPtr_.reset();
 			parameterDataVector_.clear();

@@ -26,15 +26,15 @@
 /**
  * Base class for process measurements. This is typically just a bin for the
  * measurement data and references to any relevant calibration data, with the
- * sensor model / cost function implemented in the corresponding ProcessChain.
+ * sensor model and cost function implemented in the corresponding ProcessChain.
  */
 class ProcessMeasurement {
 public:
 	/**
-	 * Base class constructor
+	 * Construct a process measurement
 	 *
 	 * @param measType The integer identifier for the measurement type.
-	 * @param t The timestamp for the measurement
+	 * @param t Measurement timestamp
 	 */
 	ProcessMeasurement(int measType, double t): measType_(measType), t_(t) { }
 	virtual ~ProcessMeasurement() { }
@@ -47,9 +47,8 @@ protected:
 	double t_; ///< Timestamp
 };
 
-//Process meas cost functions are always built from a chain of process measurements linking two states
 /**
- * The base class for a chain of process measurements linking two states.
+ * The base class for a chain of process measurements linking two subsequent state instances.
  */
 class ProcessChain {
 	friend class StateBase;
@@ -58,18 +57,41 @@ class ProcessChain {
 	friend class Diagram;
 public:
 	/**
-	 * The constructor is empty so that the ProcessChains can be created within
-	 * the StateBase constructor before any measurements have been received and
-	 * before the sensor fusion problem has been set up.
+	 * Construct and empty ProcessChain
+	 *
+	 * @param name Name of the associated measurement type
+	 * @param dynamicParameters When true, the cost function will be built for
+	 * 			each optimization problem. If false, the cost function is built
+	 * 			once and then used over subsequent fusion problems.
 	 */
 	ProcessChain(std::string name, bool dynamicParameters):
 		name_(name), dynamicParameters_(dynamicParameters) { }
 
 	virtual ~ProcessChain() { }
 
-	//The user should create the cost function and fill in the stateParametersActive_ and staticParameterPointers_
-	//Return true when the cost function was successfully created
-	//Only called once, then the cost function is held until destruction
+	/**
+	 * @brief Create the cost function for this ProcessChain and establish the links
+	 * between the cost function and the state and static parameters.
+	 *
+	 * Create the cost function for this ProcessChain and establish the links
+	 * between the cost function and the state and static parameters. If
+	 * dynamicParameters_ is true, this will be called during the creation of
+	 * every optimization problem, otherwise it will be called once and the same
+	 * cost function and linkings will be used until destruction. Note that if
+	 * dynamicParameters_ is false, it is assumed that a dynamic ceres cost function
+	 * type is not used, unless more than 10 parameters are used in the cost function.
+	 *
+	 * @param startStateParameters The vector parameters which make up the leading state
+	 * @param endStateParameters The vector parameters which make up the trailing state
+	 * @param staticParameterVector The vector static parameters currently active
+	 * @param costFunctionPtr This should be populated with the created cost function
+	 * @param lossFunctionPtr This should be populated with the created loss function. Set this as null when no loss function should be used.
+	 * @param parameterDataVector This should be populated with the ordered vector of parameter data pointers used in the cost function
+	 * @param linkedStartStateParameters Pointers to the leading state parameters which are linked to this cost function
+	 * @param linkedEndStateParameters Pointers to the trailing state parameters which are linked to this cost function
+	 * @param linkedStaticParameters Pointers to the static parameters which are linked to this cost function
+	 * @return Return true when the cost function was successfully created and can be used in the sensor fusion problem
+	 */
 	virtual bool createCostFunction(std::vector<ParameterBase>& startStateParameters,
 			std::vector<ParameterBase>& endStateParameters,
 			StaticParameterVector& staticParameterVector,
@@ -81,18 +103,13 @@ public:
 			std::vector<ParameterBase*>& linkedStaticParameters) = 0;
 
 	/**
-	 * @brief Assign the state and static parameters to the process chain,
+	 * @brief Assign the times of the leading and trailing states
 	 *
 	 * This is called by the MeasurementManager once a complete set of process measurements
-	 * between two state instances have been received.
+	 * between two state instances has been received.
 	 *
-	 * @param xi_parameters The parameters of the state at the front end of the
-	 * process chain.
-	 * @param ti The time of the state at the front end of the process chain.
-	 * @param xj_parameters The parameters of the state at the back end of the
-	 * process chain.
-	 * @param tj The time of the state at the back end of the process chain.
-	 * @param staticParameterVector The static parameters in the sensor fusion problem.
+	 * @param tStart The time of the state at the front end of the process chain.
+	 * @param tEnd The time of the state at the back end of the process chain.
 	 */
 	void assignTimes(double tStart, double tEnd) {
 		tStart_ = tStart;
@@ -101,7 +118,7 @@ public:
 	}
 
 	/**
-	 * The dimension of the residual function.
+	 * The dimension of the residual computed by the associated cost function.
 	 */
 	virtual int residualDimension() = 0;
 
@@ -157,24 +174,31 @@ public:
 	const double tEnd() const { return tEnd_; }
 	const bool initialized() const { return initialized_; }
 	const bool ready() const { return ready_; }
+	const std::string name() const { return name_; }
 
-	//todo Assign a measType in here?
+	//todo Assign a measType in here as well or only get it through the ProcessMeasurements?
+
+	bool enable = true; ///< If false, this measurement will be ignored and not considered when building the sensor fusion problems.
 
 protected:
 
 	/**
 	 * @brief Add the associated cost function to the optimization problem. This
-	 * will be called every time the MHE problem is built and solved.
+	 * is called every time the MHE problem is built and solved.
 	 *
-	 * @param problem A pointer to the underlying Ceres problem
-	 * @return The residual id of the associated residual function. This is then used by the ConFusor during state marginalization.
+	 * @param problem Pointer to the underlying Ceres problem
+	 * @param startStateParameters The vector of parameters associated with the leading state
+	 * @param endStateParameters The vector of parameters associated with the trailing state
+	 * @param staticParameterVector The vector of static parameters
+	 * @param residualBlockId The ceres-assigned block id is filled in here
+	 * @return Return true when the cost function was successfully added to the problem, false otherwise
 	 */
 	 bool addCostToProblem(ceres::Problem* problem,
 			std::vector<ParameterBase>& startStateParameters,
 			std::vector<ParameterBase>& endStateParameters,
 			StaticParameterVector& staticParameterVector,
 			ceres::ResidualBlockId& residualBlockId) {
-		if (dynamicParameters_ || !initialized_) {
+		if (enable && (dynamicParameters_ || !initialized_)) {
 			costFunctionPtr_.reset();
 			lossFunctionPtr_.reset();
 			parameterDataVector_.clear();
@@ -295,22 +319,20 @@ protected:
 
 
 
-	std::vector<ParameterBase*> linkedStartStateParameters_; ///< Pointer to the state parameter vector for the associated state
-	std::vector<ParameterBase*> linkedEndStateParameters_; ///< Pointer to the state parameter vector for the associated state
-	std::vector<ParameterBase*> linkedStaticParameters_; ///< Vector of pointers to the linked StaticParameters.
-												   ///< This is populated internally by ConFusion using the staticParameterPointers_.
+	std::vector<ParameterBase*> linkedStartStateParameters_; ///< The parameters of the leading state which are linked to this ProcessChain
+	std::vector<ParameterBase*> linkedEndStateParameters_; ///< The parameters of the trailing state which are linked to this ProcessChain
+	std::vector<ParameterBase*> linkedStaticParameters_; ///< The static parameters which are linked to this ProcessChain
 
-	std::unique_ptr<ceres::CostFunction> costFunctionPtr_; ///< Shared pointer to the underlying cost function. The measurement classes hold ownership to the cost function so that it can potentially be reused of multiple sensor fusion problems
-	std::unique_ptr<ceres::LossFunction> lossFunctionPtr_;
-	std::vector<double*> parameterDataVector_;
+	std::unique_ptr<ceres::CostFunction> costFunctionPtr_; ///< Pointer to the underlying cost function. The measurement classes hold ownership to the cost function so that it can be reused over multiple sensor fusion problems.
+	std::unique_ptr<ceres::LossFunction> lossFunctionPtr_; ///< Pointer to the associated loss function. The measurement classes hold ownership to the cost function so that it can be reused over multiple sensor fusion problems. When no loss function is used, set to null.
+	std::vector<double*> parameterDataVector_; ///< The vector of all parameter block addresses linked to the cost function. This is what is sent to ceres when the cost function is added to the ceres optimization problem.
 
 private:
 	double tStart_ = 0.0; ///< The timestamp of the state at the front end of the process chain.
 	double tEnd_ = 0.0; ///< The timestamp of the state at the back end of the process chain.
-	std::string name_; ///< Name assigned to the measurement type. This is only used for printing and for the automatically generated MHE diagrams
+	std::string name_; ///< Name assigned to the measurement type. This is only used for diagnostics and for the automatically generated MHE diagrams.
 	bool dynamicParameters_; ///< If true, the parameters assigned to the class can be changed after the cost function is build the first time.
-	bool initialized_ = false; ///< Indicates if the measurement should be used for optimization. If this is false, it won't be used in the ConFusor.
-							   ///< This can be set by false by the user to ignore certain measurements when desired.
+	bool initialized_ = false; ///< Indicates if the associated cost function is active in the current optimization problem.
 	bool ready_ = false; ///< This is set true once all of the ProcessMeasurements have been added and the start and end times have been assigned.
 };
 

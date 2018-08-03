@@ -186,7 +186,7 @@ bool TagCost::operator()(T const* t_w_i_, T const* q_w_i_,
 #ifdef COST_DEBUG
 	Eigen::Matrix<double,8,1> res;
 	confusion::getDoubles(residual_,8,res.data());
-	std::cout << "tag cost: " << res.transpose() << std::endl;
+	std::cout << tagMeas_->name() << " cost: " << res.transpose() << std::endl;
 #endif
 	return true;
 }
