@@ -92,7 +92,7 @@ public:
 	void writeStaticParameters(StaticParameterVector staticParameterVector, double t) {
 	    file_ << "SP " << staticParameterVector.size() << "\n";
 	    for (const auto& parameter : staticParameterVector) {
-	    	file_ << parameter.second.name_ << " " << t << " ";
+	    	file_ << parameter.second.name() << " " << t << " ";
             for (int k=0; k<parameter.second.size(); ++k) {
                 file_ << parameter.second.data_[k] << " ";
             }
@@ -139,7 +139,7 @@ private:
 		// Write first line which defines structure of state
 		file_ << "State names\n";
 		for (const ParameterBase& parameter : state.parameters_) {
-			file_ << parameter.size() << " " << parameter.name_ << "\n";
+			file_ << parameter.size() << " " << parameter.name() << "\n";
 		}
 	}
 
