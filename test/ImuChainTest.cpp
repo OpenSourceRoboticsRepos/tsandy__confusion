@@ -46,11 +46,11 @@ public:
 	ImuTestState(bool optGravity, double t = 0.0): StateBase(t, 1, 1) {
 		processChains_[0] = std::make_shared<ImuChain>(optGravity);
 
-		parameters_.emplace_back(ParameterBase(T_w_i_.trans.data(), 3, "t_w_i"));
-		parameters_.emplace_back(ParameterBase(T_w_i_.rot.coeffs().data(), 4,"q_w_i", false, std::make_shared<QuatParam>()));
-		parameters_.emplace_back(ParameterBase(linVel_.data(), 3, "linVel"));
-		parameters_.emplace_back(ParameterBase(accelBias_.data(), 3, "accelBias"));
-		parameters_.emplace_back(ParameterBase(gyroBias_.data(), 3, "gyroBias"));
+		parameters_.emplace_back(confusion::Parameter(T_w_i_.trans.data(), 3, "t_w_i"));
+		parameters_.emplace_back(confusion::Parameter(T_w_i_.rot.coeffs().data(), 4,"q_w_i", false, std::make_shared<QuatParam>()));
+		parameters_.emplace_back(confusion::Parameter(linVel_.data(), 3, "linVel"));
+		parameters_.emplace_back(confusion::Parameter(accelBias_.data(), 3, "accelBias"));
+		parameters_.emplace_back(confusion::Parameter(gyroBias_.data(), 3, "gyroBias"));
 
 		stateGlobalSize_ = 16;
 		stateLocalSize_ = 15;
@@ -103,7 +103,7 @@ TEST(imu_cost_jacob_test, ShouldPass) {
 
 	StaticParameterVector staticParameterVector;
 	Eigen::Vector2d gwr(Eigen::Vector2d::Random());
-	staticParameterVector.addParameter(ParameterBase(gwr.data(), 2, "g_r"));
+	staticParameterVector.addParameter(confusion::Parameter(gwr.data(), 2, "g_r"));
 
 	bool optGravitySettings[] = {true, false};
 	for (auto optGravity: optGravitySettings) {
@@ -169,15 +169,15 @@ TEST(imu_cost_jacob_test, ShouldPass) {
 			imuChain.assignTimes(state0->t(), state1->t());
 
 			StaticParameterVector staticParameterVector;
-			ParameterBase gravityRotParam(gwr.data(), 2, "g_rot");
+			confusion::Parameter gravityRotParam(gwr.data(), 2, "g_rot");
 			staticParameterVector.addParameter(gravityRotParam);
 
 			std::unique_ptr<ceres::CostFunction> costFunctionPtr;
 			std::unique_ptr<ceres::LossFunction> lossFunctionPtr;
 			std::vector<double*> parameterDataVector;
-			std::vector<ParameterBase*> linkedStartStateParameters;
-			std::vector<ParameterBase*> linkedEndStateParameters;
-			std::vector<ParameterBase*> linkedStaticParameters;
+			std::vector<confusion::Parameter*> linkedStartStateParameters;
+			std::vector<confusion::Parameter*> linkedEndStateParameters;
+			std::vector<confusion::Parameter*> linkedStaticParameters;
 			EXPECT_TRUE(imuChain.createCostFunction(state0->parameters_,
 					state1->parameters_,
 					staticParameterVector,

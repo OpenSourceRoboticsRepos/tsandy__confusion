@@ -84,13 +84,13 @@ public:
 		return confusion::Pose<double>(T_c_t_mat);
 	}
 
-	bool createCostFunction(std::vector<ParameterBase>& stateParameters,
+	bool createCostFunction(std::vector<confusion::Parameter>& stateParameters,
 			StaticParameterVector& staticParameterVector,
 			std::unique_ptr<ceres::CostFunction>& costFunctionPtr,
 			std::unique_ptr<ceres::LossFunction>& lossFunctionPtr,
 			std::vector<double*>& parameterDataVector,
-			std::vector<ParameterBase*>& linkedStateParameters,
-			std::vector<ParameterBase*>& linkedStaticParameters) {
+			std::vector<confusion::Parameter*>& linkedStateParameters,
+			std::vector<confusion::Parameter*>& linkedStaticParameters) {
 		linkedStateParameters.push_back(&stateParameters[startingStateParamIndex_]);
 		linkedStateParameters.push_back(&stateParameters[startingStateParamIndex_+1]);
 		parameterDataVector.push_back(stateParameters[startingStateParamIndex_].data_);

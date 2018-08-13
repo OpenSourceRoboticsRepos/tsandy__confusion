@@ -46,8 +46,8 @@ public:
 		for (int i = 0; i < numProcessSensors; ++i) {
 			processChains_[i] = std::make_shared<TestProcessChain>();
 		}
-		parameters_.push_back(ParameterBase(state1.data(), 3));
-		parameters_.push_back(ParameterBase(state2.data(), 3));
+		parameters_.push_back(confusion::Parameter(state1.data(), 3));
+		parameters_.push_back(confusion::Parameter(state2.data(), 3));
 		check();
 	}
 

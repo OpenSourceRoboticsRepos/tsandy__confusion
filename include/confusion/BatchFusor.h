@@ -84,7 +84,7 @@ public:
 	}
 
 	void printParameterCovariance(double* d, std::string paramName) {
-		ParameterBase* param = staticParameters_.getParameter(d);
+		confusion::Parameter* param = staticParameters_.getParameter(d);
 		if (param)
 			confusion::printCovariance(*problem_, param->data_, param->size(), param->data_, param->size(), paramName);
 	}

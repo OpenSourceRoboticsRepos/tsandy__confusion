@@ -105,19 +105,19 @@ void runConFusor(std::deque<std::shared_ptr<ImuMeas>>& imuMeasVec,
 		Eigen::MatrixXd t_c_i_initialWeighting(3,3);
 		t_c_i_initialWeighting.setIdentity();
 		t_c_i_initialWeighting /= solverParameters.t_c_i_init_stddev;
-		ParameterBase tciParam(T_c_i.trans.data(), 3, "t_c_i");
+		confusion::Parameter tciParam(T_c_i.trans.data(), 3, "t_c_i");
 		tciParam.setInitialConstraintWeighting(t_c_i_initialWeighting);
 		conFusor.addStaticParameter(tciParam);
 		Eigen::MatrixXd q_c_i_initialWeighting(3,3);
 		q_c_i_initialWeighting.setIdentity();
 		q_c_i_initialWeighting /= solverParameters.q_c_i_init_stddev;
-		ParameterBase qciParam(T_c_i.rot.coeffs().data(), 4, "q_c_i", false, std::make_shared<QuatParam>());
+		confusion::Parameter qciParam(T_c_i.rot.coeffs().data(), 4, "q_c_i", false, std::make_shared<QuatParam>());
 		qciParam.setInitialConstraintWeighting(q_c_i_initialWeighting);
 		conFusor.addStaticParameter(qciParam);
 	}
 	else {
-		conFusor.addStaticParameter(ParameterBase(T_c_i.trans.data(), 3, "t_c_i", true));
-		conFusor.addStaticParameter(ParameterBase(T_c_i.rot.coeffs().data(), 4, "q_c_i", true, std::make_shared<QuatParam>()));
+		conFusor.addStaticParameter(confusion::Parameter(T_c_i.trans.data(), 3, "t_c_i", true));
+		conFusor.addStaticParameter(confusion::Parameter(T_c_i.rot.coeffs().data(), 4, "q_c_i", true, std::make_shared<QuatParam>()));
 	}
 
 	gravity_rot.setZero();
@@ -126,7 +126,7 @@ void runConFusor(std::deque<std::shared_ptr<ImuMeas>>& imuMeasVec,
 	Eigen::MatrixXd gravityRotInitialWeighting(2,2);
 	gravityRotInitialWeighting.setIdentity();
 	gravityRotInitialWeighting /= solverParameters.tagMeasCalibration_.ftr_init_stddev_;
-	ParameterBase grParam(gravity_rot.data(), 2, "g_r");
+	confusion::Parameter grParam(gravity_rot.data(), 2, "g_r");
 	grParam.setInitialConstraintWeighting(gravityRotInitialWeighting);
 	conFusor.addStaticParameter(grParam);
 #endif

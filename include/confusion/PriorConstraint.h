@@ -19,11 +19,13 @@
 
 #include <Eigen/Core>
 #include "confusion/PriorCost.h"
-#include "confusion/ParameterBase.h"
+#include "confusion/Parameter.h"
+
+namespace confusion {
 
 class PriorConstraint {
 public:
-	void addStateParameter(ParameterBase& param) {
+	void addStateParameter(confusion::Parameter& param) {
 //std::cout << "Adding state parameter of size " << param.size_ << " to the prior problem."
 //			" priorConstraintActive_=" << param.priorConstraintActive_ << std::endl;
 		if (param.priorConstraintActive()) {
@@ -40,7 +42,7 @@ public:
 
 	//It is only supported to call this before tracking has started
 	//fixMarginalizedParams needs to be called after the parameters on the first state have been activated
-	void addStateParameterAndActivate(ParameterBase& param) {
+	void addStateParameterAndActivate(confusion::Parameter& param) {
 		if (param.priorConstraintActive()) {
 			std::cout << "ERROR: Trying to add a state parameter that is already in the prior problem to the prior problem!" << std::endl;
 			return;
@@ -83,7 +85,7 @@ public:
 		priorParameterLocalSize_ = staticPortionLocalSize_;
 	}
 
-	void addStaticParameter(ParameterBase& param) {
+	void addStaticParameter(confusion::Parameter& param) {
 		if (param.constant_ || param.priorConstraintActive()) {
 			return;
 		}
@@ -115,7 +117,7 @@ public:
 			//Note that this step is not there for adding state parameters
 			//because we only support that the initially constrained state parameters
 			//are always added first
-			marginalizedParams_.push_back(FixedParameter(param));
+			marginalizedParams_.push_back(confusion::FixedParameter(param));
 			priorParams_.push_back(param.data_);
 		}
 
@@ -126,7 +128,7 @@ public:
 	//Note that this will invalidate the marginalizedParams and the prior problem
 	//so these need to be re-constructed.
 	//todo Hold a flag indicating if these things are valid to notify the user if they are doing things in the wrong order?
-	void removeStaticParameter(ParameterBase& parameter) {
+	void removeStaticParameter(confusion::Parameter& parameter) {
 		if (!parameter.priorConstraintActive()) {
 			std::cout << "ERROR: Trying to remove a static parameter from the prior problem that isn't in the prior problem!?" << std::endl;
 			return;
@@ -164,11 +166,11 @@ public:
 		marginalizedParams_.clear();
 		priorParams_.clear();
 		for (const auto& p: statePriorParameters_) {
-			marginalizedParams_.push_back(FixedParameter(*p));
+			marginalizedParams_.push_back(confusion::FixedParameter(*p));
 			priorParams_.push_back(p->data_);
 		}
 		for (const auto& p: staticPriorParameters_) {
-			marginalizedParams_.push_back(FixedParameter(*p));
+			marginalizedParams_.push_back(confusion::FixedParameter(*p));
 			priorParams_.push_back(p->data_);
 		}
 
@@ -218,8 +220,8 @@ public:
 		return true;
 	}
 
-	PriorCost* createPriorCost() {
-		priorCostPtr = std::make_shared<PriorCost>(marginalizedParams_, priorCostWeighting_, priorErrorOffset_);
+	confusion::PriorCost* createPriorCost() {
+		priorCostPtr = std::make_shared<confusion::PriorCost>(marginalizedParams_, priorCostWeighting_, priorErrorOffset_);
 
 		//Activate the parameters linked to the prior constraint
 		for (auto& p: statePriorParameters_)
@@ -266,21 +268,22 @@ public:
 	Eigen::VectorXd priorErrorOffset_;
 	Eigen::MatrixXd priorCostWeighting_;
 
-	std::vector<ParameterBase*> statePriorParameters_;
-	std::vector<ParameterBase*> staticPriorParameters_;
+	std::vector<confusion::Parameter*> statePriorParameters_;
+	std::vector<confusion::Parameter*> staticPriorParameters_;
 
 	int statePortionLocalSize_ = 0;
 	int staticPortionLocalSize_ = 0;
 	int priorParameterLocalSize_ = 0;
 
-	std::vector<FixedParameter> marginalizedParams_;
+	std::vector<confusion::FixedParameter> marginalizedParams_;
 
-	std::shared_ptr<PriorCost> priorCostPtr;
+	std::shared_ptr<confusion::PriorCost> priorCostPtr;
 	std::vector<double*> priorParams_; //This is sent at problem.AddResidualBlock to tell Ceres which parameters are involved
 
 private:
 	bool initialized_ = false;
 };
 
+}
 
 #endif /* INCLUDE_CON_FUSION_PRIORCONSTRAINT_H_ */

@@ -45,7 +45,7 @@ private:
 
 	// Detection logic
 	const ConFusor& confusor;
-	std::map<const ParameterBase*, Location> parameterPointerLocations;
+	std::map<const confusion::Parameter*, Location> parameterPointerLocations;
 
 	MeasurementConnections priorMeasurements;
 	std::vector<std::vector<MeasurementConnections>> processSensors;
@@ -55,8 +55,8 @@ private:
 	void assignPrior();
 	void assignUpdateSensors();
 	void assignProcessSensors();
-	void processStateParameterVector(const std::vector<ParameterBase*>& in, std::vector<Diagram::Location>& locations);
-	std::vector<std::size_t> processStaticParameterVector(const std::vector<ParameterBase*>& in);
+	void processStateParameterVector(const std::vector<confusion::Parameter*>& in, std::vector<Diagram::Location>& locations);
+	std::vector<std::size_t> processStaticParameterVector(const std::vector<confusion::Parameter*>& in);
 	void run();
 
 	// Diagram
@@ -76,7 +76,7 @@ private:
 			const cv::Point& source, const std::vector<Location>& targets, const cv::Scalar& color) const;
 	void drawLinesToTargets(cv::Mat& image, const cv::Point& source,
 			const std::vector<std::size_t>& targets, const cv::Scalar& color) const;
-	void drawStates(cv::Mat& image, const std::map<const ParameterBase*, Location> parameterPointerLocations) const;
+	void drawStates(cv::Mat& image, const std::map<const confusion::Parameter*, Location> parameterPointerLocations) const;
 	void drawStaticParameters(cv::Mat& image, const StaticParameterVector& staticParameters) const;
 	void drawPrior(cv::Mat& image, const cv::Scalar& color) const;
 };

@@ -22,17 +22,19 @@
 #include <Eigen/Core>
 #include "confusion/utilities/distances.h"
 #include "confusion/utilities/ceres_utils.h"
-#include "confusion/ParameterBase.h"
+#include "confusion/Parameter.h"
 
 //Constrains the start of the batch, given the marginalized value of the leading
 //state and the corresponding confidence in the estimate.
 //Calculates the error in tangent space
 
+namespace confusion {
+
 class PriorCost : public ceres::CostFunction {
 public:
 	EIGEN_MAKE_ALIGNED_OPERATOR_NEW;
 
-	PriorCost(const std::vector<FixedParameter>& marginalizedParams,
+	PriorCost(const std::vector<confusion::FixedParameter>& marginalizedParams,
 			const Eigen::MatrixXd& W_, Eigen::VectorXd& priorErrorOffset_)
 			: marginalizedParams_(marginalizedParams), W(W_), priorErrorOffset(priorErrorOffset_) {
 		std::vector<int>* param_sizes = mutable_parameter_block_sizes();
@@ -135,7 +137,7 @@ public:
 		return true;
 	}
 
-	const std::vector<FixedParameter>& marginalizedParams_; //These are copied in here so that they maintain their values during optimization
+	const std::vector<confusion::FixedParameter>& marginalizedParams_; //These are copied in here so that they maintain their values during optimization
 	const Eigen::MatrixXd& W;
 	const Eigen::VectorXd& priorErrorOffset; //The prior error from the previous MHE problem
 	size_t errorSize;
@@ -143,5 +145,6 @@ public:
 //	std::vector<double*> priorParams_; //This is sent at problem.AddResidualBlock to tell Ceres which parameters are involved
 };
 
+}
 
 #endif // INCLUDE_CONFUSION_PRIOR_COST_H

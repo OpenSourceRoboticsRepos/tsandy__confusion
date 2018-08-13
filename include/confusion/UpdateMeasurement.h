@@ -21,7 +21,7 @@
 #include <deque>
 #include <string>
 #include <ceres/ceres.h>
-#include "confusion/ParameterBase.h"
+#include "confusion/Parameter.h"
 #include "confusion/StaticParameterVector.h"
 
 /**
@@ -72,13 +72,13 @@ public:
 	 * @param linkedStaticParameters Pointers to the static parameters which are linked to this cost function
 	 * @return Return true when the cost function was successfully created and can be used in the sensor fusion problem
 	 */
-	virtual bool createCostFunction(std::vector<ParameterBase>& stateParameters,
+	virtual bool createCostFunction(std::vector<confusion::Parameter>& stateParameters,
 			StaticParameterVector& staticParameterVector,
 			std::unique_ptr<ceres::CostFunction>& costFunctionPtr,
 			std::unique_ptr<ceres::LossFunction>& lossFunctionPtr,
 			std::vector<double*>& parameterDataVector,
-			std::vector<ParameterBase*>& linkedStateParameters,
-			std::vector<ParameterBase*>& linkedStaticParameters) = 0;
+			std::vector<confusion::Parameter*>& linkedStateParameters,
+			std::vector<confusion::Parameter*>& linkedStaticParameters) = 0;
 
 
 	/**
@@ -152,7 +152,7 @@ protected:
 	 * @return Return true when the cost function was successfully added to the problem, false otherwise
 	 */
 	 bool addCostToProblem(ceres::Problem* problem,
-			std::vector<ParameterBase>& stateParameters,
+			std::vector<confusion::Parameter>& stateParameters,
 			StaticParameterVector& staticParameterVector,
 			ceres::ResidualBlockId& residualBlockId) {
 		if (enable && (dynamicParameters_ || !initialized_)) {
@@ -244,8 +244,8 @@ protected:
 		return true;
 	}
 
-	std::vector<ParameterBase*> linkedStateParameters_; ///< The parameters of the associated state which are linked to this measurement
-	std::vector<ParameterBase*> linkedStaticParameters_; ///< The static parameters which are linked to this measurement
+	std::vector<confusion::Parameter*> linkedStateParameters_; ///< The parameters of the associated state which are linked to this measurement
+	std::vector<confusion::Parameter*> linkedStaticParameters_; ///< The static parameters which are linked to this measurement
 
 	std::unique_ptr<ceres::CostFunction> costFunctionPtr_; ///< Pointer to the underlying cost function. The measurement classes hold ownership to the cost function so that it can be reused over multiple sensor fusion problems.
 	std::unique_ptr<ceres::LossFunction> lossFunctionPtr_; ///< Pointer to the associated loss function. The measurement classes hold ownership to the cost function so that it can be reused over multiple sensor fusion problems. When no loss function is used, set to null.

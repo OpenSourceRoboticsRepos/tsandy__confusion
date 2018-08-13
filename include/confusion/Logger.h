@@ -18,7 +18,7 @@
 #define INCLUDE_CONFUSION_LOGGER_H_
 
 #include <fstream>
-#include "confusion/ParameterBase.h"
+#include "confusion/Parameter.h"
 #include "confusion/StateBase.h"
 
 // Logger produces a human-readable text log file.
@@ -138,7 +138,7 @@ private:
 	void writeHeader(const StateBase& state) {
 		// Write first line which defines structure of state
 		file_ << "State names\n";
-		for (const ParameterBase& parameter : state.parameters_) {
+		for (const confusion::Parameter& parameter : state.parameters_) {
 			file_ << parameter.size() << " " << parameter.name() << "\n";
 		}
 	}

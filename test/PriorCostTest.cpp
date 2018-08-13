@@ -19,7 +19,7 @@
 #define PRINT_PRIOR_COST
 
 #include <gtest/gtest.h>
-#include "confusion/ParameterBase.h"
+#include "confusion/Parameter.h"
 #include "confusion/PriorConstraint.h"
 #include "confusion/StaticParameterVector.h"
 //#include "include_test/ImuStateR.h"
@@ -52,7 +52,7 @@ void check_quats(Eigen::Quaterniond q1, Eigen::Quaterniond q2, Eigen::Vector4d d
 
 TEST(priorCostTest, ShouldPass) {
 	for (int i=0; i<10; ++i) {
-		std::vector<ParameterBase> stateParameters;
+		std::vector<confusion::Parameter> stateParameters;
 		Pose<double> T_w_i;
 		T_w_i.trans.setRandom();
 		T_w_i.rot.coeffs().setRandom();
@@ -63,15 +63,15 @@ TEST(priorCostTest, ShouldPass) {
 		accelBias.setRandom();
 		Eigen::Vector3d gyroBias;
 		gyroBias.setRandom();
-		stateParameters.emplace_back(ParameterBase(T_w_i.trans.data(), 3, "t_w_i"));
+		stateParameters.emplace_back(confusion::Parameter(T_w_i.trans.data(), 3, "t_w_i"));
 		stateParameters.back().setInitialConstraintWeighting(Eigen::Matrix3d::Random());
-		stateParameters.emplace_back(ParameterBase(T_w_i.rot.coeffs().data(), 4, "q_w_i", std::make_shared<QuatParam>()));
+		stateParameters.emplace_back(confusion::Parameter(T_w_i.rot.coeffs().data(), 4, "q_w_i", std::make_shared<QuatParam>()));
 		stateParameters.back().setInitialConstraintWeighting(Eigen::Matrix3d::Random());
-		stateParameters.emplace_back(ParameterBase(linVel.data(), 3, "linVel"));
+		stateParameters.emplace_back(confusion::Parameter(linVel.data(), 3, "linVel"));
 		stateParameters.back().setInitialConstraintWeighting(Eigen::Matrix3d::Random());
-		stateParameters.emplace_back(ParameterBase(accelBias.data(), 3, "b_a"));
+		stateParameters.emplace_back(confusion::Parameter(accelBias.data(), 3, "b_a"));
 		stateParameters.back().setInitialConstraintWeighting(Eigen::Matrix3d::Random());
-		stateParameters.emplace_back(ParameterBase(gyroBias.data(), 3, "b_g"));
+		stateParameters.emplace_back(confusion::Parameter(gyroBias.data(), 3, "b_g"));
 		stateParameters.back().setInitialConstraintWeighting(Eigen::Matrix3d::Random());
 
 		//Create some dummy static parameters
@@ -86,17 +86,17 @@ TEST(priorCostTest, ShouldPass) {
 		paramPose.rot.coeffs().setRandom();
 		paramPose.rot.coeffs().normalize();
 		StaticParameterVector staticParameters;
-		ParameterBase param2(param2data.data(), 2, "param2");
+		confusion::Parameter param2(param2data.data(), 2, "param2");
 		param2.setInitialConstraintWeighting(Eigen::Matrix2d::Random());
-		ParameterBase param2_const(param2cdata.data(), 2, "param2_const", true);
-		ParameterBase param2_other(param2_other_data.data(), 2, "param2_other");
+		confusion::Parameter param2_const(param2cdata.data(), 2, "param2_const", true);
+		confusion::Parameter param2_other(param2_other_data.data(), 2, "param2_other");
 		staticParameters.addParameter(param2);
 		staticParameters.addParameter(param2_const);
 		staticParameters.addParameter(param2_other); //This one isnt immediately added to the prior problem
-		ParameterBase transParam(paramPose.trans.data(), 3, "transParam");
+		confusion::Parameter transParam(paramPose.trans.data(), 3, "transParam");
 		transParam.setInitialConstraintWeighting(Eigen::Matrix3d::Random());
 		staticParameters.addParameter(transParam);
-		ParameterBase rotParam(paramPose.rot.coeffs().data(), 4, "rot", std::make_shared<QuatParam>());
+		confusion::Parameter rotParam(paramPose.rot.coeffs().data(), 4, "rot", std::make_shared<QuatParam>());
 		rotParam.setInitialConstraintWeighting(Eigen::Matrix3d::Random());
 		staticParameters.addParameter(rotParam);
 

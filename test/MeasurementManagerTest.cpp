@@ -32,13 +32,13 @@ public:
 
     ~TestUpdateMeas() { }
 
-    bool createCostFunction(std::vector<ParameterBase>& stateParameters,
+    bool createCostFunction(std::vector<confusion::Parameter>& stateParameters,
 			StaticParameterVector& staticParameterVector,
 			std::unique_ptr<ceres::CostFunction>& costFunctionPtr,
 			std::unique_ptr<ceres::LossFunction>& lossFunctionPtr,
 			std::vector<double*>& parameterDataVector,
-			std::vector<ParameterBase*>& linkedStateParameters,
-			std::vector<ParameterBase*>& linkedStaticParameters)  {
+			std::vector<confusion::Parameter*>& linkedStateParameters,
+			std::vector<confusion::Parameter*>& linkedStaticParameters)  {
         return true;
     }
 
@@ -49,15 +49,15 @@ class TestProcessChain : public ProcessChain {
 public:
 	TestProcessChain(): ProcessChain("test", false) { }
 
-    bool createCostFunction(std::vector<ParameterBase>& startStateParameters,
-			std::vector<ParameterBase>& endStateParameters,
+    bool createCostFunction(std::vector<confusion::Parameter>& startStateParameters,
+			std::vector<confusion::Parameter>& endStateParameters,
 			StaticParameterVector& staticParameterVector,
 			std::unique_ptr<ceres::CostFunction>& costFunctionPtr,
 			std::unique_ptr<ceres::LossFunction>& lossFunctionPtr,
 			std::vector<double*>& parameterDataVector,
-			std::vector<ParameterBase*>& linkedStartStateParameters,
-			std::vector<ParameterBase*>& linkedEndStateParameters,
-			std::vector<ParameterBase*>& linkedStaticParameters) {
+			std::vector<confusion::Parameter*>& linkedStartStateParameters,
+			std::vector<confusion::Parameter*>& linkedEndStateParameters,
+			std::vector<confusion::Parameter*>& linkedStaticParameters) {
     	return true;
     }
 
@@ -71,7 +71,7 @@ public:
         for (int i = 0; i < numProcessSensors; ++i) {
             processChains_[i] = std::make_shared<TestProcessChain>();
         }
-        parameters_.push_back(ParameterBase(state1.data(), 3, "test"));
+        parameters_.push_back(confusion::Parameter(state1.data(), 3, "test"));
         check();
     }
 

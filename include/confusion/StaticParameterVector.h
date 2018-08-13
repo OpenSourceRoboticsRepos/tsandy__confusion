@@ -19,7 +19,7 @@
 
 #include <map>
 #include <list>
-#include "confusion/ParameterBase.h"
+#include "confusion/Parameter.h"
 
 class StaticParameterVector {
 public:
@@ -43,15 +43,15 @@ public:
 	//	size_t localSize() const { return priorLocalSize_; }
 	size_t numParameters() const { return parameterMap_.size(); }
 
-	void addParameter(ParameterBase param) {
+	void addParameter(confusion::Parameter param) {
 		parameterMap_.emplace(std::make_pair(param.data_, param));
 //		parameterMap_[param.data_] = param;
 		globalSize_ += param.size();
 	}
 
 	//todo Returned address should be constant
-	ParameterBase* getParameter(double* dataPtr) {
-		ParameterBase* parameter;
+	confusion::Parameter* getParameter(double* dataPtr) {
+		confusion::Parameter* parameter;
 		try {
 			parameter = &(parameterMap_.at(dataPtr));
 		}
@@ -111,18 +111,18 @@ public:
 	const size_t globalSize() const { return globalSize_; }
 
 	//Don't expose standard methods to remove or modify elements
-//	ParameterBase& operator[](size_t pos) { return parameters_[pos]; }
-//	const ParameterBase& operator[](size_t pos) const { return parameters_[pos]; }
-//	ParameterBase& front() { return parameterMap_.front(); }
-//	ParameterBase& back() { return parameters_.back(); }
-	std::map<double*, ParameterBase>::iterator begin() { return parameterMap_.begin(); }
-	std::map<double*, ParameterBase>::iterator end() { return parameterMap_.end(); }
-	std::map<double*, ParameterBase>::const_iterator begin() const { return parameterMap_.begin(); }
-	std::map<double*, ParameterBase>::const_iterator end() const { return parameterMap_.end(); }
+//	confusion::Parameter& operator[](size_t pos) { return parameters_[pos]; }
+//	const confusion::Parameter& operator[](size_t pos) const { return parameters_[pos]; }
+//	confusion::Parameter& front() { return parameterMap_.front(); }
+//	confusion::Parameter& back() { return parameters_.back(); }
+	std::map<double*, confusion::Parameter>::iterator begin() { return parameterMap_.begin(); }
+	std::map<double*, confusion::Parameter>::iterator end() { return parameterMap_.end(); }
+	std::map<double*, confusion::Parameter>::const_iterator begin() const { return parameterMap_.begin(); }
+	std::map<double*, confusion::Parameter>::const_iterator end() const { return parameterMap_.end(); }
 	std::size_t size() const { return parameterMap_.size(); }
 
 private:
-	std::map<double*, ParameterBase> parameterMap_;
+	std::map<double*, confusion::Parameter> parameterMap_;
 	size_t globalSize_ = 0;
 };
 

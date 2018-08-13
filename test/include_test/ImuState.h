@@ -23,7 +23,6 @@
 #include <deque>
 #include <vector>
 #include <memory>
-#include "confusion/ParameterBase.h"
 #include "confusion/StateBase.h"
 #include "SolverParameters.h"
 #include "confusion/models/TagMeas.h"
@@ -52,11 +51,11 @@ public:
 		processChains_[0] = std::make_shared<ImuChain>(false);
 #endif
 
-		parameters_.emplace_back(ParameterBase(T_w_i_.trans.data(), 3, "t_w_i"));
-		parameters_.emplace_back(ParameterBase(T_w_i_.rot.coeffs().data(), 4, "q_w_i", false, std::make_shared<QuatParam>()));
-		parameters_.emplace_back(ParameterBase(linVel_.data(), 3, "linVel"));
-		parameters_.emplace_back(ParameterBase(accelBias_.data(), 3, "b_a"));
-		parameters_.emplace_back(ParameterBase(gyroBias_.data(), 3, "b_g"));
+		parameters_.emplace_back(confusion::Parameter(T_w_i_.trans.data(), 3, "t_w_i"));
+		parameters_.emplace_back(confusion::Parameter(T_w_i_.rot.coeffs().data(), 4, "q_w_i", false, std::make_shared<QuatParam>()));
+		parameters_.emplace_back(confusion::Parameter(linVel_.data(), 3, "linVel"));
+		parameters_.emplace_back(confusion::Parameter(accelBias_.data(), 3, "b_a"));
+		parameters_.emplace_back(confusion::Parameter(gyroBias_.data(), 3, "b_g"));
 
 		stateGlobalSize_ = 16;
 		stateLocalSize_ = 15;
@@ -84,11 +83,11 @@ public:
 		processChains_[0] = std::make_shared<ImuChain>(false);
 #endif
 
-		parameters_.emplace_back(ParameterBase(T_w_i_.trans.data(), 3, "t_w_i"));
-		parameters_.emplace_back(ParameterBase(T_w_i_.rot.coeffs().data(), 4, "q_w_i", false, std::make_shared<QuatParam>()));
-		parameters_.emplace_back(ParameterBase(linVel_.data(), 3, "linVel"));
-		parameters_.emplace_back(ParameterBase(accelBias_.data(), 3, "b_a"));
-		parameters_.emplace_back(ParameterBase(gyroBias_.data(), 3, "b_g"));
+		parameters_.emplace_back(confusion::Parameter(T_w_i_.trans.data(), 3, "t_w_i"));
+		parameters_.emplace_back(confusion::Parameter(T_w_i_.rot.coeffs().data(), 4, "q_w_i", false, std::make_shared<QuatParam>()));
+		parameters_.emplace_back(confusion::Parameter(linVel_.data(), 3, "linVel"));
+		parameters_.emplace_back(confusion::Parameter(accelBias_.data(), 3, "b_a"));
+		parameters_.emplace_back(confusion::Parameter(gyroBias_.data(), 3, "b_g"));
 
 		stateGlobalSize_ = 16;
 		stateLocalSize_ = 15;
@@ -175,14 +174,14 @@ T_w_t_init.print("First tag pose IC");
 
 		//Add the tag pose to the static parameters
 #ifdef OPT_GRAVITY
-		staticParameters.addParameter(ParameterBase(tagVector_.back()->T_w_t_.trans.data(), 3, "t_w_t", true));
-		staticParameters.addParameter(ParameterBase(tagVector_.back()->T_w_t_.rot.coeffs().data(), 4, "q_w_t", true, std::make_shared<QuatParam>()));
+		staticParameters.addParameter(confusion::Parameter(tagVector_.back()->T_w_t_.trans.data(), 3, "t_w_t", true));
+		staticParameters.addParameter(confusion::Parameter(tagVector_.back()->T_w_t_.rot.coeffs().data(), 4, "q_w_t", true, std::make_shared<QuatParam>()));
 #else
-		staticParameters.addParameter(ParameterBase(tagVector_.back()->T_w_t_.trans.data(), 3, "t_w_t", true));
+		staticParameters.addParameter(confusion::Parameter(tagVector_.back()->T_w_t_.trans.data(), 3, "t_w_t", true));
 		Eigen::MatrixXd ftrInitialWeighting(2,2);
 		ftrInitialWeighting.setIdentity();
 		ftrInitialWeighting /= tagMeasPtr->tagMeasCalibration_.ftr_init_stddev_;
-		ParameterBase ftrParam(tagVector_.back()->T_w_t_.rot.coeffs().data(), 4,
+		confusion::Parameter ftrParam(tagVector_.back()->T_w_t_.rot.coeffs().data(), 4,
 				"q_w_t", false, std::make_shared<FixedYawParameterization>());
 		ftrParam.setInitialConstraintWeighting(ftrInitialWeighting);
 		staticParameters.addParameter(ftrParam);
@@ -289,8 +288,8 @@ T_w_i_.print("First pose IC");
 std::cout << "\nInitialized tag " << tagMeasPtr->id_ << " to:";
 tagVector_.back()->T_w_t_.print("T_w_t_init");
 			//Add the tag pose to the static parameters
-			staticParameters.addParameter(ParameterBase(tagVector_.back()->T_w_t_.trans.data(), 3, "T_w_t"));
-			staticParameters.addParameter(ParameterBase(tagVector_.back()->T_w_t_.rot.coeffs().data(), 4, "q_w_t", false, std::make_shared<QuatParam>()));
+			staticParameters.addParameter(confusion::Parameter(tagVector_.back()->T_w_t_.trans.data(), 3, "T_w_t"));
+			staticParameters.addParameter(confusion::Parameter(tagVector_.back()->T_w_t_.rot.coeffs().data(), 4, "q_w_t", false, std::make_shared<QuatParam>()));
 		}
 
 		tagMeasPtr->assignTag(tagVector_[tag_index]);

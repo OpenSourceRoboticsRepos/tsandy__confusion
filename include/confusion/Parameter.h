@@ -23,23 +23,24 @@
 #include <ceres/ceres.h>
 #include "confusion/LocalParameterization.h"
 
+namespace confusion {
 /**
  * Class containing all of the internal status information of estimated parameters (either
  * as part of a state or static parameter).
  */
-class ParameterBase {
+class Parameter {
 	friend class FixedParameter;
 	friend class PriorConstraint;
 public:
 	/**
 	 * Create a new Parameter. Parameters are set with constant_ = false by default.
-	 * @param data Pointer to the start of the array of parameter data. The ParameterBase does NOT take ownership of the data.
+	 * @param data Pointer to the start of the array of parameter data. The Parameter does NOT take ownership of the data.
 	 * @param size Global size of the parameter
 	 * @param name Name of the parameter (just used for diagnostics and in the Diagram class)
 	 * @param constant If true, the parameter value will not be optimized
 	 * @param parameterization Pointer to an associated local parameterization. Set to nullptr when no local parameterization is used.
 	 */
-	ParameterBase(double* data, size_t size, std::string name, bool constant = false,
+	Parameter(double* data, size_t size, std::string name, bool constant = false,
 			std::shared_ptr<LocalParameterizationBase> parameterization = nullptr):
 				data_(data), size_(size), name_(name), constant_(constant),
 				parameterization_(parameterization) {
@@ -51,12 +52,12 @@ public:
 
 	/**
 	 * Create a new Parameter. With this constructor, constant_ = false by default.
-	 * @param data Pointer to the start of the array of parameter data. The ParameterBase does NOT take ownership of the data.
+	 * @param data Pointer to the start of the array of parameter data. The Parameter does NOT take ownership of the data.
 	 * @param size Global size of the parameter
 	 * @param name Name of the parameter (just used for diagnostics and in the Diagram class)
 	 * @param parameterization Pointer to an associated local parameterization. Set to nullptr when no local parameterization is used.
 	 */
-	ParameterBase(double* data, size_t size, std::string name,
+	Parameter(double* data, size_t size, std::string name,
 			std::shared_ptr<LocalParameterizationBase> parameterization):
 				data_(data), size_(size), name_(name), constant_(false),
 				parameterization_(parameterization) {
@@ -110,10 +111,10 @@ public:
 	 * maintaining the current parameter's internal state. This is used when a
 	 * new state is created from the previous state during online operation.
 	 * @param data The address of the new parameter data
-	 * @return The cloned ParameterBase
+	 * @return The cloned Parameter
 	 */
-	ParameterBase clone(double* data) const {
-		ParameterBase param(data, size_, name_, constant_, parameterization_);
+	Parameter clone(double* data) const {
+		Parameter param(data, size_, name_, constant_, parameterization_);
 
 		//Copy over the values of the parameter
 		for (int i=0; i<size_; ++i)
@@ -172,7 +173,7 @@ public:
 	const int priorConstraintLocalPosition() const { return priorConstraintLocalPosition_; }
 	const std::string name() const { return name_; }
 
-	double* data_; ///< Address of the associated parameter data. The ParameterBase does not take ownership of the data.
+	double* data_; ///< Address of the associated parameter data. The Parameter does not take ownership of the data.
 	std::shared_ptr<LocalParameterizationBase> parameterization_; ///< Pointer to the parameter's local parameterization. Set to nullptr when no local parameterization is active.
 	bool active_ = false; ///< This flag indicates if the parameter is linked to any of the cost functions in the current optimization problem.
 							//todo It needs to be set by many different classes, so it is left public for now
@@ -193,7 +194,7 @@ protected:
 class FixedParameter {
 	friend class PriorCost;
 public:
-	FixedParameter(ParameterBase paramIn): size_(paramIn.size_),
+	FixedParameter(Parameter paramIn): size_(paramIn.size_),
 			localSize_(paramIn.localSize_),	parameterization_(paramIn.parameterization_),
 			constant_(paramIn.constant_), name_(paramIn.name_) {
 		copyOfData_.resize(paramIn.size_);
@@ -216,5 +217,6 @@ protected:
 	std::string name_;
 };
 
+} //namespace confusion
 
 #endif /* INCLUDE_CONFUSION_PARAMETERBASE_H_ */

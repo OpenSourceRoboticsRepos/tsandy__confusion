@@ -27,7 +27,7 @@
 #include "confusion/MeasurementManager.h"
 #include "confusion/ProcessChain.h"
 #include "confusion/UpdateMeasurement.h"
-#include "confusion/ParameterBase.h"
+#include "confusion/Parameter.h"
 #include "confusion/StateBase.h"
 #include "confusion/StaticParameterVector.h"
 #include "confusion/PriorConstraint.h"
@@ -119,8 +119,8 @@ public:
 	int numStates() { return stateVector_.size(); }
 
 	//todo This should be done automatically when assigning measurements!
-	void addStaticParameter(ParameterBase param);
-//	void addStaticParameter(ParameterBase param, Eigen::MatrixXd initialWeighting);
+	void addStaticParameter(confusion::Parameter param);
+//	void addStaticParameter(confusion::Parameter param, Eigen::MatrixXd initialWeighting);
 	void optimize();
 	void setUpProblem();
 	//todo void marginalizeStaticParameters();
@@ -157,10 +157,10 @@ public:
 	ceres::Solver::Summary summary_;
 
 	//todo Make a dedicated type for the marginalized parameters?
-	std::vector<FixedParameter> marginalizedParams_;
+	std::vector<confusion::FixedParameter> marginalizedParams_;
 //	std::vector<double*> priorParams_; //This is sent at problem.AddResidualBlock to tell Ceres which parameters are involved
 
-	PriorConstraint priorConstraint_;
+	confusion::PriorConstraint priorConstraint_;
 
 //	PriorCost* priorCost_ = nullptr;
 	ceres::ResidualBlockId priorResidualId_;

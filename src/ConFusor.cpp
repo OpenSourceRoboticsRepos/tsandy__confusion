@@ -76,7 +76,7 @@ bool ConFusor::assignMeasurements() {
 }
 
 
-void ConFusor::addStaticParameter(ParameterBase param) {
+void ConFusor::addStaticParameter(confusion::Parameter param) {
 	//Add the new parameter
 	staticParameters_.addParameter(param);
 }
@@ -206,7 +206,7 @@ void ConFusor::optimize() {
 	}
 
 	//Create and add the prior cost
-	PriorCost* priorCostPtr = priorConstraint_.createPriorCost();
+	confusion::PriorCost* priorCostPtr = priorConstraint_.createPriorCost();
 	priorResidualId_ = problem_->AddResidualBlock(priorCostPtr, NULL, priorConstraint_.priorParams_);
 
 	//Add the active state parameters to the problem
@@ -559,9 +559,9 @@ void ConFusor::stopTracking(StateVector* statesOut) {
 void ConFusor::setStaticParamsConstant(std::vector<double*> parameterAddresses) {
 	std::vector<std::pair<int,int>> segmentPositionAndSize;
 	int dimToMarginalize = 0;
-	std::vector<ParameterBase*> parametersForMarg;
+	std::vector<confusion::Parameter*> parametersForMarg;
 	for (auto& parameterAddress : parameterAddresses) {
-		ParameterBase* parameter = staticParameters_.getParameter(parameterAddress);
+		confusion::Parameter* parameter = staticParameters_.getParameter(parameterAddress);
 
 		if (!parameter) {
 			std::cout << "User requested to set an unknown parameter constant! Ignoring this and moving on." << std::endl;

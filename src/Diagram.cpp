@@ -28,15 +28,15 @@ void Diagram::getParameterPointerLocations() {
 	const StateVector& stateVector = confusor.stateVector_;
 	for (std::size_t stateIndex = 0; stateIndex < stateVector.size(); ++stateIndex) {
 		for (std::size_t parameterIndex = 0; parameterIndex < stateVector[stateIndex]->parameters_.size(); ++parameterIndex) {
-			const ParameterBase* parameterPointer = &(stateVector[stateIndex]->parameters_[parameterIndex]);
+			const confusion::Parameter* parameterPointer = &(stateVector[stateIndex]->parameters_[parameterIndex]);
 			Location location = {stateIndex, parameterIndex};
-			parameterPointerLocations.insert(std::pair<const ParameterBase*, Location>(parameterPointer, location));
+			parameterPointerLocations.insert(std::pair<const confusion::Parameter*, Location>(parameterPointer, location));
 		}
 	}
 }
 
 void Diagram::assignPrior() {
-	const PriorConstraint& priorConstraint = confusor.priorConstraint_;
+	const confusion::PriorConstraint& priorConstraint = confusor.priorConstraint_;
 	processStateParameterVector(priorConstraint.statePriorParameters_, priorMeasurements.stateTargets);
 	priorMeasurements.staticTargets = processStaticParameterVector(priorConstraint.staticPriorParameters_);
 
@@ -83,8 +83,8 @@ void Diagram::assignProcessSensors() {
 	}
 }
 
-void Diagram::processStateParameterVector(const std::vector<ParameterBase*>& in, std::vector<Diagram::Location>& locations) {
-	for (ParameterBase* parameterPointer : in) {
+void Diagram::processStateParameterVector(const std::vector<confusion::Parameter*>& in, std::vector<Diagram::Location>& locations) {
+	for (confusion::Parameter* parameterPointer : in) {
 		if (parameterPointer == nullptr) {
 			continue;
 		}
@@ -92,12 +92,12 @@ void Diagram::processStateParameterVector(const std::vector<ParameterBase*>& in,
 	}
 }
 
-std::vector<std::size_t> Diagram::processStaticParameterVector(const std::vector<ParameterBase*>& in) {
+std::vector<std::size_t> Diagram::processStaticParameterVector(const std::vector<confusion::Parameter*>& in) {
 	std::vector<std::size_t> out;
 
-	for (ParameterBase* staticParameterPointer : in) {
+	for (confusion::Parameter* staticParameterPointer : in) {
 		int i = 0;
-		for (std::map<double*, ParameterBase>::const_iterator it = confusor.staticParameters_.begin();
+		for (std::map<double*, confusion::Parameter>::const_iterator it = confusor.staticParameters_.begin();
 				it != confusor.staticParameters_.end(); ++it) {
 			if (staticParameterPointer == &(it->second)) {
 				out.push_back(i);
@@ -189,7 +189,7 @@ void Diagram::drawLinesToTargets(cv::Mat& image, const cv::Point& source,
 	}
 }
 
-void Diagram::drawStates(cv::Mat& image, const std::map<const ParameterBase*, Location> parameterPointerLocations) const {
+void Diagram::drawStates(cv::Mat& image, const std::map<const confusion::Parameter*, Location> parameterPointerLocations) const {
 
 	cv::Scalar color(0, 0, 0);
 	int radius = 5;
@@ -216,7 +216,7 @@ void Diagram::drawStaticParameters(cv::Mat& image, const StaticParameterVector& 
 	const int radius = 5;
 
 	std::size_t i = 0;
-	for (std::map<double*, ParameterBase>::const_iterator it = staticParameters.begin();
+	for (std::map<double*, confusion::Parameter>::const_iterator it = staticParameters.begin();
 			it != staticParameters.end(); ++it) {
 		const int x = x0 + i * dxStatic;
 		cv::circle(image, cv::Point(x0 + i * dxStatic, y0Static), radius, color, -1);

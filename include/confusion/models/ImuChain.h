@@ -126,15 +126,15 @@ public:
 
 	~ImuChain() {}
 
-	bool createCostFunction(std::vector<ParameterBase>& startStateParameters,
-			std::vector<ParameterBase>& endStateParameters,
+	bool createCostFunction(std::vector<confusion::Parameter>& startStateParameters,
+			std::vector<confusion::Parameter>& endStateParameters,
 			StaticParameterVector& staticParameterVector,
 			std::unique_ptr<ceres::CostFunction>& costFunctionPtr,
 			std::unique_ptr<ceres::LossFunction>& lossFunctionPtr,
 			std::vector<double*>& parameterDataVector,
-			std::vector<ParameterBase*>& linkedStartStateParameters,
-			std::vector<ParameterBase*>& linkedEndStateParameters,
-			std::vector<ParameterBase*>& linkedStaticParameters) {
+			std::vector<confusion::Parameter*>& linkedStartStateParameters,
+			std::vector<confusion::Parameter*>& linkedEndStateParameters,
+			std::vector<confusion::Parameter*>& linkedStaticParameters) {
 		auto firstMeasPtr = std::dynamic_pointer_cast<ImuMeas>(measurements_.front());
 
 		linkedStartStateParameters.push_back(&startStateParameters[startingStateParamIndex_]);
