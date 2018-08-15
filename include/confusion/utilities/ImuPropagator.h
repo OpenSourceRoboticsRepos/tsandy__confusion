@@ -42,7 +42,26 @@ public:
 	void update(const ImuStateParameters& stateUpdate, const Eigen::Vector3d& g_t_update);
 	void update(const ImuStateParameters& stateUpdate);
 	ImuStateParameters propagate(double t);
-	bool checkBufferFull();
+
+	bool isBufferFull() { return imuBuffer.full(); }
+	bool isBufferEmpty() { return imuBuffer.empty(); }
+
+	//todo Better way to handle empty buffer?
+	double frontMeasurementTime() {
+		if (isBufferEmpty())
+			return -1.0;
+
+		return imuBuffer.front().t();
+	}
+	double backMeasurementTime() {
+		if (isBufferEmpty())
+			return -1.0;
+
+		return imuBuffer.back().t();
+	}
+
+	ImuMeas getFrontMeasurement() { return imuBuffer.front(); }
+	ImuMeas getBackMeasurement() { return imuBuffer.back(); }
 
 protected:
 	void forwardIntegrate(ImuStateParameters& state, const ImuMeas& meas, double t_des);

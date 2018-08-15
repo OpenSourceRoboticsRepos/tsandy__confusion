@@ -28,6 +28,8 @@ namespace confusion {
 
 
 struct ImuStateParameters {
+	const double t() { return t_; }
+
 	double t_;
 	confusion::Pose<double> T_w_i_;
 	Eigen::Vector3d angVel_;

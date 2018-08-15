@@ -43,10 +43,6 @@ void ImuPropagator::addImuMeasurement(const ImuMeas& meas) {
 	imuBuffer.push_back(meas);
 }
 
-bool ImuPropagator::checkBufferFull() {
-	return imuBuffer.full();
-}
-
 //Convenience function to integrate and update the time of the state
 //todo Strange to pass that state and not g_t. What is proper way to do this?
 void ImuPropagator::forwardIntegrate(ImuStateParameters& state_, const ImuMeas& meas, double t_des) {

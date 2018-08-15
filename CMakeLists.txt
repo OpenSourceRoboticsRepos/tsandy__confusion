@@ -18,7 +18,7 @@ find_package(OpenCV REQUIRED)
 
 catkin_package(
   INCLUDE_DIRS include
-  LIBRARIES ConFusor BatchFusor Diagram
+  LIBRARIES ConFusor BatchFusor Diagram ImuPropagator
   CATKIN_DEPENDS roscpp
   DEPENDS CERES OpenCV
 )
