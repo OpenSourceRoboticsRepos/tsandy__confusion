@@ -48,6 +48,8 @@
 #include "include_test/io_utils.h"
 #include "include_test/SolverParameters.h"
 
+using namespace confusion;
+
 boost::property_tree::ptree propertyTree;
 Eigen::Matrix<double, 3, 4> projMat;
 SolverParameters solverParameters;

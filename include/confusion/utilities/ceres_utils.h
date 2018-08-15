@@ -118,6 +118,6 @@ void safeSqrt(ceres::Jet<double,N>& error) {
 		error.a = 1e-10;
 }
 
-}
+} //namespace confusion
 
 #endif /* CONFUSION_CERES_UTILS_H_ */

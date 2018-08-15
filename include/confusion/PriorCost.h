@@ -34,7 +34,7 @@ class PriorCost : public ceres::CostFunction {
 public:
 	EIGEN_MAKE_ALIGNED_OPERATOR_NEW;
 
-	PriorCost(const std::vector<confusion::FixedParameter>& marginalizedParams,
+	PriorCost(const std::vector<FixedParameter>& marginalizedParams,
 			const Eigen::MatrixXd& W_, Eigen::VectorXd& priorErrorOffset_)
 			: marginalizedParams_(marginalizedParams), W(W_), priorErrorOffset(priorErrorOffset_) {
 		std::vector<int>* param_sizes = mutable_parameter_block_sizes();
@@ -137,7 +137,7 @@ public:
 		return true;
 	}
 
-	const std::vector<confusion::FixedParameter>& marginalizedParams_; //These are copied in here so that they maintain their values during optimization
+	const std::vector<FixedParameter>& marginalizedParams_; //These are copied in here so that they maintain their values during optimization
 	const Eigen::MatrixXd& W;
 	const Eigen::VectorXd& priorErrorOffset; //The prior error from the previous MHE problem
 	size_t errorSize;
@@ -145,6 +145,6 @@ public:
 //	std::vector<double*> priorParams_; //This is sent at problem.AddResidualBlock to tell Ceres which parameters are involved
 };
 
-}
+} // namespace confusion
 
 #endif // INCLUDE_CONFUSION_PRIOR_COST_H

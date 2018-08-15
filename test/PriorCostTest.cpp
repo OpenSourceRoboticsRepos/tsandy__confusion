@@ -26,6 +26,7 @@
 #include "confusion/utilities/rotation_utils.h"
 
 using namespace confusion;
+
 const double tolerance = 5e-8;
 static const int errorSize = 23;
 

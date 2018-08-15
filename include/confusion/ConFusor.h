@@ -33,6 +33,7 @@
 #include "confusion/PriorConstraint.h"
 #include "confusion/utilities/utilities.h"
 
+namespace confusion {
 
 /**
  * @brief This class builds and solves a Moving Horizon Estimator problem for use
@@ -119,8 +120,8 @@ public:
 	int numStates() { return stateVector_.size(); }
 
 	//todo This should be done automatically when assigning measurements!
-	void addStaticParameter(confusion::Parameter param);
-//	void addStaticParameter(confusion::Parameter param, Eigen::MatrixXd initialWeighting);
+	void addStaticParameter(Parameter param);
+//	void addStaticParameter(Parameter param, Eigen::MatrixXd initialWeighting);
 	void optimize();
 	void setUpProblem();
 	//todo void marginalizeStaticParameters();
@@ -157,10 +158,10 @@ public:
 	ceres::Solver::Summary summary_;
 
 	//todo Make a dedicated type for the marginalized parameters?
-	std::vector<confusion::FixedParameter> marginalizedParams_;
+	std::vector<FixedParameter> marginalizedParams_;
 //	std::vector<double*> priorParams_; //This is sent at problem.AddResidualBlock to tell Ceres which parameters are involved
 
-	confusion::PriorConstraint priorConstraint_;
+	PriorConstraint priorConstraint_;
 
 //	PriorCost* priorCost_ = nullptr;
 	ceres::ResidualBlockId priorResidualId_;
@@ -187,5 +188,7 @@ public:
 private:
 //	void setMarginalizedParams();
 };
+
+} // namespace confusion
 
 #endif /* INCLUDE_CONFUSION_CONFUSOR_H_ */

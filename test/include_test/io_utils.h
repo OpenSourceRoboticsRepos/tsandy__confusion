@@ -35,8 +35,8 @@
 //todo Deque or vector for measurements?
 //This imports imu, tag and igps data from one data file. Used on the 230617 datasets.
 bool importDataFromBag(std::string bag_in,
-		std::deque<std::shared_ptr<ImuMeas>>& imuMeasVec, std::vector<std::shared_ptr<TagMeas>>& tagMeasVec,
-		ImuCalibration& imuCalibration, const TagMeasCalibration& tagMeasCalibration,
+		std::deque<std::shared_ptr<confusion::ImuMeas>>& imuMeasVec, std::vector<std::shared_ptr<confusion::TagMeas>>& tagMeasVec,
+		confusion::ImuCalibration& imuCalibration, const confusion::TagMeasCalibration& tagMeasCalibration,
 		Eigen::Vector2d& gravity_rot, Eigen::Matrix<double,3,4>& projMat,
 		confusion::Pose<double>& T_c_i) {
 	//Open the bag file
@@ -107,7 +107,7 @@ bool importDataFromBag(std::string bag_in,
 							  imuMsg2->angular_velocity.z);
 
 //			ImuMeas meas(t_imu_source, a, w, imuCalibration, gravity_rot, 0);
-			imuMeasVec.push_back(std::make_shared<ImuMeas>(t_imu_source, a, w, imuCalibration, gravity_rot, IMU));
+			imuMeasVec.push_back(std::make_shared<confusion::ImuMeas>(t_imu_source, a, w, imuCalibration, gravity_rot, IMU));
 
 			continue;
 		}
@@ -128,7 +128,7 @@ bool importDataFromBag(std::string bag_in,
 				corners[1][1] = tagMsg->tags[i].corners[3].y;
 
 //				TagMeas tagMeas(tagMsg->header.stamp.toSec(), td, T_c_i, tagMeasCalibration, 0);
-				tagMeasVec.push_back(std::make_shared<TagMeas>(tagMsg->header.stamp.toSec(), (int)tagMsg->tags[i].id, corners, T_c_i, tagMeasCalibration, TAG));
+				tagMeasVec.push_back(std::make_shared<confusion::TagMeas>(tagMsg->header.stamp.toSec(), (int)tagMsg->tags[i].id, corners, T_c_i, tagMeasCalibration, TAG));
 			}
 
 			continue;

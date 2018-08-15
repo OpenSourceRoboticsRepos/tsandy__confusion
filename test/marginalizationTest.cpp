@@ -17,6 +17,7 @@
 #include <gtest/gtest.h>
 #include "confusion/utilities/utilities.h"
 
+using namespace confusion;
 
 TEST(reorderTest, ShouldPass) {
 	std::vector<std::pair<int,int>> segmentPositionAndSize;

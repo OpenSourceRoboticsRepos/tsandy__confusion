@@ -69,8 +69,8 @@ struct SolverParameters {
 	//These are set with initialize()
 	Eigen::Matrix<double,6,6> cov_q_;
 
-	TagMeasCalibration tagMeasCalibration_;
-	ImuCalibration imuCalibration_;
+	confusion::TagMeasCalibration tagMeasCalibration_;
+	confusion::ImuCalibration imuCalibration_;
 };
 
 

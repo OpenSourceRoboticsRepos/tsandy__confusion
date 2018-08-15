@@ -24,6 +24,7 @@
 #include "confusion/utilities/rotation_utils.h"
 #include "confusion/utilities/distances.h"
 
+namespace confusion {
 
 //todo Could template on the local and global sizes to make the Jacobians fixed size
 
@@ -61,7 +62,7 @@ public:
 
 		Eigen::Map<Eigen::Quaterniond> x_plus_delta(x_plus_delta_raw);
 
-		x_plus_delta = confusion::quaternionBoxPlus<double>(x, delta);
+		x_plus_delta = quaternionBoxPlus<double>(x, delta);
 
 		return true;
 	}
@@ -70,7 +71,7 @@ public:
 		Eigen::Quaterniond q(x);
 		Eigen::Map<Eigen::Matrix<double,4,3,Eigen::RowMajor> > dq_ddq(jacobian);
 
-		dq_ddq = confusion::quaternionBoxPlusJacob(q);
+		dq_ddq = quaternionBoxPlusJacob(q);
 
 		//Note that this gives the jacobian in order [x,y,z,w] to reflect eigen's underlying data structure
 //		jacobian[0] =  x[3]; jacobian[1]  =  x[2]; jacobian[2]   = -x[1];  // x
@@ -89,7 +90,7 @@ public:
     	const Eigen::Quaterniond qi(xi);
     	const Eigen::Quaterniond qj(xj);
 //std::cout << "qi: " << qi.coeffs().transpose() << "\nqj: " << qj.coeffs().transpose() << std::endl;
-    	confusion::QuatDistance(qi, qj, dist);
+    	QuatDistance(qi, qj, dist);
     }
 
     //todo Could make this statically sized via templates?
@@ -158,7 +159,7 @@ public:
     	const Eigen::Quaterniond qj(xj);
 
     	Eigen::Vector3d dist_;
-    	confusion::QuatDistance(qj, qi, dist_.data());
+    	QuatDistance(qj, qi, dist_.data());
 //    	QuatDistance(qi.conjugate(), qj.conjugate(), dist_.data());
 //std::cout << "FixedYaw boxMinus dist: " << dist_.transpose() << std::endl;
 //    	if (fabs(dist_(2)) > 1e-10) //Why does this threshold have to be so high? The locality of QuatDistance?
@@ -195,5 +196,7 @@ public:
 		return j;
     }
 };
+
+} // namespace confusion
 
 #endif /* INCLUDE_CONFUSION_LOCALPARAMETERIZATION_H_ */

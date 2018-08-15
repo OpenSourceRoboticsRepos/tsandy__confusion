@@ -27,6 +27,8 @@
 #include "confusion/utilities/imu_utils.h"
 #include "confusion/ProcessChain.h"
 
+namespace confusion {
+
 //todo Note that we assume that the error weighting is constant local to the current parameter values! Should investigate this further...
 //A complicated structure is required here to support different type ceres cost
 //functions depending on whether the gravity direction attitude is being estimated
@@ -126,15 +128,15 @@ public:
 
 	~ImuChain() {}
 
-	bool createCostFunction(std::vector<confusion::Parameter>& startStateParameters,
-			std::vector<confusion::Parameter>& endStateParameters,
+	bool createCostFunction(std::vector<Parameter>& startStateParameters,
+			std::vector<Parameter>& endStateParameters,
 			StaticParameterVector& staticParameterVector,
 			std::unique_ptr<ceres::CostFunction>& costFunctionPtr,
 			std::unique_ptr<ceres::LossFunction>& lossFunctionPtr,
 			std::vector<double*>& parameterDataVector,
-			std::vector<confusion::Parameter*>& linkedStartStateParameters,
-			std::vector<confusion::Parameter*>& linkedEndStateParameters,
-			std::vector<confusion::Parameter*>& linkedStaticParameters) {
+			std::vector<Parameter*>& linkedStartStateParameters,
+			std::vector<Parameter*>& linkedEndStateParameters,
+			std::vector<Parameter*>& linkedStaticParameters) {
 		auto firstMeasPtr = std::dynamic_pointer_cast<ImuMeas>(measurements_.front());
 
 		linkedStartStateParameters.push_back(&startStateParameters[startingStateParamIndex_]);
@@ -193,5 +195,8 @@ public:
 };
 
 #include "confusion/models/impl/ImuChain.h"
+
+
+} // namespace confusion
 
 #endif // CONFUSION_IMU_CHAIN_H_

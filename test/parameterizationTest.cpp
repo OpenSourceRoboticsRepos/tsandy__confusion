@@ -18,6 +18,7 @@
 #include <gtest/gtest.h>
 #include "confusion/Parameter.h"
 
+using namespace confusion;
 const double tolerance = 5e-8;
 
 void check_quats(Eigen::Quaterniond q1, Eigen::Quaterniond q2, Eigen::Vector4d dq_est, bool print = false) {

@@ -31,7 +31,7 @@ struct ImuStateParameters {
 	const double t() { return t_; }
 
 	double t_;
-	confusion::Pose<double> T_w_i_;
+	Pose<double> T_w_i_;
 	Eigen::Vector3d angVel_;
 	Eigen::Vector3d linVel_;
 	Eigen::Vector3d accelBias_;
@@ -381,7 +381,6 @@ void propagate_v(Eigen::Matrix<T,3,1>& v, const Eigen::Quaternion<T>& q,
 	dv1_dgw.setIdentity();
 	dv1_dgw *= dt;
 }
-} //namespace confusion
 
 struct ImuCalibration {
 	bool imu_use_loss_func = false;
@@ -468,7 +467,7 @@ void integrate(Eigen::Matrix<T,3,1>& p_, Eigen::Quaternion<T>& q_,
 	Eigen::Matrix<T,4,4> dq1_dq0;
 	Eigen::Matrix<T,4,3> dq1_dwi;
 	Eigen::Matrix<T,4,3> dq1_dbg;
-	confusion::propagate_q(q_, bg_, omega_i, dt_, q_prop,
+	propagate_q(q_, bg_, omega_i, dt_, q_prop,
 			dq1_dq0, dq1_dwi, dq1_dbg);
 
 	//Propagate v
@@ -476,7 +475,7 @@ void integrate(Eigen::Matrix<T,3,1>& p_, Eigen::Quaternion<T>& q_,
 	Eigen::Matrix<T,3,4> dv1_dq0;
 	Eigen::Matrix<T,3,3> dv1_dba;
 	Eigen::Matrix<T,3,3> dv1_dai;
-	confusion::propagate_v(v_, q_, ba_, a_i, gw_, dt_,
+	propagate_v(v_, q_, ba_, a_i, gw_, dt_,
 			dv1_dq0, dv1_dba, dv1_dai);
 
 	//Build the full dx1_dx0
@@ -561,7 +560,7 @@ void integrate_opt_gravity(Eigen::Matrix<T,3,1>& p_, Eigen::Quaternion<T>& q_,
 	Eigen::Matrix<T,4,4> dq1_dq0;
 	Eigen::Matrix<T,4,3> dq1_dwi;
 	Eigen::Matrix<T,4,3> dq1_dbg;
-	confusion::propagate_q(q_, bg_, omega_i, dt_, q_prop,
+	propagate_q(q_, bg_, omega_i, dt_, q_prop,
 			dq1_dq0, dq1_dwi, dq1_dbg);
 
 	//Propagate v
@@ -570,7 +569,7 @@ void integrate_opt_gravity(Eigen::Matrix<T,3,1>& p_, Eigen::Quaternion<T>& q_,
 	Eigen::Matrix<T,3,3> dv1_dba;
 	Eigen::Matrix<T,3,3> dv1_dai;
 	Eigen::Matrix<T,3,3> dv1_dgw;
-	confusion::propagate_v(v_, q_, ba_, a_i, gw_, dt_,
+	propagate_v(v_, q_, ba_, a_i, gw_, dt_,
 			dv1_dq0, dv1_dba, dv1_dai, dv1_dgw);
 
 	//Build the full dx1_dx0
@@ -633,11 +632,11 @@ bool integrate_no_jacob(Eigen::Matrix<T,3,1>& p_, Eigen::Quaternion<T>& q_,
 	//Propagate q -- Note that q_ is not overwritten until the end because it is needed in propagate_v!
 	Eigen::Quaternion<T> q_prop;
 	Eigen::Matrix<T,3,1> omega_i(T(meas_->w_.x()), T(meas_->w_.y()), T(meas_->w_.z()));
-	confusion::propagate_q_no_jacob(q_, bg_, omega_i, dt_, q_prop);
+	propagate_q_no_jacob(q_, bg_, omega_i, dt_, q_prop);
 
 	//Propagate v
 	Eigen::Matrix<T,3,1> a_i(T(meas_->a_.x()), T(meas_->a_.y()), T(meas_->a_.z()));
-	confusion::propagate_v_no_jacob(v_, q_, ba_, a_i, gw_, dt_);
+	propagate_v_no_jacob(v_, q_, ba_, a_i, gw_, dt_);
 
 	//Dont forget to update q!
 	q_ = q_prop;
@@ -657,7 +656,7 @@ bool integrate_no_jacob(Eigen::Matrix<T,3,1>& p_, Eigen::Quaternion<T>& q_,
 
 //This is used in createNextState in ImuState and HyaState
 void forwardPropagateImuMeas(const std::deque<std::shared_ptr<ProcessMeasurement>>& imuMeasurements,
-		const double& t_in, const double& t_des, const Eigen::Vector3d& g_w, confusion::Pose<double>& T_w_i,
+		const double& t_in, const double& t_des, const Eigen::Vector3d& g_w, Pose<double>& T_w_i,
 		Eigen::Vector3d& linVel, Eigen::Vector3d& accelBias, Eigen::Vector3d& gyroBias) {
 	//Do some timing checks
 //	if (imuMeasurements.front()->t() > t_in) {
@@ -711,5 +710,7 @@ void forwardPropagateImuMeas(const std::deque<std::shared_ptr<ProcessMeasurement
 Eigen::Quaterniond estimateImuOrientation(Eigen::Vector3d accel) {
 	return Eigen::Quaterniond::FromTwoVectors(accel,Eigen::Vector3d(0,0,1));
 }
+
+} //namespace confusion
 
 #endif /* INCLUDE_CONFUSION_IMU_UTILS_H_ */

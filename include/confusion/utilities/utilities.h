@@ -21,6 +21,8 @@
 #include <ros/ros.h>
 #include <ceres/ceres.h>
 
+namespace confusion {
+
 //todo Remove the ros::ok check and move this somewhere else?
 /**
  * Iteration callback to tell ceres to stop solving the current problem because
@@ -166,5 +168,7 @@ void reorderNormalEquations(Eigen::MatrixXd& Hstar, Eigen::VectorXd& bstar, cons
 	Hstar = perm * Hstar * perm.transpose();
 	bstar = perm * bstar;
 }
+
+} //namespace confusion
 
 #endif /* INCLUDE_CONFUSION_UTILITIES_H_ */

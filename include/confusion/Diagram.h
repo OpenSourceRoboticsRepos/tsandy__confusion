@@ -27,6 +27,8 @@
 #include "confusion/StateVector.h"
 #include "confusion/StaticParameterVector.h"
 
+namespace confusion {
+
 //Note that the diagram should be created AFTER solving the MHE problem so that the links are established
 class Diagram {
 public:
@@ -81,6 +83,7 @@ private:
 	void drawPrior(cv::Mat& image, const cv::Scalar& color) const;
 };
 
+} //namespace confusion
 
 
 #endif /* INCLUDE_CONFUSION_DIAGRAM_H_ */

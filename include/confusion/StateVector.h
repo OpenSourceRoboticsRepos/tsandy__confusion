@@ -23,6 +23,8 @@
 #include "confusion/UpdateMeasurement.h"
 #include "confusion/StateBase.h"
 
+namespace confusion {
+
 //todo Support adding a state in the middle of the batch
 //todo Move the measurement assignment to the measurement manager. That is more intuitive.
 
@@ -233,6 +235,7 @@ public:
 	std::vector<size_t> processMeasStateIndex;
 };
 
+} // namespace confusion
 
 
 #endif /* INCLUDE_CONFUSION_STATEVECTOR_H_ */

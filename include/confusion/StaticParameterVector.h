@@ -21,6 +21,8 @@
 #include <list>
 #include "confusion/Parameter.h"
 
+namespace confusion {
+
 class StaticParameterVector {
 public:
 	StaticParameterVector() { }
@@ -126,5 +128,6 @@ private:
 	size_t globalSize_ = 0;
 };
 
+} // namespace confusion
 
 #endif /* INCLUDE_CONFUSION_STATICPARAMETERVECTOR_H_ */

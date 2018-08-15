@@ -27,6 +27,7 @@
 #include "confusion/StateBase.h"
 #include "confusion/StateVector.h"
 
+namespace confusion {
 
 class MeasurementManager {
 public:
@@ -343,5 +344,6 @@ private:
 	}
 };
 
+} // namespace confusion
 
 #endif /* INCLUDE_CONFUSION_MEASUREMENTMANAGER_H_ */

@@ -27,6 +27,10 @@
 #include "confusion/PriorConstraint.h"
 #include "confusion/StaticParameterVector.h"
 
+
+namespace confusion {
+
+
 /**
  * @brief The base class for the estimated state.
  */
@@ -210,7 +214,7 @@ public:
 	 * prior constraint before marginalizing out the state. This is called internally
 	 * by the ConFusor for maginalization.
 	 */
-	void addNewParametersToPrior(StaticParameterVector& staticParameters, confusion::PriorConstraint& priorConstraint) {
+	void addNewParametersToPrior(StaticParameterVector& staticParameters, PriorConstraint& priorConstraint) {
 		for (int i=0; i<numUpdateSensors_; ++i) {
 			for (int j=0; j<updateMeasurements_[i].size(); ++j) {
 				for (int k=0; k<updateMeasurements_[i][j]->linkedStaticParameters_.size(); ++k) {
@@ -265,16 +269,17 @@ public:
 	size_t stateGlobalSize_; ///< The dimension of the parameters the make up the state.
 	size_t stateLocalSize_; ///< The dimension of the parameters the make up the
 							///< state in local space (will be smaller than
-							///< StateBase::stateGlobalSize_ when a confusion::Parameter::parameterization_ is used).
+							///< StateBase::stateGlobalSize_ when a Parameter::parameterization_ is used).
 
 	std::vector<std::deque<std::shared_ptr<UpdateMeasurement>>> updateMeasurements_; ///< Holds all of the update measurements linked to the state.
 	std::vector<std::shared_ptr<ProcessChain>> processChains_; ///< Holds all of the process chains starting from this state.
 
-	std::vector<confusion::Parameter> parameters_; ///< Holds all of the parameter blocks in the state.
+	std::vector<Parameter> parameters_; ///< Holds all of the parameter blocks in the state.
 
 	std::vector<ceres::ResidualBlockId> residualBlockIds_; ///< Keeps track of which residual blocks are linked to this state in the Ceres solver.
 														   ///< This is needed to get all of the relevant residual blocks when marginalizing out the state.
 };
 
+} // namespace confusion
 
 #endif /* INCLUDE_CONFUSION_STATEBASE_H_ */

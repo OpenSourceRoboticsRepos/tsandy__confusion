@@ -16,6 +16,8 @@
 
 #include "confusion/Diagram.h"
 
+namespace confusion {
+
 Diagram::Diagram(const ConFusor& in) : confusor(in) {
 	getParameterPointerLocations();
 	assignPrior();
@@ -260,3 +262,4 @@ void Diagram::run() {
 }
 
 
+} //namespace confusion

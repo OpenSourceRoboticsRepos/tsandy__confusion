@@ -17,6 +17,7 @@
 
 #include "confusion/BatchFusor.h"
 
+namespace confusion {
 
 void BatchFusor::createStatesFromMeasurements(
 		std::deque<std::shared_ptr<ProcessMeasurement>>& processMeasurements,
@@ -211,3 +212,5 @@ void BatchFusor::getResiduals( //Eigen::VectorXd& priorResidual,
 		std::cout << "ERROR in getResiduals. residual_index=" << residual_index <<
 			" but residual size is " << residuals_.size() << std::endl;
 }
+
+} // namespace confusion

@@ -24,6 +24,8 @@
 #include "confusion/Parameter.h"
 #include "confusion/StaticParameterVector.h"
 
+namespace confusion {
+
 /**
  * The base class for update measurements (i.e. measurements which provide information
  * about the value of the parameters of a single state instance)
@@ -72,13 +74,13 @@ public:
 	 * @param linkedStaticParameters Pointers to the static parameters which are linked to this cost function
 	 * @return Return true when the cost function was successfully created and can be used in the sensor fusion problem
 	 */
-	virtual bool createCostFunction(std::vector<confusion::Parameter>& stateParameters,
+	virtual bool createCostFunction(std::vector<Parameter>& stateParameters,
 			StaticParameterVector& staticParameterVector,
 			std::unique_ptr<ceres::CostFunction>& costFunctionPtr,
 			std::unique_ptr<ceres::LossFunction>& lossFunctionPtr,
 			std::vector<double*>& parameterDataVector,
-			std::vector<confusion::Parameter*>& linkedStateParameters,
-			std::vector<confusion::Parameter*>& linkedStaticParameters) = 0;
+			std::vector<Parameter*>& linkedStateParameters,
+			std::vector<Parameter*>& linkedStaticParameters) = 0;
 
 
 	/**
@@ -152,7 +154,7 @@ protected:
 	 * @return Return true when the cost function was successfully added to the problem, false otherwise
 	 */
 	 bool addCostToProblem(ceres::Problem* problem,
-			std::vector<confusion::Parameter>& stateParameters,
+			std::vector<Parameter>& stateParameters,
 			StaticParameterVector& staticParameterVector,
 			ceres::ResidualBlockId& residualBlockId) {
 		if (enable && (dynamicParameters_ || !initialized_)) {
@@ -244,8 +246,8 @@ protected:
 		return true;
 	}
 
-	std::vector<confusion::Parameter*> linkedStateParameters_; ///< The parameters of the associated state which are linked to this measurement
-	std::vector<confusion::Parameter*> linkedStaticParameters_; ///< The static parameters which are linked to this measurement
+	std::vector<Parameter*> linkedStateParameters_; ///< The parameters of the associated state which are linked to this measurement
+	std::vector<Parameter*> linkedStaticParameters_; ///< The static parameters which are linked to this measurement
 
 	std::unique_ptr<ceres::CostFunction> costFunctionPtr_; ///< Pointer to the underlying cost function. The measurement classes hold ownership to the cost function so that it can be reused over multiple sensor fusion problems.
 	std::unique_ptr<ceres::LossFunction> lossFunctionPtr_; ///< Pointer to the associated loss function. The measurement classes hold ownership to the cost function so that it can be reused over multiple sensor fusion problems. When no loss function is used, set to null.
@@ -258,5 +260,7 @@ private:
 	bool dynamicParameters_; ///< If true, the parameters assigned to the class can be changed after the cost function is build the first time.
 	bool initialized_ = false; ///< Indicates if the associated cost function is active in the current optimization problem.
 };
+
+} // namespace confusion
 
 #endif /* INCLUDE_CONFUSION_UPDATEMEASUREMENT_H_ */

@@ -130,6 +130,6 @@ void QuatDistanceGlobal(const Eigen::Quaternion<T>& a, const Eigen::Quaternion<T
 	}
 }
 
-}
+} //namespace confusion
 
 #endif /* CONFUSION_DISTANCES_H_ */

@@ -26,6 +26,8 @@
 #include "confusion/StateVector.h"
 #include "confusion/StaticParameterVector.h"
 
+using namespace confusion;
+
 class TestUpdateMeas : public UpdateMeasurement {
 public:
     TestUpdateMeas(int measType, double t) : UpdateMeasurement(measType, t, "test", false) { }

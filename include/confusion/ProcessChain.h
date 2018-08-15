@@ -23,6 +23,8 @@
 #include "confusion/Parameter.h"
 #include "confusion/StaticParameterVector.h"
 
+namespace confusion {
+
 /**
  * Base class for process measurements. This is typically just a bin for the
  * measurement data and references to any relevant calibration data, with the
@@ -92,15 +94,15 @@ public:
 	 * @param linkedStaticParameters Pointers to the static parameters which are linked to this cost function
 	 * @return Return true when the cost function was successfully created and can be used in the sensor fusion problem
 	 */
-	virtual bool createCostFunction(std::vector<confusion::Parameter>& startStateParameters,
-			std::vector<confusion::Parameter>& endStateParameters,
+	virtual bool createCostFunction(std::vector<Parameter>& startStateParameters,
+			std::vector<Parameter>& endStateParameters,
 			StaticParameterVector& staticParameterVector,
 			std::unique_ptr<ceres::CostFunction>& costFunctionPtr,
 			std::unique_ptr<ceres::LossFunction>& lossFunctionPtr,
 			std::vector<double*>& parameterDataVector,
-			std::vector<confusion::Parameter*>& linkedStartStateParameters,
-			std::vector<confusion::Parameter*>& linkedEndStateParameters,
-			std::vector<confusion::Parameter*>& linkedStaticParameters) = 0;
+			std::vector<Parameter*>& linkedStartStateParameters,
+			std::vector<Parameter*>& linkedEndStateParameters,
+			std::vector<Parameter*>& linkedStaticParameters) = 0;
 
 	/**
 	 * @brief Assign the times of the leading and trailing states
@@ -193,8 +195,8 @@ protected:
 	 * @return Return true when the cost function was successfully added to the problem, false otherwise
 	 */
 	 bool addCostToProblem(ceres::Problem* problem,
-			std::vector<confusion::Parameter>& startStateParameters,
-			std::vector<confusion::Parameter>& endStateParameters,
+			std::vector<Parameter>& startStateParameters,
+			std::vector<Parameter>& endStateParameters,
 			StaticParameterVector& staticParameterVector,
 			ceres::ResidualBlockId& residualBlockId) {
 		if (enable && (dynamicParameters_ || !initialized_)) {
@@ -317,9 +319,9 @@ protected:
 	virtual void derivedReset() { };
 
 
-	std::vector<confusion::Parameter*> linkedStartStateParameters_; ///< The parameters of the leading state which are linked to this ProcessChain
-	std::vector<confusion::Parameter*> linkedEndStateParameters_; ///< The parameters of the trailing state which are linked to this ProcessChain
-	std::vector<confusion::Parameter*> linkedStaticParameters_; ///< The static parameters which are linked to this ProcessChain
+	std::vector<Parameter*> linkedStartStateParameters_; ///< The parameters of the leading state which are linked to this ProcessChain
+	std::vector<Parameter*> linkedEndStateParameters_; ///< The parameters of the trailing state which are linked to this ProcessChain
+	std::vector<Parameter*> linkedStaticParameters_; ///< The static parameters which are linked to this ProcessChain
 
 	std::unique_ptr<ceres::CostFunction> costFunctionPtr_; ///< Pointer to the underlying cost function. The measurement classes hold ownership to the cost function so that it can be reused over multiple sensor fusion problems.
 	std::unique_ptr<ceres::LossFunction> lossFunctionPtr_; ///< Pointer to the associated loss function. The measurement classes hold ownership to the cost function so that it can be reused over multiple sensor fusion problems. When no loss function is used, set to null.
@@ -334,5 +336,6 @@ private:
 	bool ready_ = false; ///< This is set true once all of the ProcessMeasurements have been added and the start and end times have been assigned.
 };
 
+} // namespace confusion
 
 #endif /* INCLUDE_CONFUSION_PROCESSCHAIN_H_ */

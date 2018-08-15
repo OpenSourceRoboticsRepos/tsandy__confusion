@@ -24,6 +24,7 @@
 #include "confusion/utilities/ceres_utils.h"
 #include "confusion/utilities/apriltag_utils.h"
 
+namespace confusion {
 
 struct TagMeasCalibration {
 	Eigen::Matrix<double,3,4> projMat_;
@@ -38,9 +39,9 @@ struct TagMeasCalibration {
 
 class Tag {
 public:
-	Tag(int tagId, confusion::Pose<double> T_w_t): tagId_(tagId), T_w_t_(T_w_t) { }
+	Tag(int tagId, Pose<double> T_w_t): tagId_(tagId), T_w_t_(T_w_t) { }
 	const int tagId_;
-	confusion::Pose<double> T_w_t_;
+	Pose<double> T_w_t_;
 	bool initialized_ = false;
 };
 
@@ -61,7 +62,7 @@ public:
 
 class TagMeas : public UpdateMeasurement {
 public:
-	TagMeas(double t, const int id, const std::array<std::array<double,2>,4> corners, confusion::Pose<double>& T_c_i,
+	TagMeas(double t, const int id, const std::array<std::array<double,2>,4> corners, Pose<double>& T_c_i,
 			const TagMeasCalibration& tagMeasCalibration, int measurementType = 0, int startingStateParamIndex = 0):
 		UpdateMeasurement(measurementType, t, "Tag", false), tag_(nullptr), id_(id), corners_(corners),
 		T_c_i_(T_c_i), tagMeasCalibration_(tagMeasCalibration), startingStateParamIndex_(startingStateParamIndex) { }
@@ -77,20 +78,20 @@ public:
 	~TagMeas() { }
 
 	//Used for state initialization
-	confusion::Pose<double> getTct() {
-		Eigen::Matrix4d T_c_t_mat = confusion::getRelativeTransform(corners_, tagMeasCalibration_.tagSize_,
+	Pose<double> getTct() {
+		Eigen::Matrix4d T_c_t_mat = getRelativeTransform(corners_, tagMeasCalibration_.tagSize_,
 					tagMeasCalibration_.projMat_(0,0), tagMeasCalibration_.projMat_(1,1),
 					tagMeasCalibration_.projMat_(0,2), tagMeasCalibration_.projMat_(1,2));
-		return confusion::Pose<double>(T_c_t_mat);
+		return Pose<double>(T_c_t_mat);
 	}
 
-	bool createCostFunction(std::vector<confusion::Parameter>& stateParameters,
+	bool createCostFunction(std::vector<Parameter>& stateParameters,
 			StaticParameterVector& staticParameterVector,
 			std::unique_ptr<ceres::CostFunction>& costFunctionPtr,
 			std::unique_ptr<ceres::LossFunction>& lossFunctionPtr,
 			std::vector<double*>& parameterDataVector,
-			std::vector<confusion::Parameter*>& linkedStateParameters,
-			std::vector<confusion::Parameter*>& linkedStaticParameters) {
+			std::vector<Parameter*>& linkedStateParameters,
+			std::vector<Parameter*>& linkedStaticParameters) {
 		linkedStateParameters.push_back(&stateParameters[startingStateParamIndex_]);
 		linkedStateParameters.push_back(&stateParameters[startingStateParamIndex_+1]);
 		parameterDataVector.push_back(stateParameters[startingStateParamIndex_].data_);
@@ -141,7 +142,7 @@ public:
 //	ceres::CostFunction* pose_cf = nullptr;
 
 	std::shared_ptr<Tag> tag_;
-	confusion::Pose<double>& T_c_i_;
+	Pose<double>& T_c_i_;
 
 	const int startingStateParamIndex_; ///< Indicates the index of the state parameters which contains the position of the measured body pose. It is assumed that the orientation is then the next parameter.
 };
@@ -155,18 +156,18 @@ bool TagCost::operator()(T const* t_w_i_, T const* q_w_i_,
 //#endif
 	Eigen::Matrix<T,3,1> t_w_i(t_w_i_);
 	Eigen::Quaternion<T> q_w_i = Eigen::Map<const Eigen::Quaternion<T>>(q_w_i_);
-	confusion::Pose<T> T_w_i(t_w_i, q_w_i);
+	Pose<T> T_w_i(t_w_i, q_w_i);
 
 	Eigen::Matrix<T,3,1> t_c_i(t_c_i_);
 	Eigen::Quaternion<T> q_c_i = Eigen::Map<const Eigen::Quaternion<T>>(q_c_i_);
-	confusion::Pose<T> T_c_i(t_c_i,q_c_i);
+	Pose<T> T_c_i(t_c_i,q_c_i);
 
 	Eigen::Matrix<T,3,1> t_w_t(t_w_t_);
 	Eigen::Quaternion<T> q_w_t = Eigen::Map<const Eigen::Quaternion<T>>(q_w_t_);
-	confusion::Pose<T> T_w_t(t_w_t,q_w_t);
+	Pose<T> T_w_t(t_w_t,q_w_t);
 
 	//Get the estimated tag pose in the camera frame
-	confusion::Pose<T> T_c_t_est = T_c_i * T_w_i.inverse() * T_w_t;
+	Pose<T> T_c_t_est = T_c_i * T_w_i.inverse() * T_w_t;
 
 	for (int i=0; i<4; ++i) {
 		//Get the position of each tag corner in the camera frame
@@ -185,10 +186,12 @@ bool TagCost::operator()(T const* t_w_i_, T const* q_w_i_,
 
 #ifdef COST_DEBUG
 	Eigen::Matrix<double,8,1> res;
-	confusion::getDoubles(residual_,8,res.data());
+	getDoubles(residual_,8,res.data());
 	std::cout << tagMeas_->name() << " cost: " << res.transpose() << std::endl;
 #endif
 	return true;
 }
+
+} // namespace confusion
 
 #endif /* INCLUDE_CONFUSION_TAGMEAS_H_ */

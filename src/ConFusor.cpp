@@ -16,6 +16,7 @@
 
 #include "confusion/ConFusor.h"
 
+namespace confusion {
 
 ConFusor::ConFusor(std::shared_ptr<StateBase> firstStatePtr):
 		measurementManager_(firstStatePtr->numProcessSensors_, firstStatePtr->numUpdateSensors_),
@@ -76,7 +77,7 @@ bool ConFusor::assignMeasurements() {
 }
 
 
-void ConFusor::addStaticParameter(confusion::Parameter param) {
+void ConFusor::addStaticParameter(Parameter param) {
 	//Add the new parameter
 	staticParameters_.addParameter(param);
 }
@@ -99,7 +100,7 @@ bool ConFusor::checkProblemSetup() {
 void ConFusor::checkCovariance(const double* param1, const size_t param1_size,
 		const double* param2, size_t param2_size, std::string ss, Eigen::MatrixXd* cov_out) {
 	if (problem_)
-		confusion::printCovariance(*problem_, param1, param1_size, param2, param2_size, ss, cov_out);
+		printCovariance(*problem_, param1, param1_size, param2, param2_size, ss, cov_out);
 	else
 		std::cout << "ERROR: User must call optimize() before checkCovariance!" << std::endl;
 }
@@ -206,7 +207,7 @@ void ConFusor::optimize() {
 	}
 
 	//Create and add the prior cost
-	confusion::PriorCost* priorCostPtr = priorConstraint_.createPriorCost();
+	PriorCost* priorCostPtr = priorConstraint_.createPriorCost();
 	priorResidualId_ = problem_->AddResidualBlock(priorCostPtr, NULL, priorConstraint_.priorParams_);
 
 	//Add the active state parameters to the problem
@@ -457,7 +458,7 @@ void ConFusor::marginalizeFrontStates(int numStatesToMarginalize, StateVector* s
 	for (int i=0; i<residuals.size(); ++i)
 		priorResidual(i) = residuals[i];
 
-	confusion::buildDenseMatrix(priorJacobian_crs, priorJacobian);
+	buildDenseMatrix(priorJacobian_crs, priorJacobian);
 //std::cout << "priorJacobian:\n" << priorJacobian << std::endl;
 	Eigen::MatrixXd H = priorJacobian.transpose() * priorJacobian;
 	Eigen::VectorXd b = priorJacobian.transpose() * priorResidual;
@@ -559,9 +560,9 @@ void ConFusor::stopTracking(StateVector* statesOut) {
 void ConFusor::setStaticParamsConstant(std::vector<double*> parameterAddresses) {
 	std::vector<std::pair<int,int>> segmentPositionAndSize;
 	int dimToMarginalize = 0;
-	std::vector<confusion::Parameter*> parametersForMarg;
+	std::vector<Parameter*> parametersForMarg;
 	for (auto& parameterAddress : parameterAddresses) {
-		confusion::Parameter* parameter = staticParameters_.getParameter(parameterAddress);
+		Parameter* parameter = staticParameters_.getParameter(parameterAddress);
 
 		if (!parameter) {
 			std::cout << "User requested to set an unknown parameter constant! Ignoring this and moving on." << std::endl;
@@ -618,3 +619,6 @@ void ConFusor::removeStaticParameters(std::vector<double*> parameterAddresses) {
 	for (auto& parameter: parameterAddresses)
 		staticParameters_.removeParameter(parameter);
 }
+
+
+} // namespace confusion

@@ -21,6 +21,8 @@
 #include "confusion/Parameter.h"
 #include "confusion/StateBase.h"
 
+namespace confusion {
+
 // Logger produces a human-readable text log file.
 // If a state is passed to the constructor, there is a header of the form
 // 		State names
@@ -138,7 +140,7 @@ private:
 	void writeHeader(const StateBase& state) {
 		// Write first line which defines structure of state
 		file_ << "State names\n";
-		for (const confusion::Parameter& parameter : state.parameters_) {
+		for (const Parameter& parameter : state.parameters_) {
 			file_ << parameter.size() << " " << parameter.name() << "\n";
 		}
 	}
@@ -146,5 +148,7 @@ private:
 	std::ofstream file_;
 	int batchSeq = 0;
 };
+
+} // namespace confusion
 
 #endif /* INCLUDE_CONFUSION_LOGGER_H_ */

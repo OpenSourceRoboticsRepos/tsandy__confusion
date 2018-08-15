@@ -33,6 +33,8 @@
 
 //todo Optionally specify a prior cost for the batch problem?
 
+namespace confusion {
+
 class BatchFusor {
 public:
 //	BatchFusor(std::shared_ptr<StateBase> firstStatePtr): stateVector_(firstStatePtr) {
@@ -84,9 +86,9 @@ public:
 	}
 
 	void printParameterCovariance(double* d, std::string paramName) {
-		confusion::Parameter* param = staticParameters_.getParameter(d);
+		Parameter* param = staticParameters_.getParameter(d);
 		if (param)
-			confusion::printCovariance(*problem_, param->data_, param->size(), param->data_, param->size(), paramName);
+			printCovariance(*problem_, param->data_, param->size(), param->data_, param->size(), paramName);
 	}
 
 //	void setCallback();
@@ -99,5 +101,6 @@ public:
 	ceres::Solver::Options solverOptions_;
 };
 
+} // namespace confusion
 
 #endif /* INCLUDE_CONFUSION_BATCHFUSOR_H_ */
