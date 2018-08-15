@@ -357,7 +357,7 @@ TEST(UpdateOutOfSequence, ShouldPass) {
     confusor.assignMeasurements();
 
     std::string output = testing::internal::GetCapturedStdout();
-    std::cout << "Captured stdout:\n" << output;
+//    std::cout << "Captured stdout:\n" << output;
 
     // Expect printed error message
     EXPECT_FALSE(output.empty());
@@ -469,7 +469,7 @@ TEST(TooOldProcessMeasurement, ShouldPass) {
     confusor.assignMeasurements();
 
     std::string output = testing::internal::GetCapturedStdout();
-    std::cout << "Captured stdout:\n" << output;
+//    std::cout << "Captured stdout:\n" << output;
 
     // Expect error message
     EXPECT_FALSE(output.empty());

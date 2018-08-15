@@ -89,14 +89,14 @@ TEST(quatParamMinusTest, ShouldPass) {
 
 		Eigen::Quaterniond q1(Eigen::Vector4d::Random()); //= confusion::quaternionBoxPlus(q0, dq);
 		q1.normalize();
-std::cout << "q0: " << q0.coeffs().transpose() << "\nq1: " << q1.coeffs().transpose() << std::endl;
+//std::cout << "q0: " << q0.coeffs().transpose() << "\nq1: " << q1.coeffs().transpose() << std::endl;
 
 		Eigen::Vector3d dq_calc;
 		eqp.boxMinus(q0.coeffs().data(), q1.coeffs().data(), dq_calc.data());
 //std::cout << "dq: " << dq.transpose() << "\ndq_calc: " << dq_calc.transpose() << std::endl;
 
 		Eigen::Matrix<double,3,4> ddq_dq1 = eqp.boxMinusJacobian(q0.coeffs().data(), q1.coeffs().data());
-std::cout << "ddq_dq1:\n" << ddq_dq1 << std::endl;
+//std::cout << "ddq_dq1:\n" << ddq_dq1 << std::endl;
 
 		//Perturb q1
 		Eigen::Vector4d dq1(Eigen::Vector4d::Random());
@@ -108,13 +108,13 @@ std::cout << "ddq_dq1:\n" << ddq_dq1 << std::endl;
 		Eigen::Vector3d dq_calc_p;
 		eqp.boxMinus(q0.coeffs().data(), q1p.coeffs().data(), dq_calc_p.data());
 
-		std::cout << "q0: " << q0.coeffs().transpose() << std::endl;
-		std::cout << "q1: " << q1.coeffs().transpose() << std::endl;
-		std::cout << "q1p: " << q1p.coeffs().transpose() << std::endl;
+//		std::cout << "q0: " << q0.coeffs().transpose() << std::endl;
+//		std::cout << "q1: " << q1.coeffs().transpose() << std::endl;
+//		std::cout << "q1p: " << q1p.coeffs().transpose() << std::endl;
 		Eigen::Vector3d ddq = dq_calc_p - dq_calc;
 		Eigen::Vector3d ddq_est = ddq_dq1 * dq1;
 
-		std::cout << "ddq: " << ddq.transpose() << "\nddq_est: " << ddq_est.transpose() << "\n" << std::endl;
+//		std::cout << "ddq: " << ddq.transpose() << "\nddq_est: " << ddq_est.transpose() << "\n" << std::endl;
 
 		for (int i=0; i<3; ++i)
 			EXPECT_LT(fabs(ddq(i)-ddq_est(i)),tolerance);
@@ -122,124 +122,124 @@ std::cout << "ddq_dq1:\n" << ddq_dq1 << std::endl;
 	}
 }
 
-//TEST(quatPlusMinusTest, ShouldPass) {
-//	for (int i=0; i<10; ++i) {
-//		QuatParam eqp;
-//		Eigen::Quaterniond q0(Eigen::Vector4d::Random());
-//		q0.normalize();
-//
-//		Eigen::Vector3d dq(Eigen::Vector3d::Random());
-//		dq *= 1e-3;
-//
-//		Eigen::Quaterniond q1;
-//		EXPECT_TRUE(eqp.Plus(q0.coeffs().data(), dq.data(), q1.coeffs().data()));
+TEST(quatPlusMinusTest, ShouldPass) {
+	for (int i=0; i<10; ++i) {
+		QuatParam eqp;
+		Eigen::Quaterniond q0(Eigen::Vector4d::Random());
+		q0.normalize();
+
+		Eigen::Vector3d dq(Eigen::Vector3d::Random());
+		dq *= 1e-3;
+
+		Eigen::Quaterniond q1;
+		EXPECT_TRUE(eqp.Plus(q0.coeffs().data(), dq.data(), q1.coeffs().data()));
 //		std::cout << "q0: " << q0.coeffs().transpose() << "\nq1: " << q1.coeffs().transpose() << std::endl;
-//
-//		Eigen::Vector3d dq_calc;
-//		eqp.boxMinus(q0.coeffs().data(), q1.coeffs().data(), dq_calc.data());
-//
+
+		Eigen::Vector3d dq_calc;
+		eqp.boxMinus(q0.coeffs().data(), q1.coeffs().data(), dq_calc.data());
+
 //		std::cout << "dq : " << dq.transpose() << "\ndqc: " << dq_calc.transpose() << "\n\n" << std::endl;
-//
-////		for (int i=0; i<3; ++i)
-////			EXPECT_LT(fabs(ddq(0)-ddq_est(0)),tolerance);
-//	}
-//}
-//
-//TEST(fixedYawParamPlusTest, ShouldPass) {
-//	for (int i=0; i<100; ++i) {
-//		FixedYawParameterization fyp;
-//		Eigen::Quaterniond q0(Eigen::Vector4d::Random());
-//		q0.normalize();
-//
-//		Eigen::Vector2d dq(Eigen::Vector2d::Random());
-//		dq *= 1e-5;
-//
-//		Eigen::Quaterniond q1;
-//		EXPECT_TRUE(fyp.Plus(q0.coeffs().data(), dq.data(), q1.coeffs().data()));
-//
-//		Eigen::Matrix<double,4,2,Eigen::RowMajor> dq1_ddq;
-//		EXPECT_TRUE(fyp.ComputeJacobian(q0.coeffs().data(), dq1_ddq.data()));
-//
-//		//Perturb dq
-//		Eigen::Vector2d ddq(Eigen::Vector2d::Random());
-//		ddq *= 1e-5;
-//
-//		Eigen::Vector2d dqp = dq + ddq;
-//
-//		Eigen::Quaterniond q1p;
-//		EXPECT_TRUE(fyp.Plus(q0.coeffs().data(), dqp.data(), q1p.coeffs().data()));
-//
-////		std::cout << "q0: " << q0.coeffs().transpose() << std::endl;
-////		std::cout << "q1: " << q1.coeffs().transpose() << std::endl;
-////		std::cout << "q1p: " << q1p.coeffs().transpose() << std::endl;
-//
-//		Eigen::Vector4d dq1est_ = dq1_ddq * ddq;
-//		Eigen::Vector4d dq1est;
-//		dq1est << dq1est_(3), dq1est_(0), dq1est_(1), dq1est_(2); //Need to reorder because of the eigen underlying structure
-////		std::cout << "dq1est: " << dq1est.transpose() << std::endl;
-//
-//		check_quats(q1, q1p, dq1est, false);
-//	}
-//}
-//
-//TEST(fixedYawParamMinusTest, ShouldPass) {
-//	for (int i=0; i<100; ++i) {
-//		FixedYawParameterization fyp;
-//		Eigen::Quaterniond q0(Eigen::Vector4d::Random());
-//		q0.normalize();
-//
-//		Eigen::Quaterniond q1(Eigen::Vector4d::Random());
-//		q1.normalize();
-//
-//		Eigen::Vector2d dq_calc;
-//		fyp.boxMinus(q0.coeffs().data(), q1.coeffs().data(), dq_calc.data());
-//
-//		Eigen::Matrix<double,2,4> ddq_dq1 = fyp.boxMinusJacobian(q0.coeffs().data(), q1.coeffs().data());
-////std::cout << "ddq_dq1:\n" << ddq_dq1 << std::endl;
-//
-//		//Perturb q1
-//		Eigen::Vector4d dq1(Eigen::Vector4d::Random());
-//		dq1 *= 1e-4;
-//
-//		Eigen::Quaterniond q1p = q1;
-//		q1p.coeffs() += dq1;
-////std::cout << "q1p: " << q1p.coeffs().transpose() << std::endl;
-//		Eigen::Vector2d dq_calc_p;
-//		fyp.boxMinus(q0.coeffs().data(), q1p.coeffs().data(), dq_calc_p.data());
-//
-//		Eigen::Vector2d ddq = dq_calc_p - dq_calc;
-//		Eigen::Vector2d ddq_est = ddq_dq1 * dq1;
-//
+
+//		for (int i=0; i<3; ++i)
+//			EXPECT_LT(fabs(ddq(0)-ddq_est(0)),tolerance);
+	}
+}
+
+TEST(fixedYawParamPlusTest, ShouldPass) {
+	for (int i=0; i<100; ++i) {
+		FixedYawParameterization fyp;
+		Eigen::Quaterniond q0(Eigen::Vector4d::Random());
+		q0.normalize();
+
+		Eigen::Vector2d dq(Eigen::Vector2d::Random());
+		dq *= 1e-5;
+
+		Eigen::Quaterniond q1;
+		EXPECT_TRUE(fyp.Plus(q0.coeffs().data(), dq.data(), q1.coeffs().data()));
+
+		Eigen::Matrix<double,4,2,Eigen::RowMajor> dq1_ddq;
+		EXPECT_TRUE(fyp.ComputeJacobian(q0.coeffs().data(), dq1_ddq.data()));
+
+		//Perturb dq
+		Eigen::Vector2d ddq(Eigen::Vector2d::Random());
+		ddq *= 1e-5;
+
+		Eigen::Vector2d dqp = dq + ddq;
+
+		Eigen::Quaterniond q1p;
+		EXPECT_TRUE(fyp.Plus(q0.coeffs().data(), dqp.data(), q1p.coeffs().data()));
+
+//		std::cout << "q0: " << q0.coeffs().transpose() << std::endl;
+//		std::cout << "q1: " << q1.coeffs().transpose() << std::endl;
+//		std::cout << "q1p: " << q1p.coeffs().transpose() << std::endl;
+
+		Eigen::Vector4d dq1est_ = dq1_ddq * ddq;
+		Eigen::Vector4d dq1est;
+		dq1est << dq1est_(3), dq1est_(0), dq1est_(1), dq1est_(2); //Need to reorder because of the eigen underlying structure
+//		std::cout << "dq1est: " << dq1est.transpose() << std::endl;
+
+		check_quats(q1, q1p, dq1est, false);
+	}
+}
+
+TEST(fixedYawParamMinusTest, ShouldPass) {
+	for (int i=0; i<100; ++i) {
+		FixedYawParameterization fyp;
+		Eigen::Quaterniond q0(Eigen::Vector4d::Random());
+		q0.normalize();
+
+		Eigen::Quaterniond q1(Eigen::Vector4d::Random());
+		q1.normalize();
+
+		Eigen::Vector2d dq_calc;
+		fyp.boxMinus(q0.coeffs().data(), q1.coeffs().data(), dq_calc.data());
+
+		Eigen::Matrix<double,2,4> ddq_dq1 = fyp.boxMinusJacobian(q0.coeffs().data(), q1.coeffs().data());
+//std::cout << "ddq_dq1:\n" << ddq_dq1 << std::endl;
+
+		//Perturb q1
+		Eigen::Vector4d dq1(Eigen::Vector4d::Random());
+		dq1 *= 1e-4;
+
+		Eigen::Quaterniond q1p = q1;
+		q1p.coeffs() += dq1;
+//std::cout << "q1p: " << q1p.coeffs().transpose() << std::endl;
+		Eigen::Vector2d dq_calc_p;
+		fyp.boxMinus(q0.coeffs().data(), q1p.coeffs().data(), dq_calc_p.data());
+
+		Eigen::Vector2d ddq = dq_calc_p - dq_calc;
+		Eigen::Vector2d ddq_est = ddq_dq1 * dq1;
+
 //		std::cout << "dq     : " << dq_calc.transpose() << "\ndqp    : " << dq_calc_p.transpose() <<
 //				"\ndqp_est: " << (dq_calc + ddq_est).transpose() << std::endl;
-//
-//		for (int i=0; i<2; ++i)
-//			EXPECT_LT(fabs(ddq(i)-ddq_est(i)),tolerance);
-//	}
-//}
-//
-//TEST(fixedYawPlusMinusTest, ShouldPass) {
-//	for (int i=0; i<10; ++i) {
-//		FixedYawParameterization fyp;
-//		Eigen::Quaterniond q0(Eigen::Vector4d::Random());
-//		q0.normalize();
-//
-//		Eigen::Vector2d dq(Eigen::Vector2d::Random());
-//		dq *= 1e-6;
-//
-//		Eigen::Quaterniond q1;
-//		EXPECT_TRUE(fyp.Plus(q0.coeffs().data(), dq.data(), q1.coeffs().data()));
+
+		for (int i=0; i<2; ++i)
+			EXPECT_LT(fabs(ddq(i)-ddq_est(i)),tolerance);
+	}
+}
+
+TEST(fixedYawPlusMinusTest, ShouldPass) {
+	for (int i=0; i<10; ++i) {
+		FixedYawParameterization fyp;
+		Eigen::Quaterniond q0(Eigen::Vector4d::Random());
+		q0.normalize();
+
+		Eigen::Vector2d dq(Eigen::Vector2d::Random());
+		dq *= 1e-6;
+
+		Eigen::Quaterniond q1;
+		EXPECT_TRUE(fyp.Plus(q0.coeffs().data(), dq.data(), q1.coeffs().data()));
 //std::cout << "q0: " << q0.coeffs().transpose() << "\nq1: " << q1.coeffs().transpose() << std::endl;
-//
-//		Eigen::Vector2d dq_calc;
-//		fyp.boxMinus(q0.coeffs().data(), q1.coeffs().data(), dq_calc.data());
-//
+
+		Eigen::Vector2d dq_calc;
+		fyp.boxMinus(q0.coeffs().data(), q1.coeffs().data(), dq_calc.data());
+
 //		std::cout << "dq : " << dq.transpose() << "\ndqc: " << dq_calc.transpose() << "\n\n" << std::endl;
-//
-//		for (int i=0; i<2; ++i)
-//			EXPECT_LT(fabs(dq(i)-dq_calc(i)),tolerance);
-//	}
-//}
+
+		for (int i=0; i<2; ++i)
+			EXPECT_LT(fabs(dq(i)-dq_calc(i)),tolerance);
+	}
+}
 
 int main(int argc, char **argv) {
 	srand(time(NULL));

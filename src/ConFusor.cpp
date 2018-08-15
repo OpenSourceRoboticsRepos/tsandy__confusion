@@ -478,8 +478,8 @@ void ConFusor::marginalizeFrontStates(int numStatesToMarginalize, StateVector* s
 }
 
 void ConFusor::removeIntermediateState(int index) {
-	std::cout << "Removing state " << index << " of " << stateVector_.size() <<
-			" at " << stateVector_[index]->t_ << std::endl;
+//	std::cout << "Removing state " << index << " of " << stateVector_.size() <<
+//			" at " << stateVector_[index]->t_ << std::endl;
 
 	if (index <= 0 || index >= stateVector_.size()-1)
 		std::cout << "ERROR: User requested to remove an invalid state. The first and last states cannot be removed using this function." << std::endl;

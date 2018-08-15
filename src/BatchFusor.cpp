@@ -150,7 +150,7 @@ void BatchFusor::optimize() {
 	Solve(solverOptions_, problem_, &summary);
 //	t_end = ros::Time::now();
 
-	std::cout << summary.FullReport() << "\n";
+//	std::cout << summary.FullReport() << "\n";
 }
 
 void BatchFusor::getResiduals( //Eigen::VectorXd& priorResidual,

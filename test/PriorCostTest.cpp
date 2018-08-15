@@ -16,7 +16,7 @@
 
 
 //#define OPT_DEBUG
-#define PRINT_PRIOR_COST
+//#define PRINT_PRIOR_COST
 
 #include <gtest/gtest.h>
 #include "confusion/Parameter.h"
@@ -210,12 +210,12 @@ TEST(priorCostTest, ShouldPass) {
 		Eigen::VectorXd e_pert(errorSize);
 		priorCost->Evaluate(priorConstraint.priorParams_.data(),e_pert.data(),nullptr);
 
-		std::cout << "e: " << e.transpose() << "\ne_pert: " << e_pert.transpose() << std::endl;
+//		std::cout << "e: " << e.transpose() << "\ne_pert: " << e_pert.transpose() << std::endl;
 
 		Eigen::VectorXd de = e_pert - e;
 		Eigen::VectorXd de_est = de_dt * dt + de_dq * dq + de_dp2 * dp2 + de_dpt * dpt + de_dpq * dpq;
 
-		std::cout << "de = " << de.transpose() << "\nde_est = " << de_est.transpose() << "\n" << std::endl;
+//		std::cout << "de = " << de.transpose() << "\nde_est = " << de_est.transpose() << "\n" << std::endl;
 
 	//	Eigen::Vector3d dqm = -dq;
 	//	T_w_i_.rot.coeffs() -= dq; //T_w_i_.rot = quaternionBoxPlus(T_w_i_.rot, dqm);
@@ -232,7 +232,7 @@ TEST(priorCostTest, ShouldPass) {
 
 		ceres::Problem problem(problemOptions_);
 		ceres::Solver::Options options;
-		options.minimizer_progress_to_stdout = true;
+		options.minimizer_progress_to_stdout = false;
 		options.update_state_every_iteration = true;
 		options.parameter_tolerance = 1e-10;
 		options.gradient_tolerance = 1e-15;
@@ -253,7 +253,7 @@ TEST(priorCostTest, ShouldPass) {
 		ceres::Solver::Summary summary;
 		Solve(options, &problem, &summary);
 
-		std::cout << summary.FullReport() << std::endl;
+//		std::cout << summary.FullReport() << std::endl;
 
 		//The parameters should get back to the marginalized values
 		//todo Commented out because this test fails due to flips in quaternions!!!
@@ -268,35 +268,35 @@ TEST(priorCostTest, ShouldPass) {
 
 		Eigen::Matrix<double,6,1> dPose = T_w_i_marg.distanceGlobal(T_w_i);
 		Eigen::Matrix<double,6,1> dPose2 = T_w_i_marg.distance(T_w_i);
-		std::cout << "dPose: " << dPose.transpose() << std::endl;
-		std::cout << "dPose2: " << dPose2.transpose() << std::endl;
+//		std::cout << "dPose: " << dPose.transpose() << std::endl;
+//		std::cout << "dPose2: " << dPose2.transpose() << std::endl;
 		for (int i=0; i<6; ++i)
 			EXPECT_LT(fabs(dPose(i)),tolerance);
 
 		Eigen::Matrix<double,6,1> dParamPose = paramPose_marg.distanceGlobal(paramPose);
 		Eigen::Matrix<double,6,1> dParamPose2 = paramPose_marg.distance(paramPose);
-		std::cout << "dParamPose: " << dParamPose.transpose() << std::endl;
-		std::cout << "dParamPose2: " << dParamPose2.transpose() << std::endl;
+//		std::cout << "dParamPose: " << dParamPose.transpose() << std::endl;
+//		std::cout << "dParamPose2: " << dParamPose2.transpose() << std::endl;
 		for (int i=0; i<6; ++i)
 			EXPECT_LT(fabs(dParamPose(i)),tolerance);
 
-		std::cout << "dParam2: " << (param2data-param2data_marg).transpose() << std::endl;
+//		std::cout << "dParam2: " << (param2data-param2data_marg).transpose() << std::endl;
 		EXPECT_LT(fabs(param2data(0)-param2data_marg(0)),tolerance);
 		EXPECT_LT(fabs(param2data(1)-param2data_marg(1)),tolerance);
 
-		std::cout << "dlinVel: " << (linVel-linVel_marg).transpose() << std::endl;
+//		std::cout << "dlinVel: " << (linVel-linVel_marg).transpose() << std::endl;
 		for (int i=0; i<3; ++i)
 			EXPECT_LT(fabs(linVel(i)-linVel_marg(i)),tolerance);
 
-		std::cout << "daccelBias: " << (accelBias-accelBias_marg).transpose() << std::endl;
+//		std::cout << "daccelBias: " << (accelBias-accelBias_marg).transpose() << std::endl;
 		for (int i=0; i<3; ++i)
 			EXPECT_LT(fabs(accelBias(i)-accelBias_marg(i)),tolerance);
 
-		std::cout << "dgyroBias: " << (gyroBias-gyroBias_marg).transpose() << std::endl;
+//		std::cout << "dgyroBias: " << (gyroBias-gyroBias_marg).transpose() << std::endl;
 		for (int i=0; i<3; ++i)
 			EXPECT_LT(fabs(gyroBias(i)-gyroBias_marg(i)),tolerance);
 
-		std::cout << std::endl;
+//		std::cout << std::endl;
 	}
 }
 

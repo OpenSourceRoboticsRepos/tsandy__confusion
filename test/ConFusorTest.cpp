@@ -187,7 +187,7 @@ void runConFusor(std::deque<std::shared_ptr<ImuMeas>>& imuMeasVec,
 			conFusor.marginalizeFrontStates(1, &statesOut);
 
 		conFusor.optimize();
-		conFusor.briefPrint();
+//		conFusor.briefPrint();
 		ros::Time t_iter_end = ros::Time::now();
 //		std::cout << "con-fusion iteration took " << t_iter_end-t_iter_start << " sec.\n" << std::endl;
 
