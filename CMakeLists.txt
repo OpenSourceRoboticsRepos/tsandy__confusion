@@ -41,6 +41,8 @@ target_link_libraries(BatchFusor ${CERES_LIBRARIES})
 add_library(Diagram src/Diagram.cpp)
 target_link_libraries(Diagram ${OpenCV_LIBRARIES})
 
+add_library(ImuPropagator src/ImuPropagator.cpp)
+
 
 #add_executable(drawDiagramDemo src/DrawDiagramDemo.cpp)
 #target_link_libraries(drawDiagramDemo ConFusor Diagram ${catkin_LIBRARIES} ${OpenCV_LIBRARIES} ${CERES_LIBRARIES})

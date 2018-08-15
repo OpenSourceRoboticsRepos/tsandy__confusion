@@ -17,6 +17,7 @@
 #ifndef INCLUDE_CONFUSION_IMU_UTILS_H_
 #define INCLUDE_CONFUSION_IMU_UTILS_H_
 
+#include "confusion/utilities/Pose.h"
 #include "confusion/utilities/rotation_utils.h"
 #include "confusion/utilities/ceres_utils.h"
 #include <deque>
@@ -24,6 +25,17 @@
 #include "confusion/ProcessChain.h"
 
 namespace confusion {
+
+
+struct ImuStateParameters {
+	double t_;
+	confusion::Pose<double> T_w_i_;
+	Eigen::Vector3d angVel_;
+	Eigen::Vector3d linVel_;
+	Eigen::Vector3d accelBias_;
+	Eigen::Vector3d gyroBias_;
+};
+
 /**
  * Forward propagate an orientation q0 by a measured angular velocity w_i (with an additive bias b_g),
  * over the time intercal of length dt. Derivatives wrt q0, w_i, and b_g computed in parallel.
