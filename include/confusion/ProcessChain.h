@@ -53,7 +53,7 @@ protected:
  * The base class for a chain of process measurements linking two subsequent state instances.
  */
 class ProcessChain {
-	friend class StateBase;
+	friend class State;
 	friend class ConFusor;
 	friend class BatchFusor;
 	friend class Diagram;
@@ -169,7 +169,7 @@ public:
 		return res;
 	}
 
-	//todo Make these protected? They are accessed by at least StateBase and StateVector
+	//todo Make these protected? They are accessed by at least State and StateVector
 	std::deque<std::shared_ptr<ProcessMeasurement>> measurements_; ///< The process measurements that make up the process chain
 
 	const double tStart() const { return tStart_; }

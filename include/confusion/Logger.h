@@ -19,7 +19,7 @@
 
 #include <fstream>
 #include "confusion/Parameter.h"
-#include "confusion/StateBase.h"
+#include "confusion/State.h"
 
 namespace confusion {
 
@@ -67,7 +67,7 @@ public:
 		startLog();
 	}
 
-	Logger(const std::string fName, const StateBase& firstState) : file_(fName) {
+	Logger(const std::string fName, const State& firstState) : file_(fName) {
 		file_.precision(9);
 		writeHeader(firstState);
 		startLog();
@@ -137,7 +137,7 @@ private:
 		file_ << "Start log\n";
 	}
 
-	void writeHeader(const StateBase& state) {
+	void writeHeader(const State& state) {
 		// Write first line which defines structure of state
 		file_ << "State names\n";
 		for (const Parameter& parameter : state.parameters_) {

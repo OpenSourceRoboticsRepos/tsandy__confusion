@@ -18,7 +18,7 @@
 
 namespace confusion {
 
-ConFusor::ConFusor(std::shared_ptr<StateBase> firstStatePtr):
+ConFusor::ConFusor(std::shared_ptr<State> firstStatePtr):
 		measurementManager_(firstStatePtr->numProcessSensors_, firstStatePtr->numUpdateSensors_),
 		stateVector_(firstStatePtr)	{
 	//Configure the ceres problem now to take ownership of these things because they are reused as long as a state remains in the batch
@@ -284,7 +284,7 @@ void ConFusor::getResiduals(Eigen::VectorXd& priorResidual,
 //std::cout << "residuals: " << residuals_.transpose() << std::endl;
 
 	//todo Be careful. Here the order of the residual blocks is assumed to be
-	//consistent with how they are added to the problem in StateBase::addCostsToProblem
+	//consistent with how they are added to the problem in State::addCostsToProblem
 	int residual_index = 0;
 	for (int i=0; i<stateVector_.size(); ++i) {
 		for (int j=0; j<stateVector_[i]->numUpdateSensors_; ++j) {

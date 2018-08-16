@@ -24,7 +24,7 @@
 #include <vector>
 #include <mutex>
 
-#include "confusion/StateBase.h"
+#include "confusion/State.h"
 #include "confusion/StateVector.h"
 
 namespace confusion {
@@ -311,7 +311,7 @@ private:
 		//Try to add a new state if a more recent update measurement has been received
 		for (int i=0; i<numUpdateSensors_; ++i) {
 			if (!updateMeasBuffer_[i].empty() && stateVector.states_.back()->t() < updateMeasBuffer_[i].front()->t()) {
-				std::shared_ptr<StateBase> newStatePtr = stateVector.states_.back()->createNextState(processMeasBuffer_, updateMeasBuffer_, staticParameters);
+				std::shared_ptr<State> newStatePtr = stateVector.states_.back()->createNextState(processMeasBuffer_, updateMeasBuffer_, staticParameters);
 				if (newStatePtr) {
 					stateVector.pushState(newStatePtr);
 					res = true;

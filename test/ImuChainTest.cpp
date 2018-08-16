@@ -22,7 +22,7 @@
 #include <gtest/gtest.h>
 #include <Eigen/Dense>
 #include "confusion/models/ImuChain.h"
-#include "confusion/StateBase.h"
+#include "confusion/State.h"
 #include "confusion/StaticParameterVector.h"
 #include <confusion/utilities/Pose.h>
 
@@ -41,9 +41,9 @@ double gravityMagnitude_ = -9.80665;
 bool printTests = false;
 int numTests = 100;
 
-class ImuTestState: public StateBase {
+class ImuTestState: public State {
 public:
-	ImuTestState(bool optGravity, double t = 0.0): StateBase(t, 1, 1) {
+	ImuTestState(bool optGravity, double t = 0.0): State(t, 1, 1) {
 		processChains_[0] = std::make_shared<ImuChain>(optGravity);
 
 		parameters_.emplace_back(confusion::Parameter(T_w_i_.trans.data(), 3, "t_w_i"));
@@ -63,7 +63,7 @@ public:
 		return true;
 	}
 
-	std::shared_ptr<StateBase> createNextState(
+	std::shared_ptr<State> createNextState(
 			const std::vector<std::deque<std::shared_ptr<ProcessMeasurement>>>& processMeasBuffer,
 			const std::vector<std::deque<std::shared_ptr<UpdateMeasurement>>>& updateMeasBuffer,
 			StaticParameterVector& staticParameters) {

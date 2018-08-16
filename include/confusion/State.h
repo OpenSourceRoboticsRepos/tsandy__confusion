@@ -14,8 +14,8 @@
  * limitations under the License.
  */
 
-#ifndef INCLUDE_CONFUSION_STATEBASE_H_
-#define INCLUDE_CONFUSION_STATEBASE_H_
+#ifndef INCLUDE_CONFUSION_STATE_H_
+#define INCLUDE_CONFUSION_STATE_H_
 
 #include <memory>
 #include <deque>
@@ -34,14 +34,14 @@ namespace confusion {
 /**
  * @brief The base class for the estimated state.
  */
-class StateBase {
+class State {
 public:
 
-	StateBase(double t, int numProcessSensors, int numUpdateSensors):
+	State(double t, int numProcessSensors, int numUpdateSensors):
 		t_(t), numProcessSensors_(numProcessSensors), numUpdateSensors_(numUpdateSensors),
 		updateMeasurements_(numUpdateSensors), processChains_(numProcessSensors) { }
 
-	virtual ~StateBase() { }
+	virtual ~State() { }
 
 	/**
 	 * \brief Set the confidence in the initial values of the first state parameters.
@@ -57,7 +57,7 @@ public:
 	 *
 	 * @param stateParamWeightings A vector of square matrices which represent
 	 * the confidence in the initial values of the state parameters. The length
-	 * of the vector should match the number of StateBase::parameters_. Each matrix
+	 * of the vector should match the number of State::parameters_. Each matrix
 	 * should have size matching the local size of the parameter at the same index.
 	 * To only set an initial constraint for some parameters, pass a matrix of size
 	 * 0x0 for the parameters which should not have an initial constraint.
@@ -183,7 +183,7 @@ public:
 	 * @return Return a pointer to the new state. If a new state could not be created,
 	 * return a null pointer.
 	 */
-	virtual std::shared_ptr<StateBase> createNextState(
+	virtual std::shared_ptr<State> createNextState(
 			const std::vector<std::deque<std::shared_ptr<ProcessMeasurement>>>& processMeasBuffer,
 			const std::vector<std::deque<std::shared_ptr<UpdateMeasurement>>>& updateMeasBuffer,
 			StaticParameterVector& staticParameters) = 0;
@@ -269,7 +269,7 @@ public:
 	size_t stateGlobalSize_; ///< The dimension of the parameters the make up the state.
 	size_t stateLocalSize_; ///< The dimension of the parameters the make up the
 							///< state in local space (will be smaller than
-							///< StateBase::stateGlobalSize_ when a Parameter::parameterization_ is used).
+							///< State::stateGlobalSize_ when a Parameter::parameterization_ is used).
 
 	std::vector<std::deque<std::shared_ptr<UpdateMeasurement>>> updateMeasurements_; ///< Holds all of the update measurements linked to the state.
 	std::vector<std::shared_ptr<ProcessChain>> processChains_; ///< Holds all of the process chains starting from this state.
@@ -282,4 +282,4 @@ public:
 
 } // namespace confusion
 
-#endif /* INCLUDE_CONFUSION_STATEBASE_H_ */
+#endif /* INCLUDE_CONFUSION_STATE_H_ */

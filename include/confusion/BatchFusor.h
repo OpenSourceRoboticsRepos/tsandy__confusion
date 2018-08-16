@@ -37,7 +37,7 @@ namespace confusion {
 
 class BatchFusor {
 public:
-//	BatchFusor(std::shared_ptr<StateBase> firstStatePtr): stateVector_(firstStatePtr) {
+//	BatchFusor(std::shared_ptr<State> firstStatePtr): stateVector_(firstStatePtr) {
 //		//Set the solver options
 //		solverOptions_.minimizer_progress_to_stdout = true;
 //		solverOptions_.max_num_iterations = 100;

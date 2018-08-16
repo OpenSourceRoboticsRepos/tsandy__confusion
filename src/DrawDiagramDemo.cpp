@@ -40,9 +40,9 @@ class TestProcessChain : public ProcessChain {
 	}
 };
 
-class TestState : public StateBase {
+class TestState : public State {
 public:
-	TestState(double t, int numProcessSensors, int numUpdateSensors) : StateBase(t, numProcessSensors, numUpdateSensors) {
+	TestState(double t, int numProcessSensors, int numUpdateSensors) : State(t, numProcessSensors, numUpdateSensors) {
 		for (int i = 0; i < numProcessSensors; ++i) {
 			processChains_[i] = std::make_shared<TestProcessChain>();
 		}
@@ -51,7 +51,7 @@ public:
 		check();
 	}
 
-	TestState(const TestState* in) : StateBase(in->t_, in->numProcessSensors_, in->numUpdateSensors_){
+	TestState(const TestState* in) : State(in->t_, in->numProcessSensors_, in->numUpdateSensors_){
 		for (int i = 0; i < in->numProcessSensors_; ++i) {
 			processChains_[i] = std::make_shared<TestProcessChain>();
 		}
@@ -66,11 +66,11 @@ public:
 		return true;
 	}
 
-	std::shared_ptr<StateBase> sharedBasePointer() {
-		return std::dynamic_pointer_cast<StateBase>(std::make_shared<TestState>(this));
+	std::shared_ptr<State> sharedBasePointer() {
+		return std::dynamic_pointer_cast<State>(std::make_shared<TestState>(this));
 	}
 
-	std::shared_ptr<StateBase> createNextState(
+	std::shared_ptr<State> createNextState(
 			const std::vector<std::deque<std::shared_ptr<ProcessMeasurement>>>& processMeasBuffer,
 			const std::vector<std::deque<std::shared_ptr<UpdateMeasBase>>>& updateMeasBuffer,
 			StaticParameterVector& staticParameters) {

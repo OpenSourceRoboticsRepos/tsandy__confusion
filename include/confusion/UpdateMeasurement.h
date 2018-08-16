@@ -32,7 +32,7 @@ namespace confusion {
  */
 class UpdateMeasurement {
 
-	friend class StateBase;
+	friend class State;
 	friend class ConFusor;
 	friend class BatchFusor;
 	friend class Diagram;

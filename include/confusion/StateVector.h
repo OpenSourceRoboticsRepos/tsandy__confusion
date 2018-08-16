@@ -21,7 +21,7 @@
 #include <deque>
 #include "confusion/ProcessChain.h"
 #include "confusion/UpdateMeasurement.h"
-#include "confusion/StateBase.h"
+#include "confusion/State.h"
 
 namespace confusion {
 
@@ -31,7 +31,7 @@ namespace confusion {
 class StateVector {
 public:
 	//Pass a pointer to the first derived state. That is the way that this class knows what kind of state is being used.
-	StateVector(std::shared_ptr<StateBase> firstStatePtr):
+	StateVector(std::shared_ptr<State> firstStatePtr):
 			numProcessSensors_(firstStatePtr->numProcessSensors_),
 			numUpdateSensors_(firstStatePtr->numUpdateSensors_),
 			processMeasStateIndex(firstStatePtr->numProcessSensors_),
@@ -52,7 +52,7 @@ public:
 	StateVector(const size_t numProcessSensors, const size_t numUpdateSensors):
 		numProcessSensors_(numProcessSensors), numUpdateSensors_(numUpdateSensors) { }
 
-	void pushState(const std::shared_ptr<StateBase>& newState) {
+	void pushState(const std::shared_ptr<State>& newState) {
 		states_.push_back(newState);
 //std::cout << "Created new state at " << newState->t() << std::endl;
 	}
@@ -187,7 +187,7 @@ public:
 
 	//todo Would be nicer if the user didn't need to pass a first state again, but then I need a method to clear the first state
 	//todo This isn't needed now that the reset function is there?
-//	void clear(std::shared_ptr<StateBase> firstStatePtr) {
+//	void clear(std::shared_ptr<State> firstStatePtr) {
 //		states_.clear();
 //		states_.push_back(firstStatePtr);
 //		firstStateInitialized = false;
@@ -213,18 +213,18 @@ public:
 	}
 
 	//todo Are these necessary? Would be nice to keep states_ private
-	std::shared_ptr<StateBase>& operator[](size_t pos) { return states_[pos]; }
-	const std::shared_ptr<const StateBase> operator[](size_t pos) const { return std::const_pointer_cast<const StateBase>(states_[pos]); }
-	std::shared_ptr<StateBase>& front() { return states_.front(); }
-	std::shared_ptr<StateBase>& back() { return states_.back(); }
-	std::deque<std::shared_ptr<StateBase>>::iterator begin() { return states_.begin(); }
-	std::deque<std::shared_ptr<StateBase>>::iterator end() { return states_.end(); }
-	std::deque<std::shared_ptr<StateBase>>::const_iterator begin() const { return states_.begin(); }
-	std::deque<std::shared_ptr<StateBase>>::const_iterator end() const { return states_.end(); }
+	std::shared_ptr<State>& operator[](size_t pos) { return states_[pos]; }
+	const std::shared_ptr<const State> operator[](size_t pos) const { return std::const_pointer_cast<const State>(states_[pos]); }
+	std::shared_ptr<State>& front() { return states_.front(); }
+	std::shared_ptr<State>& back() { return states_.back(); }
+	std::deque<std::shared_ptr<State>>::iterator begin() { return states_.begin(); }
+	std::deque<std::shared_ptr<State>>::iterator end() { return states_.end(); }
+	std::deque<std::shared_ptr<State>>::const_iterator begin() const { return states_.begin(); }
+	std::deque<std::shared_ptr<State>>::const_iterator end() const { return states_.end(); }
 	bool empty() const { return states_.empty(); }
 //private:
 
-	std::deque<std::shared_ptr<StateBase>> states_;
+	std::deque<std::shared_ptr<State>> states_;
 	bool firstStateInitialized = false;
 
 	const size_t numProcessSensors_;

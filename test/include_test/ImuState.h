@@ -23,7 +23,7 @@
 #include <deque>
 #include <vector>
 #include <memory>
-#include "confusion/StateBase.h"
+#include "confusion/State.h"
 #include "SolverParameters.h"
 #include "confusion/models/TagMeas.h"
 #include "confusion/models/ImuChain.h"
@@ -40,10 +40,10 @@ enum UPDATE_TYPE {
 	NUM_UPDATE_SENSORS
 };
 
-class ImuState : public confusion::StateBase {
+class ImuState : public confusion::State {
 public:
 	ImuState(std::vector<std::shared_ptr<confusion::Tag>>& tagVector, std::map<int,int>& tagIdMap,
-			double t = 0.0): StateBase(t, NUM_PROCESS_SENSORS, NUM_UPDATE_SENSORS),
+			double t = 0.0): State(t, NUM_PROCESS_SENSORS, NUM_UPDATE_SENSORS),
 			tagVector_(tagVector), tagIdMap_(tagIdMap) {
 #ifdef OPT_GRAVITY
 		processChains_[0] = std::make_shared<confusion::ImuChain>();
@@ -68,7 +68,7 @@ public:
 		gyroBias_.setZero();
 	}
 
-	ImuState(const ImuState* stateIn): StateBase(stateIn->t(), NUM_PROCESS_SENSORS, NUM_UPDATE_SENSORS),
+	ImuState(const ImuState* stateIn): State(stateIn->t(), NUM_PROCESS_SENSORS, NUM_UPDATE_SENSORS),
 			T_w_i_(stateIn->T_w_i_),
 			angVel_(stateIn->angVel_),
 			linVel_(stateIn->linVel_),
@@ -97,8 +97,8 @@ public:
 
 	//Initialize the pose from the tag measurement
 //	bool initFirstState(
-//			const std::vector<std::deque<std::shared_ptr<ProcessMeasurement>>>& processMeasBuffer,
-//			const std::vector<std::deque<std::shared_ptr<UpdateMeasurement>>>& updateMeasBuffer) {
+//			const std::vector<std::deque<std::shared_ptr<confusion::ProcessMeasurement>>>& processMeasBuffer,
+//			const std::vector<std::deque<std::shared_ptr<confusion::UpdateMeasurement>>>& updateMeasBuffer) {
 //std::cout << "here1" << std::endl;
 //		//Make sure that there are process measurements before the first state
 //		if (processMeasBuffer[0].empty())
@@ -199,9 +199,9 @@ T_w_i_.print("First pose IC");
 		return true;
 	}
 
-//	std::shared_ptr<StateBase> createNextState(
-//			const std::vector<std::deque<std::shared_ptr<ProcessMeasurement>>>& processMeasBuffer,
-//			const std::vector<std::deque<std::shared_ptr<UpdateMeasurement>>>& updateMeasBuffer) {
+//	std::shared_ptr<State> createNextState(
+//			const std::vector<std::deque<std::shared_ptr<confusion::ProcessMeasurement>>>& processMeasBuffer,
+//			const std::vector<std::deque<std::shared_ptr<confusion::UpdateMeasurement>>>& updateMeasBuffer) {
 //		//todo Could pass the pose to the constructor instead...
 //		auto newStatePtr = std::make_shared<ImuState>(updateMeasBuffer[0].front()->t_);
 //
@@ -221,12 +221,12 @@ T_w_i_.print("First pose IC");
 //		newStatePtr->accelBias_ = accelBias_;
 //		newStatePtr->gyroBias_ = gyroBias_;
 //
-//		return std::dynamic_pointer_cast<StateBase>(newStatePtr);
+//		return std::dynamic_pointer_cast<State>(newStatePtr);
 //	}
 
 	//Step through the process measurements to get the predicted new state. Can also add the appropriate prediction measurements here as well.
 	//There is risk that this will process the update measurements in a different order than the StateVector. Is that a problem?
-	std::shared_ptr<StateBase> createNextState(
+	std::shared_ptr<State> createNextState(
 			const std::vector<std::deque<std::shared_ptr<confusion::ProcessMeasurement>>>& processMeasBuffer,
 			const std::vector<std::deque<std::shared_ptr<confusion::UpdateMeasurement>>>& updateMeasBuffer,
 			confusion::StaticParameterVector& staticParameters) {
@@ -259,7 +259,7 @@ T_w_i_.print("First pose IC");
 		state->t_ = t_des;
 //		state->print();
 
-		return std::dynamic_pointer_cast<confusion::StateBase>(state);
+		return std::dynamic_pointer_cast<confusion::State>(state);
 	}
 
 	bool addUpdateMeasDerived(std::shared_ptr<confusion::UpdateMeasurement> measPtr,
