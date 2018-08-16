@@ -328,32 +328,6 @@ void ConFusor::getResiduals(Eigen::VectorXd& priorResidual,
 			" but residual size is " << residuals_.size() << std::endl;
 }
 
-//void ConFusor::setMarginalizedParams() {
-//	//Fix the value of the parameters in the prior cost for the next problem
-//	//First state parameters
-//	marginalizedParams_.clear();
-//	priorParams_.clear();
-//	int numStateParams = 0;
-//	int numStaticParams = 0;
-//	for (int j=0; j<stateVector_.front()->parameters_.size(); ++j) {
-//		if (stateVector_.front()->parameters_[j].isActive() && !stateVector_.front()->parameters_[j].isConstant()) {
-//			marginalizedParams_.push_back(FixedParameter(stateVector_.front()->parameters_[j]));
-//			priorParams_.push_back(stateVector_.front()->parameters_[j].data_);
-//			++numStateParams;
-//		}
-//	}
-//
-//	//Prior constrained static parameters
-//	for (const auto &index: staticParameters_.priorParameterIndices_) {
-//		marginalizedParams_.push_back(FixedParameter(staticParameters_[index]));
-//		priorParams_.push_back(staticParameters_[index].data_);
-//		++numStaticParams;
-//	}
-//#ifdef DEBUG_PRIOR
-//	std::cout << "Marginalized " << numStateParams << " state parameters and " <<
-//			numStaticParams << " static parameters" << std::endl;
-//#endif
-//}
 
 void ConFusor::marginalizeFrontStates(int numStatesToMarginalize, StateVector* statesOut) {
 	if (!problem_) {
@@ -458,6 +432,7 @@ void ConFusor::marginalizeFrontStates(int numStatesToMarginalize, StateVector* s
 	for (int i=0; i<residuals.size(); ++i)
 		priorResidual(i) = residuals[i];
 
+	Eigen::MatrixXd priorJacobian;
 	buildDenseMatrix(priorJacobian_crs, priorJacobian);
 //std::cout << "priorJacobian:\n" << priorJacobian << std::endl;
 	Eigen::MatrixXd H = priorJacobian.transpose() * priorJacobian;
@@ -577,7 +552,7 @@ void ConFusor::setStaticParamsConstant(std::vector<double*> parameterAddresses) 
 		//Get the location and size of the parameter in the prior constraint
 		segmentPositionAndSize.push_back(std::make_pair(parameter->priorConstraintLocalPosition() + priorConstraint_.statePortionLocalSize_, parameter->localSize()));
 		dimToMarginalize += parameter->localSize();
-std::cout << "Removing static parameter of size " << parameter->localSize() << " in position " << parameter->priorConstraintLocalPosition() + priorConstraint_.statePortionLocalSize_ << std::endl;
+//std::cout << "Removing static parameter of size " << parameter->localSize() << " in position " << parameter->priorConstraintLocalPosition() + priorConstraint_.statePortionLocalSize_ << std::endl;
 
 		//Store the parameters being marginalized so we can go back and remove them from the prior constraint when we're done
 		parametersForMarg.push_back(parameter);
@@ -602,7 +577,7 @@ std::cout << "Removing static parameter of size " << parameter->localSize() << "
 
 	for (auto& parameter : parametersForMarg) {
 		//Remove the parameter from the prior constraint
-std::cout << "Removing static parameter of size " << parameter->localSize() << " in position " << parameter->priorConstraintLocalPosition() << std::endl;
+//std::cout << "Removing static parameter of size " << parameter->localSize() << " in position " << parameter->priorConstraintLocalPosition() << std::endl;
 		priorConstraint_.removeStaticParameter(*parameter);
 	}
 
