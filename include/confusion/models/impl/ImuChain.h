@@ -245,8 +245,8 @@ bool evaluateImuChainCost(ImuChain* imuChain, double const* const* x,
 	}
 
 #ifdef COST_DEBUG
-	std::cout << "Done ImuCost" << std::endl;
-//	std::cout << "IMU cost = [" << e.transpose() << "]" << std::endl;
+//	std::cout << "Done ImuCost" << std::endl;
+	std::cout << "IMU cost = [" << e.transpose() << "]" << std::endl;
 #endif
 
 	return true;

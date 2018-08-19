@@ -65,7 +65,9 @@ public:
 	void setInitialStateWeighting(std::vector<Eigen::MatrixXd> stateParamWeightings) {
 		if (stateParamWeightings.size() != parameters_.size()) {
 			std::cout << "ERROR: setInitialStateConfidence called with the wrong number of weighting matrices. "
-					"If a state parameter has no prior constraint, send an empty matrix for it." << std::endl;
+					"If a state parameter has no prior constraint, send an empty matrix for it. "
+					"# of matrices: " << stateParamWeightings.size() <<
+					", expected #: " << parameters_.size() << std::endl;
 		}
 
 		for (int i=0; i<stateParamWeightings.size(); ++i) {

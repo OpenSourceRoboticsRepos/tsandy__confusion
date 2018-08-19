@@ -100,7 +100,7 @@ bool ConFusor::checkProblemSetup() {
 void ConFusor::checkCovariance(const double* param1, const size_t param1_size,
 		const double* param2, size_t param2_size, std::string ss, Eigen::MatrixXd* cov_out) {
 	if (problem_)
-		printCovariance(*problem_, param1, param1_size, param2, param2_size, ss, cov_out);
+		getCovariance(*problem_, param1, param1_size, param2, param2_size, ss, cov_out);
 	else
 		std::cout << "ERROR: User must call optimize() before checkCovariance!" << std::endl;
 }
@@ -181,9 +181,12 @@ void ConFusor::optimize() {
 			if (stateVector_.front()->parameters_[i].isActive() &&
 					stateVector_.front()->parameters_[i].immediatelyAddToPrior() &&
 					!stateVector_.front()->parameters_[i].priorConstraintActive()) {
-//std::cout << "initializing prior constraint. i=" << i << std::endl;
+//std::cout << "initializing state parameter prior constraint. i=" << i << std::endl;
 				priorConstraint_.addStateParameterAndActivate(stateVector_.front()->parameters_[i]);
 			}
+//			else {
+//std::cout << "no prior constraint active for state parameter" << std::endl;
+//			}
 		}
 
 		priorConstraint_.fixMarginalizedParams();
@@ -510,7 +513,7 @@ void ConFusor::stopTracking(StateVector* statesOut) {
 	schurMarginalize(Hstar_lastStateMarg_, bstar_lastStateMarg_, priorConstraint_.statePortionLocalSize_,
 			priorConstraint_.priorCostWeighting_, priorConstraint_.priorErrorOffset_,
 			&Hstar_temp, &bstar_temp);
-
+//std::cout << "Stopped tracking. W:\n" << priorConstraint_.priorCostWeighting_ << "\n priorErrorOffset: " << priorConstraint_.priorErrorOffset_.transpose() << std::endl;
 	Hstar_lastStateMarg_ = Hstar_temp;
 	bstar_lastStateMarg_ = bstar_temp;
 

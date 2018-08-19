@@ -60,12 +60,14 @@ public:
 		Eigen::VectorXd priorErrorOffset(priorParameterLocalSize_ + param.localSize());
 		priorErrorOffset.head(statePortionLocalSize_) = priorErrorOffset_.head(statePortionLocalSize_);
 		priorErrorOffset.tail(staticPortionLocalSize_) = priorErrorOffset_.tail(staticPortionLocalSize_);
-		priorErrorOffset.segment(priorParameterLocalSize_, param.localSize()).setZero();
+		priorErrorOffset.segment(statePortionLocalSize_, param.localSize()).setZero();
 		priorErrorOffset_ = priorErrorOffset;
 
 		Eigen::MatrixXd priorCostWeighting(priorParameterLocalSize_ + param.localSize(), priorParameterLocalSize_ + param.localSize());
 		priorCostWeighting.topLeftCorner(statePortionLocalSize_, statePortionLocalSize_) = priorCostWeighting_.topLeftCorner(statePortionLocalSize_, statePortionLocalSize_);
 		priorCostWeighting.bottomRightCorner(staticPortionLocalSize_, staticPortionLocalSize_) = priorCostWeighting_.bottomRightCorner(staticPortionLocalSize_, staticPortionLocalSize_);
+		priorCostWeighting.topRightCorner(statePortionLocalSize_, staticPortionLocalSize_) = priorCostWeighting_.topRightCorner(statePortionLocalSize_, staticPortionLocalSize_);
+		priorCostWeighting.bottomLeftCorner(staticPortionLocalSize_, statePortionLocalSize_) = priorCostWeighting_.bottomLeftCorner(staticPortionLocalSize_, statePortionLocalSize_);
 		priorCostWeighting.block(0, statePortionLocalSize_, priorParameterLocalSize_ + param.localSize(), param.localSize()).setZero();
 		priorCostWeighting.block(statePortionLocalSize_, 0, param.localSize(), priorParameterLocalSize_ + param.localSize()).setZero();
 		priorCostWeighting.block(statePortionLocalSize_, statePortionLocalSize_, param.localSize(), param.localSize()) = param.initialConstraintWeighting_;

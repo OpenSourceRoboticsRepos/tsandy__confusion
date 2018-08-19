@@ -88,7 +88,7 @@ public:
 	void printParameterCovariance(double* d, std::string paramName) {
 		Parameter* param = staticParameters_.getParameter(d);
 		if (param)
-			printCovariance(*problem_, param->data_, param->size(), param->data_, param->size(), paramName);
+			getCovariance(*problem_, param->data_, param->size(), param->data_, param->size(), paramName);
 	}
 
 //	void setCallback();

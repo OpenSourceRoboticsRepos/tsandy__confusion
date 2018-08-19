@@ -67,7 +67,7 @@ Pose<double> getDoublesPose(const Pose<ceres::Jet<double,N>> P) {
 	return Pout;
 }
 
-void printCovariance(ceres::Problem& problem, const double* param1, const size_t param1_size,
+void getCovariance(ceres::Problem& problem, const double* param1, const size_t param1_size,
 		const double* param2, size_t param2_size, std::string ss, Eigen::MatrixXd* cov_out = nullptr) {
 	ceres::Covariance::Options cov_options;
 	ceres::Covariance covariance(cov_options);
@@ -79,7 +79,7 @@ void printCovariance(ceres::Problem& problem, const double* param1, const size_t
 //		covariance.GetCovarianceBlockInTangentSpace(param1, param2, cov_array); //todo Okvis requires an older version of ceres which doesn't have this function. This is a quick hack for additional testing. Fix this later! Either consider the local parameterization manually or move ahead the ceres version again once I dont need okvis
 		covariance.GetCovarianceBlock(param1, param2, cov_array);
 		Eigen::Map<Eigen::MatrixXd> cov(cov_array, param1_size, param2_size);
-		std::cout << ss << " cov:\n" << cov << std::endl;
+//		std::cout << ss << " cov:\n" << cov << std::endl;
 
 		if (cov_out)
 			*cov_out = cov;
