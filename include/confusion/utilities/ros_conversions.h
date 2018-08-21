@@ -23,7 +23,9 @@
 #include <geometry_msgs/Vector3.h>
 #include <geometry_msgs/Quaternion.h>
 #include <geometry_msgs/Pose.h>
+#include <geometry_msgs/Transform.h>
 #include <geometry_msgs/PoseStamped.h>
+#include <nav_msgs/Odometry.h>
 #include <std_msgs/Float64MultiArray.h>
 
 #include "confusion/utilities/Pose.h"
@@ -105,21 +107,26 @@ inline Pose<double> getPoseFromMsg(geometry_msgs::Pose msg) {
 	return Pose<double>(msg.position.x, msg.position.y, msg.position.z,
 			msg.orientation.w, msg.orientation.x, msg.orientation.y, msg.orientation.z);
 }
+inline Pose<double> getPoseFromMsg(geometry_msgs::Transform msg) {
+	return Pose<double>(msg.translation.x, msg.translation.y, msg.translation.z,
+			msg.rotation.w, msg.rotation.x, msg.rotation.y, msg.rotation.z);
+}
 
-//inline nav_msgs::Odometry getOdometryMsg(ImuState state) {
-//	nav_msgs::Odometry msg;
-//	msg.header.stamp = ros::Time(state.t);
-//	msg.header.frame_id = "/world";
-//	msg.pose.pose = getMsg(state.T_w_i);
-//	msg.twist.twist.angular.x = state.angVel(0);
-//	msg.twist.twist.angular.y = state.angVel(1);
-//	msg.twist.twist.angular.z = state.angVel(2);
-//	msg.twist.twist.linear.x = state.linVel(0);
-//	msg.twist.twist.linear.y = state.linVel(1);
-//	msg.twist.twist.linear.z = state.linVel(2);
-//
-//	return msg;
-//}
+inline nav_msgs::Odometry getOdometryMsg(double t, Pose<double> T_w_i,
+		Eigen::Vector3d angVel, Eigen::Vector3d linVel) {
+	nav_msgs::Odometry msg;
+	msg.header.stamp = ros::Time(t);
+	msg.header.frame_id = "/world";
+	msg.pose.pose = getMsg(T_w_i);
+	msg.twist.twist.angular.x = angVel(0);
+	msg.twist.twist.angular.y = angVel(1);
+	msg.twist.twist.angular.z = angVel(2);
+	msg.twist.twist.linear.x = linVel(0);
+	msg.twist.twist.linear.y = linVel(1);
+	msg.twist.twist.linear.z = linVel(2);
+
+	return msg;
+}
 
 //todo Also output a timestamp somehow?
 inline std_msgs::Float64MultiArray matrixToRosMsg(std::string topic, Eigen::MatrixXd mat,
