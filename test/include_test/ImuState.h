@@ -57,11 +57,6 @@ public:
 		parameters_.emplace_back(confusion::Parameter(accelBias_.data(), 3, "b_a"));
 		parameters_.emplace_back(confusion::Parameter(gyroBias_.data(), 3, "b_g"));
 
-		stateGlobalSize_ = 16;
-		stateLocalSize_ = 15;
-
-		check();
-
 		//Set the IMU biases to zero because they are not set in the initialize function
 		//so that previously found bises can be re-used when tracking is restarted
 		accelBias_.setZero();
@@ -88,11 +83,6 @@ public:
 		parameters_.emplace_back(confusion::Parameter(linVel_.data(), 3, "linVel"));
 		parameters_.emplace_back(confusion::Parameter(accelBias_.data(), 3, "b_a"));
 		parameters_.emplace_back(confusion::Parameter(gyroBias_.data(), 3, "b_g"));
-
-		stateGlobalSize_ = 16;
-		stateLocalSize_ = 15;
-
-		check();
 	}
 
 	//Initialize the pose from the tag measurement

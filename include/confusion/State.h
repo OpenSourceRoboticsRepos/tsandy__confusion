@@ -35,6 +35,12 @@ namespace confusion {
  * @brief The base class for the estimated state.
  */
 class State {
+	friend class StateVector;
+	friend class MeasurementManager;
+	friend class ConFusor;
+	friend class BatchFusor;
+	friend class Diagram;
+	friend class Logger;
 public:
 
 	State(double t, int numProcessSensors, int numUpdateSensors):
@@ -77,21 +83,20 @@ public:
 	}
 
 	/**
-	 * @brief Assign a new update measurement to the state.
-	 *
-	 * Assign a new update measurement to the state. This is called by the MeasurementManager.
-	 *
-	 * @param measPtr Pointer to the measurement being added.
-	 * @param staticParameters The static parameters being optimized.
-	 * 		These are passed so that new static parameters can be added from the
-	 * 		new update measurement (e.g. if a new feature is observed in the latest image).
-	 * @return Return true if the measurement was accepted and added to the state, false otherwise.
+	 * A general interface to print a state's parameters.
 	 */
-	bool addUpdateMeas(std::shared_ptr<UpdateMeasurement> measPtr,
-			StaticParameterVector& staticParameters) {
-		return addUpdateMeasDerived(measPtr, staticParameters);
-	}
+	virtual void print() { }
 
+	const double t() const { return t_; }
+	double t_; ///< Timestamp assigned to the state. todo Should be private but sometimes its nice to update this, e.g. after ImuPropagation
+
+	std::vector<Parameter> parameters_; ///< Holds all of the parameter blocks in the state
+
+	//todo Provide const getters so that these can be protected
+	std::vector<std::deque<std::shared_ptr<UpdateMeasurement>>> updateMeasurements_; ///< Holds all of the update measurements linked to the state.
+	std::vector<std::shared_ptr<ProcessChain>> processChains_; ///< Holds all of the process chains starting from this state.
+
+protected:
 	/**
 	 * @brief Add an update measurement to the state.
 	 *
@@ -190,11 +195,16 @@ public:
 			const std::vector<std::deque<std::shared_ptr<UpdateMeasurement>>>& updateMeasBuffer,
 			StaticParameterVector& staticParameters) = 0;
 
-	/**
-	 * A general interface to print a state's parameters.
-	 */
-	virtual void print() { }
 
+	const size_t numProcessSensors_; ///< The number of process measurement sensors/models in the sensor fusion problem.
+	const size_t numUpdateSensors_; ///< The number of update measurement sensors/models in the sensor fusion problem.
+
+//	size_t stateGlobalSize_; ///< The dimension of the parameters the make up the state.
+//	size_t stateLocalSize_; ///< The dimension of the parameters the make up the
+//							///< state in local space (will be smaller than
+//							///< State::stateGlobalSize_ when a Parameter::parameterization_ is used).
+
+private:
 	/**
 	 * Get the dimension of all of the update residuals linked to the state and
 	 * the process chain residuals starting from the state.
@@ -260,23 +270,21 @@ public:
 		residualBlockIds_.clear();
 	}
 
-	const double t() const { return t_; }
-
-//private:
-	double t_; ///< Timestamp assigned to the state
-
-	const size_t numProcessSensors_; ///< The number of process measurement sensors/models in the sensor fusion problem.
-	const size_t numUpdateSensors_; ///< The number of update measurement sensors/models in the sensor fusion problem.
-
-	size_t stateGlobalSize_; ///< The dimension of the parameters the make up the state.
-	size_t stateLocalSize_; ///< The dimension of the parameters the make up the
-							///< state in local space (will be smaller than
-							///< State::stateGlobalSize_ when a Parameter::parameterization_ is used).
-
-	std::vector<std::deque<std::shared_ptr<UpdateMeasurement>>> updateMeasurements_; ///< Holds all of the update measurements linked to the state.
-	std::vector<std::shared_ptr<ProcessChain>> processChains_; ///< Holds all of the process chains starting from this state.
-
-	std::vector<Parameter> parameters_; ///< Holds all of the parameter blocks in the state.
+	/**
+	 * @brief Assign a new update measurement to the state.
+	 *
+	 * Assign a new update measurement to the state. This is called by the MeasurementManager.
+	 *
+	 * @param measPtr Pointer to the measurement being added.
+	 * @param staticParameters The static parameters being optimized.
+	 * 		These are passed so that new static parameters can be added from the
+	 * 		new update measurement (e.g. if a new feature is observed in the latest image).
+	 * @return Return true if the measurement was accepted and added to the state, false otherwise.
+	 */
+	bool addUpdateMeas(std::shared_ptr<UpdateMeasurement> measPtr,
+			StaticParameterVector& staticParameters) {
+		return addUpdateMeasDerived(measPtr, staticParameters);
+	}
 
 	std::vector<ceres::ResidualBlockId> residualBlockIds_; ///< Keeps track of which residual blocks are linked to this state in the Ceres solver.
 														   ///< This is needed to get all of the relevant residual blocks when marginalizing out the state.

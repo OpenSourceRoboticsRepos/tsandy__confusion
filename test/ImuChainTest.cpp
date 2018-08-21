@@ -51,9 +51,6 @@ public:
 		parameters_.emplace_back(confusion::Parameter(linVel_.data(), 3, "linVel"));
 		parameters_.emplace_back(confusion::Parameter(accelBias_.data(), 3, "accelBias"));
 		parameters_.emplace_back(confusion::Parameter(gyroBias_.data(), 3, "gyroBias"));
-
-		stateGlobalSize_ = 16;
-		stateLocalSize_ = 15;
 	}
 
 	bool initFirstState(

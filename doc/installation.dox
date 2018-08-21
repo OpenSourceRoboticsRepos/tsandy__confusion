@@ -3,7 +3,7 @@
 ConFusion is written in C++. It is tested running in Ubuntu 14.04 and 16.04.
 
 \section dependencies Dependencies
-Please first install the following dependencies:
+First install the following dependencies:
  - <a href="http://wiki.ros.org/ROS/Installation" target="_blank">ROS</a>. ConFusion is tested with releases Indigo and Kinetic. (soon optional...)
  - <a href="http://eigen.tuxfamily.org/index.php?title=Main_Page" target="_blank">Eigen 3</a>
  - <a href="http://wiki.ros.org/catkin" target="_blank">catkin</a> build system
@@ -11,7 +11,10 @@ Please first install the following dependencies:
  - <a href="https://opencv.org" target="_blank">OpenCV</a>. Both OpenCV2 and OpenCV3 are supported. (soon optional...)
  
 \section compilation Compilation
- To build ConFusion, execute the following commands in a terminal:
+ To build ConFusion using 
+ <a href="https://catkin-tools.readthedocs.io/en/latest/" target="_blank">catkin_tools</a>, 
+ execute the following commands in a terminal 
+ (assuming that your catkin workspace is named "catkin_ws"):
  \verbatim
  cd catkin_ws/src
  git clone https://bitbucket.org/tsandy/confusion.git
@@ -27,7 +30,7 @@ Please first install the following dependencies:
  To run the unit tests:
  \verbatim
  cd catkin_ws/src/confusion
- catkin run_tests
+ catkin run_tests --this
  \endverbatim
  
 \section ucf Using ConFusion

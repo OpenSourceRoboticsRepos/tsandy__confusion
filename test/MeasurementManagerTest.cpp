@@ -74,7 +74,6 @@ public:
             processChains_[i] = std::make_shared<TestProcessChain>();
         }
         parameters_.push_back(confusion::Parameter(state1.data(), 3, "test"));
-        check();
     }
 
     TestState(const TestState* in) : State(in->t_, in->numProcessSensors_, in->numUpdateSensors_){
@@ -82,7 +81,6 @@ public:
             processChains_[i] = std::make_shared<TestProcessChain>();
         }
         parameters_.push_back(in->parameters_[0].clone(state1.data()));
-        check();
     }
 
     bool initFirstState(const std::vector<std::deque<std::shared_ptr<ProcessMeasurement>>>& processMeasBuffer,
