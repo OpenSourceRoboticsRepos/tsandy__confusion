@@ -1,9 +1,6 @@
 /*!
 \mainpage Overview
 
-\note This package is still in a pre-release phase. Please anticipate significant
-changes to the API before the first stable release is pushed.
-
 @tableofcontents
 
 This is ConFusion, an open-source library for online batch-based sensor fusion. ConFusion
