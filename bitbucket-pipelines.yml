@@ -16,9 +16,6 @@ pipelines:
           - cd /home/user/catkin_ws/src
           - ls
           - ln -s /opt/atlassian/pipelines/agent/build /home/user/catkin_ws/src
-          - ls
-          - cd build
-          - ls
           - cd ..
           - /bin/bash -c "source /opt/ros/kinetic/setup.bash; catkin_make run_tests"
           - rm -r build
