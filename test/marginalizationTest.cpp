@@ -24,20 +24,17 @@ TEST(reorderTest, ShouldPass) {
 	segmentPositionAndSize.push_back(std::make_pair(8,1));
 	segmentPositionAndSize.push_back(std::make_pair(1,2));
 	segmentPositionAndSize.push_back(std::make_pair(4,3));
-std::cout << "here 1" << std::endl;
+
 	Eigen::MatrixXd test(10,10);
-	test.setOnes();
-	Eigen::VectorXd mult(10);
-	mult << sqrt(0), sqrt(1),sqrt(2),sqrt(3),sqrt(4),sqrt(5),sqrt(6),sqrt(7),sqrt(8),sqrt(9);
-std::cout << "here 2" << std::endl;
-	test = mult * test * mult.transpose();
-std::cout << "test matrix: \n" << test << std::endl;
+	test.setRandom();
+	test.diagonal() << 0, 1, 2, 3, 4, 5, 6, 7, 8, 9;
+
 	Eigen::VectorXd bstar(10);
 	bstar << 0,1,2,3,4,5,6,7,8,9;
 
 	reorderNormalEquations(test, bstar, segmentPositionAndSize);
 
-	std::cout << "out: \n" << test << std::endl;
+//	std::cout << "out: \n" << test << std::endl;
 //	std::cout << "bstar: " << bstar.transpose() << std::endl;
 
 	Eigen::VectorXd result(10);
