@@ -15,7 +15,7 @@ pipelines:
         script: # Modify the commands below to build your repository.
           - cd /home/user/catkin_ws/src
           - ls
-          - sudo mv /opt/atlassian/pipelines/agent/build /home/user/catkin_ws/src
+          - ln -s /opt/atlassian/pipelines/agent/build /home/user/catkin_ws/src
           - ls
           - cd build
           - ls
