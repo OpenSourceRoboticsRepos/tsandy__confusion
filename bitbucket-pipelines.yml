@@ -14,4 +14,4 @@ pipelines:
     - step:
         script: # Modify the commands below to build your repository.
           - ls          
-          - /bin/bash -c "source /opt/ros/kinetic/setup.bash; mkdir build && cd build; cmake .. && make run_tests && ls"
+          - /bin/bash -c "source /opt/ros/kinetic/setup.bash; mkdir build && cd build; cmake .. && make run_tests && mv test_results test-results"
