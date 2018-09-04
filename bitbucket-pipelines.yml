@@ -13,10 +13,5 @@ pipelines:
   default:
     - step:
         script: # Modify the commands below to build your repository.
-          - cd /home/user/catkin_ws/src
-          - ls
-          - ln -s /opt/atlassian/pipelines/agent/build /home/user/catkin_ws/src
-          - cd ..
-          - /bin/bash -c "source /opt/ros/kinetic/setup.bash; catkin_make run_tests"
-          - ln -s /home/user/catkin_ws/build/confusion/test_results src/build
-          - ls
+          - ls          
+          - /bin/bash -c "source /opt/ros/kinetic/setup.bash; mkdir build && cd build; cmake .. && make run_tests && ls"
