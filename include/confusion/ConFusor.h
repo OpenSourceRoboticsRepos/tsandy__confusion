@@ -251,6 +251,12 @@ public:
 
 	Eigen::MatrixXd stateInitialWeighting_; //Store this so that tracking can be stopped and restarted
 
+
+
+	//todo TEMP for testing injecting process noise in for the lastest object placed in vi_object_tracking
+	PriorConstraint priorConstraint_;
+
+
 private:
 //	void setMarginalizedParams();
 
@@ -266,7 +272,7 @@ private:
 
 	MeasurementManager measurementManager_;
 
-	PriorConstraint priorConstraint_;
+
 
 	ceres::ResidualBlockId priorResidualId_;
 	Eigen::VectorXd lastPriorError_;

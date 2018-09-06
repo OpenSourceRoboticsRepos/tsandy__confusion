@@ -132,6 +132,15 @@ public:
 	    file_ << "BU -1\n";
 	}
 
+	void writeUserDataVector(const Eigen::VectorXd& userData) {
+		file_ << "UU ";
+	    for (int k=0; k<userData.rows(); ++k) {
+			file_ << userData(k) << " ";
+		}
+	    file_ << "\n";
+//	    file_ << "UU -1\n";
+	}
+
 private:
 	void startLog() {
 		file_ << "Start log\n";
