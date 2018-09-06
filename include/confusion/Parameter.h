@@ -145,6 +145,7 @@ public:
 	 * has started! If you want to set a parameter constant during operation
 	 * use ConFusor::setStaticParamsConstant. Setting a state parameter constant
 	 * during operation is not yet supported.
+	 * @todo Make this private and only allow the user to set something constant through the ConFusor/BatchFusor
 	 */
 	void setConstant() {
 		if (priorConstraintActive_) {
