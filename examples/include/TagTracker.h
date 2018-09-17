@@ -39,8 +39,8 @@
 #include <sensor_msgs/Imu.h>
 #include <sensor_msgs/Image.h>
 #include <sensor_msgs/image_encodings.h>
-#include <adrl_tag_detector/april_tag_detector.hpp>
-#include <adrl_tag_detector/TagArray.h>
+#include "april_tag_detector.hpp"
+#include <confusion/TagArray.h>
 
 #include <confusion/ConFusor.h>
 #include <confusion/BatchFusor.h>
@@ -48,15 +48,15 @@
 #include <confusion/utilities/utilities.h>
 
 #include "confusion/models/TagMeas.h"
-#include "examples/include/ImuState.h"
-#include "examples/include/PammCalibration.h"
-#include "examples/include/SolverParameters.h"
+#include "include/ImuState.h"
+//#include "examples/include/PammCalibration.h"
+#include "include/SolverParameters.h"
 #include "confusion/utilities/ros_conversions.h"
 #include "confusion/utilities/ImuPropagator.h"
 #include "confusion/Diagram.h"
 
 
-std::string configFile = "/vimhe_config.xml";
+std::string configFile = "/examples/tagtracker_config.xml";
 double loop_freq = 100; // [Hz]
 
 
@@ -71,7 +71,7 @@ public:
 	void imuCallback(const sensor_msgs::Imu::ConstPtr& msg);
 	void imuArrayCallback(const std_msgs::Float64MultiArray::ConstPtr& imuMsg);
 	void processTagDetections(double t, std::vector<TagDetection>& tagDetections);
-	void tagArrayCallback(const adrl_tag_detector::TagArray::ConstPtr& msg);
+	void tagArrayCallback(const confusion::TagArray::ConstPtr& msg);
 	void imageCallback(const sensor_msgs::ImageConstPtr& msg);
 	void triggerBatchCalCallback(const std_msgs::Bool& msg);
 	void runEstimator();
@@ -152,7 +152,7 @@ private:
 
     double t_offset = 1525681287; //Fixed time offset for the leica alignment
 
-    bool forwardPropagateState_ = true;
+    bool forwardPropagateState_;
     confusion::ImuPropagator imuPropagator_;
 };
 

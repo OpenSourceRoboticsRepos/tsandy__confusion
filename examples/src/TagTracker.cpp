@@ -15,7 +15,7 @@
  */
 
 
-#include "examples/include/TagTracker.h"
+#include "include/TagTracker.h"
 
 TagTracker::TagTracker(ros::NodeHandle& node) : node_(node),
 		imageTransport_(node), tagDetector_("tag36h11",2),
@@ -24,59 +24,55 @@ TagTracker::TagTracker(ros::NodeHandle& node) : node_(node),
 		imuPropagator_(5000) {
 
 	confusionPath_ = ros::package::getPath("confusion");
-	configFile = confusionPath_ + "/examples/" + configFile;
+	configFile = confusionPath_ + configFile;
 	std::string logFileName = confusionPath_ + "/examples/tagtracker_log.txt";
 	logger_ = std::unique_ptr<confusion::Logger>(new confusion::Logger(logFileName, *conFusor_.stateVector_.front())); //ImuState(tagVector_, tagIdMap_)));
 
 	boost::property_tree::read_info(configFile, pt);
 
-	logData_ = pt.get<bool>("vimhe.logData");
-	dropIntermediateStates_ = pt.get<bool>("vimhe.dropIntermediateStates");
-	simpleDropLogic_ = pt.get<bool>("vimhe.simpleDropLogic");
-	stateSpacing_ = pt.get<int>("vimhe.stateSpacing");
-	maxStateTimeSpread_ = pt.get<double>("vimhe.maxStateTimeSpread");
-	stateThrowoutRotThld_ = pt.get<double>("vimhe.stateThrowoutRotThld");
-	stateThrowoutTransThld_ = pt.get<double>("vimhe.stateThrowoutTransThld");
+	logData_ = pt.get<bool>("logData");
 
-	conFusor_.setSolverOptions(pt.get<int>("vimhe.numThreads"), pt.get<int>("vimhe.maxNumIterations"));
-	batchSize_ = pt.get<int>("vimhe.batchSize");
-	runBatch_ = pt.get<bool>("vimhe.runBatch");
+	conFusor_.setSolverOptions(pt.get<int>("numThreads"), pt.get<int>("maxNumIterations"));
+	batchSize_ = pt.get<int>("batchSize");
+	runBatch_ = pt.get<bool>("runBatch");
+	forwardPropagateState_ = pt.get<bool>("forwardPropagateState");
 
-	T_c_i_.trans(0) = pt.get<double>("vimhe.T_c_i.px");
-	T_c_i_.trans(1) = pt.get<double>("vimhe.T_c_i.py");
-	T_c_i_.trans(2) = pt.get<double>("vimhe.T_c_i.pz");
-	T_c_i_.rot.w() = pt.get<double>("vimhe.T_c_i.qw");
-	T_c_i_.rot.x() = pt.get<double>("vimhe.T_c_i.qx");
-	T_c_i_.rot.y() = pt.get<double>("vimhe.T_c_i.qy");
-	T_c_i_.rot.z() = pt.get<double>("vimhe.T_c_i.qz");
+	T_c_i_.trans(0) = pt.get<double>("T_c_i.px");
+	T_c_i_.trans(1) = pt.get<double>("T_c_i.py");
+	T_c_i_.trans(2) = pt.get<double>("T_c_i.pz");
+	T_c_i_.rot.w() = pt.get<double>("T_c_i.qw");
+	T_c_i_.rot.x() = pt.get<double>("T_c_i.qx");
+	T_c_i_.rot.y() = pt.get<double>("T_c_i.qy");
+	T_c_i_.rot.z() = pt.get<double>("T_c_i.qz");
 
-	solverParameters_.twi_init_stddev = pt.get<double>("vimhe.twi_init_stddev");
-	solverParameters_.qwi_init_stddev = pt.get<double>("vimhe.qwi_init_stddev");
-	solverParameters_.vwi_init_stddev = pt.get<double>("vimhe.vwi_init_stddev");
-	solverParameters_.ba_init_stddev = pt.get<double>("vimhe.ba_init_stddev");
-	solverParameters_.bg_init_stddev = pt.get<double>("vimhe.bg_init_stddev");
-	solverParameters_.tagMeasCalibration_.ftr_init_stddev_ = pt.get<double>("vimhe.ftr_init_stddev");
-	solverParameters_.t_c_i_init_stddev = pt.get<double>("vimhe.t_c_i_init_stddev");
-	solverParameters_.q_c_i_init_stddev = pt.get<double>("vimhe.q_c_i_init_stddev");
+	solverParameters_.twi_init_stddev = pt.get<double>("twi_init_stddev");
+	solverParameters_.qwi_init_stddev = pt.get<double>("qwi_init_stddev");
+	solverParameters_.vwi_init_stddev = pt.get<double>("vwi_init_stddev");
+	solverParameters_.ba_init_stddev = pt.get<double>("ba_init_stddev");
+	solverParameters_.bg_init_stddev = pt.get<double>("bg_init_stddev");
+	solverParameters_.tagMeasCalibration_.ftr_init_stddev_ = pt.get<double>("ftr_init_stddev");
+	solverParameters_.t_c_i_init_stddev = pt.get<double>("tci_init_stddev");
+	solverParameters_.q_c_i_init_stddev = pt.get<double>("qci_init_stddev");
 
 	//Read the tag map from the text file if desired
-	if (pt.get<bool>("vimhe.getCalFromTxt")) {
+	if (pt.get<bool>("getTagMapFromFile")) {
 		confusion::Pose<double> T_b_ib;
 		confusion::Pose<double> T_ie_e;
 		Eigen::Matrix<double,4,1> b_q;
-		readPammCalibration(tagVector_, tagIdMap_, T_b_ib, T_ie_e, b_q, gravity_rot_);
-//		readTagPoses(tagVector_, tagIdMap_);
+//		readPammCalibration(tagVector_, tagIdMap_, T_b_ib, T_ie_e, b_q, gravity_rot_);
+		std::string tagMapFilename = confusionPath_ + "/examples/tagMap.txt";
+		readTagPoses(tagMapFilename, tagVector_, tagIdMap_);
 
 		//Add the tag poses to the static parameters
 		Eigen::MatrixXd ftr_initialWeighting(2,2);
 		ftr_initialWeighting.setIdentity();
-		ftr_initialWeighting /= pt.get<double>("vimhe.ftr_init_stddev");
+		ftr_initialWeighting /= pt.get<double>("ftr_init_stddev");
 		Eigen::MatrixXd t_w_t_initialWeighting(3,3);
 		t_w_t_initialWeighting.setIdentity();
-		t_w_t_initialWeighting /= pt.get<double>("vimhe.twt_init_stddev");
+		t_w_t_initialWeighting /= pt.get<double>("twt_init_stddev");
 		Eigen::MatrixXd q_w_t_initialWeighting(3,3);
 		q_w_t_initialWeighting.setIdentity();
-		q_w_t_initialWeighting /= pt.get<double>("vimhe.qwt_init_stddev");
+		q_w_t_initialWeighting /= pt.get<double>("qwt_init_stddev");
 
 		//Initialize the first tag, which is either completely fixed or has two rotational degrees of freedom
 #ifdef OPT_GRAVITY
@@ -131,13 +127,13 @@ TagTracker::TagTracker(ros::NodeHandle& node) : node_(node),
 	conFusor_.stateVector_.front()->setInitialStateWeighting(stateParamInitialWeightings);
 
 
-	solverParameters_.tagMeasCalibration_.tagSize_ = pt.get<double>("vimhe.tagSize");
-	solverParameters_.imuCalibration_.gravityMagnitude_ = pt.get<double>("vimhe.gravityMagnitude");
-	solverParameters_.wi_stddev_ = pt.get<double>("vimhe.wi_stddev");
-	solverParameters_.ai_stddev_ = pt.get<double>("vimhe.ai_stddev");
-	solverParameters_.bg_stddev_ = pt.get<double>("vimhe.bg_stddev");
-	solverParameters_.ba_stddev_ = pt.get<double>("vimhe.ba_stddev");
-	solverParameters_.tag_corner_stddev_ = pt.get<double>("vimhe.tag_corner_stddev");
+	solverParameters_.tagMeasCalibration_.tagSize_ = pt.get<double>("tagSize");
+	solverParameters_.imuCalibration_.gravityMagnitude_ = pt.get<double>("gravityMagnitude");
+	solverParameters_.wi_stddev_ = pt.get<double>("wi_stddev");
+	solverParameters_.ai_stddev_ = pt.get<double>("ai_stddev");
+	solverParameters_.bg_stddev_ = pt.get<double>("bg_stddev");
+	solverParameters_.ba_stddev_ = pt.get<double>("ba_stddev");
+	solverParameters_.tag_corner_stddev_ = pt.get<double>("tag_corner_stddev");
 	solverParameters_.initialize();
 
 	gravity_rot_.setZero();
@@ -147,7 +143,7 @@ TagTracker::TagTracker(ros::NodeHandle& node) : node_(node),
 //	gravityRotInitialWeighting /= solverParameters_.tagMeasCalibration_.ftr_init_stddev;
 	conFusor_.addStaticParameter(confusion::Parameter(gravity_rot_.data(), 2, "g_r")); //, gravityRotInitialWeighting);
 #endif
-	if (pt.get<bool>("vimhe.optimizeTci")) {
+	if (pt.get<bool>("optimizeTci")) {
 		//Optimize Tct
 		Eigen::MatrixXd t_c_i_initialWeighting(3,3);
 		t_c_i_initialWeighting.setIdentity();
@@ -178,10 +174,10 @@ TagTracker::TagTracker(ros::NodeHandle& node) : node_(node),
 	pubRtState_ = node_.advertise<std_msgs::Float64MultiArray>("/rt_est_out", 10);
 	pubPose_ = node_.advertise<geometry_msgs::PoseStamped>("/T_w_ie", 10);
 	pubRtPose_ = node_.advertise<geometry_msgs::PoseStamped>("/T_w_ie_rt", 10);
-	pubTagArray_ = node_.advertise<adrl_tag_detector::TagArray>("/tags", 10);
+	pubTagArray_ = node_.advertise<confusion::TagArray>("/tags", 10);
 
 	//Start listening for the camera info message
-	subCameraCalibration_ = node_.subscribe("/camera0/camera_info", 10,
+	subCameraCalibration_ = node_.subscribe(pt.get<std::string>("camera_calibration_topic"), 10,
 			&TagTracker::camCalCallback, this);
 
 	subTriggerBatch_ = node_.subscribe("/trigger_batch", 1, &TagTracker::triggerBatchCalCallback, this);
@@ -211,23 +207,20 @@ void TagTracker::camCalCallback(const sensor_msgs::CameraInfo::ConstPtr& msg) {
 std::cout << "projMat:\n" << solverParameters_.tagMeasCalibration_.projMat_ << std::endl;
 
 	//Start listening for measurements
-	subImu_ = node_.subscribe("/imu0", 1000, &TagTracker::imuCallback,
+	subImu_ = node_.subscribe(pt.get<std::string>("imu_topic"), 1000, &TagTracker::imuCallback,
 			this, ros::TransportHints().tcpNoDelay());
-	subImage_ = imageTransport_.subscribe("/camera0/image_rect", 2,
+	subImage_ = imageTransport_.subscribe(pt.get<std::string>("camera_topic"), 2,
 			&TagTracker::imageCallback, this);
-	subTagArray_ = node_.subscribe<adrl_tag_detector::TagArray>("camera0/tags", 2,
+	subTagArray_ = node_.subscribe<confusion::TagArray>("camera0/tags", 2,
 			&TagTracker::tagArrayCallback, this, ros::TransportHints().tcpNoDelay());
 
 	std::cout << "Camera info received. Starting the tracker." << std::endl;
 }
 
 TagTracker::~TagTracker() {
-	//Print the final tag poses, to possibly be copied out to a configuration file
-	std::cout << "Tag poses:\n";
-	for (auto& tag: tagVector_) {
-		std::cout << tag->tagId_ << " " << tag->T_w_t_.trans(0) << " " << tag->T_w_t_.trans(1) << " " << tag->T_w_t_.trans(2) << " " <<
-				tag->T_w_t_.rot.w() << " " << tag->T_w_t_.rot.x() << " " << tag->T_w_t_.rot.y() << " " << tag->T_w_t_.rot.z() << std::endl;
-	}
+	//Write tag poses to text file
+	std::string tagMapFilename = confusionPath_ + "/examples/tagMap.txt";
+	writeTagPoses(tagMapFilename, tagVector_, tagIdMap_);
 }
 
 void TagTracker::imuCallback(const sensor_msgs::Imu::ConstPtr& imuMsg) {
@@ -294,29 +287,6 @@ void TagTracker::imuCallback(const sensor_msgs::Imu::ConstPtr& imuMsg) {
 //#endif
 }
 
-void TagTracker::imuArrayCallback(const std_msgs::Float64MultiArray::ConstPtr& imuMsg) {
-    if (!run_)
-		return;
-
-	unsigned int N_imu_messages =  imuMsg->layout.dim[0].size;
-    for (int i = 0; i < N_imu_messages; ++i) {
-        double t_imu_source = imuMsg->data[i * 7] - t_epoch_;
-        Eigen::Vector3d w(imuMsg->data[i * 7 + 1],
-                          imuMsg->data[i * 7 + 2],
-                          imuMsg->data[i * 7 + 3]);
-        Eigen::Vector3d a(imuMsg->data[i * 7 + 4],
-                          imuMsg->data[i * 7 + 5],
-                          imuMsg->data[i * 7 + 6]);
-
-        conFusor_.addProcessMeasurement(std::make_shared<confusion::ImuMeas>(
-                t_imu_source, a, w, solverParameters_.imuCalibration_, gravity_rot_));
-    }
-//        #ifdef SYNC_DEBUG
-//        	std::cout << "Imu meas received with at " << t_imu_source-t_epoch_ <<
-//        		" containing " << N_imu_messages << " measurements" << std::endl;
-//        #endif
-}
-
 //Note that this does not consider a pre-computed tag pose, as it is not used in the sensor fusion
 void TagTracker::processTagDetections(double t, std::vector<TagDetection>& tagDetections) {
 	for (int i=0; i<tagDetections.size(); ++i) {
@@ -343,7 +313,7 @@ void TagTracker::processTagDetections(double t, std::vector<TagDetection>& tagDe
 #endif
 }
 
-void TagTracker::tagArrayCallback(const adrl_tag_detector::TagArray::ConstPtr& msg) {
+void TagTracker::tagArrayCallback(const confusion::TagArray::ConstPtr& msg) {
 	if (!run_)
 		return;
 
@@ -383,7 +353,7 @@ void TagTracker::imageCallback(const sensor_msgs::ImageConstPtr& msg) {
 
 	if (!tagDetections.empty()) {
 		//Publish a tagArray message for use in post-processing
-		adrl_tag_detector::TagArray tagArrayMsg = getTagArrayMessage(msg->header.stamp, tagDetections);
+		confusion::TagArray tagArrayMsg = getTagArrayMessage(msg->header.stamp, tagDetections);
 		pubTagArray_.publish(tagArrayMsg);
 
 		//Process the tag detections
@@ -466,45 +436,6 @@ std::cout << "marginalizing " << conFusor_.numStates() - batchSize_ << " of " <<
 			logger_->writeResiduals(priorResidual, processResiduals, updateResiduals);
 		}
 
-		//Decide if we should drop the second to most recent state
-		stateToDropIndex_ = -1;
-		if (dropIntermediateStates_ && conFusor_.numStates() > 2) {
-			if (simpleDropLogic_) {
-				//Drop every second state
-				//todo Make it every x-th state instead?
-				if (numStatesDropped_ >= stateSpacing_) {
-					numStatesDropped_ = 0;
-				}
-				else {
-					if (conFusor_.numStates() > 2) {
-						//Remove the second to last state
-						stateToDropIndex_ = conFusor_.numStates() - 2;
-						++numStatesDropped_;
-					}
-				}
-			}
-			else {
-				//Maintain a maximum spread between two subseqent states
-				if (conFusor_.stateVector_.back()->t_ - conFusor_.stateVector_[conFusor_.numStates()-3]->t_ < maxStateTimeSpread_) {
-					//If there is not sufficient motion between the two most recent states, throw out the second-to-last one
-					auto state0 = std::dynamic_pointer_cast<ImuState>(conFusor_.stateVector_[conFusor_.numStates()-2]);
-					auto state1 = std::dynamic_pointer_cast<ImuState>(conFusor_.stateVector_.back());
-					Eigen::Matrix<double,6,1> dEEPose = state1->T_w_i_.distanceGlobal(state0->T_w_i_);
-
-					bool removedState = false;
-					double dTrans = dEEPose.tail<3>().norm();
-					double dRot = dEEPose.head<3>().norm();
-					if (dRot < stateThrowoutRotThld_ &&
-							dTrans < stateThrowoutTransThld_) {
-						stateToDropIndex_ = conFusor_.numStates() - 2;
-						removedState = true;
-					}
-
-					std::cout << "State removal: dTrans=" << dTrans << ", dRot=" << dRot << ". dropped=" << removedState << std::endl;
-				}
-			}
-		}
-
 		loop_rate.sleep();
 	}
 
@@ -549,57 +480,13 @@ void TagTracker::startTracking(const std_msgs::Bool& msg) {
 }
 
 
-// TODO: If the batch size is decreased fast, the number of states starts increasing.
-// I haven't looked into this, but probably because states are only removed once they were optimized.
-// This can lead to many states to marginalize with a small batch size and make the state estimator fail for all runs.
-// Possible fixes are slow decrease of the batch size or reset of conFusor_.stateVector.
-// TODO: Decide under which condition to decrease the bag size
-// Providing a new image before the old optimization is finished leads to the termination type
-//      3: ceres::USER_SUCCESS
-// Currently I check for all types of non-convergence.
-void TagTracker::controlBatchSize() {
-    // TODO: Move config variables to vimhe_config file
-    unsigned int early_terminations_threshold = 3;
-    unsigned int successful_terminations_threshold = 50;
-    unsigned int min_batch_size = 10;
-    unsigned int decrease_batch_size = 1;
-    unsigned int increase_batch_size = 1;
-
-
-//      std::cout << "Termination type: " << conFusor_.summary_.termination_type << "\n";
-    // Decrease counter if oldest variable (which gets deleted now) was unsuccessful.
-    if (optimization_termination_type.full() && (optimization_termination_type[0] != ceres::CONVERGENCE)) {
-        N_early_terminations--;
-    }
-    if ((conFusor_.getLastTerminationType() != ceres::CONVERGENCE)) {
-        N_early_terminations++;
-        N_successful_terminations = 0;
-    } else {
-        N_successful_terminations++;
-    }
-
-    // Save termination types in a rotating buffer, so that the oldest termination type can be removed
-    optimization_termination_type.push_back(conFusor_.getLastTerminationType());
-
-    if (N_early_terminations >= early_terminations_threshold && batchSize_ > min_batch_size) {
-        batchSize_-= decrease_batch_size;
-        std::cout << "Batch size decreased: " << N_early_terminations << " of the last "<< N_termination_type
-                << " did not converge. New size: " << batchSize_ << "\n";
-
-        // Reset counter and clear buffer, so that batch size is not continuously decreased
-        // only because the last three frames were bad
-        N_early_terminations = 0;
-        optimization_termination_type.clear();
-    } else if (N_successful_terminations == successful_terminations_threshold) {
-        batchSize_ += increase_batch_size;
-        std::cout << "Batch size increased. " << "New size: " << batchSize_ << "\n";
-
-        // Reset counter, so that batch size is only slowly increased
-        N_successful_terminations = 0;
-    }
-}
-
 void TagTracker::triggerBatchCalCallback(const std_msgs::Bool& msg) {
+	if (!runBatch_) {
+		std::cout << "WARNING: User requested a batch calibration run even runBatch is not set in "
+				"the config file. Cannot perform the batch calibration." << std::endl;
+		return;
+	}
+
 	if (run_)
 		stopTracking();
 
@@ -608,17 +495,6 @@ void TagTracker::triggerBatchCalCallback(const std_msgs::Bool& msg) {
 	//Activate the extrinsic calibrations
 	conFusor_.staticParameters_.getParameter(T_c_i_.trans.data())->unsetConstant();
 	conFusor_.staticParameters_.getParameter(T_c_i_.rot.coeffs().data())->unsetConstant();
-
-	//Optimize Tci's as well?
-//	staticParameters_[0].unsetConstant();
-//	staticParameters_[1].unsetConstant();
-
-	//todo TEMP Set the biases and linvels to zero to move away from any local minima found in the MHE
-	for (int i=0; i<statesBatch_.size(); ++i) {
-		auto statePtr = std::dynamic_pointer_cast<ImuState>(statesBatch_[i]);
-		statePtr->accelBias_.setZero();
-		statePtr->gyroBias_.setZero();
-	}
 
 	//todo TEMP Don't use either IMU for the batch problem
 //	for (int i=0; i<statesBatch_.size(); ++i) {
@@ -664,7 +540,7 @@ T_c_i_.print("T_c_i");
 //	writePammCalibration(tagVector_, tagIdMap_, T_b_ib_, T_ie_e_, b_q_, gravity_rot_);
 
 	//Reset the status of the extrinsic calibration parameters
-	if (!pt.get<bool>("vimhe.optimizeTci")) {
+	if (!pt.get<bool>("optimizeTci")) {
 		conFusor_.staticParameters_.getParameter(T_c_i_.trans.data())->setConstant();
 		conFusor_.staticParameters_.getParameter(T_c_i_.rot.coeffs().data())->setConstant();
 	}
