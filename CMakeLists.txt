@@ -10,6 +10,7 @@ find_package(catkin REQUIRED COMPONENTS
   std_msgs
   geometry_msgs
   sensor_msgs
+  adrl_tag_detector
 )
 
 find_package(Eigen3 REQUIRED)
@@ -24,6 +25,7 @@ catkin_package(
 )
 
 include_directories(
+  .
   include
   test
   ${catkin_INCLUDE_DIRS}
@@ -47,6 +49,9 @@ add_library(ImuPropagator src/ImuPropagator.cpp)
 #add_executable(drawDiagramDemo src/DrawDiagramDemo.cpp)
 #target_link_libraries(drawDiagramDemo ConFusor Diagram ${catkin_LIBRARIES} ${OpenCV_LIBRARIES} ${CERES_LIBRARIES})
 
+
+add_executable(tag_tracker examples/src/TagTracker.cpp)
+target_link_libraries(tag_tracker ConFusor Diagram BatchFusor ImuPropagator ${catkin_LIBRARIES} ${CERES_LIBRARIES} ${OpenCV_LIBRARIES})
 
 
 catkin_add_gtest(parameterizationTest test/parameterizationTest.cpp)
