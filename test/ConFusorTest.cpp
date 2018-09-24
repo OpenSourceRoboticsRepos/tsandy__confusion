@@ -196,7 +196,10 @@ void runConFusor(std::deque<std::shared_ptr<ImuMeas>>& imuMeasVec,
 		++numPosesProcessed;
 
 		if (numPosesProcessed == 20) {
-			Diagram diagram(conFusor);
+			std::cout << "-----------------Drawing diagram" << std::endl;
+			std::string path = ros::package::getPath("confusion");
+			std::string diagramFilename = path + "/data/ConfusorDiagram.png";
+			Diagram diagram(conFusor, diagramFilename);
 		}
 
 		cycleTimes[cycleTimeIndex] = (t_iter_end-t_iter_start).toSec();

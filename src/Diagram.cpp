@@ -18,7 +18,7 @@
 
 namespace confusion {
 
-Diagram::Diagram(const ConFusor& in) : confusor(in) {
+Diagram::Diagram(const ConFusor& in, std::string fname_) : confusor(in), fname(fname_) {
 	getParameterPointerLocations();
 	assignPrior();
 	assignUpdateSensors();
@@ -152,7 +152,8 @@ void Diagram::drawDiagram() {
 	cv::putText(image, "Process sensors", cv::Point(width/2, height - 60),  cv::FONT_HERSHEY_SIMPLEX, 1, processColor);
 	cv::putText(image, "Prior", cv::Point(width/2, height - 10), cv::FONT_HERSHEY_SIMPLEX, 1, priorColor);
 
-	cv::imwrite("MHEConnections.png", image);
+	cv::imwrite(fname, image);
+	std::cout << "Wrote Confusor diagram to " << fname << std::endl;
 }
 
 void Diagram::drawConnections(cv::Mat& image, const std::vector<std::vector<Diagram::MeasurementConnections>>& targets,
