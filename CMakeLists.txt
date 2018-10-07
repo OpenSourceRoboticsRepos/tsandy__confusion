@@ -44,11 +44,6 @@ target_link_libraries(Diagram ${OpenCV_LIBRARIES})
 add_library(ImuPropagator src/ImuPropagator.cpp)
 
 
-#add_executable(drawDiagramDemo src/DrawDiagramDemo.cpp)
-#target_link_libraries(drawDiagramDemo ConFusor Diagram ${catkin_LIBRARIES} ${OpenCV_LIBRARIES} ${CERES_LIBRARIES})
-
-
-
 catkin_add_gtest(parameterizationTest test/parameterizationTest.cpp)
 target_link_libraries(parameterizationTest ${catkin_LIBRARIES} ${CERES_LIBRARIES})
 
