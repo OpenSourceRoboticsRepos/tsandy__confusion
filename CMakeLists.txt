@@ -60,7 +60,7 @@ if(Ceres_FOUND)
 
     catkin_add_gtest(parameterizationTest test/parameterizationTest.cpp)
     target_link_libraries(parameterizationTest ${catkin_LIBRARIES} ${CERES_LIBRARIES})
-find_package
+
     catkin_add_gtest(measurementManagerTest test/MeasurementManagerTest.cpp)
     target_link_libraries(measurementManagerTest ConFusor ${catkin_LIBRARIES} ${CERES_LIBRARIES})
 
