@@ -147,8 +147,7 @@ void BatchFusor::optimize() {
 	if (!problem_)
 		std::cout << "ERROR: There is no problem to solve. Did you call buildProblem before optimize?" << std::endl;
 	//Solve
-	ceres::Solver::Summary summary;
-	Solve(solverOptions_, problem_, &summary);
+	Solve(solverOptions_, problem_, &summary_);
 //	t_end = ros::Time::now();
 
 //	std::cout << summary.FullReport() << "\n";
