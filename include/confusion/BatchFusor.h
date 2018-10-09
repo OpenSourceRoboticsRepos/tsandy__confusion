@@ -17,7 +17,7 @@
 #ifndef INCLUDE_CONFUSION_BATCHFUSOR_H_
 #define INCLUDE_CONFUSION_BATCHFUSOR_H_
 
-//#define OPT_DEBUG
+//#define OPT_DE/BUG
 
 #include <deque>
 #include <memory>
