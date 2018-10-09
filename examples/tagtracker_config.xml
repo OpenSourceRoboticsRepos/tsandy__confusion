@@ -2,6 +2,8 @@ getTagMapFromFile			false					; Read the tag poses from a text file at startup t
 tagMapFilename				/examples/tagMap.txt 	; Location of the tag map text file within the ConFusion directory
 forwardPropagateState		true					; When true, the latest state estimate will be forward-propagated through the more recent IMU measurements up to the time of the most recent IMU measurement
 
+tagSize				0.231 ; [m]
+
 ; Subscribed topics
 camera_topic				/camera0/image_rect
 imu_topic					/imu0
@@ -24,24 +26,21 @@ ba_stddev			0.0005
 tag_corner_stddev	2.0
 	
 ; Initial state uncertainty
-twi_init_stddev		0.1
-qwi_init_stddev		0.1
-vwi_init_stddev		0.5
-ba_init_stddev		0.001
-bg_init_stddev		0.001
-ftr_init_stddev		0.2
-tci_init_stddev		0.001
-qci_init_stddev		0.05
+twi_init_stddev		0.1 ; [m]
+qwi_init_stddev		0.1 ; [rad]
+vwi_init_stddev		0.5 ; [m/s]
+ba_init_stddev		0.001 ; [m/s2]
+bg_init_stddev		0.001 ; [rad/s]
+ftr_init_stddev		0.2 ; [rad]
+tci_init_stddev		0.001 ; [m]
+qci_init_stddev		0.05 ; [rad]
 
-ftr_prior_stddev		0.0001 ; These are used when a txt calibration file is used at startup
+ftr_prior_stddev		0.0001 ; These are used when the tag map is read from file at startup
 twt_prior_stddev		0.0001
 qwt_prior_stddev		0.0001
 
 ; Low-level params
-mutexTimeout		10	; microsec
-
 gravityMagnitude	-9.80665
-tagSize				0.231 ; m
 
 ; Calibration parameters
 T_c_i {	; 150218 vi cal from STA

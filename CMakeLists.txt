@@ -124,7 +124,7 @@ set_target_properties(apriltag PROPERTIES COMPILE_FLAGS "-std=gnu99 -Wall -Wno-u
 add_library(april_tag_detector examples/src/april_tag_detector.cpp)
 target_link_libraries(april_tag_detector apriltag ${catkin_LIBRARIES} ${OpenCV_LIBRARIES})
 add_dependencies(april_tag_detector ${confusion_EXPORTED_TARGETS})
-	
+
 add_executable(tag_tracker examples/src/TagTracker.cpp)
 target_link_libraries(tag_tracker april_tag_detector ConFusor Diagram BatchFusor ImuPropagator ${catkin_LIBRARIES} ${CERES_LIBRARIES} ${OpenCV_LIBRARIES})
 add_dependencies(tag_tracker ${confusion_EXPORTED_TARGETS})
