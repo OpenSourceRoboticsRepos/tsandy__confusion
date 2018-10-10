@@ -48,15 +48,15 @@
 #include <confusion/utilities/utilities.h>
 
 #include "confusion/models/TagMeas.h"
-#include "include/ImuState.h"
+#include "confusion/examples/ImuState.h"
 //#include "examples/include/PammCalibration.h"
-#include "include/SolverParameters.h"
+#include "confusion/examples/SolverParameters.h"
 #include "confusion/utilities/ros_conversions.h"
 #include "confusion/utilities/ImuPropagator.h"
 #include "confusion/Diagram.h"
 
 
-std::string configFile = "/examples/tagtracker_config.xml";
+std::string configFile = "/config/tagtracker_config.xml";
 double loop_freq = 100; // [Hz]
 
 

@@ -9,7 +9,7 @@
  *      Author: Manuel Lussi <mlussi@ethz.ch>
  */
 
-#include "apriltag/april_tag_detector.hpp"
+#include "april_tag_detector.hpp"
 
 
 AprilTagDetector::AprilTagDetector(const std::string& tagFamily, int numThreads) {

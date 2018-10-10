@@ -27,6 +27,7 @@
 #include <geometry_msgs/PoseStamped.h>
 #include <nav_msgs/Odometry.h>
 #include <std_msgs/Float64MultiArray.h>
+#include <sensor_msgs/Imu.h>
 
 #include "confusion/utilities/Pose.h"
 //#include "confusion/utilities/ImuState.h"
@@ -171,6 +172,21 @@ inline std_msgs::Float64MultiArray vectorToRosMsg(std::string topic, Eigen::Vect
 	}
 
 	return msg;
+}
+
+/**
+ * Convert a ROS IMU message to ConFusion type. Note that this does not fill in the calibration struct or gravity orientation parameter reference.
+ * @param msg The ROS message
+ * @return The ConFusion-type IMU measurement
+ */
+inline ImuMeas rosToConfusionImuMeas(const sensor_msgs::Imu& msg, confusion::ImuCalibration& imuCalibration, Eigen::Vector2d& gravityRot) {
+  Eigen::Vector3d a(msg.linear_acceleration.x,
+                    msg.linear_acceleration.y,
+                    msg.linear_acceleration.z);
+  Eigen::Vector3d w(msg.angular_velocity.x,
+                    msg.angular_velocity.y,
+                    msg.angular_velocity.z);
+  confusion::ImuMeas imuMeas(msg.header.stamp.toSec(), a, w, imuCalibration, gravityRot);
 }
 
 }

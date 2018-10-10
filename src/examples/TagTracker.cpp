@@ -14,8 +14,7 @@
  * limitations under the License.
  */
 
-
-#include "include/TagTracker.h"
+#include "confusion/examples/TagTracker.h"
 
 TagTracker::TagTracker(ros::NodeHandle& node) : node_(node),
 		imageTransport_(node), tagDetector_("tag36h11",2),
@@ -652,17 +651,4 @@ void TagTracker::publish(std::shared_ptr<confusion::State> statePtr, const confu
 		statesMsg.poses.push_back(getMsg(state->T_w_i_));
 	}
 	pubStates_.publish(statesMsg);
-}
-
-int main(int argc, char** argv) {
-	google::InitGoogleLogging(argv[0]);
-
-	ros::init(argc, argv, "TagTracker");
-	ros::NodeHandle nh;
-
-	TagTracker tagTracker(nh);
-
-	ros::spin();
-
-	return 0;
 }

@@ -398,6 +398,10 @@ public:
 		ProcessMeasurement(measurementType, t), a_(a_in), w_(w_in),
 		imuCalibration_(imuCalibration), gravity_rot_(gravity_rot) { }
 
+      //todo Switch to imuCalibration_ and gravity_rot_ as pointers so I don't have to populate them for use with ImuPropagator only?
+//    ImuMeas(double t, Eigen::Vector3d& a_in, Eigen::Vector3d& w_in, int measurementType = 0):
+//        ProcessMeasurement(measurementType, t), a_(a_in), w_(w_in) { }
+
 	ImuMeas& operator=(const ImuMeas& meas) {
 		if(this == &meas)
 			return *this;
@@ -424,8 +428,6 @@ public:
 };
 
 
-//todo TEMP Copied from ct_sensorfusion to take a ProcessMeasurement as input
-//I should eventually switch everything in ct_sensorfusion?
 /**
  * Forward propagate the pose of a body due to the specified IMU measurements
  * over time dt. Also propagate the covariance of the body pose and compute
@@ -486,12 +488,6 @@ void integrate(Eigen::Matrix<T,3,1>& p_, Eigen::Quaternion<T>& q_,
 	dxj_dxi.template block<4,3>(3,13) = dq1_dbg;
 	dxj_dxi.template block<3,4>(7,3) = dv1_dq0;
 	dxj_dxi.template block<3,3>(7,10) = dv1_dba;
-//	std::cout << "dt: " << dt_ << std::endl;
-//	std::cout << "dq1_dq0: \n" << dq1_dq0 << std::endl;
-//	std::cout << "dq1_dbg: \n" << dq1_dbg << std::endl;
-//	std::cout << "dv1_dq0: \n" << dv1_dq0 << std::endl;
-//	std::cout << "dv1_dba: \n" << dv1_dba << std::endl;
-//	std::cout << "dxj_dxi: \n" << dxj_dxi << std::endl;
 
 	//Build the full dx1_dz0. Note z is ordered [w a bg ba]!
 	//todo Should change the order of z to [a w ba bg] to be consistent with state ordering
@@ -500,15 +496,11 @@ void integrate(Eigen::Matrix<T,3,1>& p_, Eigen::Quaternion<T>& q_,
 	dx1_dz0.template block<3,3>(7,3) = dv1_dai;
 	dx1_dz0.template block<3,3>(10,9) = Eigen::Matrix<T,3,3>::Identity() * dt_;
 	dx1_dz0.template block<3,3>(13,6) = Eigen::Matrix<T,3,3>::Identity() * dt_;
-//	std::cout << "dx1_dz0: \n" << dx1_dz0 << std::endl;
-//std::cout << "cov_x out A:\n" << cov_x_ << std::endl << std::endl;
+
 	//Propagate the state covariance
 	cov_x_ = dxj_dxi * cov_x_ * dxj_dxi.transpose() +
 			dx1_dz0 * cov_imu_meas_ * dx1_dz0.transpose();
-//std::cout << "dxj_dxi out B:\n" << dxj_dxi << std::endl << std::endl;
-//std::cout << "dx1_dz0 out B:\n" << dx1_dz0 << std::endl << std::endl;
-//std::cout << "cov_imu_meas_ out B:\n" << cov_imu_meas_ << std::endl << std::endl;
-//std::cout << "cov_x out B:\n" << cov_x_ << std::endl << std::endl;
+
 	//Propagate the jacobians
 	dx1_dx0 = dxj_dxi * dx1_dx0;
 
@@ -580,12 +572,7 @@ void integrate_opt_gravity(Eigen::Matrix<T,3,1>& p_, Eigen::Quaternion<T>& q_,
 	dxj_dxi.template block<4,3>(3,13) = dq1_dbg;
 	dxj_dxi.template block<3,4>(7,3) = dv1_dq0;
 	dxj_dxi.template block<3,3>(7,10) = dv1_dba;
-//	std::cout << "dt: " << dt_ << std::endl;
-//	std::cout << "dq1_dq0: \n" << dq1_dq0 << std::endl;
-//	std::cout << "dq1_dbg: \n" << dq1_dbg << std::endl;
-//	std::cout << "dv1_dq0: \n" << dv1_dq0 << std::endl;
-//	std::cout << "dv1_dba: \n" << dv1_dba << std::endl;
-//	std::cout << "dxj_dxi: \n" << dxj_dxi << std::endl;
+
 	Eigen::Matrix<T,16,3> dxj_dgw(Eigen::Matrix<T,16,3>::Zero());
 	dxj_dgw.template block<3,3>(7,0) = dv1_dgw;
 
@@ -596,16 +583,10 @@ void integrate_opt_gravity(Eigen::Matrix<T,3,1>& p_, Eigen::Quaternion<T>& q_,
 	dx1_dz0.template block<3,3>(7,3) = dv1_dai;
 	dx1_dz0.template block<3,3>(10,9) = Eigen::Matrix<T,3,3>::Identity() * dt_;
 	dx1_dz0.template block<3,3>(13,6) = Eigen::Matrix<T,3,3>::Identity() * dt_;
-//	std::cout << "dx1_dz0: \n" << dx1_dz0 << std::endl;
-//std::cout << "cov_x out A:\n" << cov_x_ << std::endl << std::endl;
 
 	//Propagate the state covariance
 	cov_x_ = dxj_dxi * cov_x_ * dxj_dxi.transpose() +
 			dx1_dz0 * cov_imu_meas_ * dx1_dz0.transpose();
-//std::cout << "dxj_dxi out B:\n" << dxj_dxi << std::endl << std::endl;
-//std::cout << "dx1_dz0 out B:\n" << dx1_dz0 << std::endl << std::endl;
-//std::cout << "cov_imu_meas_ out B:\n" << cov_imu_meas_ << std::endl << std::endl;
-//std::cout << "cov_x out B:\n" << cov_x_ << std::endl << std::endl;
 
 	//Propagate the jacobians
 	dx1_dx0 = dxj_dxi * dx1_dx0;
