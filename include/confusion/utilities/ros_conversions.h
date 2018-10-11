@@ -30,6 +30,7 @@
 #include <sensor_msgs/Imu.h>
 
 #include "confusion/utilities/Pose.h"
+#include "confusion/models/ImuMeas.h"
 
 
 namespace confusion {

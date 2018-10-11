@@ -30,9 +30,9 @@ if (Ceres_FOUND)
         geometry_msgs)
 
     catkin_package(
-        INCLUDE_DIRS include
-        LIBRARIES ConFusor BatchFusor Diagram ImuPropagator
-        CATKIN_DEPENDS roscpp
+        INCLUDE_DIRS include extern
+        LIBRARIES ConFusor BatchFusor Diagram ImuPropagator april_tag_detector TagTracker
+        CATKIN_DEPENDS roscpp image_transport cv_bridge
         DEPENDS CERES OpenCV
     )
     include_directories(${OpenCV_INCLUDE_DIRS})
@@ -42,7 +42,7 @@ if (Ceres_FOUND)
   else ()
     message(WARNING "OpenCV not found. Will not be able to use the MHE Diagram drawing functionality or the TagTracker example.")
     catkin_package(
-        INCLUDE_DIRS include
+        INCLUDE_DIRS include extern
         LIBRARIES ConFusor BatchFusor Diagram ImuPropagator
         CATKIN_DEPENDS roscpp
         DEPENDS CERES
@@ -51,6 +51,7 @@ if (Ceres_FOUND)
 
   include_directories(
       include
+      extern
       extern/apriltag
       test
       ${catkin_INCLUDE_DIRS}
