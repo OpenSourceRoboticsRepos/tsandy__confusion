@@ -583,29 +583,25 @@ void TagTracker::publish(std::shared_ptr<confusion::State> statePtr, const confu
 	msg.layout.dim.resize(1);
 	msg.layout.dim[0].label = "state";
 	msg.layout.dim[0].size = 1;
-	msg.layout.dim[0].stride = 21;
-	msg.data.resize(21);
+	msg.layout.dim[0].stride = 17;
+	msg.data.resize(17);
 	msg.data[0] = state->t_ + t_epoch_;
-	msg.data[1] = 0; //State index no longer used??
-	msg.data[2] = state->T_w_i_.trans.x();
-	msg.data[3] = state->T_w_i_.trans.y();
-	msg.data[4] = state->T_w_i_.trans.z();
-	msg.data[5] = state->T_w_i_.rot.w();
-	msg.data[6] = state->T_w_i_.rot.x();
-	msg.data[7] = state->T_w_i_.rot.y();
-	msg.data[8] = state->T_w_i_.rot.z();
-	msg.data[9] = 0.0; //angVel.x(); //todo This doesn't work because the latest state doesn't yet have the IMU measurements applied. Just get AngVel from IMU measurements.
-	msg.data[10] = 0.0; //angVel.y();
-	msg.data[11] = 0.0; //angVel.z();
-	msg.data[12] = state->linVel_.x();
-	msg.data[13] = state->linVel_.y();
-	msg.data[14] = state->linVel_.z();
-	msg.data[15] = state->accelBias_.x();
-	msg.data[16] = state->accelBias_.y();
-	msg.data[17] = state->accelBias_.z();
-	msg.data[18] = state->gyroBias_.x();
-	msg.data[19] = state->gyroBias_.y();
-	msg.data[20] = state->gyroBias_.z();
+	msg.data[1] = state->T_w_i_.trans.x();
+	msg.data[2] = state->T_w_i_.trans.y();
+	msg.data[3] = state->T_w_i_.trans.z();
+	msg.data[4] = state->T_w_i_.rot.w();
+	msg.data[5] = state->T_w_i_.rot.x();
+	msg.data[6] = state->T_w_i_.rot.y();
+	msg.data[7] = state->T_w_i_.rot.z();
+	msg.data[8] = state->linVel_.x();
+	msg.data[9] = state->linVel_.y();
+	msg.data[10] = state->linVel_.z();
+	msg.data[11] = state->accelBias_.x();
+	msg.data[12] = state->accelBias_.y();
+	msg.data[13] = state->accelBias_.z();
+	msg.data[14] = state->gyroBias_.x();
+	msg.data[15] = state->gyroBias_.y();
+	msg.data[16] = state->gyroBias_.z();
 	pubState_.publish(msg);
 
 	//Publish the latest T_w_i
