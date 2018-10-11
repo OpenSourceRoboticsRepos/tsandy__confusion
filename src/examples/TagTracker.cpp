@@ -236,11 +236,11 @@ void TagTracker::imuCallback(const sensor_msgs::Imu::ConstPtr& imuMsg) {
 					  imuMsg->angular_velocity.z);
 
 	conFusor_.addProcessMeasurement(std::make_shared<confusion::ImuMeas>(
-					t_imu_source, a, w, solverParameters_.imuCalibration_, gravity_rot_));
+					t_imu_source, a, w, &solverParameters_.imuCalibration_, &gravity_rot_));
 
 	//Optionally publish the forward-propagated state at IMU rate
 	if (forwardPropagateState_) {
-		confusion::ImuMeas meas(t_imu_source, a, w, solverParameters_.imuCalibration_, gravity_rot_);
+		confusion::ImuMeas meas(t_imu_source, a, w, &solverParameters_.imuCalibration_, &gravity_rot_);
 		imuPropagator_.addImuMeasurement(meas);
 
 		if (tracking_) {

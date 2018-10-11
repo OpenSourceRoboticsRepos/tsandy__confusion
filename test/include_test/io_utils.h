@@ -106,7 +106,7 @@ bool importDataFromBag(std::string bag_in,
 							  imuMsg2->angular_velocity.z);
 
 //			ImuMeas meas(t_imu_source, a, w, imuCalibration, gravity_rot, 0);
-			imuMeasVec.push_back(std::make_shared<confusion::ImuMeas>(t_imu_source, a, w, imuCalibration, gravity_rot, IMU));
+			imuMeasVec.push_back(std::make_shared<confusion::ImuMeas>(t_imu_source, a, w, &imuCalibration, &gravity_rot, IMU));
 
 			continue;
 		}

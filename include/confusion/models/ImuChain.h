@@ -164,12 +164,12 @@ public:
 
 		if (optGravity_) {
 			linkedStaticParameters.push_back(
-					staticParameterVector.getParameter(firstMeasPtr->gravity_rot_.data()));
-			parameterDataVector.push_back(firstMeasPtr->gravity_rot_.data());
+					staticParameterVector.getParameter(firstMeasPtr->gravity_rot_->data()));
+			parameterDataVector.push_back(firstMeasPtr->gravity_rot_->data());
 		}
 
-		if (firstMeasPtr->imuCalibration_.imu_use_loss_func) {
-			std::unique_ptr<ceres::LossFunction> lossFunctionPtr_(new ceres::CauchyLoss(firstMeasPtr->imuCalibration_.imu_loss_coeff));
+		if (firstMeasPtr->imuCalibration_->imu_use_loss_func) {
+			std::unique_ptr<ceres::LossFunction> lossFunctionPtr_(new ceres::CauchyLoss(firstMeasPtr->imuCalibration_->imu_loss_coeff));
 			lossFunctionPtr = std::move(lossFunctionPtr_);
 		}
 		else

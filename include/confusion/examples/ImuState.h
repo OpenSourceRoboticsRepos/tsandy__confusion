@@ -287,11 +287,11 @@ T_w_i_.print("First pose T_w_i");
 
 #ifdef OPT_GRAVITY
 		auto firstMeasPtr = std::dynamic_pointer_cast<confusion::ImuMeas>(processMeasBuffer[0].front());
-		Eigen::Vector3d g_w = gravityVec(firstMeasPtr->gravity_rot_.data(),
-				firstMeasPtr->imuCalibration_.gravityMagnitude_);
+		Eigen::Vector3d g_w = gravityVec(firstMeasPtr->gravity_rot_->data(),
+				firstMeasPtr->imuCalibration_->gravityMagnitude_);
 #else
 		auto firstMeasPtr = std::dynamic_pointer_cast<confusion::ImuMeas>(processMeasBuffer[0].front());
-		Eigen::Vector3d g_w = firstMeasPtr->imuCalibration_.g_w_;
+		Eigen::Vector3d g_w = firstMeasPtr->imuCalibration_->g_w_;
 #endif
 
 		forwardPropagateImuMeas(processMeasBuffer[0], t_, t_des, g_w,
