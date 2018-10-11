@@ -40,8 +40,6 @@ enum UPDATE_TYPE {
 	NUM_UPDATE_SENSORS
 };
 
-int TAG_E_TYPE = TAG; //todo This is kind of sloppy. Needed to have TagMeas support different types of states, but still use general measType.
-
 class ImuState : public confusion::State {
 public:
 	ImuState(std::vector<std::shared_ptr<confusion::Tag>>& tagVector, std::map<int,int>& tagIdMap,

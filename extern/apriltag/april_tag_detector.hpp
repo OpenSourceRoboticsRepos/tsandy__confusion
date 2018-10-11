@@ -109,33 +109,12 @@ confusion::TagArray getTagArrayMessage(ros::Time t, std::vector<TagDetection> td
 		// set the tag id in the message
 		tag.id = td[i].id;
 
-		//check if individual size was defined for this id, if not we take the base tag size
-//		if (!(individual_tag_sizes.find(tag.id) == individual_tag_sizes.end())) {
-//			tag.tag_size = individual_tag_sizes[tag.id];
-//		}
-//		else {
-//			tag.tag_size = base_tag_size;
-//		}
-
 		// Fill in the corner points
-		//todo I changed the order to use the apriltag default order (03/18)
 		for (int j=0; j<4; ++j) {
 			tag.corners[j].x = td[i].corners[j][0];
 			tag.corners[j].y = td[i].corners[j][1];
 			tag.corners[j].z = 0;
 		}
-//		tag.corners[confusion::Tag::BOTTOM_LEFT].x = td[i].corners[0][0];
-//		tag.corners[confusion::Tag::BOTTOM_LEFT].y = td[i].corners[0][1];
-//		tag.corners[confusion::Tag::BOTTOM_LEFT].z = 0;
-//		tag.corners[confusion::Tag::BOTTOM_RIGHT].x = td[i].corners[1][0];
-//		tag.corners[confusion::Tag::BOTTOM_RIGHT].y = td[i].corners[1][1];
-//		tag.corners[confusion::Tag::BOTTOM_RIGHT].z = 0;
-//		tag.corners[confusion::Tag::TOP_RIGHT].x = td[i].corners[2][0];
-//		tag.corners[confusion::Tag::TOP_RIGHT].y = td[i].corners[2][1];
-//		tag.corners[confusion::Tag::TOP_RIGHT].z = 0;
-//		tag.corners[confusion::Tag::TOP_LEFT].x = td[i].corners[3][0];
-//		tag.corners[confusion::Tag::TOP_LEFT].y = td[i].corners[3][1];
-//		tag.corners[confusion::Tag::TOP_LEFT].z = 0;
 
 //		//calculate pose wrt to camera if available
 //		if(cam_info_available) {

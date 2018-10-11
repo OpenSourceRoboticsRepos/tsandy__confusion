@@ -1,9 +1,0 @@
-numPoseMeasToProcess		-1 ;
-imagesToSkip				0 ;
-
-bag_in						/data/150218_vi_rig_1_cal_1.bag ; 290817_tag_cal_1.bag ; 230617_objtracking_tags_1a.bag ;  //"/data/vi_data_031116_long_slow.bag";  //File names relative to package directory
-igps_bag					/data/vi_igps_5_igps.bag ;
-
-runConFusion				true  
-runBatch					true
-runEKF						true
