@@ -22,14 +22,13 @@
 #include <vector>
 #include <rosbag/bag.h>
 #include <rosbag/view.h>
-#include "confusion/utilities/imu_utils.h"
-#include "confusion/models/TagMeas.h"
-#include "include_test/ImuState.h"
-//#include "con-fusion/utilities/rosConversions.h"
-//#include "ImuMsg.h"
-#include <include_test/TagArray.h> //This header file was created for the message defined in adrl_tag_detector copied into confusion to avoid the dependency
 #include <sensor_msgs/CameraInfo.h>
 #include <sensor_msgs/Imu.h>
+
+#include "confusion/utilities/imu_utils.h"
+#include "confusion/models/TagMeas.h"
+#include "confusion/examples/ImuState.h"
+#include "confusion/TagArray.h"
 
 
 //todo Deque or vector for measurements?
@@ -112,7 +111,7 @@ bool importDataFromBag(std::string bag_in,
 			continue;
 		}
 
-		adrl_tag_detector::TagArray::ConstPtr tagMsg = m.instantiate<adrl_tag_detector::TagArray>();
+		confusion::TagArray::ConstPtr tagMsg = m.instantiate<confusion::TagArray>();
 
 		if (tagMsg != NULL) {
 			//Add the pose measurements to the filter

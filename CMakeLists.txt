@@ -73,6 +73,7 @@ target_link_libraries(ImuChainTest ConFusor ${catkin_LIBRARIES} ${CERES_LIBRARIE
 
 catkin_add_gtest(ConFusorTest test/ConFusorTest.cpp)
 target_link_libraries(ConFusorTest BatchFusor ConFusor Diagram ${catkin_LIBRARIES} ${OpenCV_LIBRARIES} ${CERES_LIBRARIES})
+add_dependencies(ConFusorTest ${confusion_EXPORTED_TARGETS})
 
 catkin_add_gtest(PriorCostTest test/PriorCostTest.cpp)
 target_link_libraries(PriorCostTest ${catkin_LIBRARIES} ${CERES_LIBRARIES})

@@ -33,9 +33,6 @@ struct SolverParameters {
 
 		imuCalibration_.g_w_ << 0.0, 0.0, imuCalibration_.gravityMagnitude_;
 
-		cov_q_.setIdentity();
-		cov_q_ *= odometry_stddev_*odometry_stddev_;
-
 		tagMeasCalibration_.w_cx_ = 1.0 / tag_corner_stddev_;
 		tagMeasCalibration_.w_cy_ = 1.0 / tag_corner_stddev_;
 
@@ -60,14 +57,11 @@ struct SolverParameters {
 	double twi_init_stddev; //[m]
 	double qwi_init_stddev; //[rad]
 	double vwi_init_stddev; //[m/s]
-	double ba_init_stddev; //[m/s2] 0.0001 seems to work on slow datafile
-	double bg_init_stddev; //[rad/s] 0.0001 seems to work on slow datafile
-//	double ftr_init_stddev; //[rad] 0.001 seems to work on slow datafile
+	double ba_init_stddev; //[m/s2]
+	double bg_init_stddev; //[rad/s]
+//	double ftr_init_stddev; //[rad]
 	double t_c_i_init_stddev; //[m]
 	double q_c_i_init_stddev; //[rad]
-
-	//These are set with initialize()
-	Eigen::Matrix<double,6,6> cov_q_;
 
 	confusion::TagMeasCalibration tagMeasCalibration_;
 	confusion::ImuCalibration imuCalibration_;
