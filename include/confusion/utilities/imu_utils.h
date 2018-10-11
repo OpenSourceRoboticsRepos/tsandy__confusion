@@ -17,12 +17,12 @@
 #ifndef INCLUDE_CONFUSION_IMU_UTILS_H_
 #define INCLUDE_CONFUSION_IMU_UTILS_H_
 
-#include "confusion/utilities/Pose.h"
-#include "confusion/utilities/rotation_utils.h"
-//#include "confusion/utilities/ceres_utils.h"
 #include <deque>
 #include <Eigen/Core>
+#include "confusion/utilities/Pose.h"
+#include "confusion/utilities/rotation_utils.h"
 #include "confusion/ProcessMeasurement.h"
+#include "confusion/models/ImuMeas.h"
 
 namespace confusion {
 
@@ -382,50 +382,7 @@ void propagate_v(Eigen::Matrix<T,3,1>& v, const Eigen::Quaternion<T>& q,
 	dv1_dgw *= dt;
 }
 
-struct ImuCalibration {
-	bool imu_use_loss_func = false;
-	double imu_loss_coeff = 0.0;
-	Eigen::Matrix<double,12,12> cov_imu_nominal_;
-	double gravityMagnitude_;
-	Eigen::Vector3d g_w_;
-};
 
-
-class ImuMeas : public ProcessMeasurement {
-public:
-	ImuMeas(double t, Eigen::Vector3d& a_in, Eigen::Vector3d& w_in,
-			ImuCalibration& imuCalibration, Eigen::Vector2d& gravity_rot, int measurementType = 0):
-		ProcessMeasurement(measurementType, t), a_(a_in), w_(w_in),
-		imuCalibration_(imuCalibration), gravity_rot_(gravity_rot) { }
-
-      //todo Switch to imuCalibration_ and gravity_rot_ as pointers so I don't have to populate them for use with ImuPropagator only?
-//    ImuMeas(double t, Eigen::Vector3d& a_in, Eigen::Vector3d& w_in, int measurementType = 0):
-//        ProcessMeasurement(measurementType, t), a_(a_in), w_(w_in) { }
-
-	ImuMeas& operator=(const ImuMeas& meas) {
-		if(this == &meas)
-			return *this;
-
-		t_ = meas.t();
-		measType_ = meas.measType();
-		a_ = meas.a_;
-		w_ = meas.w_;
-		imuCalibration_ = meas.imuCalibration_;
-		gravity_rot_ = meas.gravity_rot_;
-
-		return *this;
-	}
-
-	//Used for first state initialization
-	Eigen::Quaterniond estimateInitialOrientation() {
-		return Eigen::Quaterniond::FromTwoVectors(a_,Eigen::Vector3d(0,0,1));
-	}
-
-	Eigen::Vector3d a_; ///< Linear acceleration [m/sec2] typically expressed in IMU body frame
-	Eigen::Vector3d w_; ///< Angular velocity [rad/sec] typically expressed in IMU body frame
-	ImuCalibration& imuCalibration_; ///< Structure holding all of the calibration parameters for the Imu residuals
-	Eigen::Vector2d& gravity_rot_; ///< The roll/pitch orientation of the gravity vector optimized. This is only used when the 'optGravity' option is true in the ImuChain.
-};
 
 
 /**
