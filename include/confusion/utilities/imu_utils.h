@@ -19,10 +19,10 @@
 
 #include "confusion/utilities/Pose.h"
 #include "confusion/utilities/rotation_utils.h"
-#include "confusion/utilities/ceres_utils.h"
+//#include "confusion/utilities/ceres_utils.h"
 #include <deque>
 #include <Eigen/Core>
-#include "confusion/ProcessChain.h"
+#include "confusion/ProcessMeasurement.h"
 
 namespace confusion {
 
@@ -63,8 +63,8 @@ void propagate_q(Eigen::Quaternion<T>& q0, const Eigen::Matrix<T,3,1>& b_g,
 	if (theta > T(0.00000001)) {
 		Eigen::Matrix<T,3,1> axis = w / theta;
 		T c1 = theta * dt / T(2.0);
-		T cos_c1 = ceres::cos(c1);
-		T sin_c1 = ceres::sin(c1);
+		T cos_c1 = cos(c1);
+		T sin_c1 = sin(c1);
 
 		Eigen::Quaternion<T> dq;
 		dq.w() = cos_c1;
@@ -157,8 +157,8 @@ void propagate_q_tangentSpace(Eigen::Quaternion<T>& q0, const Eigen::Matrix<T,3,
 	if (theta > T(0.00000001)) {
 		Eigen::Matrix<T,3,1> axis = w / theta;
 		T c1 = theta * dt / T(2.0);
-		T cos_c1 = ceres::cos(c1);
-		T sin_c1 = ceres::sin(c1);
+		T cos_c1 = cos(c1);
+		T sin_c1 = sin(c1);
 
 		Eigen::Quaternion<T> dq;
 		dq.w() = cos_c1;
@@ -205,8 +205,8 @@ void propagate_q_no_jacob(Eigen::Quaternion<T>& q0, const Eigen::Matrix<T,3,1>& 
 	if (theta > T(0.00000001)) {
 		Eigen::Matrix<T,3,1> axis = w / theta;
 		T c1 = theta * dt / T(2.0);
-		T cos_c1 = ceres::cos(c1);
-		T sin_c1 = ceres::sin(c1);
+		T cos_c1 = cos(c1);
+		T sin_c1 = sin(c1);
 
 		Eigen::Quaternion<T> dq;
 		dq.w() = cos_c1;
@@ -264,8 +264,8 @@ void propagate_q_no_jacob_trap(Eigen::Quaternion<T>& q0, const Eigen::Matrix<T,3
 	T c1 = T(0.5) * (c10 + c11);
 	Eigen::Matrix<T,3,1> axis = T(0.5) * (axis0 + axis1);
 
-	T cos_c1 = ceres::cos(c1);
-	T sin_c1 = ceres::sin(c1);
+	T cos_c1 = cos(c1);
+	T sin_c1 = sin(c1);
 
 	Eigen::Quaternion<T> dq;
 	dq.w() = cos_c1;

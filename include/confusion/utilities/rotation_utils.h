@@ -18,7 +18,7 @@
 #define CONFUSION_ROTATION_UTILS_H_
 
 #include <Eigen/Geometry>
-#include <ceres/ceres.h>
+//#include <ceres/ceres.h>
 
 
 namespace confusion {
@@ -58,10 +58,10 @@ inline Eigen::Quaterniond rpy_to_quat(Eigen::Vector3d rpy)
 template <typename T>
 inline Eigen::Matrix<T,3,1> gravityVec(T const* r, const T g_mag) {
 	Eigen::Matrix<T,3,1> g;
-	T cos_r1 = ceres::cos(r[1]);
-	g(0) = ceres::sin(r[1]) * g_mag;
-	g(1) = -ceres::sin(r[0]) * cos_r1 * g_mag;
-	g(2) = ceres::cos(r[0]) * cos_r1 * g_mag;
+	T cos_r1 = cos(r[1]);
+	g(0) = sin(r[1]) * g_mag;
+	g(1) = -sin(r[0]) * cos_r1 * g_mag;
+	g(2) = cos(r[0]) * cos_r1 * g_mag;
 	return g;
 }
 
@@ -204,7 +204,7 @@ inline void calc_dq_dR(const Eigen::Matrix<T,3,3>& R, Eigen::Matrix<T,4,9>& dq_d
 	const T trace = R(0,0) + R(1,1) + R(2,2);
 	if (trace >= T(0.0)) {
 		T c = T(1.0) + trace;
-		T c1 = T(0.5) / ceres::sqrt(c);
+		T c1 = T(0.5) / sqrt(c);
 		T c2 = T(0.5) * c1;
 		T c3 = -c1 / T(2.0) / c;
 
@@ -238,7 +238,7 @@ inline void calc_dq_dR(const Eigen::Matrix<T,3,3>& R, Eigen::Matrix<T,4,9>& dq_d
 		const int j = (i + 1) % 3;
 		const int k = (j + 1) % 3;
 		T c = R(i,i) - R(j,j) - R(k,k) + 1.0;
-		T c1 = T(0.5) / ceres::sqrt(c);
+		T c1 = T(0.5) / sqrt(c);
 		T c2 = T(0.5) * c1;
 		T c3 = -c1 / T(2.0) / c;
 
