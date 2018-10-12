@@ -33,6 +33,8 @@ struct ImuCalibration {
 
 class ImuMeas : public ProcessMeasurement {
  public:
+  ImuMeas(): ProcessMeasurement(0, 0.0) { }
+
   ImuMeas(double t, Eigen::Vector3d& a_in, Eigen::Vector3d& w_in,
           ImuCalibration* imuCalibration = nullptr, Eigen::Vector2d* gravity_rot = nullptr, int measurementType = 0):
       ProcessMeasurement(measurementType, t), a_(a_in), w_(w_in),
@@ -59,8 +61,8 @@ class ImuMeas : public ProcessMeasurement {
 
   Eigen::Vector3d a_; ///< Linear acceleration [m/sec2] typically expressed in IMU body frame
   Eigen::Vector3d w_; ///< Angular velocity [rad/sec] typically expressed in IMU body frame
-  ImuCalibration* imuCalibration_; ///< Structure holding all of the calibration parameters for the Imu residuals
-  Eigen::Vector2d* gravity_rot_; ///< The roll/pitch orientation of the gravity vector optimized. This is only used when the 'optGravity' option is true in the ImuChain.
+  ImuCalibration* imuCalibration_ = nullptr; ///< Structure holding all of the calibration parameters for the Imu residuals
+  Eigen::Vector2d* gravity_rot_ = nullptr; ///< The roll/pitch orientation of the gravity vector optimized. This is only used when the 'optGravity' option is true in the ImuChain.
 };
 
 } // namespace confusion

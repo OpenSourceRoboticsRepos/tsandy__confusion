@@ -5,9 +5,9 @@ forwardPropagateState		true					; When true, the latest state estimate will be f
 tagSize				0.231 ; [m]
 
 ; Subscribed topics
-camera_topic				/camera0/image_rect
+camera_topic				/cam0/image_rect
 imu_topic					/imu0
-camera_calibration_topic	/camera0/camera_info
+camera_calibration_topic	/cam0/camera_info
 
 ; MHE params
 batchSize 				4
