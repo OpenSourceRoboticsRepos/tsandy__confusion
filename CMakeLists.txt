@@ -12,7 +12,8 @@ find_package(catkin REQUIRED COMPONENTS
     sensor_msgs
     message_generation
     image_transport
-    cv_bridge)
+    cv_bridge
+    tf)
 
 find_package(Eigen3 REQUIRED)
 find_package(Ceres QUIET)

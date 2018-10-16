@@ -28,6 +28,7 @@
 #include <nav_msgs/Odometry.h>
 #include <std_msgs/Float64MultiArray.h>
 #include <sensor_msgs/Imu.h>
+#include <tf/transform_datatypes.h>
 
 #include "confusion/utilities/Pose.h"
 #include "confusion/models/ImuMeas.h"
@@ -111,6 +112,13 @@ inline Pose<double> getPoseFromMsg(geometry_msgs::Pose msg) {
 inline Pose<double> getPoseFromMsg(geometry_msgs::Transform msg) {
 	return Pose<double>(msg.translation.x, msg.translation.y, msg.translation.z,
 			msg.rotation.w, msg.rotation.x, msg.rotation.y, msg.rotation.z);
+}
+
+inline tf::StampedTransform getTfStampedMsg(Pose<double> T_a_b, std::string parentFrameId, std::string childFrameId) {
+  tf::Transform transform;
+  transform.setOrigin(tf::Vector3(T_a_b.trans(0), T_a_b.trans(1), T_a_b.trans(2)));
+  transform.setRotation(tf::Quaternion(T_a_b.rot.x(), T_a_b.rot.y(), T_a_b.rot.z(), T_a_b.rot.w())); //Careful! Order is x,y,z,w
+  return tf::StampedTransform(transform, ros::Time::now(), parentFrameId, childFrameId);
 }
 
 inline nav_msgs::Odometry getOdometryMsg(double t, Pose<double> T_w_i,
