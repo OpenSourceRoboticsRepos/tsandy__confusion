@@ -184,8 +184,12 @@ TagTracker::TagTracker(ros::NodeHandle& node) : node_(node),
 	//Start the estimator
 	estimatorThread_ = std::thread(&TagTracker::runEstimator, this);
 	estimatorThread_.detach();
+}
 
-	optimization_termination_type.set_capacity(N_termination_type);
+TagTracker::~TagTracker() {
+	//Write tag poses to text file
+	std::string tagMapFilename = confusionPath_ + "/examples/tagMap.txt";
+	writeTagPoses(tagMapFilename, tagVector_, tagIdMap_);
 }
 
 void TagTracker::camCalCallback(const sensor_msgs::CameraInfo::ConstPtr& msg) {
@@ -214,12 +218,6 @@ std::cout << "projMat:\n" << solverParameters_.tagMeasCalibration_.projMat_ << s
 			&TagTracker::tagArrayCallback, this, ros::TransportHints().tcpNoDelay());
 
 	std::cout << "Camera info received. Starting the tracker." << std::endl;
-}
-
-TagTracker::~TagTracker() {
-	//Write tag poses to text file
-	std::string tagMapFilename = confusionPath_ + "/examples/tagMap.txt";
-	writeTagPoses(tagMapFilename, tagVector_, tagIdMap_);
 }
 
 void TagTracker::imuCallback(const sensor_msgs::Imu::ConstPtr& imuMsg) {
@@ -326,6 +324,7 @@ void TagTracker::tagArrayCallback(const confusion::TagArray::ConstPtr& msg) {
 }
 
 void TagTracker::imageCallback(const sensor_msgs::ImageConstPtr& msg) {
+std::cout << "start image callback" << std::endl;
 	if (!run_)
 		return;
 
@@ -358,6 +357,7 @@ void TagTracker::imageCallback(const sensor_msgs::ImageConstPtr& msg) {
 		//Process the tag detections
 		processTagDetections(msg->header.stamp.toSec(), tagDetections);
 	}
+std::cout << "end image callback" << std::endl;
 }
 
 void TagTracker::runEstimator() {

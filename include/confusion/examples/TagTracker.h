@@ -49,112 +49,102 @@
 
 #include "confusion/models/TagMeas.h"
 #include "confusion/examples/ImuState.h"
-//#include "examples/include/PammCalibration.h"
 #include "confusion/examples/SolverParameters.h"
 #include "confusion/utilities/ros_conversions.h"
 #include "confusion/utilities/ImuPropagator.h"
 #include "confusion/Diagram.h"
 
-
-std::string configFile = "/config/tagtracker_config.xml";
-double loop_freq = 100; // [Hz]
-
-
 class TagTracker {
-public:
-	EIGEN_MAKE_ALIGNED_OPERATOR_NEW;
+ public:
+  EIGEN_MAKE_ALIGNED_OPERATOR_NEW;
 
-	TagTracker(ros::NodeHandle& node);
-	~TagTracker();
+  TagTracker(ros::NodeHandle &node);
 
-	void camCalCallback(const sensor_msgs::CameraInfo::ConstPtr& msg);
-	void imuCallback(const sensor_msgs::Imu::ConstPtr& msg);
-	void imuArrayCallback(const std_msgs::Float64MultiArray::ConstPtr& imuMsg);
-	void processTagDetections(double t, std::vector<TagDetection>& tagDetections);
-	void tagArrayCallback(const confusion::TagArray::ConstPtr& msg);
-	void imageCallback(const sensor_msgs::ImageConstPtr& msg);
-	void triggerBatchCalCallback(const std_msgs::Bool& msg);
-	void runEstimator();
-	void stopTracking(const std_msgs::Bool& msg);
-	void startTracking(const std_msgs::Bool& msg);
-	void stopTracking();
-	void startTracking();
-    void controlBatchSize();
-	void publish(std::shared_ptr<confusion::State> statePtr, const confusion::StateVector* stateVector);
+  ~TagTracker();
 
-	ros::NodeHandle& node_;
-	image_transport::ImageTransport imageTransport_;
-	ros::Subscriber subImu_;
-	image_transport::Subscriber subImage_;
-	ros::Subscriber subTagArray_;
-	ros::Subscriber subCameraCalibration_;
-	ros::Subscriber subTriggerBatch_;
+  void camCalCallback(const sensor_msgs::CameraInfo::ConstPtr &msg);
 
-	image_transport::Publisher imagePub_;
-	image_transport::Publisher tagImagePub_;
-	ros::Publisher pubState_;
-	ros::Publisher pubRtState_;
-	ros::Publisher pubStates_;
-	ros::Publisher pubTagMarkers_;
-	ros::Publisher pubPose_;
-	ros::Publisher pubRtPose_;
-	ros::Publisher pubTagArray_;
+  void imuCallback(const sensor_msgs::Imu::ConstPtr &msg);
 
-	std::thread estimatorThread_;
+  void imuArrayCallback(const std_msgs::Float64MultiArray::ConstPtr &imuMsg);
 
-	AprilTagDetector tagDetector_;
+  void processTagDetections(double t, std::vector<TagDetection> &tagDetections);
 
-	confusion::ConFusor conFusor_;
-	SolverParameters solverParameters_;
+  void tagArrayCallback(const confusion::TagArray::ConstPtr &msg);
 
-	Eigen::Vector2d gravity_rot_;
-	confusion::Pose<double> T_c_i_;
-	std::vector<std::shared_ptr<confusion::Tag>> tagVector_;
-	std::map<int,int> tagIdMap_; //<tagId,tagVector index>
+  void imageCallback(const sensor_msgs::ImageConstPtr &msg);
 
-	bool firstMeasurement_ = true;
-	double t_epoch_;
-	int batchSize_;
-	bool newTagMeasReady_ = false;
+  void triggerBatchCalCallback(const std_msgs::Bool &msg);
 
-//	rosbag::Bag bagOut_;
-//	std::string bagOutName_ = "/data/tagTracker.bag";
-	bool logData_;
+  void runEstimator();
 
-private:
-	std::string confusionPath_;
+  void stopTracking(const std_msgs::Bool &msg);
 
-    boost::circular_buffer<ceres::TerminationType> optimization_termination_type;
-    unsigned int N_termination_type = 20;
-    unsigned int N_early_terminations = 0;
-    unsigned int N_successful_terminations = 0;
+  void startTracking(const std_msgs::Bool &msg);
 
-    std::unique_ptr<confusion::Logger> logger_;
+  void stopTracking();
 
-    boost::property_tree::ptree pt;
+  void startTracking();
 
-    //For saving states and running a batch problem at the end
-	confusion::StateVector statesBatch_;
-	bool runBatch_ = false;
-	bool run_ = true;
-	bool tracking_ = false;
-	bool runEstimatorLoopDone_ = false;
+  void controlBatchSize();
 
-	//For removing intermediate states
-    bool dropIntermediateStates_;
-    bool simpleDropLogic_;
-    int stateSpacing_;
-    int numStatesDropped_ = 0;
-    double maxStateTimeSpread_;
-    double stateThrowoutRotThld_;
-    double stateThrowoutTransThld_;
-    int stateToDropIndex_ = -1; //-1 means that we shouldn't drop a state
+  void publish(std::shared_ptr<confusion::State> statePtr, const confusion::StateVector *stateVector);
 
-    double t_offset = 1525681287; //Fixed time offset for the leica alignment
+  ros::NodeHandle &node_;
+  image_transport::ImageTransport imageTransport_;
+  ros::Subscriber subImu_;
+  image_transport::Subscriber subImage_;
+  ros::Subscriber subTagArray_;
+  ros::Subscriber subCameraCalibration_;
+  ros::Subscriber subTriggerBatch_;
 
-    bool forwardPropagateState_;
-    confusion::ImuPropagator imuPropagator_;
+  image_transport::Publisher imagePub_;
+  image_transport::Publisher tagImagePub_;
+  ros::Publisher pubState_;
+  ros::Publisher pubRtState_;
+  ros::Publisher pubStates_;
+  ros::Publisher pubTagMarkers_;
+  ros::Publisher pubPose_;
+  ros::Publisher pubRtPose_;
+  ros::Publisher pubTagArray_;
+
+  std::thread estimatorThread_;
+
+  AprilTagDetector tagDetector_;
+
+  confusion::ConFusor conFusor_;
+  SolverParameters solverParameters_;
+
+  Eigen::Vector2d gravity_rot_;
+  confusion::Pose<double> T_c_i_;
+  std::vector<std::shared_ptr<confusion::Tag>> tagVector_;
+  std::map<int, int> tagIdMap_; //<tagId,tagVector index>
+
+  bool firstMeasurement_ = true;
+  double t_epoch_;
+  int batchSize_;
+  bool newTagMeasReady_ = false;
+
+  bool logData_;
+
+ private:
+  std::string confusionPath_;
+  std::unique_ptr<confusion::Logger> logger_;
+  boost::property_tree::ptree pt;
+
+  //For saving states and running a batch problem at the end
+  confusion::StateVector statesBatch_;
+  bool runBatch_ = false;
+  bool run_ = true;
+  bool tracking_ = false;
+  bool runEstimatorLoopDone_ = false;
+  int stateToDropIndex_ = -1; //-1 means that we shouldn't drop a state
+
+  bool forwardPropagateState_;
+  confusion::ImuPropagator imuPropagator_;
+
+  std::string configFile = "/config/tagtracker_config.xml";
+  double loop_freq = 100; // [Hz]
 };
-
 
 #endif /* INCLUDE_CONFUSION_EXAMPLES_TAGTRACKER_H_ */

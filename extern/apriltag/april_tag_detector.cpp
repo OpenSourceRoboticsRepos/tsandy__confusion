@@ -46,7 +46,7 @@ AprilTagDetector::AprilTagDetector(const std::string& tagFamily, int numThreads)
 
 AprilTagDetector::~AprilTagDetector() {
 	apriltag_detector_destroy(td);
-    tag36h11_destroy(tf);
+	tag36h11_destroy(tf);
 }
 
 //This assumes that the image is in mono8 format!
