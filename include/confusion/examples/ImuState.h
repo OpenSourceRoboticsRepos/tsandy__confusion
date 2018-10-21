@@ -211,7 +211,7 @@ class ImuState : public confusion::State {
       T_w_t_init.print("First tag pose IC");
 
       int tag_index = tagVector_.size();
-      tagVector_.push_back(std::make_shared<confusion::Tag>(tagMeasPtr->id_, T_w_t_init));
+      tagVector_.push_back(std::shared_ptr<confusion::Tag>(new confusion::Tag(tagMeasPtr->id_, T_w_t_init)));
       tagVector_.back()->initialized_ = true;
       tagIdMap_[tagMeasPtr->id_] = tag_index;
 
@@ -247,30 +247,6 @@ class ImuState : public confusion::State {
     return true;
   }
 
-//	std::shared_ptr<State> createNextState(
-//			const std::vector<std::deque<std::shared_ptr<confusion::ProcessMeasurement>>>& processMeasBuffer,
-//			const std::vector<std::deque<std::shared_ptr<confusion::UpdateMeasurement>>>& updateMeasBuffer) {
-//		//todo Could pass the pose to the constructor instead...
-//		auto newStatePtr = std::make_shared<ImuState>(updateMeasBuffer[0].front()->t());
-//
-//		//Initialize the pose from the tag measurement
-//		auto tagMeasPtr = std::dynamic_pointer_cast<confusion::TagMeas>(updateMeasBuffer[0].front());
-//
-//		Eigen::Matrix4d T_c_t_mat = getRelativeTransform(tagMeasPtr->tagDetection_, tagMeasPtr->tagMeasCalibration_.tagSize_,
-//					tagMeasPtr->tagMeasCalibration_.projMat_(0,0), tagMeasPtr->tagMeasCalibration_.projMat_(1,1),
-//					tagMeasPtr->tagMeasCalibration_.projMat_(0,2), tagMeasPtr->tagMeasCalibration_.projMat_(1,2));
-////std::cout << "T_c_t_mat: " << T_c_t_mat << std::endl;
-//
-//		newStatePtr->T_w_i_ = tagMeasPtr->tag_->T_w_t_ * confusion::Pose<double>(T_c_t_mat).inverse() * tagMeasPtr->T_c_i_;
-////newStatePtr->T_w_i_.print("T_w_i init");
-//		//Set everything else to zero
-//		newStatePtr->angVel_ = angVel_;
-//		newStatePtr->linVel_ = linVel_;
-//		newStatePtr->accelBias_ = accelBias_;
-//		newStatePtr->gyroBias_ = gyroBias_;
-//
-//		return std::dynamic_pointer_cast<State>(newStatePtr);
-//	}
 
   //Step through the process measurements to get the predicted new state. Can also add the appropriate prediction measurements here as well.
   //There is risk that this will process the update measurements in a different order than the StateVector. Is that a problem?
@@ -289,7 +265,7 @@ class ImuState : public confusion::State {
 //		"; t_imu_back=" << processMeasBuffer[0].back()->t() << std::endl;
 
     //Forward propagate through the IMU measurements
-    auto state = std::make_shared<ImuState>(this);
+    std::shared_ptr<ImuState> state(new ImuState(this));
     double t_des = updateMeasBuffer[0].front()->t();
 
 #ifdef OPT_GRAVITY
@@ -330,8 +306,7 @@ class ImuState : public confusion::State {
 //					tagMeasPtr->tagMeasCalibration_.projMat_(0,2), tagMeasPtr->tagMeasCalibration_.projMat_(1,2));
 //			confusion::Pose<double>T_c_t_init(T_c_t_mat);
       tag_index = tagVector_.size();
-      tagVector_.push_back(std::make_shared<confusion::Tag>(tagMeasPtr->id_,
-                                                            T_w_i_ * tagMeasPtr->T_c_i_.inverse() * T_c_t_init));
+      tagVector_.push_back(std::shared_ptr<confusion::Tag>(new confusion::Tag(tagMeasPtr->id_, T_w_i_ * tagMeasPtr->T_c_i_.inverse() * T_c_t_init)));
       tagIdMap_[tagMeasPtr->id_] = tag_index;
       tagVector_.back()->initialized_ = true;
       std::cout << "\nInitialized tag " << tagMeasPtr->id_ << " to:";
