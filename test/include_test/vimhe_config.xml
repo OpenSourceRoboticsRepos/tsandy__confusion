@@ -1,7 +1,7 @@
 vimhe
 {
 	getCalFromTxt			true
-	dropEverySecondState	true
+	dropEverySecondState	false
 	
 ; MHE params
 	batchSize 				8

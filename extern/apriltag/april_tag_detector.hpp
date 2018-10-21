@@ -11,7 +11,6 @@
 #ifndef APRIL_TAG_DETECTOR_HPP_
 #define APRIL_TAG_DETECTOR_HPP_
 
-
 #include "apriltag.h"
 #include "tag36h11.h"
 #include "tag36h10.h"
@@ -29,92 +28,93 @@
 #include "confusion/TagArray.h"
 
 struct TagDetection {
-	int id;
-	double corners[4][2];
-	int image_seq;
+  int id;
+  double corners[4][2];
+  int image_seq;
 
-	TagDetection(): id(-1), image_seq(-1) { }
+  TagDetection() : id(-1), image_seq(-1) {}
 
-	TagDetection(const confusion::TagMsg& tagMsg) {
-		id = (int)(tagMsg.id);
-		for (int i=0; i<4; ++i) {
-			corners[i][0] = tagMsg.corners[i].x;
-			corners[i][1] = tagMsg.corners[i].y;
-		}
-	}
-	TagDetection(const apriltag_detection_t& det, int seq_): image_seq(seq_) {
-		id = det.id;
-        for (int i=0; i<4; ++i) {
-        	corners[i][0] = det.p[i][0];
-        	corners[i][1] = det.p[i][1];
-        }
-	}
+  TagDetection(const confusion::TagMsg &tagMsg) {
+    id = (int) (tagMsg.id);
+    for (int i = 0; i < 4; ++i) {
+      corners[i][0] = tagMsg.corners[i].x;
+      corners[i][1] = tagMsg.corners[i].y;
+    }
+  }
+
+  TagDetection(const apriltag_detection_t &det, int seq_) : image_seq(seq_) {
+    id = det.id;
+    for (int i = 0; i < 4; ++i) {
+      corners[i][0] = det.p[i][0];
+      corners[i][1] = det.p[i][1];
+    }
+  }
 };
 
-void convertTagDetections(zarray_t* detections, std::vector<TagDetection>& tagDetections, int seq = -1) {
-	for (int i=0; i < zarray_size(detections); i++) {
-		apriltag_detection_t* det;
-        zarray_get(detections, i, &det);
+void convertTagDetections(zarray_t *detections, std::vector<TagDetection> &tagDetections, int seq = -1) {
+  for (int i = 0; i < zarray_size(detections); i++) {
+    apriltag_detection_t *det;
+    zarray_get(detections, i, &det);
 
-        TagDetection td(*det, seq);
-        tagDetections.push_back(td);
-	}
+    TagDetection td(*det, seq);
+    tagDetections.push_back(td);
+  }
 }
 
 //This is copied from the apriltag version used in rcars because it was easier to understand
 Eigen::Matrix4d getRelativeTransform(TagDetection td, double tag_size,
-		double fx, double fy, double cx, double cy) {
-	std::vector<cv::Point3d> objPts;
-	std::vector<cv::Point2d> imgPts;
-	double s = tag_size/2.;
-	objPts.push_back(cv::Point3d(-s,-s, 0)); // bottom left
-	objPts.push_back(cv::Point3d( s,-s, 0)); // bottom right
-	objPts.push_back(cv::Point3d( s, s, 0)); // top right
-	objPts.push_back(cv::Point3d(-s, s, 0)); // top left
+                                     double fx, double fy, double cx, double cy) {
+  std::vector<cv::Point3d> objPts;
+  std::vector<cv::Point2d> imgPts;
+  double s = tag_size / 2.;
+  objPts.push_back(cv::Point3d(-s, -s, 0)); // bottom left
+  objPts.push_back(cv::Point3d(s, -s, 0)); // bottom right
+  objPts.push_back(cv::Point3d(s, s, 0)); // top right
+  objPts.push_back(cv::Point3d(-s, s, 0)); // top left
 
-	imgPts.push_back(cv::Point2d(td.corners[0][0], td.corners[0][1]));
-	imgPts.push_back(cv::Point2d(td.corners[1][0], td.corners[1][1]));
-	imgPts.push_back(cv::Point2d(td.corners[2][0], td.corners[2][1]));
-	imgPts.push_back(cv::Point2d(td.corners[3][0], td.corners[3][1]));
+  imgPts.push_back(cv::Point2d(td.corners[0][0], td.corners[0][1]));
+  imgPts.push_back(cv::Point2d(td.corners[1][0], td.corners[1][1]));
+  imgPts.push_back(cv::Point2d(td.corners[2][0], td.corners[2][1]));
+  imgPts.push_back(cv::Point2d(td.corners[3][0], td.corners[3][1]));
 
-	cv::Mat rvec, tvec;
-	cv::Matx33d cameraMatrix(
-						   fx, 0, cx,
-						   0, fy, cy,
-						   0,  0,  1);
-	cv::Vec4d distParam(0,0,0,0); // all 0?
+  cv::Mat rvec, tvec;
+  cv::Matx33d cameraMatrix(
+      fx, 0, cx,
+      0, fy, cy,
+      0, 0, 1);
+  cv::Vec4d distParam(0, 0, 0, 0); // all 0?
 
-	cv::solvePnP(objPts, imgPts, cameraMatrix, distParam, rvec, tvec);
-	cv::Matx33d r;
-	cv::Rodrigues(rvec, r);
-	Eigen::Matrix3d wRo;
-	wRo << r(0,0), r(0,1), r(0,2), r(1,0), r(1,1), r(1,2), r(2,0), r(2,1), r(2,2);
+  cv::solvePnP(objPts, imgPts, cameraMatrix, distParam, rvec, tvec);
+  cv::Matx33d r;
+  cv::Rodrigues(rvec, r);
+  Eigen::Matrix3d wRo;
+  wRo << r(0, 0), r(0, 1), r(0, 2), r(1, 0), r(1, 1), r(1, 2), r(2, 0), r(2, 1), r(2, 2);
 
-	Eigen::Matrix4d T;
-	T.topLeftCorner(3,3) = wRo;
-	T.col(3).head(3) << tvec.at<double>(0), tvec.at<double>(1), tvec.at<double>(2);
-	T.row(3) << 0,0,0,1;
+  Eigen::Matrix4d T;
+  T.topLeftCorner(3, 3) = wRo;
+  T.col(3).head(3) << tvec.at<double>(0), tvec.at<double>(1), tvec.at<double>(2);
+  T.row(3) << 0, 0, 0, 1;
 
-	return T;
+  return T;
 }
 
 //Publish a tagArray message from the TagDetections
 confusion::TagArray getTagArrayMessage(ros::Time t, std::vector<TagDetection> td) {
-	//publish where the corners are and (if cam infos available) and estimation of the tag pose wrt to the cam
-	confusion::TagMsg tag;
-	confusion::TagArray tags;
-	tags.header.stamp = t;
+  //publish where the corners are and (if cam infos available) and estimation of the tag pose wrt to the cam
+  confusion::TagMsg tag;
+  confusion::TagArray tags;
+  tags.header.stamp = t;
 
-	for (size_t i=0; i<td.size(); ++i) {
-		// set the tag id in the message
-		tag.id = td[i].id;
+  for (size_t i = 0; i < td.size(); ++i) {
+    // set the tag id in the message
+    tag.id = td[i].id;
 
-		// Fill in the corner points
-		for (int j=0; j<4; ++j) {
-			tag.corners[j].x = td[i].corners[j][0];
-			tag.corners[j].y = td[i].corners[j][1];
-			tag.corners[j].z = 0;
-		}
+    // Fill in the corner points
+    for (int j = 0; j < 4; ++j) {
+      tag.corners[j].x = td[i].corners[j][0];
+      tag.corners[j].y = td[i].corners[j][1];
+      tag.corners[j].z = 0;
+    }
 
 //		//calculate pose wrt to camera if available
 //		if(cam_info_available) {
@@ -136,22 +136,24 @@ confusion::TagArray getTagArrayMessage(ros::Time t, std::vector<TagDetection> td
 //			tag.pose.orientation.w = rot.w();
 //		}
 
-		tags.tags.push_back(tag);
-	}
+    tags.tags.push_back(tag);
+  }
 
-	return tags;
+  return tags;
 }
 
 class AprilTagDetector {
-public:
-	AprilTagDetector(const std::string& tagFamily, int numThreads);
-	~AprilTagDetector();
-	void detectTags(const cv::Mat& img, std::vector<TagDetection>& tagDetections, int seq = -1);
-	void drawTags(cv::Mat& img, const std::vector<TagDetection>& tagDetections);
+ public:
+  AprilTagDetector(const std::string &tagFamily, int numThreads);
 
-	apriltag_detector_t* td;
-	apriltag_family_t* tf;
+  ~AprilTagDetector();
+
+  void detectTags(const cv::Mat &img, std::vector<TagDetection> &tagDetections, int seq = -1);
+
+  void drawTags(cv::Mat &img, const std::vector<TagDetection> &tagDetections);
+
+  apriltag_detector_t *td;
+  apriltag_family_t *tf;
 };
-
 
 #endif /* APRIL_TAG_DETECTOR_HPP_ */

@@ -24,266 +24,294 @@
 namespace confusion {
 
 class PriorConstraint {
-public:
-	void addStateParameter(confusion::Parameter& param) {
+ public:
+  void addStateParameter(confusion::Parameter &param) {
 //std::cout << "Adding state parameter of size " << param.size_ << " to the prior problem."
 //			" priorConstraintActive_=" << param.priorConstraintActive_ << std::endl;
-		if (param.priorConstraintActive()) {
-			std::cout << "ERROR: Trying to add a state parameter that is already in the prior problem to the prior problem!" << std::endl;
-			return;
-		}
+    if (param.priorConstraintActive()) {
+      std::cout << "ERROR: Trying to add a state parameter that is already in the prior problem to the prior problem!"
+                << std::endl;
+      return;
+    }
 
-		statePriorParameters_.push_back(&param);
-		param.priorConstraintActive_ = true;
+    statePriorParameters_.push_back(&param);
+    param.priorConstraintActive_ = true;
 
-		statePortionLocalSize_ = statePortionLocalSize_ + param.localSize();
-		priorParameterLocalSize_ = priorParameterLocalSize_ + param.localSize();
-	}
+    statePortionLocalSize_ = statePortionLocalSize_ + param.localSize();
+    priorParameterLocalSize_ = priorParameterLocalSize_ + param.localSize();
+  }
 
-	//It is only supported to call this before tracking has started
-	//fixMarginalizedParams needs to be called after the parameters on the first state have been activated
-	void addStateParameterAndActivate(confusion::Parameter& param) {
-		if (param.priorConstraintActive()) {
-			std::cout << "ERROR: Trying to add a state parameter that is already in the prior problem to the prior problem!" << std::endl;
-			return;
-		}
+  //It is only supported to call this before tracking has started
+  //fixMarginalizedParams needs to be called after the parameters on the first state have been activated
+  void addStateParameterAndActivate(confusion::Parameter &param) {
+    if (param.priorConstraintActive()) {
+      std::cout << "ERROR: Trying to add a state parameter that is already in the prior problem to the prior problem!"
+                << std::endl;
+      return;
+    }
 
-		//We only support immediately activating prior state parameters before
-		//tracking has started because marginalization doesnt support having state
-		//parameters active that are newer than those within the prior problem.
-		if (initialized_) {
-			std::cout << "ERROR: PriorConstraint::addStateParameterAndActivate was "
-					"called even though the PriorConstraint is already active!" << std::endl;
-		}
+    //We only support immediately activating prior state parameters before
+    //tracking has started because marginalization doesnt support having state
+    //parameters active that are newer than those within the prior problem.
+    if (initialized_) {
+      std::cout << "ERROR: PriorConstraint::addStateParameterAndActivate was "
+                   "called even though the PriorConstraint is already active!" << std::endl;
+    }
 
-		//Add the state parameter to the end of the state portion of the prior constraint
-		Eigen::VectorXd priorErrorOffset(priorParameterLocalSize_ + param.localSize());
-		priorErrorOffset.head(statePortionLocalSize_) = priorErrorOffset_.head(statePortionLocalSize_);
-		priorErrorOffset.tail(staticPortionLocalSize_) = priorErrorOffset_.tail(staticPortionLocalSize_);
-		priorErrorOffset.segment(statePortionLocalSize_, param.localSize()).setZero();
-		priorErrorOffset_ = priorErrorOffset;
+    //Add the state parameter to the end of the state portion of the prior constraint
+    Eigen::VectorXd priorErrorOffset(priorParameterLocalSize_ + param.localSize());
+    priorErrorOffset.head(statePortionLocalSize_) = priorErrorOffset_.head(statePortionLocalSize_);
+    priorErrorOffset.tail(staticPortionLocalSize_) = priorErrorOffset_.tail(staticPortionLocalSize_);
+    priorErrorOffset.segment(statePortionLocalSize_, param.localSize()).setZero();
+    priorErrorOffset_ = priorErrorOffset;
 
-		Eigen::MatrixXd priorCostWeighting(priorParameterLocalSize_ + param.localSize(), priorParameterLocalSize_ + param.localSize());
-		priorCostWeighting.topLeftCorner(statePortionLocalSize_, statePortionLocalSize_) = priorCostWeighting_.topLeftCorner(statePortionLocalSize_, statePortionLocalSize_);
-		priorCostWeighting.bottomRightCorner(staticPortionLocalSize_, staticPortionLocalSize_) = priorCostWeighting_.bottomRightCorner(staticPortionLocalSize_, staticPortionLocalSize_);
-		priorCostWeighting.topRightCorner(statePortionLocalSize_, staticPortionLocalSize_) = priorCostWeighting_.topRightCorner(statePortionLocalSize_, staticPortionLocalSize_);
-		priorCostWeighting.bottomLeftCorner(staticPortionLocalSize_, statePortionLocalSize_) = priorCostWeighting_.bottomLeftCorner(staticPortionLocalSize_, statePortionLocalSize_);
-		priorCostWeighting.block(0, statePortionLocalSize_, priorParameterLocalSize_ + param.localSize(), param.localSize()).setZero();
-		priorCostWeighting.block(statePortionLocalSize_, 0, param.localSize(), priorParameterLocalSize_ + param.localSize()).setZero();
-		priorCostWeighting.block(statePortionLocalSize_, statePortionLocalSize_, param.localSize(), param.localSize()) = param.initialConstraintWeighting_;
-		priorCostWeighting_ = priorCostWeighting;
+    Eigen::MatrixXd
+        priorCostWeighting(priorParameterLocalSize_ + param.localSize(), priorParameterLocalSize_ + param.localSize());
+    priorCostWeighting.topLeftCorner(statePortionLocalSize_, statePortionLocalSize_) =
+        priorCostWeighting_.topLeftCorner(statePortionLocalSize_, statePortionLocalSize_);
+    priorCostWeighting.bottomRightCorner(staticPortionLocalSize_, staticPortionLocalSize_) =
+        priorCostWeighting_.bottomRightCorner(staticPortionLocalSize_, staticPortionLocalSize_);
+    priorCostWeighting.topRightCorner(statePortionLocalSize_, staticPortionLocalSize_) =
+        priorCostWeighting_.topRightCorner(statePortionLocalSize_, staticPortionLocalSize_);
+    priorCostWeighting.bottomLeftCorner(staticPortionLocalSize_, statePortionLocalSize_) =
+        priorCostWeighting_.bottomLeftCorner(staticPortionLocalSize_, statePortionLocalSize_);
+    priorCostWeighting.block(0,
+                             statePortionLocalSize_,
+                             priorParameterLocalSize_ + param.localSize(),
+                             param.localSize()).setZero();
+    priorCostWeighting.block(statePortionLocalSize_,
+                             0,
+                             param.localSize(),
+                             priorParameterLocalSize_ + param.localSize()).setZero();
+    priorCostWeighting.block(statePortionLocalSize_, statePortionLocalSize_, param.localSize(), param.localSize()) =
+        param.initialConstraintWeighting_;
+    priorCostWeighting_ = priorCostWeighting;
 //std::cout << "state: priorCostWeighting:\n" << priorCostWeighting_ << std::endl;
 
-		statePriorParameters_.push_back(&param);
-		param.priorConstraintActive_ = true;
+    statePriorParameters_.push_back(&param);
+    param.priorConstraintActive_ = true;
 
-		statePortionLocalSize_ = statePortionLocalSize_ + param.localSize();
-		priorParameterLocalSize_ = priorParameterLocalSize_ + param.localSize();
-	}
+    statePortionLocalSize_ = statePortionLocalSize_ + param.localSize();
+    priorParameterLocalSize_ = priorParameterLocalSize_ + param.localSize();
+  }
 
-	void clearStateParameters() {
-		statePriorParameters_.clear();
-		statePortionLocalSize_ = 0;
-		priorParameterLocalSize_ = staticPortionLocalSize_;
-	}
+  void clearStateParameters() {
+    statePriorParameters_.clear();
+    statePortionLocalSize_ = 0;
+    priorParameterLocalSize_ = staticPortionLocalSize_;
+  }
 
-	void addStaticParameter(confusion::Parameter& param) {
-		if (param.constant_ || param.priorConstraintActive()) {
-			return;
-		}
-		if (param.priorConstraintActive()) {
-			std::cout << "ERROR: Trying to add a static parameter that is already in the prior problem to the prior problem!" << std::endl;
-			return;
-		}
-		staticPriorParameters_.push_back(&param);
-		param.priorConstraintActive_ = true;
-		param.priorConstraintLocalPosition_ = staticPortionLocalSize_;
+  void addStaticParameter(confusion::Parameter &param) {
+    if (param.constant_ || param.priorConstraintActive()) {
+      return;
+    }
+    if (param.priorConstraintActive()) {
+      std::cout << "ERROR: Trying to add a static parameter that is already in the prior problem to the prior problem!"
+                << std::endl;
+      return;
+    }
+    staticPriorParameters_.push_back(&param);
+    param.priorConstraintActive_ = true;
+    param.priorConstraintLocalPosition_ = staticPortionLocalSize_;
 
-		if (param.immediatelyAddToPrior()) {
-			//Add the parameter to the end of the prior constraint parameter vector
-			Eigen::VectorXd priorErrorOffset(priorParameterLocalSize_ + param.localSize());
-			priorErrorOffset.head(priorParameterLocalSize_) = priorErrorOffset_;
-			priorErrorOffset.tail(param.localSize()).setZero();
-			priorErrorOffset_ = priorErrorOffset;
+    if (param.immediatelyAddToPrior()) {
+      //Add the parameter to the end of the prior constraint parameter vector
+      Eigen::VectorXd priorErrorOffset(priorParameterLocalSize_ + param.localSize());
+      priorErrorOffset.head(priorParameterLocalSize_) = priorErrorOffset_;
+      priorErrorOffset.tail(param.localSize()).setZero();
+      priorErrorOffset_ = priorErrorOffset;
 
-			Eigen::MatrixXd priorCostWeighting(priorParameterLocalSize_ + param.localSize(), priorParameterLocalSize_ + param.localSize());
-			priorCostWeighting.topLeftCorner(priorParameterLocalSize_, priorParameterLocalSize_) = priorCostWeighting_.topLeftCorner(priorParameterLocalSize_, priorParameterLocalSize_);
-			priorCostWeighting.block(0, priorParameterLocalSize_, priorParameterLocalSize_ + param.localSize(), param.localSize()).setZero();
-			priorCostWeighting.block(priorParameterLocalSize_, 0, param.localSize(), priorParameterLocalSize_ + param.localSize()).setZero();
-			priorCostWeighting.block(priorParameterLocalSize_, priorParameterLocalSize_, param.localSize(), param.localSize()) = param.initialConstraintWeighting_;
-			priorCostWeighting_ = priorCostWeighting;
+      Eigen::MatrixXd priorCostWeighting
+          (priorParameterLocalSize_ + param.localSize(), priorParameterLocalSize_ + param.localSize());
+      priorCostWeighting.topLeftCorner(priorParameterLocalSize_, priorParameterLocalSize_) =
+          priorCostWeighting_.topLeftCorner(priorParameterLocalSize_, priorParameterLocalSize_);
+      priorCostWeighting.block(0,
+                               priorParameterLocalSize_,
+                               priorParameterLocalSize_ + param.localSize(),
+                               param.localSize()).setZero();
+      priorCostWeighting.block(priorParameterLocalSize_,
+                               0,
+                               param.localSize(),
+                               priorParameterLocalSize_ + param.localSize()).setZero();
+      priorCostWeighting.block(priorParameterLocalSize_,
+                               priorParameterLocalSize_,
+                               param.localSize(),
+                               param.localSize()) = param.initialConstraintWeighting_;
+      priorCostWeighting_ = priorCostWeighting;
 //std::cout << "static: priorCostWeighting size: " << priorCostWeighting_.rows() << std::endl;
 //std::cout << "static: priorCostWeighting:\n" << priorCostWeighting_ << std::endl;
 
-			//Fix the value of the parameter immediately as well
-			//Note that this step is not there for adding state parameters
-			//because we only support that the initially constrained state parameters
-			//are always added first
-			marginalizedParams_.push_back(confusion::FixedParameter(param));
-			priorParams_.push_back(param.data_);
-		}
+      //Fix the value of the parameter immediately as well
+      //Note that this step is not there for adding state parameters
+      //because we only support that the initially constrained state parameters
+      //are always added first
+      marginalizedParams_.push_back(confusion::FixedParameter(param));
+      priorParams_.push_back(param.data_);
+    }
 
-		staticPortionLocalSize_ = staticPortionLocalSize_ + param.localSize();
-		priorParameterLocalSize_ = priorParameterLocalSize_ + param.localSize();
-	}
+    staticPortionLocalSize_ = staticPortionLocalSize_ + param.localSize();
+    priorParameterLocalSize_ = priorParameterLocalSize_ + param.localSize();
+  }
 
-	//Note that this will invalidate the marginalizedParams and the prior problem
-	//so these need to be re-constructed.
-	//todo Hold a flag indicating if these things are valid to notify the user if they are doing things in the wrong order?
-	void removeStaticParameter(confusion::Parameter& parameter) {
-		if (!parameter.priorConstraintActive()) {
-			std::cout << "ERROR: Trying to remove a static parameter from the prior problem that isn't in the prior problem!?" << std::endl;
-			return;
-		}
+  //Note that this will invalidate the marginalizedParams and the prior problem
+  //so these need to be re-constructed.
+  //todo Hold a flag indicating if these things are valid to notify the user if they are doing things in the wrong order?
+  void removeStaticParameter(confusion::Parameter &parameter) {
+    if (!parameter.priorConstraintActive()) {
+      std::cout << "ERROR: Trying to remove a static parameter from the prior problem that isn't in the prior problem!?"
+                << std::endl;
+      return;
+    }
 
-		//todo Store the parameters by data address in a map to speed this up
-		int index = -1;
-		int i = 0;
-		for (auto& p: staticPriorParameters_) {
-			if (&parameter == p) {
-				index = i;
-			}
-			else if (index >= 0) {
-				//We need to shift the position of the parameters following the one removed
-				p->priorConstraintLocalPosition_ -= parameter.localSize();
-			}
-			++i;
-		}
+    //todo Store the parameters by data address in a map to speed this up
+    int index = -1;
+    int i = 0;
+    for (auto &p: staticPriorParameters_) {
+      if (&parameter == p) {
+        index = i;
+      } else if (index >= 0) {
+        //We need to shift the position of the parameters following the one removed
+        p->priorConstraintLocalPosition_ -= parameter.localSize();
+      }
+      ++i;
+    }
 
-		if (index < 0) {
-			std::cout << "ERROR: Didn't find the static parameter to remove in the prior constraint!?" << std::endl;
-			return;
-		}
+    if (index < 0) {
+      std::cout << "ERROR: Didn't find the static parameter to remove in the prior constraint!?" << std::endl;
+      return;
+    }
 
-		staticPriorParameters_.erase(staticPriorParameters_.begin()+index);
-		parameter.priorConstraintActive_ = false;
+    staticPriorParameters_.erase(staticPriorParameters_.begin() + index);
+    parameter.priorConstraintActive_ = false;
 
-		staticPortionLocalSize_ -= parameter.localSize();
-		priorParameterLocalSize_ -= parameter.localSize();
-	}
+    staticPortionLocalSize_ -= parameter.localSize();
+    priorParameterLocalSize_ -= parameter.localSize();
+  }
 
-	//Fix the value of the parameters in the prior cost for the next problem
-	//Build the vector of prior parameter blocks for problem computation
-	void fixMarginalizedParams() {
-		marginalizedParams_.clear();
-		priorParams_.clear();
-		for (const auto& p: statePriorParameters_) {
-			marginalizedParams_.push_back(confusion::FixedParameter(*p));
-			priorParams_.push_back(p->data_);
-		}
-		for (const auto& p: staticPriorParameters_) {
-			marginalizedParams_.push_back(confusion::FixedParameter(*p));
-			priorParams_.push_back(p->data_);
-		}
+  //Fix the value of the parameters in the prior cost for the next problem
+  //Build the vector of prior parameter blocks for problem computation
+  void fixMarginalizedParams() {
+    marginalizedParams_.clear();
+    priorParams_.clear();
+    for (const auto &p: statePriorParameters_) {
+      marginalizedParams_.push_back(confusion::FixedParameter(*p));
+      priorParams_.push_back(p->data_);
+    }
+    for (const auto &p: staticPriorParameters_) {
+      marginalizedParams_.push_back(confusion::FixedParameter(*p));
+      priorParams_.push_back(p->data_);
+    }
 
 #ifdef DEBUG_PRIOR
-		std::cout << "Marginalized " << statePriorParameters_.size() << " state parameters and " <<
-				staticPriorParameters_.size() << " static parameters" << std::endl;
+    std::cout << "Marginalized " << statePriorParameters_.size() << " state parameters and " <<
+            staticPriorParameters_.size() << " static parameters" << std::endl;
 #endif
-	}
+  }
 
-	bool check() {
-		if (statePortionLocalSize_ + staticPortionLocalSize_ != priorParameterLocalSize_) {
-			std::cout << "ERROR: PriorConstraint sizes do not matchup!" << std::endl;
-			return false;
-		}
+  bool check() {
+    if (statePortionLocalSize_ + staticPortionLocalSize_ != priorParameterLocalSize_) {
+      std::cout << "ERROR: PriorConstraint sizes do not matchup!" << std::endl;
+      return false;
+    }
 
-		int statePortionLocalSize = 0;
-		for (const auto& p: statePriorParameters_)
-			statePortionLocalSize += p->localSize();
-		if (statePortionLocalSize != statePortionLocalSize_) {
-			std::cout << "ERROR: PriorConstraint statePriorParameter size (" << statePortionLocalSize <<
-					") does not match statePortionLocalSize (" << statePortionLocalSize_ << ")!" << std::endl;
-			return false;
-		}
+    int statePortionLocalSize = 0;
+    for (const auto &p: statePriorParameters_)
+      statePortionLocalSize += p->localSize();
+    if (statePortionLocalSize != statePortionLocalSize_) {
+      std::cout << "ERROR: PriorConstraint statePriorParameter size (" << statePortionLocalSize <<
+                ") does not match statePortionLocalSize (" << statePortionLocalSize_ << ")!" << std::endl;
+      return false;
+    }
 
-		int staticPortionLocalSize = 0;
-		for (const auto& p: staticPriorParameters_) {
-			if (p->priorConstraintLocalPosition_ != staticPortionLocalSize)
-				std::cout << "ERROR in PriorConstraint. Mismatch in a staticParameter's local position!" << std::endl;
-			staticPortionLocalSize += p->localSize();
-		}
-		if (staticPortionLocalSize != staticPortionLocalSize_) {
-			std::cout << "ERROR: PriorConstraint staticPriorParameter size (" << staticPortionLocalSize <<
-					") does not match staticPortionLocalSize (" << staticPortionLocalSize_ << ")!" << std::endl;
-			return false;
-		}
+    int staticPortionLocalSize = 0;
+    for (const auto &p: staticPriorParameters_) {
+      if (p->priorConstraintLocalPosition_ != staticPortionLocalSize)
+        std::cout << "ERROR in PriorConstraint. Mismatch in a staticParameter's local position!" << std::endl;
+      staticPortionLocalSize += p->localSize();
+    }
+    if (staticPortionLocalSize != staticPortionLocalSize_) {
+      std::cout << "ERROR: PriorConstraint staticPriorParameter size (" << staticPortionLocalSize <<
+                ") does not match staticPortionLocalSize (" << staticPortionLocalSize_ << ")!" << std::endl;
+      return false;
+    }
 
-		if (priorErrorOffset_.size() != priorParameterLocalSize_) {
-			std::cout << "ERROR: PriorConstraint priorErrorOffset has incorrect size!" << std::endl;
-			return false;
-		}
+    if (priorErrorOffset_.size() != priorParameterLocalSize_) {
+      std::cout << "ERROR: PriorConstraint priorErrorOffset has incorrect size!" << std::endl;
+      return false;
+    }
 
-		if (priorCostWeighting_.rows() != priorParameterLocalSize_ || priorCostWeighting_.cols() != priorParameterLocalSize_) {
-			std::cout << "ERROR: PriorConstraint priorCostWeighting has incorrect size!" << std::endl;
-			return false;
-		}
+    if (priorCostWeighting_.rows() != priorParameterLocalSize_
+        || priorCostWeighting_.cols() != priorParameterLocalSize_) {
+      std::cout << "ERROR: PriorConstraint priorCostWeighting has incorrect size!" << std::endl;
+      return false;
+    }
 
-		return true;
-	}
+    return true;
+  }
 
-	confusion::PriorCost* createPriorCost() {
-		priorCostPtr = std::make_shared<confusion::PriorCost>(marginalizedParams_, priorCostWeighting_, priorErrorOffset_);
+  confusion::PriorCost *createPriorCost() {
+    priorCostPtr = std::make_shared<confusion::PriorCost>(marginalizedParams_, priorCostWeighting_, priorErrorOffset_);
 
-		//Activate the parameters linked to the prior constraint
-		for (auto& p: statePriorParameters_)
-			p->active_ = true;
-		for (auto& p: staticPriorParameters_)
-			p->active_ = true;
+    //Activate the parameters linked to the prior constraint
+    for (auto &p: statePriorParameters_)
+      p->active_ = true;
+    for (auto &p: staticPriorParameters_)
+      p->active_ = true;
 
-		return priorCostPtr.get();
-	}
+    return priorCostPtr.get();
+  }
 
-	void initialize() {
-		initialized_ = true;
-	}
+  void initialize() {
+    initialized_ = true;
+  }
 
-	bool initialized() {
-		return initialized_;
-	}
+  bool initialized() {
+    return initialized_;
+  }
 
-	void reset() {
-		initialized_ = false;
-	}
+  void reset() {
+    initialized_ = false;
+  }
 
-	//This also removes the static parameter portion to remove all prior information
-	void completeReset() {
-		//Clear the state parameters
-		clearStateParameters();
-		reset();
+  //This also removes the static parameter portion to remove all prior information
+  void completeReset() {
+    //Clear the state parameters
+    clearStateParameters();
+    reset();
 
-		//Also clear the static parameters
-		for (auto& param: staticPriorParameters_)
-			param->priorConstraintActive_ = false;
-		staticPriorParameters_.clear();
-		staticPortionLocalSize_ = 0;
-		priorParameterLocalSize_ = statePortionLocalSize_;
+    //Also clear the static parameters
+    for (auto &param: staticPriorParameters_)
+      param->priorConstraintActive_ = false;
+    staticPriorParameters_.clear();
+    staticPortionLocalSize_ = 0;
+    priorParameterLocalSize_ = statePortionLocalSize_;
 
-		//Wipe out everything else
-		priorErrorOffset_.resize(0);
-		priorCostWeighting_.resize(0,0);
-		marginalizedParams_.clear();
-		priorCostPtr = nullptr;
-		priorParams_.clear();
-	}
+    //Wipe out everything else
+    priorErrorOffset_.resize(0);
+    priorCostWeighting_.resize(0, 0);
+    marginalizedParams_.clear();
+    priorCostPtr = nullptr;
+    priorParams_.clear();
+  }
 
-	Eigen::VectorXd priorErrorOffset_;
-	Eigen::MatrixXd priorCostWeighting_;
+  Eigen::VectorXd priorErrorOffset_;
+  Eigen::MatrixXd priorCostWeighting_;
 
-	std::vector<confusion::Parameter*> statePriorParameters_;
-	std::vector<confusion::Parameter*> staticPriorParameters_;
+  std::vector<confusion::Parameter *> statePriorParameters_;
+  std::vector<confusion::Parameter *> staticPriorParameters_;
 
-	int statePortionLocalSize_ = 0;
-	int staticPortionLocalSize_ = 0;
-	int priorParameterLocalSize_ = 0;
+  int statePortionLocalSize_ = 0;
+  int staticPortionLocalSize_ = 0;
+  int priorParameterLocalSize_ = 0;
 
-	std::vector<confusion::FixedParameter> marginalizedParams_;
+  std::vector<confusion::FixedParameter> marginalizedParams_;
 
-	std::shared_ptr<confusion::PriorCost> priorCostPtr;
-	std::vector<double*> priorParams_; //This is sent at problem.AddResidualBlock to tell Ceres which parameters are involved
+  std::shared_ptr<confusion::PriorCost> priorCostPtr;
+  std::vector<double *>
+      priorParams_; //This is sent at problem.AddResidualBlock to tell Ceres which parameters are involved
 
-private:
-	bool initialized_ = false;
+ private:
+  bool initialized_ = false;
 };
 
 }

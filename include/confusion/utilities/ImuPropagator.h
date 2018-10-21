@@ -36,43 +36,45 @@ namespace confusion {
  * Uses ImuStateParameters class to avoid dependency on a specific derived State implementation.
  */
 class ImuPropagator {
-public:
-	ImuPropagator(int bufferSize = 1000);
-	void addImuMeasurement(const ImuMeas& meas);
-	void update(const ImuStateParameters& stateUpdate, const Eigen::Vector3d& g_t_update);
-	void update(const ImuStateParameters& stateUpdate);
-	ImuStateParameters propagate(double t);
+ public:
+  EIGEN_MAKE_ALIGNED_OPERATOR_NEW
 
-	bool isBufferFull() { return imuBuffer.full(); }
-	bool isBufferEmpty() { return imuBuffer.empty(); }
+  ImuPropagator(int bufferSize = 1000);
+  void addImuMeasurement(const ImuMeas &meas);
+  void update(const ImuStateParameters &stateUpdate, const Eigen::Vector3d &g_t_update);
+  void update(const ImuStateParameters &stateUpdate);
+  ImuStateParameters propagate(double t);
 
-	//todo Better way to handle empty buffer?
-	double frontMeasurementTime() {
-		if (isBufferEmpty())
-			return -1.0;
+  bool isBufferFull() { return imuBuffer.full(); }
+  bool isBufferEmpty() { return imuBuffer.empty(); }
 
-		return imuBuffer.front().t();
-	}
-	double backMeasurementTime() {
-		if (isBufferEmpty())
-			return -1.0;
+  //todo Better way to handle empty buffer?
+  double frontMeasurementTime() {
+    if (isBufferEmpty())
+      return -1.0;
 
-		return imuBuffer.back().t();
-	}
+    return imuBuffer.front().t();
+  }
+  double backMeasurementTime() {
+    if (isBufferEmpty())
+      return -1.0;
 
-	ImuMeas getFrontMeasurement() { return imuBuffer.front(); }
-	ImuMeas getBackMeasurement() { return imuBuffer.back(); }
+    return imuBuffer.back().t();
+  }
 
-protected:
-	void forwardIntegrate(ImuStateParameters& state, const ImuMeas& meas, double t_des);
+  ImuMeas getFrontMeasurement() { return imuBuffer.front(); }
+  ImuMeas getBackMeasurement() { return imuBuffer.back(); }
 
-	boost::circular_buffer<ImuMeas> imuBuffer; //Store imu measurements since the time of the last update
+ protected:
+  void forwardIntegrate(ImuStateParameters &state, const ImuMeas &meas, double t_des);
 
-	size_t prop_index = 0;
-	Eigen::Vector3d g_t; //The 't' frame is the frame in which the state is expressed
-	ImuStateParameters state; //Propagated state. Gets updated to the time of the furthest imu measurement propagated through
+  boost::circular_buffer<ImuMeas> imuBuffer; //Store imu measurements since the time of the last update
 
-	std::mutex mtx;
+  size_t prop_index = 0;
+  Eigen::Vector3d g_t; //The 't' frame is the frame in which the state is expressed
+  ImuStateParameters state; //Propagated state. Gets updated to the time of the furthest imu measurement propagated through
+
+  std::mutex mtx;
 };
 
 } // namespace confusion

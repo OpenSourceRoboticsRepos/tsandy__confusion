@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-//#define COST_DEBUG
+#define COST_DEBUG
 
 #include <deque>
 #include <iostream>
@@ -25,7 +25,7 @@
 #include <boost/property_tree/info_parser.hpp>
 
 #include <Eigen/Core>
-#include <gtest/gtest.h>
+//#include <gtest/gtest.h>
 
 #include <ros/ros.h>
 #include <rosbag/bag.h>
@@ -96,8 +96,15 @@ void runConFusor(std::deque<std::shared_ptr<ImuMeas>>& imuMeasVec,
 	stateParamInitialWeightings[4] = param_weighting;
 	std::vector<std::shared_ptr<Tag>> tagVector;
 	std::map<int,int> tagIdMap; //<tagId,tagVector index>
-
+std::cout << "before" << std::endl;
+	Pose<double> T_test = Pose<double>();
+std::cout << "1" << std::endl;
+	auto testState = std::make_shared<ImuState>(tagVector, tagIdMap);
+std::cout << "2" << std::endl;
+	StateVector testStateVector(testState);
+std::cout << "3" << std::endl;
 	ConFusor conFusor(std::make_shared<ImuState>(tagVector, tagIdMap));
+std::cout << "after" << std::endl;
 	conFusor.stateVector_.front()->setInitialStateWeighting(stateParamInitialWeightings);
 	conFusor.setSolverOptions(numThreads, maxNumIterations);
     bool removedStateLastTime = false;
@@ -170,22 +177,24 @@ void runConFusor(std::deque<std::shared_ptr<ImuMeas>>& imuMeasVec,
 		if (!conFusor.assignMeasurements())
 			continue; //No new states or measurements added, so wait for more measurements
 
-		if (dropEverySecondState && conFusor.numStates() > batchSize-2) {
-			//Drop every second state for testing
-			if (removedStateLastTime) {
-				removedStateLastTime = false;
-			}
-			else {
-				if (conFusor.numStates() > 2) {
-					//Remove the second to last state
-					conFusor.removeIntermediateState(conFusor.numStates() - 2);
-					removedStateLastTime = true;
-				}
-			}
-		}
+//		if (dropEverySecondState && conFusor.numStates() > batchSize-2) {
+//			//Drop every second state for testing
+//			if (removedStateLastTime) {
+//				removedStateLastTime = false;
+//			}
+//			else {
+//				if (conFusor.numStates() > 2) {
+//					//Remove the second to last state
+//					conFusor.removeIntermediateState(conFusor.numStates() - 2);
+//					removedStateLastTime = true;
+//				}
+//			}
+//		}
 
-		if (conFusor.numStates() > batchSize)
-			conFusor.marginalizeFrontStates(1, &statesOut);
+		if (conFusor.numStates() > batchSize) {
+		  std::cout << "marginalizing state----------------------" << std::endl;
+          conFusor.marginalizeFrontStates(1, &statesOut);
+        }
 
 		conFusor.optimize();
 //		conFusor.briefPrint();
@@ -194,25 +203,29 @@ void runConFusor(std::deque<std::shared_ptr<ImuMeas>>& imuMeasVec,
 
 		++numPosesProcessed;
 
-		if (numPosesProcessed == 20) {
+		if (numPosesProcessed < 3) {
 			std::string path = ros::package::getPath("confusion");
-			std::string diagramFilename = path + "/data/ConfusorDiagram.png";
+			std::string diagramFilename = path + "/data/ConfusorDiagram" + std::to_string(numPosesProcessed) + ".png";
 			Diagram diagram(conFusor, diagramFilename);
 		}
 
 		cycleTimes[cycleTimeIndex] = (t_iter_end-t_iter_start).toSec();
 		++cycleTimeIndex;
+
+		//todo TEMP Do it again to check memory problem
+        conFusor.optimize();
+        std::cout << "\n\n" << std::endl;
 	}
 
 	conFusor.stateVector_.back()->print();
 
 	//Check that the tag poses make sense
-	EXPECT_LT(fabs(tagVector[0]->T_w_t_.trans(0)), 1e-8);
-	EXPECT_LT(fabs(tagVector[0]->T_w_t_.trans(1)), 1e-8);
-	EXPECT_LT(fabs(tagVector[0]->T_w_t_.trans(2)), 1e-8);
-	for (int i=1; i<tagVector.size(); ++i) {
-		EXPECT_LT(fabs(tagVector[i]->T_w_t_.trans.norm()), 2.0);
-	}
+//	EXPECT_LT(fabs(tagVector[0]->T_w_t_.trans(0)), 1e-8);
+//	EXPECT_LT(fabs(tagVector[0]->T_w_t_.trans(1)), 1e-8);
+//	EXPECT_LT(fabs(tagVector[0]->T_w_t_.trans(2)), 1e-8);
+//	for (int i=1; i<tagVector.size(); ++i) {
+//		EXPECT_LT(fabs(tagVector[i]->T_w_t_.trans.norm()), 2.0);
+//	}
 
 	double avgCycleTime = 0.0;
 	double maxCycleTime = 0.0;
@@ -232,7 +245,7 @@ void runConFusor(std::deque<std::shared_ptr<ImuMeas>>& imuMeasVec,
 
 	for (int i=0; i<conFusor.stateVector_.size(); ++i)
 		statesOut.pushState(conFusor.stateVector_[i]);
-	EXPECT_EQ(statesOut.size(), 92);
+//	EXPECT_EQ(statesOut.size(), 92);
 
 	//Optimize Tci
 	conFusor.staticParameters_.getParameter(T_c_i.trans.data())->unsetConstant();
@@ -256,31 +269,32 @@ void runConFusor(std::deque<std::shared_ptr<ImuMeas>>& imuMeasVec,
 
 	std::vector<double> batchFusorStaticParameters = saveStaticParameterValues(batchFusor.staticParameters_);
 
-	EXPECT_EQ(conFusorStaticParameters.size(), batchFusorStaticParameters.size());
-	// Test static parameters are similar for ConFusor and BatchFusor
-	for (std::size_t i = 0; i < conFusorStaticParameters.size(); ++i) {
-		EXPECT_NEAR(conFusorStaticParameters[i], batchFusorStaticParameters[i], 0.1);
-	}
-
-	//Check that tag poses make sense
-	EXPECT_LT(fabs(tagVector[0]->T_w_t_.trans(0)), 1e-8);
-	EXPECT_LT(fabs(tagVector[0]->T_w_t_.trans(1)), 1e-8);
-	EXPECT_LT(fabs(tagVector[0]->T_w_t_.trans(2)), 1e-8);
-	for (int i=1; i<tagVector.size(); ++i) {
-		EXPECT_LT(fabs(tagVector[i]->T_w_t_.trans.norm()), 2.0);
-	}
-
-	//Check quaternion norms
-	EXPECT_LT(fabs(tagVector[0]->T_w_t_.rot.norm() - 1.0), 1e-6);
-	EXPECT_LT(fabs(tagVector[1]->T_w_t_.rot.norm() - 1.0), 1e-6);
-	EXPECT_LT(fabs(T_c_i.rot.norm() - 1.0), 1e-6);
-	auto testState = std::dynamic_pointer_cast<ImuState>(statesOut[5]);
-	EXPECT_LT(fabs(testState->T_w_i_.rot.norm() - 1.0), 1e-6);
+//	EXPECT_EQ(conFusorStaticParameters.size(), batchFusorStaticParameters.size());
+//	// Test static parameters are similar for ConFusor and BatchFusor
+//	for (std::size_t i = 0; i < conFusorStaticParameters.size(); ++i) {
+//		EXPECT_NEAR(conFusorStaticParameters[i], batchFusorStaticParameters[i], 0.1);
+//	}
+//
+//	//Check that tag poses make sense
+//	EXPECT_LT(fabs(tagVector[0]->T_w_t_.trans(0)), 1e-8);
+//	EXPECT_LT(fabs(tagVector[0]->T_w_t_.trans(1)), 1e-8);
+//	EXPECT_LT(fabs(tagVector[0]->T_w_t_.trans(2)), 1e-8);
+//	for (int i=1; i<tagVector.size(); ++i) {
+//		EXPECT_LT(fabs(tagVector[i]->T_w_t_.trans.norm()), 2.0);
+//	}
+//
+//	//Check quaternion norms
+//	EXPECT_LT(fabs(tagVector[0]->T_w_t_.rot.norm() - 1.0), 1e-6);
+//	EXPECT_LT(fabs(tagVector[1]->T_w_t_.rot.norm() - 1.0), 1e-6);
+//	EXPECT_LT(fabs(T_c_i.rot.norm() - 1.0), 1e-6);
+//	auto testState = std::dynamic_pointer_cast<ImuState>(statesOut[5]);
+//	EXPECT_LT(fabs(testState->T_w_i_.rot.norm() - 1.0), 1e-6);
 }
 
 
 
-TEST(ConFusorTest, ShouldPass) {
+//TEST(ConFusorTest, ShouldPass) {
+void conFusorTest() {
 	ros::Time::init();
 
 	//Set the io file paths
@@ -331,8 +345,10 @@ TEST(ConFusorTest, ShouldPass) {
 			solverParameters.tagMeasCalibration_, gravity_rot, solverParameters.tagMeasCalibration_.projMat_,T_c_i);
 
 //std::cout << "projMat:\n" << solverParameters.tagMeasCalibration_.projMat_ << std::endl;
-
+	auto t_start = ros::Time::now();
 	runConFusor(imuMeasVec, tagMeasVec);
+	auto t_end = ros::Time::now();
+	std::cout << "runConFusor took " << (t_end-t_start).toSec() << " sec" << std::endl;
 }
 
 int main(int argc, char **argv) {
@@ -340,7 +356,9 @@ int main(int argc, char **argv) {
 
 	srand(time(NULL));
 	std::cout.precision(12);
-    testing::InitGoogleTest(&argc, argv);
-    return RUN_ALL_TESTS();
+//    testing::InitGoogleTest(&argc, argv);
+	conFusorTest();
+    return 0;
+//    return RUN_ALL_TESTS();
 }
 

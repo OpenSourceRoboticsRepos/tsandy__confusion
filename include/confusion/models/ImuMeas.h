@@ -23,6 +23,8 @@
 namespace confusion {
 
 struct ImuCalibration {
+  EIGEN_MAKE_ALIGNED_OPERATOR_NEW
+
   bool imu_use_loss_func = false;
   double imu_loss_coeff = 0.0;
   Eigen::Matrix<double,12,12> cov_imu_nominal_;
@@ -33,6 +35,8 @@ struct ImuCalibration {
 
 class ImuMeas : public ProcessMeasurement {
  public:
+  EIGEN_MAKE_ALIGNED_OPERATOR_NEW
+
   ImuMeas(): ProcessMeasurement(0, 0.0) { }
 
   ImuMeas(double t, Eigen::Vector3d& a_in, Eigen::Vector3d& w_in,

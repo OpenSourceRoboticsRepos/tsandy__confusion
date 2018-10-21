@@ -19,7 +19,7 @@
 
 #include <fstream>
 #include "confusion/Parameter.h"
-#include "confusion/State.h"
+#include "confusion/StateVector.h"
 
 namespace confusion {
 
@@ -61,92 +61,91 @@ namespace confusion {
 //
 // The resulting log file can be imported by /matlab/importConFusionFromText.m
 class Logger {
-public:
-	Logger(const std::string fName): file_(fName) {
-		file_.precision(9);
-		startLog();
-	}
+ public:
+  Logger(const std::string fName) : file_(fName) {
+    file_.precision(9);
+    startLog();
+  }
 
-	Logger(const std::string fName, const State& firstState) : file_(fName) {
-		file_.precision(9);
-		writeHeader(firstState);
-		startLog();
-	}
+  Logger(const std::string fName, const State &firstState) : file_(fName) {
+    file_.precision(9);
+    writeHeader(firstState);
+    startLog();
+  }
 
-	~Logger() {
-		file_.close();
-	}
+  ~Logger() {
+    file_.close();
+  }
 
-	void writeBatch(StateVector stateVector) {
-	    file_ << "BS " << stateVector.size() << "\n";
-	    for (const auto& state : stateVector) {
-	        file_ << "ST " << state->t_ << " ";
-	        for (const auto& parameter : state->parameters_) {
-	            for (int k=0; k<parameter.size(); ++k) {
-	                file_ << parameter.data_[k] << " ";
-	            }
-	        }
-	        file_ << "\n";
-		}
-		file_ << "BS -1\n";
-	}
-
-	void writeStaticParameters(StaticParameterVector staticParameterVector, double t) {
-	    file_ << "SP " << staticParameterVector.size() << "\n";
-	    for (const auto& parameter : staticParameterVector) {
-	    	file_ << parameter.second.name() << " " << t << " ";
-            for (int k=0; k<parameter.second.size(); ++k) {
-                file_ << parameter.second.data_[k] << " ";
-            }
-            file_ << "\n";
-	    }
-	    file_ << "SP -1\n";
-	}
-
-	void writeResiduals(const Eigen::VectorXd& priorResidual,
-	        const std::vector<Eigen::VectorXd>& processResiduals,
-	        const std::vector<Eigen::VectorXd>& updateResiduals) {
-	    writePriorResiduals(priorResidual);
-        writeProcessResiduals(processResiduals);
-	    writeUpdateResiduals(updateResiduals);
-	}
-
-	void writePriorResiduals(const Eigen::VectorXd& priorResidual) {
-	    file_ << "PI " << priorResidual.transpose() << "\n";
-	}
-
-
-    void writeProcessResiduals(const std::vector<Eigen::VectorXd>& processResiduals) {
-        file_ << "BP " << processResiduals.size() << "\n";
-        for (const auto& processResidual : processResiduals) {
-            file_ << "PO " << processResidual.transpose() << "\n";
+  void writeBatch(StateVector stateVector) {
+    file_ << "BS " << stateVector.size() << "\n";
+    for (const auto &state : stateVector) {
+      file_ << "ST " << state->t_ << " ";
+      for (const auto &parameter : state->parameters_) {
+        for (int k = 0; k < parameter.size(); ++k) {
+          file_ << parameter.data_[k] << " ";
         }
-        file_ << "BP -1\n";
+      }
+      file_ << "\n";
     }
+    file_ << "BS -1\n";
+  }
 
-	void writeUpdateResiduals(const std::vector<Eigen::VectorXd>& updateResiduals) {
-	    file_ << "BU " << updateResiduals.size() << "\n";
-	    for (const auto& updateResidual : updateResiduals) {
-	        file_ << "UR " << updateResidual.transpose() << "\n";
-	    }
-	    file_ << "BU -1\n";
-	}
+  void writeStaticParameters(StaticParameterVector staticParameterVector, double t) {
+    file_ << "SP " << staticParameterVector.size() << "\n";
+    for (const auto &parameter : staticParameterVector) {
+      file_ << parameter.second.name() << " " << t << " ";
+      for (int k = 0; k < parameter.second.size(); ++k) {
+        file_ << parameter.second.data_[k] << " ";
+      }
+      file_ << "\n";
+    }
+    file_ << "SP -1\n";
+  }
 
-private:
-	void startLog() {
-		file_ << "Start log\n";
-	}
+  void writeResiduals(const Eigen::VectorXd &priorResidual,
+                      const std::vector<Eigen::VectorXd> &processResiduals,
+                      const std::vector<Eigen::VectorXd> &updateResiduals) {
+    writePriorResiduals(priorResidual);
+    writeProcessResiduals(processResiduals);
+    writeUpdateResiduals(updateResiduals);
+  }
 
-	void writeHeader(const State& state) {
-		// Write first line which defines structure of state
-		file_ << "State names\n";
-		for (const Parameter& parameter : state.parameters_) {
-			file_ << parameter.size() << " " << parameter.name() << "\n";
-		}
-	}
+  void writePriorResiduals(const Eigen::VectorXd &priorResidual) {
+    file_ << "PI " << priorResidual.transpose() << "\n";
+  }
 
-	std::ofstream file_;
-	int batchSeq = 0;
+  void writeProcessResiduals(const std::vector<Eigen::VectorXd> &processResiduals) {
+    file_ << "BP " << processResiduals.size() << "\n";
+    for (const auto &processResidual : processResiduals) {
+      file_ << "PO " << processResidual.transpose() << "\n";
+    }
+    file_ << "BP -1\n";
+  }
+
+  void writeUpdateResiduals(const std::vector<Eigen::VectorXd> &updateResiduals) {
+    file_ << "BU " << updateResiduals.size() << "\n";
+    for (const auto &updateResidual : updateResiduals) {
+      file_ << "UR " << updateResidual.transpose() << "\n";
+    }
+    file_ << "BU -1\n";
+  }
+
+ private:
+  void startLog() {
+    file_ << "Start log\n";
+  }
+
+  void writeHeader(const State &state) {
+    // Write first line which defines structure of state
+    file_ << "State names\n";
+    for (const Parameter &parameter : state.parameters_) {
+      file_ << parameter.size() << " " << parameter.name() << "\n";
+    }
+  }
+
+  std::ofstream file_;
+  int batchSeq = 0;
 };
 
 } // namespace confusion

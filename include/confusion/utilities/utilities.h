@@ -28,25 +28,25 @@ namespace confusion {
  * Iteration callback to tell ceres to stop solving the current problem because
  * either the node was terminated with ctrl-c or the boolean flag passed requests it
  */
-class SolverOverrunCallback: public ceres::IterationCallback {
-public:
-	SolverOverrunCallback(const bool& abortSolver, const int minIterations = 0)
-				: abortSolver_(abortSolver), minIterations_(minIterations) { }
+class SolverOverrunCallback : public ceres::IterationCallback {
+ public:
+  SolverOverrunCallback(const bool &abortSolver, const int minIterations = 0)
+      : abortSolver_(abortSolver), minIterations_(minIterations) {}
 
-    virtual ceres::CallbackReturnType operator()(const ceres::IterationSummary& summary) {
-    	//Allow the user to terminate the optimization if desired
-    	if (!ros::ok())
-    		return ceres::SOLVER_ABORT;
-    	else if (abortSolver_ && summary.iteration >= minIterations_) {
-			std::cout << "\n--------Solver stopping early because the next image is ready---------\n" << std::endl;
-			return ceres::SOLVER_TERMINATE_SUCCESSFULLY;
-    	}
-
-    	return ceres::SOLVER_CONTINUE;
+  virtual ceres::CallbackReturnType operator()(const ceres::IterationSummary &summary) {
+    //Allow the user to terminate the optimization if desired
+    if (!ros::ok())
+      return ceres::SOLVER_ABORT;
+    else if (abortSolver_ && summary.iteration >= minIterations_) {
+      std::cout << "\n--------Solver stopping early because the next image is ready---------\n" << std::endl;
+      return ceres::SOLVER_TERMINATE_SUCCESSFULLY;
     }
 
-    const bool& abortSolver_;
-    const int minIterations_;
+    return ceres::SOLVER_CONTINUE;
+  }
+
+  const bool &abortSolver_;
+  const int minIterations_;
 };
 
 //H and b should be passed in the order H = [H_marg_marg, H marg_stay; H_stay_marg, H_stay_stay]
@@ -63,64 +63,66 @@ public:
  * \param HstarOut Optionally output the resulting Hstar matrix, which can be used later to later factor the prior constraint
  * \param bstarOut Optionally output the resulting bstar vector, which can be used later to later factor the prior constraint
  */
-bool schurMarginalize(const Eigen::MatrixXd& H, const Eigen::VectorXd& b, const size_t& margDim,
-		Eigen::MatrixXd& Wout, Eigen::VectorXd& eout,
-		Eigen::MatrixXd* HstarOut = nullptr, Eigen::VectorXd* bstarOut = nullptr) {
-	bool res = true;
-	size_t stayDim = H.rows() - margDim;
+bool schurMarginalize(const Eigen::MatrixXd &H, const Eigen::VectorXd &b, const size_t &margDim,
+                      Eigen::MatrixXd &Wout, Eigen::VectorXd &eout,
+                      Eigen::MatrixXd *HstarOut = nullptr, Eigen::VectorXd *bstarOut = nullptr) {
+  bool res = true;
+  size_t stayDim = H.rows() - margDim;
 
-	//Invert the top-left corner of H
-	Eigen::LLT<Eigen::MatrixXd> llt(H.topLeftCorner(margDim,margDim));
-	Eigen::MatrixXd ii(margDim,margDim); ii.setIdentity();
-	Eigen::MatrixXd Hmm_inv = llt.solve(ii);
-	if (llt.info() == Eigen::NumericalIssue) {
-		std::cout << "\n-----Numerical issue inverting Hmm!-----\n" << std::endl;
-		res = false;
-	}
+  //Invert the top-left corner of H
+  Eigen::LLT<Eigen::MatrixXd> llt(H.topLeftCorner(margDim, margDim));
+  Eigen::MatrixXd ii(margDim, margDim);
+  ii.setIdentity();
+  Eigen::MatrixXd Hmm_inv = llt.solve(ii);
+  if (llt.info() == Eigen::NumericalIssue) {
+    std::cout << "\n-----Numerical issue inverting Hmm!-----\n" << std::endl;
+    res = false;
+  }
 
-	//Compute Hstar
-	Eigen::MatrixXd Hstar = H.bottomRightCorner(stayDim,stayDim) -
-			H.bottomLeftCorner(stayDim,margDim) * Hmm_inv * H.topRightCorner(margDim,stayDim);
-	if (HstarOut) {
-		*HstarOut = Hstar;
-	}
+  //Compute Hstar
+  Eigen::MatrixXd Hstar = H.bottomRightCorner(stayDim, stayDim) -
+      H.bottomLeftCorner(stayDim, margDim) * Hmm_inv * H.topRightCorner(margDim, stayDim);
+  if (HstarOut) {
+    *HstarOut = Hstar;
+  }
 
-	//Compute bstar
-	Eigen::VectorXd bstar = b.tail(stayDim) - H.bottomLeftCorner(stayDim,margDim) * Hmm_inv * b.head(margDim);
-	if (bstarOut) {
-		*bstarOut = bstar;
-	}
+  //Compute bstar
+  Eigen::VectorXd bstar = b.tail(stayDim) - H.bottomLeftCorner(stayDim, margDim) * Hmm_inv * b.head(margDim);
+  if (bstarOut) {
+    *bstarOut = bstar;
+  }
 
-	//Compute SVD of Hstar, using a preconditioner (copied from okvis)
+  //Compute SVD of Hstar, using a preconditioner (copied from okvis)
 //		Hstar = 0.5*(Hstar+Hstar.transpose()).eval(); //Make sure Hstar is symmetric
-	Eigen::MatrixXd p = (Hstar.diagonal().array() > 1.0e-9).select(Hstar.diagonal().cwiseSqrt(),1.0e-3);
-	Eigen::MatrixXd p_inv = p.cwiseInverse();
+  Eigen::MatrixXd p = (Hstar.diagonal().array() > 1.0e-9).select(Hstar.diagonal().cwiseSqrt(), 1.0e-3);
+  Eigen::MatrixXd p_inv = p.cwiseInverse();
 
-	Eigen::SelfAdjointEigenSolver<Eigen::MatrixXd> saes(0.5  * p_inv.asDiagonal() * (Hstar + Hstar.transpose())  * p_inv.asDiagonal());
-	if (saes.info() != Eigen::Success) {
-		std::cout << "\n-----Eigendecomposition of Hstar was not successful?-----\n" << std::endl;
-		res = false;
-	}
+  Eigen::SelfAdjointEigenSolver<Eigen::MatrixXd>
+      saes(0.5 * p_inv.asDiagonal() * (Hstar + Hstar.transpose()) * p_inv.asDiagonal());
+  if (saes.info() != Eigen::Success) {
+    std::cout << "\n-----Eigendecomposition of Hstar was not successful?-----\n" << std::endl;
+    res = false;
+  }
 
-	//Pre-conditioned SVD matrix inversion
-	static const double epsilon = std::numeric_limits<double>::epsilon();
-	double tolerance = epsilon * stayDim * saes.eigenvalues().array().maxCoeff();
-	Eigen::MatrixXd S = (saes.eigenvalues().array() > tolerance).select(saes.eigenvalues().array(), 0);
-	Eigen::MatrixXd Sinv = (saes.eigenvalues().array() > tolerance).select(saes.eigenvalues().array().inverse(), 0);
-	Eigen::MatrixXd S_sqrt = S.cwiseSqrt();
-	Eigen::MatrixXd Sinv_sqrt = Sinv.cwiseSqrt();
+  //Pre-conditioned SVD matrix inversion
+  static const double epsilon = std::numeric_limits<double>::epsilon();
+  double tolerance = epsilon * stayDim * saes.eigenvalues().array().maxCoeff();
+  Eigen::MatrixXd S = (saes.eigenvalues().array() > tolerance).select(saes.eigenvalues().array(), 0);
+  Eigen::MatrixXd Sinv = (saes.eigenvalues().array() > tolerance).select(saes.eigenvalues().array().inverse(), 0);
+  Eigen::MatrixXd S_sqrt = S.cwiseSqrt();
+  Eigen::MatrixXd Sinv_sqrt = Sinv.cwiseSqrt();
 //std::cout << "tolerance: " << tolerance << "; eigenvalues: " << saes.eigenvalues().transpose() << std::endl;
 //std::cout << "eigenvectors:\n" << saes.eigenvectors() << std::endl;
 //std::cout << "p:\n" << p << std::endl;
 //std::cout << "S_sqrt:\n" << S_sqrt << std::endl;
-	//Effective jacobian J: from H = J^T J
-	Wout = (p.asDiagonal() * saes.eigenvectors() * (S_sqrt.asDiagonal())).transpose();
+  //Effective jacobian J: from H = J^T J
+  Wout = (p.asDiagonal() * saes.eigenvectors() * (S_sqrt.asDiagonal())).transpose();
 //std::cout << "p: " << p.transpose() << std::endl;
 //std::cout << "Error: " << Hstar - Wout.transpose() * Wout << std::endl;
 //std::cout << "Wout:\n" << Wout << std::endl;
-	//Constant error at marginalization point: -(J^T)^(-1)*bstar
-	Eigen::MatrixXd Jinv_T = Sinv_sqrt.asDiagonal() * saes.eigenvectors().transpose() * p_inv.asDiagonal();
-	eout = -1.0 * Jinv_T * bstar;
+  //Constant error at marginalization point: -(J^T)^(-1)*bstar
+  Eigen::MatrixXd Jinv_T = Sinv_sqrt.asDiagonal() * saes.eigenvectors().transpose() * p_inv.asDiagonal();
+  eout = -1.0 * Jinv_T * bstar;
 //std::cout << "eout:\n" << eout.transpose() << std::endl;
 
 //	//Try using Choleshky decomposition instead
@@ -135,38 +137,42 @@ bool schurMarginalize(const Eigen::MatrixXd& H, const Eigen::VectorXd& b, const 
 ////std::cout << "Wout: size: " << Wout.rows() << "," << Wout.cols() << "\n" << Wout << std::endl;
 ////std::cout << "eout:\n" << eout.transpose() << std::endl;
 
-	return res;
+  return res;
 }
 
-Eigen::PermutationMatrix<Eigen::Dynamic> getPermutation(const int dim, const std::vector<std::pair<int,int>>& segmentPositionAndSize) {
-	Eigen::PermutationMatrix<Eigen::Dynamic> perm(dim);
-	perm.indices().setConstant(-1);
+Eigen::PermutationMatrix<Eigen::Dynamic> getPermutation(const int dim,
+                                                        const std::vector<std::pair<int,
+                                                                                    int>> &segmentPositionAndSize) {
+  Eigen::PermutationMatrix<Eigen::Dynamic> perm(dim);
+  perm.indices().setConstant(-1);
 
-	//Put the target section at the front
-	int index = 0;
-	for(auto& s: segmentPositionAndSize) {
-		for(int i=0; i<s.second; ++i) {
-			perm.indices()[s.first+i] = index;
-			++index;
-		}
-	}
+  //Put the target section at the front
+  int index = 0;
+  for (auto &s: segmentPositionAndSize) {
+    for (int i = 0; i < s.second; ++i) {
+      perm.indices()[s.first + i] = index;
+      ++index;
+    }
+  }
 
-	//Everything else goes to the back in the same order
-	for (int i=0; i<dim; ++i) {
-		if (perm.indices()[i] < 0) {
-			perm.indices()[i] = index;
-			++index;
-		}
-	}
+  //Everything else goes to the back in the same order
+  for (int i = 0; i < dim; ++i) {
+    if (perm.indices()[i] < 0) {
+      perm.indices()[i] = index;
+      ++index;
+    }
+  }
 
-	return perm;
+  return perm;
 }
 
-void reorderNormalEquations(Eigen::MatrixXd& Hstar, Eigen::VectorXd& bstar, const std::vector<std::pair<int,int>>& segmentPositionAndSize) {
-	Eigen::PermutationMatrix<Eigen::Dynamic> perm = getPermutation(Hstar.rows(), segmentPositionAndSize);
+void reorderNormalEquations(Eigen::MatrixXd &Hstar,
+                            Eigen::VectorXd &bstar,
+                            const std::vector<std::pair<int, int>> &segmentPositionAndSize) {
+  Eigen::PermutationMatrix<Eigen::Dynamic> perm = getPermutation(Hstar.rows(), segmentPositionAndSize);
 //std::cout << "perm: " << perm.indices().transpose() << std::endl;
-	Hstar = perm * Hstar * perm.transpose();
-	bstar = perm * bstar;
+  Hstar = perm * Hstar * perm.transpose();
+  bstar = perm * bstar;
 }
 
 } //namespace confusion
