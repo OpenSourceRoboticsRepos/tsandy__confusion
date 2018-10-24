@@ -19,6 +19,8 @@ find_package(Eigen3 REQUIRED)
 find_package(Ceres QUIET)
 find_package(OpenCV QUIET)
 
+
+
 if (Ceres_FOUND)
   if (OpenCV_FOUND)
     add_definitions("-DOPENCV_FOUND=1")
@@ -159,3 +161,7 @@ else ()
   add_library(ImuPropagator src/ImuPropagator.cpp)
 
 endif ()
+
+
+add_executable(visualize_pose src/utilities/visualizePose.cpp)
+target_link_libraries(visualize_pose ${catkin_LIBRARIES})
