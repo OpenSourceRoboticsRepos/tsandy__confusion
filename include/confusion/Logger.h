@@ -82,7 +82,7 @@ class Logger {
     for (const auto &state : stateVector) {
       file_ << "ST " << state->t_ << " ";
       for (const auto &parameter : state->parameters_) {
-        for (int k = 0; k < parameter.size(); ++k) {
+        for (size_t k = 0; k < parameter.size(); ++k) {
           file_ << parameter.data_[k] << " ";
         }
       }
@@ -95,7 +95,7 @@ class Logger {
     file_ << "SP " << staticParameterVector.size() << "\n";
     for (const auto &parameter : staticParameterVector) {
       file_ << parameter.second.name() << " " << t << " ";
-      for (int k = 0; k < parameter.second.size(); ++k) {
+      for (size_t k = 0; k < parameter.second.size(); ++k) {
         file_ << parameter.second.data_[k] << " ";
       }
       file_ << "\n";

@@ -70,9 +70,9 @@ class MeasurementManager {
   void reset() {
     std::lock_guard<std::mutex> lock(measMtx);
 
-    for (int i = 0; i < numProcessSensors_; ++i)
+    for (size_t i = 0; i < numProcessSensors_; ++i)
       processMeasBuffer_[i].clear();
-    for (int i = 0; i < numUpdateSensors_; ++i)
+    for (size_t i = 0; i < numUpdateSensors_; ++i)
       updateMeasBuffer_[i].clear();
 #ifdef DEBUG_MEAS_MAN
     std::cout << "Reset the MeasurementManager" << std::endl;
@@ -112,7 +112,7 @@ class MeasurementManager {
 //#endif
       double tProcessFront;
       bool firstOne = true;
-      for (int i = 0; i < numProcessSensors_; ++i) {
+      for (size_t i = 0; i < numProcessSensors_; ++i) {
         if (processMeasBuffer_[i].empty()) {
 //				     recursionDepth--;
           return;
@@ -125,7 +125,7 @@ class MeasurementManager {
       //Remove update measurements that come before the first process measurement
       //This means we have to wait until there is an update measurement following the earliest process measurement
       bool validUpdateMeasFound = false;
-      for (int i = 0; i < numUpdateSensors_; ++i) {
+      for (size_t i = 0; i < numUpdateSensors_; ++i) {
         if (updateMeasBuffer_[i].empty())
           continue;
         while (updateMeasBuffer_[i].front()->t() < tProcessFront) {
@@ -151,7 +151,7 @@ class MeasurementManager {
 
       //Create the first state
       //todo Need something fancier here. Might want to wait to initialize the state if there are multiple update measurements per state?
-      for (int i = 0; i < numUpdateSensors_; ++i) {
+      for (size_t i = 0; i < numUpdateSensors_; ++i) {
         if (!updateMeasBuffer_[i].empty()) {
           bool res =
               stateVector.states_.front()->initFirstState(processMeasBuffer_, updateMeasBuffer_, staticParameters);
@@ -178,7 +178,7 @@ class MeasurementManager {
     if (stateVector.states_.size() > 1) {
 #ifdef DEBUG_MEAS_MAN
       std::cout << "assignMeasurements: assigning process measurements. t_state_back=" << stateVector.back()->t() << std::endl;
-      for (int i=0; i<numProcessSensors_; ++i) {
+      for (size_t i=0; i<numProcessSensors_; ++i) {
           if (processMeasBuffer_[i].empty())
               std::cout << "process " << i << " is empty" << std::endl;
           else
@@ -187,7 +187,7 @@ class MeasurementManager {
                       "; t_meas_back=" << processMeasBuffer_[i].back()->t() << std::endl;
       }
 #endif
-      for (int i = 0; i < numProcessSensors_; ++i) {
+      for (size_t i = 0; i < numProcessSensors_; ++i) {
         //Throw out the measurement if it is too old. This should never happen.
         while (processMeasBuffer_[i].size() > 1
             && stateVector.states_[stateVector.processMeasStateIndex[i]]->t() >= processMeasBuffer_[i][1]->t()) {
@@ -248,7 +248,7 @@ class MeasurementManager {
         }
       }
     } else if (!stateVector.states_.empty()) {
-      for (int i = 0; i < numProcessSensors_; ++i) {
+      for (size_t i = 0; i < numProcessSensors_; ++i) {
         //Throw out measurements older than the first state except for the last one before
         while (processMeasBuffer_[i].size() > 1 && stateVector.states_.front()->t() >= processMeasBuffer_[i][1]->t()) {
           processMeasBuffer_[i].pop_front();
@@ -260,7 +260,7 @@ class MeasurementManager {
 #endif
 #ifdef DEBUG_MEAS_MAN
     std::cout << "assignMeasurements: assigning update measurements. t_state_back=" << stateVector.back()->t() << "; num_states=" << stateVector.size() << std::endl;
-    for (int i=0; i<numUpdateSensors_; ++i) {
+    for (size_t i=0; i<numUpdateSensors_; ++i) {
         if (updateMeasBuffer_[i].empty())
             std::cout << "update " << i << " is empty, state index = " << stateVector.updateMeasStateIndex[i] << std::endl;
         else {
@@ -273,7 +273,7 @@ class MeasurementManager {
 #endif
 
     //Assign update measurements to the states
-    for (int i = 0; i < numUpdateSensors_; ++i) {
+    for (size_t i = 0; i < numUpdateSensors_; ++i) {
       while (!updateMeasBuffer_[i].empty()) {
         //Throw out the measurement if it is too old. This should never happen
         if (stateVector.states_[stateVector.updateMeasStateIndex[i]]->t() > updateMeasBuffer_[i].front()->t()) {
@@ -311,7 +311,7 @@ class MeasurementManager {
     }
 
     //Try to add a new state if a more recent update measurement has been received
-    for (int i = 0; i < numUpdateSensors_; ++i) {
+    for (size_t i = 0; i < numUpdateSensors_; ++i) {
       if (!updateMeasBuffer_[i].empty() && stateVector.states_.back()->t() < updateMeasBuffer_[i].front()->t()) {
         std::shared_ptr<State> newStatePtr =
             stateVector.states_.back()->createNextState(processMeasBuffer_, updateMeasBuffer_, staticParameters);

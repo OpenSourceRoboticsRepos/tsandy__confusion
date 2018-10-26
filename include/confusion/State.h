@@ -41,8 +41,9 @@ class State {
   friend class Logger;
  public:
   State(double t, int numProcessSensors, int numUpdateSensors) :
-      t_(t), numProcessSensors_(numProcessSensors), numUpdateSensors_(numUpdateSensors),
-      updateMeasurements_(numUpdateSensors), processChains_(numProcessSensors) {}
+      t_(t),
+      updateMeasurements_(numUpdateSensors), processChains_(numProcessSensors),
+      numProcessSensors_(numProcessSensors), numUpdateSensors_(numUpdateSensors){}
 
   virtual ~State() {}
 
@@ -73,7 +74,7 @@ class State {
                 ", expected #: " << parameters_.size() << std::endl;
     }
 
-    for (int i = 0; i < stateParamWeightings.size(); ++i) {
+    for (size_t i = 0; i < stateParamWeightings.size(); ++i) {
       if (stateParamWeightings[i].rows() > 0)
         parameters_[i].setInitialConstraintWeighting(stateParamWeightings[i]);
     }
@@ -211,10 +212,10 @@ class State {
    */
   size_t residualDimension() {
     size_t errorDim = 0;
-    for (int i = 0; i < numUpdateSensors_; ++i)
-      for (int j = 0; j < updateMeasurements_[i].size(); ++j)
+    for (size_t i = 0; i < numUpdateSensors_; ++i)
+      for (size_t j = 0; j < updateMeasurements_[i].size(); ++j)
         errorDim += updateMeasurements_[i][j]->residualDimension();
-    for (int i = 0; i < numProcessSensors_; ++i)
+    for (size_t i = 0; i < numProcessSensors_; ++i)
       errorDim += processChains_[i]->residualDimension();
     return errorDim;
   }
@@ -225,15 +226,15 @@ class State {
    * by the ConFusor for maginalization.
    */
   void addNewParametersToPrior(StaticParameterVector &staticParameters, PriorConstraint &priorConstraint) {
-    for (int i = 0; i < numUpdateSensors_; ++i) {
-      for (int j = 0; j < updateMeasurements_[i].size(); ++j) {
-        for (int k = 0; k < updateMeasurements_[i][j]->linkedStaticParameters_.size(); ++k) {
+    for (size_t i = 0; i < numUpdateSensors_; ++i) {
+      for (size_t j = 0; j < updateMeasurements_[i].size(); ++j) {
+        for (size_t k = 0; k < updateMeasurements_[i][j]->linkedStaticParameters_.size(); ++k) {
           priorConstraint.addStaticParameter(*updateMeasurements_[i][j]->linkedStaticParameters_[k]);
         }
       }
     }
-    for (int i = 0; i < numProcessSensors_; ++i) {
-      for (int j = 0; j < processChains_[i]->linkedStaticParameters_.size(); ++j) {
+    for (size_t i = 0; i < numProcessSensors_; ++i) {
+      for (size_t j = 0; j < processChains_[i]->linkedStaticParameters_.size(); ++j) {
         priorConstraint.addStaticParameter(*processChains_[i]->linkedStaticParameters_[j]);
       }
     }
@@ -261,10 +262,10 @@ class State {
    */
   void reset() {
     //Clear out the update measurements
-    for (int i = 0; i < numUpdateSensors_; ++i)
+    for (size_t i = 0; i < numUpdateSensors_; ++i)
       updateMeasurements_[i].clear();
     //Reset the process chains
-    for (int i = 0; i < numProcessSensors_; ++i)
+    for (size_t i = 0; i < numProcessSensors_; ++i)
       processChains_[i]->reset();
     residualBlockIds_.clear();
   }

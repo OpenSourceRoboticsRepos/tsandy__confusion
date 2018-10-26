@@ -65,8 +65,8 @@ class TagMeas : public UpdateMeasurement {
  public:
   TagMeas(double t, const int id, const std::array<std::array<double, 2>, 4> corners, Pose<double> &T_c_i,
           const TagMeasCalibration &tagMeasCalibration, int measurementType = 0, int startingStateParamIndex = 0) :
-      UpdateMeasurement(measurementType, t, "Tag", false), tag_(nullptr), id_(id), corners_(corners),
-      T_c_i_(T_c_i), tagMeasCalibration_(tagMeasCalibration), startingStateParamIndex_(startingStateParamIndex) {}
+      UpdateMeasurement(measurementType, t, "Tag", false), id_(id), corners_(corners),
+      T_c_i_(T_c_i), tagMeasCalibration_(tagMeasCalibration), tag_(nullptr), startingStateParamIndex_(startingStateParamIndex) {}
 
   void assignTag(std::shared_ptr<Tag> tag) {
     if (tag_) {
@@ -144,16 +144,11 @@ class TagMeas : public UpdateMeasurement {
   }
 
   const int id_;
-  const std::array<std::array<double, 2>, 4>
-      corners_; //4x2 array of [x,y] image coordinates ordered BOTTOM_LEFT, BOTTOM_RIGHT, TOP_RIGHT, TOP_LEFT
-  const TagMeasCalibration &tagMeasCalibration_;
-//	ceres::CostFunction* pose_cf = nullptr;
-
-  std::shared_ptr<Tag> tag_;
+  const std::array<std::array<double, 2>, 4> corners_; //4x2 array of [x,y] image coordinates ordered BOTTOM_LEFT, BOTTOM_RIGHT, TOP_RIGHT, TOP_LEFT
   Pose<double> &T_c_i_;
-
-  const int
-      startingStateParamIndex_; ///< Indicates the index of the state parameters which contains the position of the measured body pose. It is assumed that the orientation is then the next parameter.
+  const TagMeasCalibration &tagMeasCalibration_;
+  std::shared_ptr<Tag> tag_;
+  const int startingStateParamIndex_; ///< Indicates the index of the state parameters which contains the position of the measured body pose. It is assumed that the orientation is then the next parameter.
 };
 
 template<typename T>

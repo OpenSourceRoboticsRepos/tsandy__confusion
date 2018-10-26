@@ -92,7 +92,7 @@ TagTracker::TagTracker(ros::NodeHandle &node) : node_(node),
 #endif
 
     //Initialize all other tags
-    for (int i = 1; i < tagVector_.size(); ++i) {
+    for (size_t i = 1; i < tagVector_.size(); ++i) {
       confusion::Parameter
           tagTransParam(tagVector_[i]->T_w_t_.trans.data(), 3, "t_w_t" + std::to_string(tagVector_[i]->tagId_));
       tagTransParam.setInitialConstraintWeighting(t_w_t_initialWeighting);
@@ -297,7 +297,7 @@ void TagTracker::imuCallback(const sensor_msgs::Imu::ConstPtr &imuMsg) {
 
 //Note that this does not consider a pre-computed tag pose, as it is not used in the sensor fusion
 void TagTracker::processTagDetections(double t, std::vector<TagDetection> &tagDetections) {
-  for (int i = 0; i < tagDetections.size(); ++i) {
+  for (size_t i = 0; i < tagDetections.size(); ++i) {
     std::array<std::array<double, 2>, 4> corners;
     corners[0][0] = tagDetections[i].corners[0][0];
     corners[0][1] = tagDetections[i].corners[0][1];
@@ -327,7 +327,7 @@ void TagTracker::tagArrayCallback(const confusion::TagArray::ConstPtr &msg) {
 
   if (!msg->tags.empty()) {
     std::vector<TagDetection> tagDetections;
-    for (int i = 0; i < (msg->tags).size(); ++i) {
+    for (size_t i = 0; i < (msg->tags).size(); ++i) {
       tagDetections.push_back(TagDetection(msg->tags[i]));
     }
     processTagDetections(msg->header.stamp.toSec(), tagDetections);
@@ -641,7 +641,7 @@ void TagTracker::publish(std::shared_ptr<confusion::State> statePtr, const confu
   marker.color.r = 1.0;
   marker.color.g = 1.0;
   marker.color.b = 1.0;
-  for (int i = 0; i < tagVector_.size(); ++i) {
+  for (size_t i = 0; i < tagVector_.size(); ++i) {
     confusion::Pose<double> T_w_t = tagVector_[i]->T_w_t_;
     marker.id = i;
     marker.pose = getMsg(T_w_t);
@@ -652,7 +652,7 @@ void TagTracker::publish(std::shared_ptr<confusion::State> statePtr, const confu
   //Publish an arrow for each state in the batch
   geometry_msgs::PoseArray statesMsg;
   statesMsg.header.frame_id = "/world";
-  for (int i = 0; i < stateVector->size(); ++i) {
+  for (size_t i = 0; i < stateVector->size(); ++i) {
     auto state = std::dynamic_pointer_cast<const ImuState>((*stateVector)[i]);
     statesMsg.poses.push_back(getMsg(state->T_w_i_));
   }

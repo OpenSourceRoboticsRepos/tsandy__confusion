@@ -42,8 +42,7 @@ class Parameter {
    */
   Parameter(double *data, size_t size, std::string name, bool constant = false,
             std::shared_ptr<LocalParameterizationBase> parameterization = nullptr) :
-      data_(data), size_(size), name_(name), constant_(constant),
-      parameterization_(parameterization) {
+      data_(data), parameterization_(parameterization), size_(size), name_(name), constant_(constant) {
     if (parameterization_)
       localSize_ = parameterization_->LocalSize();
     else
@@ -59,8 +58,7 @@ class Parameter {
    */
   Parameter(double *data, size_t size, std::string name,
             std::shared_ptr<LocalParameterizationBase> parameterization) :
-      data_(data), size_(size), name_(name), constant_(false),
-      parameterization_(parameterization) {
+      data_(data), parameterization_(parameterization), size_(size), name_(name), constant_(false) {
     if (parameterization_)
       localSize_ = parameterization_->LocalSize();
     else
@@ -116,7 +114,7 @@ class Parameter {
     Parameter param(data, size_, name_, constant_, parameterization_);
 
     //Copy over the values of the parameter
-    for (int i = 0; i < size_; ++i)
+    for (size_t i = 0; i < size_; ++i)
       data[i] = data_[i];
 
     //Copy over the internal state
@@ -131,7 +129,7 @@ class Parameter {
    */
   void toCout() const {
     std::cout << "[";
-    for (int i = 0; i < size_; ++i) {
+    for (size_t i = 0; i < size_; ++i) {
       std::cout << data_[i];
       if (i + 1 < size_)
         std::cout << ",";
@@ -181,29 +179,25 @@ class Parameter {
 
  protected:
   size_t size_; ///< Global size of the parameter (e.g. 4 for a quaternion)
+  std::string name_; ///< Name of the parameter. Just used for diagnostics.
   size_t localSize_; ///< Local size of the parameter (e.g. 3 for a quaternion)
   bool constant_ = false; ///< When true, the parameter will not be optimized
-  std::string name_; ///< Name of the parameter. Just used for diagnostics.
 
-  bool immediatelyAddToPrior_ =
-      false; ///< When true, a prior distribution on this parameter is specified, and the parameter will be immediately added to the prior constraint when it first goes active
-  Eigen::MatrixXd
-      initialConstraintWeighting_; ///< The inverse standard deviation for the prior confidence in the parameter values
-  bool priorConstraintActive_ =
-      false; ///< Indicates if this parameter is linked to the prior constraint of the current problem
-  int
-      priorConstraintLocalPosition_; ///< Indicates where the parameter sits among the static parameters (NOT including the state parameters!) in the prior constraint.
+  bool immediatelyAddToPrior_ = false; ///< When true, a prior distribution on this parameter is specified, and the parameter will be immediately added to the prior constraint when it first goes active
+  Eigen::MatrixXd initialConstraintWeighting_; ///< The inverse standard deviation for the prior confidence in the parameter values
+  bool priorConstraintActive_ = false; ///< Indicates if this parameter is linked to the prior constraint of the current problem
+  int priorConstraintLocalPosition_; ///< Indicates where the parameter sits among the static parameters (NOT including the state parameters!) in the prior constraint.
 };
 
 //This class copies and fixes the values of a parameter for use in marginalization
 class FixedParameter {
   friend class PriorCost;
  public:
-  FixedParameter(Parameter paramIn) : size_(paramIn.size_),
-                                      localSize_(paramIn.localSize_), parameterization_(paramIn.parameterization_),
-                                      constant_(paramIn.constant_), name_(paramIn.name_) {
+  FixedParameter(Parameter paramIn) : size_(paramIn.size_), name_(paramIn.name_),
+                                      localSize_(paramIn.localSize_), constant_(paramIn.constant_),
+                                      parameterization_(paramIn.parameterization_) {
     copyOfData_.resize(paramIn.size_);
-    for (int i = 0; i < paramIn.size_; ++i)
+    for (size_t i = 0; i < paramIn.size_; ++i)
       copyOfData_(i) = paramIn.data_[i];
   }
 
@@ -216,10 +210,10 @@ class FixedParameter {
  protected:
   Eigen::VectorXd copyOfData_;
   size_t size_; //The size of the parameter before applying the local parameterization (e.g. 4 for a quaternion)
-  size_t localSize_;
-  std::shared_ptr<LocalParameterizationBase> parameterization_;
-  bool constant_;
   std::string name_;
+  size_t localSize_;
+  bool constant_;
+  std::shared_ptr<LocalParameterizationBase> parameterization_;
 };
 
 } //namespace confusion

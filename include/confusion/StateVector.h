@@ -39,8 +39,8 @@ class StateVector {
       processMeasStateIndex(firstStatePtr->numProcessSensors_),
       updateMeasStateIndex(firstStatePtr->numUpdateSensors_) {
     pushState(firstStatePtr);
-    for (int i = 0; i < firstStatePtr->numProcessSensors_; ++i) processMeasStateIndex[i] = 0;
-    for (int i = 0; i < firstStatePtr->numUpdateSensors_; ++i) updateMeasStateIndex[i] = 0;
+    for (size_t i = 0; i < firstStatePtr->numProcessSensors_; ++i) processMeasStateIndex[i] = 0;
+    for (size_t i = 0; i < firstStatePtr->numUpdateSensors_; ++i) updateMeasStateIndex[i] = 0;
   }
 
   //This is used in BatchFusor to copy in an existing state trajectory
@@ -74,7 +74,7 @@ class StateVector {
     }
   }
 
-  void removeState(int index) {
+  void removeState(size_t index) {
     states_.erase(states_.begin() + index);
 
     //Shift the measurement assignment indices if they come after the removed state
@@ -92,8 +92,8 @@ class StateVector {
   bool check() {
     bool res = true;
     //todo Switch to iterator-based loops
-    for (int i = 0; i < numProcessSensors_; ++i) {
-      for (int j = 0; j < states_.size() - 1; ++j) {
+    for (size_t i = 0; i < numProcessSensors_; ++i) {
+      for (size_t j = 0; j < states_.size() - 1; ++j) {
 //				if (!states_[j]->processChains_[i]->initialized_) {
 //					std::cout << "Process measurement " << i << " for the state at t=" << states_[j]->t() << " is not initialized!" << std::endl;
 //					return false;
@@ -131,9 +131,9 @@ class StateVector {
       }
     }
 
-    for (int i = 0; i < numUpdateSensors_; ++i) {
-      for (int j = 0; j < states_.size(); ++j) {
-        for (int k = 0; k < states_[j]->updateMeasurements_[i].size(); ++k) {
+    for (size_t i = 0; i < numUpdateSensors_; ++i) {
+      for (size_t j = 0; j < states_.size(); ++j) {
+        for (size_t k = 0; k < states_[j]->updateMeasurements_[i].size(); ++k) {
           if (states_[j]->updateMeasurements_[i][k]->initialized()) {
             if (states_[j]->updateMeasurements_[i][k]->t() != states_[j]->t()) {
               std::cout << "Update measurement at " << states_[j]->updateMeasurements_[i][k]->t()
@@ -150,27 +150,27 @@ class StateVector {
   }
 
   void print() {
-    for (int i = 0; i < states_.size(); ++i) {
+    for (size_t i = 0; i < states_.size(); ++i) {
       std::cout << "State at T=" << states_[i]->t() << " has ";
 
 
       //Print process measurement times
-      for (int j = 0; j < numProcessSensors_; ++j) {
+      for (size_t j = 0; j < numProcessSensors_; ++j) {
         if (!states_[i]->processChains_[j]->measurements_.empty()) {
           std::cout << states_[i]->processChains_[j]->measurements_.size() << " of process type " << j <<
                     ": t_front=" << states_[i]->processChains_[j]->measurements_.front()->t() <<
                     ": t_back=" << states_[i]->processChains_[j]->measurements_.back()->t() << std::endl;
-//					for (int k=0; k<states_[i]->processChains_[j]->measurements_.size(); ++k) {
+//					for (size_t k=0; k<states_[i]->processChains_[j]->measurements_.size(); ++k) {
 //						std::cout << states_[i]->processChains_[j]->measurements_[k]->t() << ", ";
 //					}
         }
       }
 
       //Print update measurement times
-      for (int j = 0; j < numUpdateSensors_; ++j) {
+      for (size_t j = 0; j < numUpdateSensors_; ++j) {
         if (!states_[i]->updateMeasurements_[j].empty()) {
           std::cout << "Update type " << j << " at time: ";
-          for (int k = 0; k < states_[i]->updateMeasurements_[j].size(); ++k) {
+          for (size_t k = 0; k < states_[i]->updateMeasurements_[j].size(); ++k) {
             std::cout << states_[i]->updateMeasurements_[j][k]->t() << ", ";
           }
         }
@@ -195,8 +195,8 @@ class StateVector {
 //		states_.push_back(firstStatePtr);
 //		firstStateInitialized = false;
 //
-//		for (int i=0; i<numProcessSensors_; ++i) processMeasStateIndex[i] = 0;
-//		for (int i=0; i<numUpdateSensors_; ++i) updateMeasStateIndex[i] = 0;
+//		for (size_t i=0; i<numProcessSensors_; ++i) processMeasStateIndex[i] = 0;
+//		for (size_t i=0; i<numUpdateSensors_; ++i) updateMeasStateIndex[i] = 0;
 //	}
 
   //This is used when tracking is stopped and restarted.
@@ -209,8 +209,8 @@ class StateVector {
     front()->reset();
 
     //todo This happens automatically, right?
-//		for (int i=0; i<firstStatePtr->numProcessSensors_; ++i) processMeasStateIndex[i] = 0;
-//		for (int i=0; i<firstStatePtr->numUpdateSensors_; ++i) updateMeasStateIndex[i] = 0;
+//		for (size_t i=0; i<firstStatePtr->numProcessSensors_; ++i) processMeasStateIndex[i] = 0;
+//		for (size_t i=0; i<firstStatePtr->numUpdateSensors_; ++i) updateMeasStateIndex[i] = 0;
 
     firstStateInitialized = false;
   }
@@ -241,8 +241,8 @@ class StateVector {
   const size_t numUpdateSensors_;
 
   //These keep track of the last state to which measurements of different types were assigned
-  std::vector<size_t> updateMeasStateIndex;
   std::vector<size_t> processMeasStateIndex;
+  std::vector<size_t> updateMeasStateIndex;
 };
 
 } // namespace confusion

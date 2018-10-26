@@ -19,8 +19,8 @@
 namespace confusion {
 
 ConFusor::ConFusor(std::shared_ptr<State> firstStatePtr) :
-    measurementManager_(firstStatePtr->numProcessSensors_, firstStatePtr->numUpdateSensors_),
-    stateVector_(firstStatePtr) {
+    stateVector_(firstStatePtr),
+    measurementManager_(firstStatePtr->numProcessSensors_, firstStatePtr->numUpdateSensors_) {
   //Configure the ceres problem now to take ownership of these things because they are reused as long as a state remains in the batch
   problemOptions_.cost_function_ownership = ceres::DO_NOT_TAKE_OWNERSHIP;
   problemOptions_.local_parameterization_ownership = ceres::DO_NOT_TAKE_OWNERSHIP;
@@ -100,15 +100,15 @@ void ConFusor::setUpProblem() {
   stateVector_.deactivateParameters();
   staticParameters_.deactivateParameters();
 
-  for (int i = 0; i < stateVector_.size(); ++i) {
+  for (size_t i = 0; i < stateVector_.size(); ++i) {
     stateVector_[i]->residualBlockIds_.clear();
 
     int numUpdateCosts = 0;
     int numProcessCosts = 0;
 
     //Add update residual blocks
-    for (int j = 0; j < stateVector_[i]->numUpdateSensors_; ++j) {
-      for (int k = 0; k < stateVector_[i]->updateMeasurements_[j].size(); ++k) {
+    for (size_t j = 0; j < stateVector_[i]->numUpdateSensors_; ++j) {
+      for (size_t k = 0; k < stateVector_[i]->updateMeasurements_[j].size(); ++k) {
 #ifdef OPT_DEBUG
         std::cout << "State at " << stateVector_[i]->t_ << ". Adding update cost type " << j << " at index " << k << std::endl;
 #endif
@@ -126,7 +126,7 @@ void ConFusor::setUpProblem() {
 
     //Add process update residual blocks
     if (i < stateVector_.size() - 1) { //The most recent state does not have any process measurements active
-      for (int j = 0; j < stateVector_[i]->numProcessSensors_; ++j) {
+      for (size_t j = 0; j < stateVector_[i]->numProcessSensors_; ++j) {
         if (stateVector_[i]->processChains_[j]->ready()) {
 #ifdef OPT_DEBUG
           std::cout << "State at " << stateVector_[i]->t_ << ". Adding process cost type " << j << std::endl;
@@ -170,7 +170,7 @@ void ConFusor::optimize() {
   //Initialize the prior constraint if this is the first problem
   if (!priorConstraint_.initialized()) {
     //Set up the prior constraint for the first problem
-    for (int i = 0; i < stateVector_.front()->parameters_.size(); ++i) {
+    for (size_t i = 0; i < stateVector_.front()->parameters_.size(); ++i) {
       if (stateVector_.front()->parameters_[i].isActive() &&
           stateVector_.front()->parameters_[i].immediatelyAddToPrior() &&
           !stateVector_.front()->parameters_[i].priorConstraintActive()) {
@@ -207,9 +207,9 @@ void ConFusor::optimize() {
   priorResidualId_ = problem_->AddResidualBlock(priorCostPtr, NULL, priorConstraint_.priorParams_);
 
   //Add the active state parameters to the problem
-  for (int i = 0; i < stateVector_.size(); ++i) {
+  for (size_t i = 0; i < stateVector_.size(); ++i) {
     int numParameters = 0;
-    for (int j = 0; j < stateVector_[i]->parameters_.size(); ++j) {
+    for (size_t j = 0; j < stateVector_[i]->parameters_.size(); ++j) {
       if (stateVector_[i]->parameters_[j].isActive()) {
 //std::cout << "Adding state parameter. i=" << i << "; j=" << j << std::endl;
         stateVector_[i]->parameters_[j].addToProblem(problem_);
@@ -283,9 +283,9 @@ void ConFusor::getResiduals(Eigen::VectorXd &priorResidual,
   //todo Be careful. Here the order of the residual blocks is assumed to be
   //consistent with how they are added to the problem in State::addCostsToProblem
   int residual_index = 0;
-  for (int i = 0; i < stateVector_.size(); ++i) {
-    for (int j = 0; j < stateVector_[i]->numUpdateSensors_; ++j) {
-      for (int k = 0; k < stateVector_[i]->updateMeasurements_[j].size(); ++k) {
+  for (size_t i = 0; i < stateVector_.size(); ++i) {
+    for (size_t j = 0; j < stateVector_[i]->numUpdateSensors_; ++j) {
+      for (size_t k = 0; k < stateVector_[i]->updateMeasurements_[j].size(); ++k) {
         Eigen::VectorXd updateResidual(stateVector_[i]->updateMeasurements_[j][k]->residualDimension() + 2);
         updateResidual(0) = stateVector_[i]->t_;
         updateResidual(1) = (double) j;
@@ -298,7 +298,7 @@ void ConFusor::getResiduals(Eigen::VectorXd &priorResidual,
     }
 
     if (i < stateVector_.size() - 1) {
-      for (int j = 0; j < stateVector_[i]->numProcessSensors_; ++j) {
+      for (size_t j = 0; j < stateVector_[i]->numProcessSensors_; ++j) {
         if (stateVector_[i]->processChains_[j]->initialized_) {
           Eigen::VectorXd processResidual(stateVector_[i]->processChains_[j]->residualDimension() + 2);
           processResidual(0) = stateVector_[i]->t_;
@@ -315,7 +315,7 @@ void ConFusor::getResiduals(Eigen::VectorXd &priorResidual,
 
   priorResidual.resize(priorConstraint_.priorErrorOffset_.size() + 1);
   priorResidual(0) = stateVector_.front()->t_;
-  for (int i = 0; i < priorConstraint_.priorErrorOffset_.size(); ++i) {
+  for (size_t i = 0; i < priorConstraint_.priorErrorOffset_.size(); ++i) {
     priorResidual(i + 1) = residuals_[residual_index];
     ++residual_index;
   }
@@ -365,7 +365,7 @@ void ConFusor::marginalizeFrontStates(int numStatesToMarginalize, StateVector *s
   //Parameters from the states to be marginalized. Keep track of the parameter size for computing Hstar at the end.
   int margParamLocalSize = 0;
   for (int i = 0; i < numStatesToMarginalize; ++i) {
-    for (int j = 0; j < stateVector_[i]->parameters_.size(); ++j) {
+    for (size_t j = 0; j < stateVector_[i]->parameters_.size(); ++j) {
       if (stateVector_[i]->parameters_[j].isActive() && !stateVector_[i]->parameters_[j].isConstant()) {
         priorParameterBlocks.push_back(stateVector_[i]->parameters_[j].data_);
         margParamLocalSize += stateVector_[i]->parameters_[j].localSize();
@@ -377,7 +377,7 @@ void ConFusor::marginalizeFrontStates(int numStatesToMarginalize, StateVector *s
   priorConstraint_.clearStateParameters();
   //Get the parameters for the new front state which are connected to a process measurement from the state before it
   int stayParamLocalSize = 0;
-  for (int i = 0; i < stateVector_[numStatesToMarginalize - 1]->processChains_.size(); ++i) {
+  for (size_t i = 0; i < stateVector_[numStatesToMarginalize - 1]->processChains_.size(); ++i) {
 //std::cout << "add state param i=" << i << std::endl;
     if (stateVector_[numStatesToMarginalize - 1]->processChains_[i]->initialized()) {
       for (auto &param: stateVector_[numStatesToMarginalize - 1]->processChains_[i]->linkedEndStateParameters_) {
@@ -429,7 +429,7 @@ void ConFusor::marginalizeFrontStates(int numStatesToMarginalize, StateVector *s
 #endif
 
   Eigen::VectorXd priorResidual(residuals.size());
-  for (int i = 0; i < residuals.size(); ++i)
+  for (size_t i = 0; i < residuals.size(); ++i)
     priorResidual(i) = residuals[i];
 
   Eigen::MatrixXd priorJacobian;
@@ -464,7 +464,7 @@ void ConFusor::removeIntermediateState(int index) {
 
   //Reset the process chains of the previous state and merge the measurements
   //with those from the state being removed
-  for (int i = 0; i < stateVector_[index - 1]->numProcessSensors_; ++i) {
+  for (size_t i = 0; i < stateVector_[index - 1]->numProcessSensors_; ++i) {
     std::deque<std::shared_ptr<ProcessMeasurement>>
         measurements = stateVector_[index - 1]->processChains_[i]->measurements_;
     measurements.insert(measurements.end(),
@@ -496,7 +496,7 @@ void ConFusor::stopTracking(StateVector *statesOut) {
   if (statesOut) {
     //We don't copy out the most recent state because it is reset so that tracking can be restarted when appropriate
     //todo This is only because I need to keep a derived state instance in the StateVector. Better way to do this? Template StateVector on the derived type?
-    for (int i = 0; i < stateVector_.size() - 1; ++i)
+    for (size_t i = 0; i < stateVector_.size() - 1; ++i)
       statesOut->pushState(stateVector_[i]);
   }
 

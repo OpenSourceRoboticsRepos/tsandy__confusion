@@ -149,7 +149,7 @@ class ImuState : public confusion::State {
       bool ready = false;
       std::shared_ptr<confusion::TagMeas> tagMeasPtr;
       int tag_index;
-      for (int tagMeasIndex = 0; tagMeasIndex < updateMeasBuffer[TAG].size(); ++tagMeasIndex) {
+      for (size_t tagMeasIndex = 0; tagMeasIndex < updateMeasBuffer[TAG].size(); ++tagMeasIndex) {
         //Check if a known tag was observed
         tagMeasPtr = std::dynamic_pointer_cast<confusion::TagMeas>(updateMeasBuffer[TAG][tagMeasIndex]);
         try {
@@ -183,7 +183,7 @@ class ImuState : public confusion::State {
         return false;
 
       //Get the IMU measurement closest to the first state instance
-      int index = 0;
+      size_t index = 0;
       while (index < processMeasBuffer[0].size() - 1
           && processMeasBuffer[0][index + 1]->t() <= updateMeasBuffer[0].front()->t())
         ++index;

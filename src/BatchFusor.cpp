@@ -68,13 +68,13 @@ void BatchFusor::buildProblem() {
   stateVector_.deactivateParameters();
   staticParameters_.deactivateParameters();
 
-  for (int i = 0; i < stateVector_.size(); ++i) {
+  for (size_t i = 0; i < stateVector_.size(); ++i) {
     stateVector_[i]->residualBlockIds_.clear();
 
     int numUpdateCosts = 0;
     int numProcessCosts = 0;
-    for (int j = 0; j < stateVector_[i]->numUpdateSensors_; ++j) {
-      for (int k = 0; k < stateVector_[i]->updateMeasurements_[j].size(); ++k) {
+    for (size_t j = 0; j < stateVector_[i]->numUpdateSensors_; ++j) {
+      for (size_t k = 0; k < stateVector_[i]->updateMeasurements_[j].size(); ++k) {
 //				if (stateVector_[i]->updateMeasurements_[j][k]->initialized()) {
 #ifdef OPT_DEBUG
         std::cout << "State at " << stateVector_[i]->t_ << ". Adding update cost type " << j << " at index " << k << std::endl;
@@ -93,7 +93,7 @@ void BatchFusor::buildProblem() {
     }
 
     if (i < stateVector_.size() - 1) { //The most recent state does not have any process measurements active
-      for (int j = 0; j < stateVector_[i]->numProcessSensors_; ++j) {
+      for (size_t j = 0; j < stateVector_[i]->numProcessSensors_; ++j) {
         if (stateVector_[i]->processChains_[j]->ready()) {
 #ifdef OPT_DEBUG
           std::cout << "State at " << stateVector_[i]->t_ << ". Adding process cost type " << j << std::endl;
@@ -118,9 +118,9 @@ void BatchFusor::buildProblem() {
   }
 
   //Add the active state parameters to the problem
-  for (int i = 0; i < stateVector_.size(); ++i) {
+  for (size_t i = 0; i < stateVector_.size(); ++i) {
     int numParameters = 0;
-    for (int j = 0; j < stateVector_[i]->parameters_.size(); ++j) {
+    for (size_t j = 0; j < stateVector_[i]->parameters_.size(); ++j) {
       if (stateVector_[i]->parameters_[j].isActive()) {
 //std::cout << "i=" << i << "; j=" << j << std::endl;
         stateVector_[i]->parameters_[j].addToProblem(problem_);
@@ -181,9 +181,9 @@ void BatchFusor::getResiduals( //Eigen::VectorXd& priorResidual,
   //todo Be careful. Here the order of the residual blocks is assumed to be
   //consistent with how they are added to the problem in StateVector::addCostsToProblem
   int residual_index = 0;
-  for (int i = 0; i < stateVector_.size(); ++i) {
-    for (int j = 0; j < stateVector_[i]->numUpdateSensors_; ++j) {
-      for (int k = 0; k < stateVector_[i]->updateMeasurements_[j].size(); ++k) {
+  for (size_t i = 0; i < stateVector_.size(); ++i) {
+    for (size_t j = 0; j < stateVector_[i]->numUpdateSensors_; ++j) {
+      for (size_t k = 0; k < stateVector_[i]->updateMeasurements_[j].size(); ++k) {
         Eigen::VectorXd updateResidual(stateVector_[i]->updateMeasurements_[j][k]->residualDimension() + 2);
         updateResidual(0) = stateVector_[i]->t_;
         updateResidual(1) = (double) j;
@@ -196,7 +196,7 @@ void BatchFusor::getResiduals( //Eigen::VectorXd& priorResidual,
     }
 
     if (i < stateVector_.size() - 1) {
-      for (int j = 0; j < stateVector_[i]->numProcessSensors_; ++j) {
+      for (size_t j = 0; j < stateVector_[i]->numProcessSensors_; ++j) {
         if (stateVector_[i]->processChains_[j]->initialized_) {
           Eigen::VectorXd processResidual(stateVector_[i]->processChains_[j]->residualDimension() + 2);
           processResidual(0) = stateVector_[i]->t_;
