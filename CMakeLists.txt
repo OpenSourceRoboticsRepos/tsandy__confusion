@@ -91,6 +91,9 @@ if (Ceres_FOUND)
   catkin_add_gtest(marginalizationTest test/marginalizationTest.cpp)
   target_link_libraries(marginalizationTest ${catkin_LIBRARIES} ${CERES_LIBRARIES})
 
+  catkin_add_gtest(distancesTest test/distancesTest.cpp)
+  target_link_libraries(distancesTest ${catkin_LIBRARIES} ${CERES_LIBRARIES})
+
   if (OpenCV_FOUND)
     add_library(apriltag-common
         extern/apriltag/common/g2d.c
