@@ -61,7 +61,7 @@ class Pose {
    * @param trans [m] x 3
    * @param rot [quaternion]
    */
-  Pose(const Eigen::Matrix<T, 3, 1> &trans, const Eigen::Quaternion<T> rot)
+  Pose(const Eigen::Matrix<T, 3, 1> &trans, const Eigen::Quaternion<T> &rot)
       : trans(trans), rot(rot) {}
 
 //	Pose(const geometry_msgs::Pose& msg)
@@ -188,7 +188,7 @@ class Pose {
   //This rotates a velocity vector (a stacked angular velocity and linear velocity).
   //It simply rotates each component of the velocity, so it should NOT be used
   //with spatial velocities, as are typically used in RBD dynamics calculations.
-  Eigen::Matrix<double, 6, 1> rotateVelocityVector(Eigen::Matrix<double, 6, 1> v_in) const {
+  Eigen::Matrix<double, 6, 1> rotateVelocityVector(const Eigen::Matrix<double, 6, 1> &v_in) const {
     Eigen::Matrix<double, 6, 1> v_out;
     v_out.head<3>() = rot * v_in.head<3>();
     v_out.tail<3>() = rot * v_in.tail<3>();
@@ -230,7 +230,7 @@ class Pose {
 
   //Interpolate between two poses. t is in [0,1], where 0 would return this,
   //and 1 would return P1. Quaternions interpolated using slerp.
-  Pose<T> interpolate(T t, Pose<T> P1) {
+  Pose<T> interpolate(const T &t, const Pose<T> &P1) {
     Pose<T> Pout;
     Pout.trans = trans + (P1.trans - trans) * t;
     Pout.rot = slerp(rot, P1.rot, t);
@@ -247,7 +247,7 @@ class Pose {
 
   //Get the distance in tangent space between two poses. Ordered [drot; dtrans]
   //d = T_w_a * T_w_b^-1
-  Eigen::Matrix<T, 6, 1> distance(Pose<T> P1) const {
+  Eigen::Matrix<T, 6, 1> distance(const Pose<T> &P1) const {
     Eigen::Matrix<T, 6, 1> d;
     QuatDistance(rot, P1.rot, d.data());
     VectorDistance(trans.data(), P1.trans.data(), d.data() + 3);
@@ -256,7 +256,7 @@ class Pose {
 
   //Get the distance in global space between two poses. Ordered [drot; dtrans]
   //This requires more computation than distance, but is accurate in the presence of large rotational differences
-  Eigen::Matrix<T, 6, 1> distanceGlobal(Pose<T> P1) const {
+  Eigen::Matrix<T, 6, 1> distanceGlobal(const Pose<T> &P1) const {
     Eigen::Matrix<T, 6, 1> d;
     QuatDistanceGlobal(rot, P1.rot, d.data());
     VectorDistance(trans.data(), P1.trans.data(), d.data() + 3);
