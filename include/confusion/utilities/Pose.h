@@ -238,14 +238,14 @@ public:
 
 	//Interpolate between two poses. t is in [0,1], where 0 would return this,
 	//and 1 would return P1. Quaternions interpolated using slerp.
-	Pose<T> interpolate(T t, Pose<T> P1) {
+	Pose<T> interpolate(T t, Pose<T> P1) const {
 		Pose<T> Pout;
 		Pout.trans = trans + (P1.trans - trans) * t;
 		Pout.rot = slerp(rot, P1.rot, t);
 		return Pout;
 	}
 
-	Eigen::Matrix<T,4,4> toTransformationMatrix() {
+	Eigen::Matrix<T,4,4> toTransformationMatrix() const {
 		Eigen::Matrix<T,4,4> tmat;
 		tmat.template topLeftCorner<3,3>() = rot.toRotationMatrix();
 		tmat.template topRightCorner<3,1>() = trans;
