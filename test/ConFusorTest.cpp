@@ -281,8 +281,8 @@ void runConFusor(std::deque<std::shared_ptr<ImuMeas>>& imuMeasVec,
 
 
 
-//TEST(ConFusorTest, ShouldPass) {
-void conFusorTest() {
+TEST(ConFusorTest, ShouldPass) {
+//void conFusorTest() {
 	ros::Time::init();
 
 	//Set the io file paths
@@ -345,8 +345,10 @@ int main(int argc, char **argv) {
 	srand(time(NULL));
 	std::cout.precision(12);
     testing::InitGoogleTest(&argc, argv);
-	conFusorTest();
-    return 0;
-//    return RUN_ALL_TESTS();
+
+//	conFusorTest();
+//    return 0;
+
+    return RUN_ALL_TESTS();
 }
 
