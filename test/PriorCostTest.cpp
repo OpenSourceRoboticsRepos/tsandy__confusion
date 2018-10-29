@@ -15,8 +15,9 @@
  */
 
 
-//#define OPT_DEBUG
-//#define PRINT_PRIOR_COST
+#define DEBUG_PRIOR
+#define PRINT_PRIOR_COST
+#define COST_DEBUG
 
 #include <gtest/gtest.h>
 #include "confusion/Parameter.h"
@@ -249,11 +250,11 @@ TEST(priorCostTest, ShouldPass) {
 		staticParameters.getParameter(param2data.data())->addToProblem(&problem);
 		staticParameters.getParameter(paramPose.trans.data())->addToProblem(&problem);
 		staticParameters.getParameter(paramPose.rot.coeffs().data())->addToProblem(&problem);
-
+std::cout << "before solve" << std::endl;
 		//Solve
 		ceres::Solver::Summary summary;
 		Solve(options, &problem, &summary);
-
+std::cout << "after solve" << std::endl;
 //		std::cout << summary.FullReport() << std::endl;
 
 		//The parameters should get back to the marginalized values
