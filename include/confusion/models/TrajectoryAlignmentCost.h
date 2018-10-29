@@ -1,3 +1,19 @@
+/*
+ * Copyright 2018 Timothy Sandy
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
 #ifndef CONFUSION_TRAJECTORY_ALIGNMENTCOST_H
 #define CONFUSION_TRAJECTORY_ALIGNMENTCOST_H
 
@@ -7,11 +23,15 @@
 
 namespace confusion {
 
+/**
+ * A timed pose measurement
+ */
 struct TrajectoryPoint {
   TrajectoryPoint(const double& t, const Pose<double>& pose): t_(t), pose_(pose) { }
 
   double t() const { return t_; }
-  Pose<double> pose() const { return pose_; }
+  Pose<double> &pose() { return pose_; }
+  const Pose<double> &pose() const { return pose_; }
 
  protected:
   double t_;
@@ -19,7 +39,7 @@ struct TrajectoryPoint {
 };
 
 /**
- * Computes the calibration which aligns two estimated trajectories of frame i wrt frame w.
+ * Computes the offsets to align two trajectories of frame i wrt frame w.
  * Quantities calibrated are:
  * T_wref_wmeas : Pose of the reference world frame with respect to the measurement world frame
  * T_imeas_iref : Pose of the reference target frame with respect to the measurement target frame
@@ -40,8 +60,6 @@ public:
 		std::cout << "TrajectoryAlignmentCost created for t=" << t << std::endl;
 #endif
 	}
-
-	//~TrajectoryAlignmentCost() {}
 
 	template <typename T>
 	bool operator()(T const* t_wmeas_imeas_, T const* q_wmeas_imeas_,

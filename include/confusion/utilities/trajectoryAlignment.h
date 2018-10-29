@@ -1,14 +1,23 @@
 /*
- * trajectoryAlignment.h
+ * Copyright 2018 Timothy Sandy
  *
- *  Created on: Nov 27, 2017
- *      Author: tim
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
  */
 
 #ifndef CONFUSION_TRAJECTORYALIGNMENT_H_
 #define CONFUSION_TRAJECTORYALIGNMENT_H_
 
-#include <ros/ros.h>
+//#include <ros/ros.h>
 #include <ceres/ceres.h>
 #include "confusion/utilities/Pose.h"
 #include "confusion/utilities/ceres_utils.h"
@@ -16,10 +25,6 @@
 #include "confusion/models/TrajectoryAlignmentCost.h"
 
 namespace confusion {
-
-//Fit two estimated trajectories to eachother
-//Templated on type to support different child classes of ImuState
-//This assumes that the alignment is already roughly correct
 
 class AlignTrajCallback : public ceres::IterationCallback {
  public:
@@ -43,9 +48,9 @@ class AlignTrajCallback : public ceres::IterationCallback {
     sum_error.setZero();
 
     //Allow the user to terminate the optimization if desired
-    if (!ros::ok())
-      return ceres::SOLVER_ABORT;
-    else
+//    if (!ros::ok())
+//      return ceres::SOLVER_ABORT;
+//    else
       return ceres::SOLVER_CONTINUE;
   }
 
@@ -58,39 +63,58 @@ class AlignTrajCallback : public ceres::IterationCallback {
   int count = 0;
 };
 
+//todo Make this a class with initialize, optimize, post-process, etc functions
+//todo Remove the error output arguments in the cost and optionally get the residuals after solving via problem::Evaluate
+/**
+ * Find the spacial and temporal offsets to align two estimated trajectories. Quantities optimized for are:
+ * T_wref_wmeas : Pose of the reference world frame with respect to the measurement world frame
+ * T_imeas_iref : Pose of the reference target frame with respect to the measurement target frame
+ * dt : Time offset between the two trajectories (t_ref = t_meas + dt)
+ * scale : Scale difference between the two trajectories
+ * The user can specify which parameters should be solved for. When all parameters are being solved for it is assumed
+ * that a good initial value for T_imeas_iref is passed. T_wref_wmeas and dt are initialized using the start of the
+ * passed trajectories.
+ * @param referenceTrajectory
+ * @param measuredTrajectory
+ * @param optWorldFrames Flags indicating which parameters should be optimized
+ * @param optTargetFrames
+ * @param optTimeDelay
+ * @param optScale
+ * @param refDropTime Ignore measurement poses that do not have a corresponding reference pose within this neighboring time window
+ * @param T_wref_wmeas Resulting world frame offset
+ * @param T_imeas_iref Resulting target frame offset -- A good initial value should be passed (will be Identity when the same target frame is considered in both trajectories)
+ * @param delta_t Resulting time offset -- Initialized using the first timestamp of each trajectory
+ * @param scale Resulting scale factor
+ * @param trans_stddev To set the relative weighting of trans/rot errors
+ * @param rot_stddev
+ * @param errors_ The final error values can be optionally output to this matrix for post-processing and analysis
+ * @param lossCoeff Cauchy loss coefficient used for outlier rejection (optional)
+ * @return referenceTrajectory with the resulting offsets applied
+ */
 std::vector<TrajectoryPoint> alignTrajectory(std::vector<TrajectoryPoint> &referenceTrajectory,
                                              std::vector<TrajectoryPoint> &measuredTrajectory,
                                              bool optWorldFrames,         //Specify which parameters should be solved for
                                              bool optTargetFrames,
                                              bool optTimeDelay,
                                              bool optScale,
-                                             double refDropTime,          //Ignore measurement poses that do not have a corresponding reference pose within this neighboring time window
-                                             Pose<double> &T_wref_wmeas,  //Resulting world frame offset
-                                             Pose<double> &T_imeas_iref,  //Resulting target frame offset
-                                             double &delta_t,             //Resulting time offset
-                                             double &scale,               //Resulting scale factor
-                                             const double trans_stddev,   //To set the relative weighting of trans/rot errors
+                                             double refDropTime,          //
+                                             Pose<double> &T_wref_wmeas,  //
+                                             Pose<double> &T_imeas_iref,  //
+                                             double &delta_t,             //
+                                             double &scale,
+                                             const double trans_stddev,
                                              const double rot_stddev,
                                              Eigen::MatrixXd *errors_ = NULL,
-                                             double *lossCoeff = NULL,
-                                             int startIndex = -1, //Allows the user to calibrate over a smaller portion of the measured trajectory
-                                             int endIndex = -1) {
+                                             double *lossCoeff = NULL) {
   //Set the measurement weightings
   double w_igps_trans = 1.0 / trans_stddev;
   double w_igps_rot = 1.0 / rot_stddev;
 
+  //Initialize the time offset using the first timestamps from each trajectory
+  delta_t = measuredTrajectory.front().t() - referenceTrajectory.front().t();
+
   //Initialize the world relative transformation using the first measurement
-  if (optWorldFrames) {
-    int refIndex = 0;
-    while (refIndex < referenceTrajectory.size() - 1
-        && referenceTrajectory[refIndex].t() < measuredTrajectory.front().t() - delta_t)
-      ++refIndex;
-    T_wref_wmeas =
-        referenceTrajectory.front().pose() * T_imeas_iref.inverse() * measuredTrajectory.front().pose().inverse();
-    T_wref_wmeas.print("T_wref_wmeas init");
-    std::cout << "World relative pose initialited using ref measurement at index " << refIndex << " from "
-              << referenceTrajectory.size() << std::endl;
-  }
+  T_wref_wmeas = referenceTrajectory.front().pose() * T_imeas_iref.inverse() * measuredTrajectory.front().pose().inverse();
 
   //Bins for errors
   Eigen::Matrix<double, 6, 1> sum_error_vec;
@@ -114,14 +138,15 @@ std::vector<TrajectoryPoint> alignTrajectory(std::vector<TrajectoryPoint> &refer
   options.callbacks.push_back(&callback);
   options.update_state_every_iteration = true;
 
-  //Create the igps costs
+  //Create the alignment costs
+  int numCosts = 0;
   for (int i = 0; i < measuredTrajectory.size(); i++) {
-    if ((startIndex >= 0 && i < startIndex) || (endIndex >= 0 && i >= endIndex)) {
-//			std::cout << "Ignoring measurement state " << i << "; startIndex: " << startIndex << std::endl;
-      continue;
-    }
+//    if ((startIndex >= 0 && i < startIndex) || (endIndex >= 0 && i >= endIndex)) {
+////			std::cout << "Ignoring measurement state " << i << "; startIndex: " << startIndex << std::endl;
+//      continue;
+//    }
 
-    ceres::CostFunction *igps_cf = new
+    ceres::CostFunction *cf = new
         ceres::AutoDiffCostFunction<TrajectoryAlignmentCost, 6, 3, 4, 3, 4, 3, 4, 1, 1>(new
                   TrajectoryAlignmentCost(referenceTrajectory,
                                           measuredTrajectory[i].t(),
@@ -132,7 +157,7 @@ std::vector<TrajectoryPoint> alignTrajectory(std::vector<TrajectoryPoint> &refer
                                           errors.data() + 6 * i));
 
     if (lossCoeff) {
-      problem.AddResidualBlock(igps_cf, new ceres::CauchyLoss(*lossCoeff),
+      problem.AddResidualBlock(cf, new ceres::CauchyLoss(*lossCoeff),
                                measuredTrajectory[i].pose().trans.data(),
                                measuredTrajectory[i].pose().rot.coeffs().data(),
                                T_wref_wmeas.trans.data(),
@@ -142,7 +167,7 @@ std::vector<TrajectoryPoint> alignTrajectory(std::vector<TrajectoryPoint> &refer
                                &delta_t,
                                &scale);
     } else {
-      problem.AddResidualBlock(igps_cf, NULL,
+      problem.AddResidualBlock(cf, NULL,
                                measuredTrajectory[i].pose().trans.data(),
                                measuredTrajectory[i].pose().rot.coeffs().data(),
                                T_wref_wmeas.trans.data(),
@@ -156,7 +181,11 @@ std::vector<TrajectoryPoint> alignTrajectory(std::vector<TrajectoryPoint> &refer
     //Set the imu poses constant
     problem.SetParameterBlockConstant(measuredTrajectory[i].pose().trans.data());
     problem.SetParameterBlockConstant(measuredTrajectory[i].pose().rot.coeffs().data());
+
+    ++numCosts;
   }
+
+  std::cout << "Added " << numCosts << " costs to the optimization problem" << std::endl;
 
   if (!optWorldFrames) {
     problem.SetParameterBlockConstant(T_wref_wmeas.trans.data());
