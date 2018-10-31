@@ -18,12 +18,11 @@
 #define CONFUSION_ROTATION_UTILS_H_
 
 #include <Eigen/Geometry>
-//#include <ceres/ceres.h>
 
 
 namespace confusion {
 
-inline Eigen::Vector3d quat_to_rpy(Eigen::Quaterniond quat) {
+inline Eigen::Vector3d quat_to_rpy(const Eigen::Quaterniond &quat) {
   Eigen::Matrix3d rotMat = quat.toRotationMatrix();
   return rotMat.eulerAngles(0, 1, 2);
 }
@@ -37,7 +36,7 @@ inline Eigen::Quaterniond rpy_to_quat(double roll, double pitch, double yaw) {
   return Eigen::Quaterniond(rot_mat);
 }
 
-inline Eigen::Quaterniond rpy_to_quat(Eigen::Vector3d rpy) {
+inline Eigen::Quaterniond rpy_to_quat(const Eigen::Vector3d &rpy) {
   Eigen::Matrix3d rot_mat;
   rot_mat = Eigen::AngleAxisd(rpy(0), Eigen::Vector3d::UnitX())
       * Eigen::AngleAxisd(rpy(1), Eigen::Vector3d::UnitY())
@@ -54,7 +53,7 @@ inline Eigen::Quaterniond rpy_to_quat(Eigen::Vector3d rpy) {
  * @return Gravity vector 3x[m/sec2]
  */
 template<typename T>
-inline Eigen::Matrix<T, 3, 1> gravityVec(T const *r, const T g_mag) {
+inline Eigen::Matrix<T, 3, 1> gravityVec(T const *r, const T &g_mag) {
   Eigen::Matrix<T, 3, 1> g;
   T cos_r1 = cos(r[1]);
   g(0) = sin(r[1]) * g_mag;
@@ -69,7 +68,7 @@ inline Eigen::Matrix<T, 3, 1> gravityVec(T const *r, const T g_mag) {
  * @param g_mag
  * @return
  */
-inline Eigen::Matrix<double, 3, 2> gravityVec_jacob(double const *r, const double g_mag) {
+inline Eigen::Matrix<double, 3, 2> gravityVec_jacob(double const *r, const double &g_mag) {
   Eigen::Matrix<double, 3, 2> dg_dr;
   dg_dr << 0.0, cos(r[1]) * g_mag,
       -cos(r[0]) * cos(r[1]) * g_mag, sin(r[0]) * sin(r[1]) * g_mag,
@@ -437,7 +436,7 @@ inline Eigen::Matrix<double, 4, 2> quaternionBoxPlusJacobFixedYaw(const Eigen::Q
 
 //This was copied from Eigen/Quaternion.h because it didn't work with ceres::Jet datatypes.
 template<typename T>
-inline Eigen::Quaternion<T> slerp(const Eigen::Quaternion<T> q0, const Eigen::Quaternion<T> q1, const T t) {
+inline Eigen::Quaternion<T> slerp(const Eigen::Quaternion<T> &q0, const Eigen::Quaternion<T> &q1, const T &t) {
   using std::acos;
   using std::sin;
   using std::abs;
@@ -472,7 +471,7 @@ inline Eigen::Quaternion<T> slerp(const Eigen::Quaternion<T> q0, const Eigen::Qu
  * \param omega Angular velocity of the body
  */
 template<typename T>
-inline Eigen::Matrix<T, 4, 1> calulateDqDt(Eigen::Quaternion<T> q, Eigen::Matrix<T, 3, 1> omega) {
+inline Eigen::Matrix<T, 4, 1> calulateDqDt(const Eigen::Quaternion<T> &q, const Eigen::Matrix<T, 3, 1> &omega) {
   Eigen::Quaternion<T> omega_(T(0.0), omega(0), omega(1), omega(2));
 
   //todo Could save a few multiplications by using the quatproduct jacobian directly so I can avoid the omega_.w computations
@@ -491,7 +490,7 @@ inline Eigen::Matrix<T, 4, 1> calulateDqDt(Eigen::Quaternion<T> q, Eigen::Matrix
  *
  * \param w_pos_a_b Position of frame b with respect to frame a, expressed in frame w
  */
-inline Eigen::Matrix<double, 6, 6> rigidBodyVelocityTransform(Eigen::Vector3d w_pos_a_b) {
+inline Eigen::Matrix<double, 6, 6> rigidBodyVelocityTransform(const Eigen::Vector3d &w_pos_a_b) {
   Eigen::Matrix<double, 6, 6> VT(Eigen::Matrix<double, 6, 6>::Identity());
   Eigen::Matrix<double, 3, 3> t_cross;
   t_cross << 0.0, -w_pos_a_b(2), w_pos_a_b(1),

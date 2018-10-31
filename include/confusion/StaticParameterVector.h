@@ -45,7 +45,7 @@ class StaticParameterVector {
   //	size_t localSize() const { return priorLocalSize_; }
   size_t numParameters() const { return parameterMap_.size(); }
 
-  void addParameter(confusion::Parameter param) {
+  void addParameter(const confusion::Parameter &param) {
     parameterMap_.emplace(std::make_pair(param.data_, param));
 //		parameterMap_[param.data_] = param;
     globalSize_ += param.size();

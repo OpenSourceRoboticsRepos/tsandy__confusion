@@ -55,12 +55,12 @@ void ConFusor::addUpdateMeasurement(std::shared_ptr<UpdateMeasurement> updateMea
   measurementManager_.addUpdateMeasurement(updateMeasurement);
 }
 
-void ConFusor::addProcessMeasurements(std::vector<std::shared_ptr<ProcessMeasurement>> processMeasurements) {
+void ConFusor::addProcessMeasurements(const std::vector<std::shared_ptr<ProcessMeasurement>> &processMeasurements) {
   for (const auto &processMeas: processMeasurements)
     measurementManager_.addProcessMeasurement(processMeas);
 }
 
-void ConFusor::addUpdateMeasurements(std::vector<std::shared_ptr<UpdateMeasurement>> updateMeasurements) {
+void ConFusor::addUpdateMeasurements(const std::vector<std::shared_ptr<UpdateMeasurement>> &updateMeasurements) {
   for (const auto &updateMeas: updateMeasurements)
     measurementManager_.addUpdateMeasurement(updateMeas);
 }
@@ -69,7 +69,7 @@ bool ConFusor::assignMeasurements() {
   return measurementManager_.assignMeasurements(stateVector_, staticParameters_);
 }
 
-void ConFusor::addStaticParameter(Parameter param) {
+void ConFusor::addStaticParameter(const Parameter &param) {
   //Add the new parameter
   staticParameters_.addParameter(param);
 }
@@ -535,7 +535,7 @@ void ConFusor::stopTracking(StateVector *statesOut) {
   priorConstraint_.check();
 }
 
-void ConFusor::setStaticParamsConstant(std::vector<double *> parameterAddresses) {
+void ConFusor::setStaticParamsConstant(const std::vector<double *> &parameterAddresses) {
   std::vector<std::pair<int, int>> segmentPositionAndSize;
   int dimToMarginalize = 0;
   std::vector<Parameter *> parametersForMarg;
@@ -590,7 +590,7 @@ void ConFusor::setStaticParamsConstant(std::vector<double *> parameterAddresses)
 }
 
 //Note that the measurements will need to handle the removal of these parameters themselves. They will not be notified of the removal.
-void ConFusor::removeStaticParameters(std::vector<double *> parameterAddresses) {
+void ConFusor::removeStaticParameters(const std::vector<double *> &parameterAddresses) {
   //Make sure the parameters are not in the prior constraint
   setStaticParamsConstant(parameterAddresses);
 

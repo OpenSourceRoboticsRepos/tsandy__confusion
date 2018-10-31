@@ -20,6 +20,7 @@
 
 #include <iostream>
 #include <Eigen/Geometry>
+#include <Eigen/StdVector>
 #include <confusion/utilities/rotation_utils.h>
 #include <confusion/utilities/distances.h>
 
@@ -42,6 +43,8 @@ template<typename T>
 class Pose {
  public:
   EIGEN_MAKE_ALIGNED_OPERATOR_NEW
+
+  typedef std::vector<confusion::Pose<T>,Eigen::aligned_allocator<confusion::Pose<T>>> Vector;
 
   /**
    * Construct from raw elements of the pose (translation and quaternion)
@@ -78,8 +81,13 @@ class Pose {
     rot = Eigen::Quaternion<T>(rotMat);
   }
 
-  Pose() { }
-//      : trans(T(0.0), T(0.0), T(0.0)), rot(T(1.0), T(0.0), T(0.0), T(0.0)) {}
+  /**
+   * Default constructor initializes to Identity
+   */
+  Pose() {
+    trans.setZero();
+    rot.setIdentity();
+  }
 
   //Allows for easy conversion from double to ceres::Jet types, but not vice-versa
   template<typename OtherT>

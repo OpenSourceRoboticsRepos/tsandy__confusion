@@ -74,7 +74,7 @@ inline Eigen::Quaterniond RosMsgToQuaternion(const geometry_msgs::Quaternion& ms
 	return quat;
 }
 
-inline geometry_msgs::Pose getMsg(Pose<double> T) {
+inline geometry_msgs::Pose getMsg(const Pose<double> &T) {
 	geometry_msgs::Pose msg;
 	msg.position.x = T.trans[0];
 	msg.position.y = T.trans[1];
@@ -86,8 +86,8 @@ inline geometry_msgs::Pose getMsg(Pose<double> T) {
 	return msg;
 }
 
-inline geometry_msgs::PoseStamped getMsg(Pose<double> T, std::string frame_id,
-		ros::Time stamp) {
+inline geometry_msgs::PoseStamped getMsg(const Pose<double> &T, const std::string &frame_id,
+										 const ros::Time &stamp) {
 	geometry_msgs::PoseStamped msg;
 	msg.header.stamp = stamp;
 	msg.header.frame_id = frame_id;
@@ -101,27 +101,27 @@ inline geometry_msgs::PoseStamped getMsg(Pose<double> T, std::string frame_id,
 	return msg;
 }
 
-inline geometry_msgs::PoseStamped getMsg(Pose<double> T, std::string frame_id) {
+inline geometry_msgs::PoseStamped getMsg(const Pose<double> &T, const std::string &frame_id) {
 	return getMsg(T, frame_id, ros::Time::now());
 }
 
-inline Pose<double> getPoseFromMsg(geometry_msgs::Pose msg) {
+inline Pose<double> getPoseFromMsg(const geometry_msgs::Pose &msg) {
 	return Pose<double>(msg.position.x, msg.position.y, msg.position.z,
 			msg.orientation.w, msg.orientation.x, msg.orientation.y, msg.orientation.z);
 }
-inline Pose<double> getPoseFromMsg(geometry_msgs::Transform msg) {
+inline Pose<double> getPoseFromMsg(const geometry_msgs::Transform &msg) {
 	return Pose<double>(msg.translation.x, msg.translation.y, msg.translation.z,
 			msg.rotation.w, msg.rotation.x, msg.rotation.y, msg.rotation.z);
 }
 
-inline tf::StampedTransform getTfStampedMsg(Pose<double> T_a_b, std::string parentFrameId, std::string childFrameId) {
+inline tf::StampedTransform getTfStampedMsg(const Pose<double> &T_a_b, const std::string &parentFrameId, const std::string &childFrameId) {
   tf::Transform transform;
   transform.setOrigin(tf::Vector3(T_a_b.trans(0), T_a_b.trans(1), T_a_b.trans(2)));
   transform.setRotation(tf::Quaternion(T_a_b.rot.x(), T_a_b.rot.y(), T_a_b.rot.z(), T_a_b.rot.w())); //Careful! Order is x,y,z,w
   return tf::StampedTransform(transform, ros::Time::now(), parentFrameId, childFrameId);
 }
 
-inline nav_msgs::Odometry getOdometryMsg(double t, Pose<double> T_w_i,
+inline nav_msgs::Odometry getOdometryMsg(const double &t, const Pose<double> &T_w_i,
 		Eigen::Vector3d angVel, Eigen::Vector3d linVel) {
 	nav_msgs::Odometry msg;
 	msg.header.stamp = ros::Time(t);
@@ -138,7 +138,7 @@ inline nav_msgs::Odometry getOdometryMsg(double t, Pose<double> T_w_i,
 }
 
 //todo Also output a timestamp somehow?
-inline std_msgs::Float64MultiArray matrixToRosMsg(std::string topic, Eigen::MatrixXd mat,
+inline std_msgs::Float64MultiArray matrixToRosMsg(const std::string &topic, const Eigen::MatrixXd &mat,
 		std::string label = "") {
 	int cols = mat.cols();
 	int rows = mat.rows();
@@ -163,8 +163,8 @@ inline std_msgs::Float64MultiArray matrixToRosMsg(std::string topic, Eigen::Matr
 	return msg;
 }
 
-inline std_msgs::Float64MultiArray vectorToRosMsg(std::string topic, Eigen::VectorXd vec,
-		double stamp, std::string label = "") {
+inline std_msgs::Float64MultiArray vectorToRosMsg(const std::string &topic, const Eigen::VectorXd &vec,
+												  const double &stamp, std::string label = "") {
 	int size = vec.size()+1;
 
 	std_msgs::Float64MultiArray msg;

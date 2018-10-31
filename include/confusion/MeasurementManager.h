@@ -88,22 +88,12 @@ class MeasurementManager {
   std::mutex measMtx;
 
  private:
-//	int recursionDepth = 0;
-
   //We need an internal function to allow for an internal recursion without re-acquiring the mutex
   //It is assumed that measurements of each type arrive sequentially
   //States can only be created progressing in time
   //Return true if a new state or measurements were added
   void assignMeasurementsInternal(StateVector &stateVector, StaticParameterVector &staticParameters, bool &res) {
-
-//	    recursionDepth++;
-//	    if (recursionDepth > 100) {
-//  	// ! Do not decrease recursion depth here, so that all functions return an error and do not go into an infinite loop.
-//	    	std::cout << "ERROR: Hit maximum recursion depth in measurementManager!" << std::endl;
-//	        return;
-//	    }
-
-//		//todo Switch to only adding process measurements when a new state is created?
+		//todo Switch to only adding process measurements when a new state is created?
     //Initialize the first state from update measurements
     //Wait until there has been at least one of each process type received before creating the first state
     if (!stateVector.firstStateInitialized) {
@@ -145,7 +135,6 @@ class MeasurementManager {
 
       //If an update measurement was not found following the first process meas, wait for more measurements
       if (!validUpdateMeasFound) {
-//			    recursionDepth--;
         return;
       }
 
@@ -168,7 +157,6 @@ class MeasurementManager {
 
       //If the first state wasn't initialized, we need to wait for the arrival of more measurements
       if (!stateVector.firstStateInitialized) {
-//				recursionDepth--;
         return;
       }
     }
@@ -323,16 +311,12 @@ class MeasurementManager {
 #endif
           ++stateVector.updateMeasStateIndex[i];
 
-          //Recursively add new measurements with the new state
-//						addMeasurements(processMeasBuffer_, updateMeasBuffer_);
           assignMeasurementsInternal(stateVector, staticParameters, res);
-//					recursionDepth--;
           return;
         } else {
 #ifdef DEBUG_MEAS_MAN
           std::cout << "Attempt to createNextState was not accepted" << std::endl;
 #endif
-//					recursionDepth--;
           return;
         }
       }
@@ -341,7 +325,6 @@ class MeasurementManager {
     std::cout << "assignMeasurements returning " << res << std::endl;
 #endif
 
-//		recursionDepth--;
     return;
   }
 };

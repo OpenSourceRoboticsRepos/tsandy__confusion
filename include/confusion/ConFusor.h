@@ -76,7 +76,7 @@ class ConFusor {
    *
    * @param Vector of shared pointers to the measurements
    */
-  void addProcessMeasurements(std::vector<std::shared_ptr<ProcessMeasurement>> processMeasurements);
+  void addProcessMeasurements(const std::vector<std::shared_ptr<ProcessMeasurement>> &processMeasurements);
   /**
    * Add a new set of process measurement to the ConFusor. It will be assigned to the
    * appropriate state the next time assignMeasurements() is called. The
@@ -85,7 +85,7 @@ class ConFusor {
    *
    * @param Vector of shared pointers to the measurements
    */
-  void addUpdateMeasurements(std::vector<std::shared_ptr<UpdateMeasurement>> updateMeasurements);
+  void addUpdateMeasurements(const std::vector<std::shared_ptr<UpdateMeasurement>> &updateMeasurements);
 
   /**
    * @brief Set the solver options for the MHE optimization problems
@@ -129,7 +129,7 @@ class ConFusor {
    * calling Parameter::setInitialConstraintWeighting on the passed parameter.
    * @param param The Parameter to be added to the MHE problem
    */
-  void addStaticParameter(Parameter param);
+  void addStaticParameter(const Parameter &param);
 
   /**
    * @brief Solve the MHE problem. ConFusor::assignMeasurements should be called
@@ -168,7 +168,7 @@ class ConFusor {
    *
    * @param parameters The static parameters to be set constant
    */
-  void setStaticParamsConstant(std::vector<double *> parameters);
+  void setStaticParamsConstant(const std::vector<double *> &parameters);
 
   /**
    * @brief Remove the desired parameters from the MHE problem
@@ -180,7 +180,7 @@ class ConFusor {
    *
    * @param parameters The static parameters to be removed
    */
-  void removeStaticParameters(std::vector<double *> parameters);
+  void removeStaticParameters(const std::vector<double *> &parameters);
 
   /**
    * @brief Remove a state from the batch by throwing out the update

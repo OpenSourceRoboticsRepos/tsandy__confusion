@@ -40,7 +40,7 @@ class Parameter {
    * @param constant If true, the parameter value will not be optimized
    * @param parameterization Pointer to an associated local parameterization. Set to nullptr when no local parameterization is used.
    */
-  Parameter(double *data, size_t size, std::string name, bool constant = false,
+  Parameter(double *data, const size_t &size, const std::string &name, bool constant = false,
             std::shared_ptr<LocalParameterizationBase> parameterization = nullptr) :
       data_(data), parameterization_(parameterization), size_(size), name_(name), constant_(constant) {
     if (parameterization_)
@@ -56,7 +56,7 @@ class Parameter {
    * @param name Name of the parameter (just used for diagnostics and in the Diagram class)
    * @param parameterization Pointer to an associated local parameterization. Set to nullptr when no local parameterization is used.
    */
-  Parameter(double *data, size_t size, std::string name,
+  Parameter(double *data, const size_t &size, const std::string &name,
             std::shared_ptr<LocalParameterizationBase> parameterization) :
       data_(data), parameterization_(parameterization), size_(size), name_(name), constant_(false) {
     if (parameterization_)
@@ -193,7 +193,7 @@ class Parameter {
 class FixedParameter {
   friend class PriorCost;
  public:
-  FixedParameter(Parameter paramIn) : size_(paramIn.size_), name_(paramIn.name_),
+  FixedParameter(Parameter &paramIn) : size_(paramIn.size_), name_(paramIn.name_),
                                       localSize_(paramIn.localSize_), constant_(paramIn.constant_),
                                       parameterization_(paramIn.parameterization_) {
     copyOfData_.resize(paramIn.size_);
