@@ -174,7 +174,7 @@ class ImuState : public confusion::State {
       T_w_t_init.rot = q_w_i_init * tagMeasPtr->T_c_i_.rot.conjugate() * T_c_t_init.rot;
       T_w_t_init.print("First tag pose IC");
 
-      int tag_index = tagVector_.size();
+      size_t tag_index = tagVector_.size();
       tagVector_.push_back(std::shared_ptr<confusion::Tag>(new confusion::Tag(tagMeasPtr->id_, T_w_t_init)));
       tagVector_.back()->initialized_ = true;
       tagIdMap_[tagMeasPtr->id_] = tag_index;

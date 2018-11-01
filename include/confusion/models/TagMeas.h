@@ -41,6 +41,8 @@ struct TagMeasCalibration {
 
 class Tag {
  public:
+  EIGEN_MAKE_ALIGNED_OPERATOR_NEW
+
   Tag(int tagId, const Pose<double> &T_w_t) : tagId_(tagId), T_w_t_(T_w_t) {}
   const int tagId_;
   Pose<double> T_w_t_;

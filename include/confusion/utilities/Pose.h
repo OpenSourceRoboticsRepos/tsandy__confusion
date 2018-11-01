@@ -203,30 +203,6 @@ class Pose {
     return v_out;
   }
 
-//	//Gives the spatial vector transformation matrix along with its derviative, given the velocity of the object
-//	//The returned matrix T transforms spatial velocities in the base frame to spatial velocities in the object frame
-//	//todo Not really clear what this is doing. Use with caution!
-//	void toSpatialVectorTransform(Eigen::Matrix<T,6,6>& T_in, Eigen::Matrix<T,6,6>& Td, const Eigen::Matrix<T,6,1>& xd) const {
-//
-//		Eigen::Matrix<T,3,3> w_cross;
-//		w_cross << 	0, -xd(2), xd(1),
-//					xd(2), 0, -xd(0),
-//					-xd(1), xd(0), 0;
-//
-//		Eigen::Matrix<T,3,3> Rinv = (rot.inverse()).toRotationMatrix();
-//
-//		T_in.block(0,0,3,3) = Rinv;
-//		T_in.block(0,3,3,3) = Eigen::Matrix<T,3,3>::Zero();
-//		T_in.block(3,0,3,3) = Eigen::Matrix<T,3,3>::Zero(); //-Rinv * d_cross;
-//		T_in.block(3,3,3,3) = Rinv;
-//
-//		//Robcogen Jacobians do not compute spatial velocities, but stacked rot and trans velocity vectors!
-//		Td.block(0,0,3,3) = Rinv * w_cross.transpose(); //dRotMat = w_cross * RotMat, so dRotMatInv = RotMatInv * w_crossTranspose
-//		Td.block(0,3,3,3) = Eigen::Matrix<T,3,3>::Zero();
-//		Td.block(3,0,3,3) = Eigen::Matrix<T,3,3>::Zero(); //-Rinv * w_cross.transpose() * d_cross - Rinv * v_cross;
-//		Td.block(3,3,3,3) = Rinv * w_cross.transpose();
-//	}
-
   /**
    * Convenience function to set the elemenets of the pose from a 4x4 homogeneous transform
    * @param transformation Transformation matrix (4x4)
