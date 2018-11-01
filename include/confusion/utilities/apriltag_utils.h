@@ -28,7 +28,7 @@
 namespace confusion {
 
 //This is copied from the apriltag version used in rcars because it was easier to understand
-Eigen::Matrix4d getRelativeTransform(const std::array<std::array<double, 2>, 4> corners, double tag_size,
+Eigen::Matrix4d getRelativeTransform(const std::array<std::array<double, 2>, 4> &corners, double tag_size,
                                      double fx, double fy, double cx, double cy) {
   std::vector<cv::Point3d> objPts;
   std::vector<cv::Point2d> imgPts;

@@ -91,42 +91,6 @@ class ImuState : public confusion::State {
     parameters_.emplace_back(confusion::Parameter(gyroBias_.data(), 3, "b_g"));
   }
 
-  //Initialize the pose from the tag measurement
-//	bool initFirstState(
-//			const std::vector<std::deque<std::shared_ptr<confusion::ProcessMeasurement>>>& processMeasBuffer,
-//			const std::vector<std::deque<std::shared_ptr<confusion::UpdateMeasurement>>>& updateMeasBuffer) {
-//std::cout << "here1" << std::endl;
-//		//Make sure that there are process measurements before the first state
-//		if (processMeasBuffer[0].empty())
-//			return false;
-//		else if (processMeasBuffer[0].back()->t() < updateMeasBuffer[0].front()->t())
-//			return false;
-////		else if (processMeasBuffer[0].front()->t() > updateMeasBuffer[0].front()->t()) {
-////			//Remove the update meas because there is no process meas preceeding it
-////			//todo Do this somewhere else because this might cause mismatches in the measurement handling!!
-////			updateMeasBuffer[0].pop_front();
-////			return false;
-////		}
-//std::cout << "here2" << std::endl;
-//		//Initialize the pose from the tag measurement
-//		auto tagMeasPtr = std::dynamic_pointer_cast<confusion::TagMeas>(updateMeasBuffer[0].front());
-//		t_ = tagMeasPtr->t();
-////std::cout << "tag_corners: " << tagMeasPtr->tagDetection_.corners[0][0] << "," << tagMeasPtr->tagDetection_.corners[0][1] << "; " << tagMeasPtr->tagDetection_.corners[3][0] << "," << tagMeasPtr->tagDetection_.corners[3][1] << std::endl;
-////std::cout << "projMat: " << tagMeasPtr->tagMeasCalibration_.projMat_ << std::endl;
-////std::cout << "tagSize: " << tagMeasPtr->tagMeasCalibration_.tagSize_ << std::endl;
-//		Eigen::Matrix4d T_c_t_mat = getRelativeTransform(tagMeasPtr->tagDetection_, tagMeasPtr->tagMeasCalibration_.tagSize_,
-//					tagMeasPtr->tagMeasCalibration_.projMat_(0,0), tagMeasPtr->tagMeasCalibration_.projMat_(1,1),
-//					tagMeasPtr->tagMeasCalibration_.projMat_(0,2), tagMeasPtr->tagMeasCalibration_.projMat_(1,2));
-////std::cout << "T_c_t_mat: " << T_c_t_mat << std::endl;
-//		T_w_i_ = tagMeasPtr->tag_->T_w_t_ * confusion::Pose<double>(T_c_t_mat).inverse() * tagMeasPtr->T_c_i_;
-//T_w_i_.print("T_w_i init");
-//		//Set everything else to zero
-//		angVel_.setZero();
-//		linVel_.setZero();
-//
-//		return true;
-//	}
-
   //Initialize the pose and the first tag pose from the acceleration and tag measurement assuming no sensor acceleration
   bool initFirstState(
       const std::vector<std::deque<std::shared_ptr<confusion::ProcessMeasurement>>> &processMeasBuffer,

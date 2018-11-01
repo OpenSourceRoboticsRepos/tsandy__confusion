@@ -256,13 +256,13 @@ void runConFusor(std::deque<std::shared_ptr<ImuMeas>>& imuMeasVec,
 	T_c_i.print("T_c_i");
 
 	std::vector<double> batchFusorStaticParameters = saveStaticParameterValues(batchFusor.staticParameters_);
-
+std::cout << "1" << std::endl;
 	EXPECT_EQ(conFusorStaticParameters.size(), batchFusorStaticParameters.size());
 	// Test static parameters are similar for ConFusor and BatchFusor
 	for (std::size_t i = 0; i < conFusorStaticParameters.size(); ++i) {
 		EXPECT_NEAR(conFusorStaticParameters[i], batchFusorStaticParameters[i], 0.1);
 	}
-
+std::cout << "2" << std::endl;
 	//Check that tag poses make sense
 	EXPECT_LT(fabs(tagVector[0]->T_w_t_.trans(0)), 1e-8);
 	EXPECT_LT(fabs(tagVector[0]->T_w_t_.trans(1)), 1e-8);
@@ -270,13 +270,17 @@ void runConFusor(std::deque<std::shared_ptr<ImuMeas>>& imuMeasVec,
 	for (int i=1; i<tagVector.size(); ++i) {
 		EXPECT_LT(fabs(tagVector[i]->T_w_t_.trans.norm()), 2.0);
 	}
-
+std::cout << "3" << std::endl;
 	//Check quaternion norms
 	EXPECT_LT(fabs(tagVector[0]->T_w_t_.rot.norm() - 1.0), 1e-6);
+std::cout << "3.1 n=" << tagVector.size() << std::endl;
 	EXPECT_LT(fabs(tagVector[1]->T_w_t_.rot.norm() - 1.0), 1e-6);
+std::cout << "3.2" << std::endl;
 	EXPECT_LT(fabs(T_c_i.rot.norm() - 1.0), 1e-6);
+std::cout << "3.3" << std::endl;
 	auto testState = std::dynamic_pointer_cast<ImuState>(statesOut[5]);
 	EXPECT_LT(fabs(testState->T_w_i_.rot.norm() - 1.0), 1e-6);
+std::cout << "4" << std::endl;
 }
 
 

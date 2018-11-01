@@ -102,14 +102,14 @@ void readTagPoses(const std::string &fname,
         } else
           poseData(i) = atof(token);
       }
-      tagVector.push_back(std::make_shared<confusion::Tag>(tagId,
+      tagVector.push_back(std::shared_ptr<confusion::Tag>(new confusion::Tag(tagId,
                                                            confusion::Pose<double>(poseData(0),
                                                                                    poseData(1),
                                                                                    poseData(2),
                                                                                    poseData(3),
                                                                                    poseData(4),
                                                                                    poseData(5),
-                                                                                   poseData(6))));
+                                                                                   poseData(6)))));
       tagVector.back()->T_w_t_.rot.normalize();
       tagVector.back()->initialized_ = true;
       std::cout << "Initialized tag " << tagId << " to:";

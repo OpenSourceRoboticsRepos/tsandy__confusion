@@ -41,7 +41,7 @@ struct TagMeasCalibration {
 
 class Tag {
  public:
-  Tag(int tagId, Pose<double> T_w_t) : tagId_(tagId), T_w_t_(T_w_t) {}
+  Tag(int tagId, const Pose<double> &T_w_t) : tagId_(tagId), T_w_t_(T_w_t) {}
   const int tagId_;
   Pose<double> T_w_t_;
   bool initialized_ = false;
@@ -63,7 +63,7 @@ class TagCost {
 
 class TagMeas : public UpdateMeasurement {
  public:
-  TagMeas(double t, const int id, const std::array<std::array<double, 2>, 4> corners, Pose<double> &T_c_i,
+  TagMeas(double t, const int id, const std::array<std::array<double, 2>, 4> &corners, Pose<double> &T_c_i,
           const TagMeasCalibration &tagMeasCalibration, int measurementType = 0, int startingStateParamIndex = 0) :
       UpdateMeasurement(measurementType, t, "Tag", false), id_(id), corners_(corners),
       T_c_i_(T_c_i), tagMeasCalibration_(tagMeasCalibration), tag_(nullptr), startingStateParamIndex_(startingStateParamIndex) {}

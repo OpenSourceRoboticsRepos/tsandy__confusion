@@ -250,7 +250,7 @@ class PriorConstraint {
   }
 
   confusion::PriorCost *createPriorCost() {
-    priorCostPtr = std::make_shared<confusion::PriorCost>(marginalizedParams_, priorCostWeighting_, priorErrorOffset_);
+    priorCostPtr = std::shared_ptr<confusion::PriorCost>(new confusion::PriorCost(marginalizedParams_, priorCostWeighting_, priorErrorOffset_));
 
     //Activate the parameters linked to the prior constraint
     for (auto &p: statePriorParameters_)

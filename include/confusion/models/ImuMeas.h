@@ -35,8 +35,6 @@ struct ImuCalibration {
 
 class ImuMeas : public ProcessMeasurement {
  public:
-  EIGEN_MAKE_ALIGNED_OPERATOR_NEW
-
   ImuMeas(): ProcessMeasurement(0, 0.0) { }
 
   ImuMeas(double t, Eigen::Vector3d& a_in, Eigen::Vector3d& w_in,
