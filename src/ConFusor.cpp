@@ -504,7 +504,10 @@ void ConFusor::stopTracking(StateVector* statesOut) {
 	priorConstraint_.check();
 	if (priorConstraint_.priorParameterLocalSize_ != Hstar_lastStateMarg_.rows()) {
 		std::cout << "ERROR in ConFusor::stopTracking: The prior parameter size does"
-				" not match the size of Hstart. Cannot stop and restart tracking!" << std::endl;
+				" not match the size of Hstar. Cannot stop and restart tracking! "
+				"priorConstraintParameterSize=" << priorConstraint_.priorParameterLocalSize_ <<
+				"; HstarParameterSize=" << Hstar_lastStateMarg_.rows() << std::endl;
+		return;
 	}
 
 	//Remove the state portion of the prior constraint

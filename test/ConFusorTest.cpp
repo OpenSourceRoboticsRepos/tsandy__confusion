@@ -25,7 +25,6 @@
 #include <boost/property_tree/info_parser.hpp>
 
 #include <Eigen/Core>
-
 #include <gtest/gtest.h>
 
 #include <ros/ros.h>
@@ -43,10 +42,10 @@
 #include "confusion/StaticParameterVector.h"
 
 #include "confusion/utilities/apriltag_utils.h"
-#include "include_test/ImuState.h"
+#include "confusion/examples/ImuState.h"
 #include "confusion/models/TagMeas.h"
 #include "include_test/io_utils.h"
-#include "include_test/SolverParameters.h"
+#include "confusion/examples/SolverParameters.h"
 
 using namespace confusion;
 

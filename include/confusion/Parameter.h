@@ -162,7 +162,7 @@ public:
 	 * Set the parameter to be optimized, starting from the creation of the next
 	 * optimization problem.
 	 */
-	void unsetConstant() { constant_ = true; }
+	void unsetConstant() { constant_ = false; }
 
 	const size_t size() const { return size_; }
 	const size_t localSize() const { return localSize_; }

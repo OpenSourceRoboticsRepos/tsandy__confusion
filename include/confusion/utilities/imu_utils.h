@@ -17,12 +17,12 @@
 #ifndef INCLUDE_CONFUSION_IMU_UTILS_H_
 #define INCLUDE_CONFUSION_IMU_UTILS_H_
 
-#include "confusion/utilities/Pose.h"
-#include "confusion/utilities/rotation_utils.h"
-//#include "confusion/utilities/ceres_utils.h"
 #include <deque>
 #include <Eigen/Core>
+#include "confusion/utilities/Pose.h"
+#include "confusion/utilities/rotation_utils.h"
 #include "confusion/ProcessMeasurement.h"
+#include "confusion/models/ImuMeas.h"
 
 namespace confusion {
 
@@ -382,50 +382,9 @@ void propagate_v(Eigen::Matrix<T,3,1>& v, const Eigen::Quaternion<T>& q,
 	dv1_dgw *= dt;
 }
 
-struct ImuCalibration {
-	bool imu_use_loss_func = false;
-	double imu_loss_coeff = 0.0;
-	Eigen::Matrix<double,12,12> cov_imu_nominal_;
-	double gravityMagnitude_;
-	Eigen::Vector3d g_w_;
-};
 
 
-class ImuMeas : public ProcessMeasurement {
-public:
-	ImuMeas(double t, Eigen::Vector3d& a_in, Eigen::Vector3d& w_in,
-			ImuCalibration& imuCalibration, Eigen::Vector2d& gravity_rot, int measurementType = 0):
-		ProcessMeasurement(measurementType, t), a_(a_in), w_(w_in),
-		imuCalibration_(imuCalibration), gravity_rot_(gravity_rot) { }
 
-	ImuMeas& operator=(const ImuMeas& meas) {
-		if(this == &meas)
-			return *this;
-
-		t_ = meas.t();
-		measType_ = meas.measType();
-		a_ = meas.a_;
-		w_ = meas.w_;
-		imuCalibration_ = meas.imuCalibration_;
-		gravity_rot_ = meas.gravity_rot_;
-
-		return *this;
-	}
-
-	//Used for first state initialization
-	Eigen::Quaterniond estimateInitialOrientation() {
-		return Eigen::Quaterniond::FromTwoVectors(a_,Eigen::Vector3d(0,0,1));
-	}
-
-	Eigen::Vector3d a_; ///< Linear acceleration [m/sec2] typically expressed in IMU body frame
-	Eigen::Vector3d w_; ///< Angular velocity [rad/sec] typically expressed in IMU body frame
-	ImuCalibration& imuCalibration_; ///< Structure holding all of the calibration parameters for the Imu residuals
-	Eigen::Vector2d& gravity_rot_; ///< The roll/pitch orientation of the gravity vector optimized. This is only used when the 'optGravity' option is true in the ImuChain.
-};
-
-
-//todo TEMP Copied from ct_sensorfusion to take a ProcessMeasurement as input
-//I should eventually switch everything in ct_sensorfusion?
 /**
  * Forward propagate the pose of a body due to the specified IMU measurements
  * over time dt. Also propagate the covariance of the body pose and compute
@@ -486,12 +445,6 @@ void integrate(Eigen::Matrix<T,3,1>& p_, Eigen::Quaternion<T>& q_,
 	dxj_dxi.template block<4,3>(3,13) = dq1_dbg;
 	dxj_dxi.template block<3,4>(7,3) = dv1_dq0;
 	dxj_dxi.template block<3,3>(7,10) = dv1_dba;
-//	std::cout << "dt: " << dt_ << std::endl;
-//	std::cout << "dq1_dq0: \n" << dq1_dq0 << std::endl;
-//	std::cout << "dq1_dbg: \n" << dq1_dbg << std::endl;
-//	std::cout << "dv1_dq0: \n" << dv1_dq0 << std::endl;
-//	std::cout << "dv1_dba: \n" << dv1_dba << std::endl;
-//	std::cout << "dxj_dxi: \n" << dxj_dxi << std::endl;
 
 	//Build the full dx1_dz0. Note z is ordered [w a bg ba]!
 	//todo Should change the order of z to [a w ba bg] to be consistent with state ordering
@@ -500,15 +453,11 @@ void integrate(Eigen::Matrix<T,3,1>& p_, Eigen::Quaternion<T>& q_,
 	dx1_dz0.template block<3,3>(7,3) = dv1_dai;
 	dx1_dz0.template block<3,3>(10,9) = Eigen::Matrix<T,3,3>::Identity() * dt_;
 	dx1_dz0.template block<3,3>(13,6) = Eigen::Matrix<T,3,3>::Identity() * dt_;
-//	std::cout << "dx1_dz0: \n" << dx1_dz0 << std::endl;
-//std::cout << "cov_x out A:\n" << cov_x_ << std::endl << std::endl;
+
 	//Propagate the state covariance
 	cov_x_ = dxj_dxi * cov_x_ * dxj_dxi.transpose() +
 			dx1_dz0 * cov_imu_meas_ * dx1_dz0.transpose();
-//std::cout << "dxj_dxi out B:\n" << dxj_dxi << std::endl << std::endl;
-//std::cout << "dx1_dz0 out B:\n" << dx1_dz0 << std::endl << std::endl;
-//std::cout << "cov_imu_meas_ out B:\n" << cov_imu_meas_ << std::endl << std::endl;
-//std::cout << "cov_x out B:\n" << cov_x_ << std::endl << std::endl;
+
 	//Propagate the jacobians
 	dx1_dx0 = dxj_dxi * dx1_dx0;
 
@@ -580,12 +529,7 @@ void integrate_opt_gravity(Eigen::Matrix<T,3,1>& p_, Eigen::Quaternion<T>& q_,
 	dxj_dxi.template block<4,3>(3,13) = dq1_dbg;
 	dxj_dxi.template block<3,4>(7,3) = dv1_dq0;
 	dxj_dxi.template block<3,3>(7,10) = dv1_dba;
-//	std::cout << "dt: " << dt_ << std::endl;
-//	std::cout << "dq1_dq0: \n" << dq1_dq0 << std::endl;
-//	std::cout << "dq1_dbg: \n" << dq1_dbg << std::endl;
-//	std::cout << "dv1_dq0: \n" << dv1_dq0 << std::endl;
-//	std::cout << "dv1_dba: \n" << dv1_dba << std::endl;
-//	std::cout << "dxj_dxi: \n" << dxj_dxi << std::endl;
+
 	Eigen::Matrix<T,16,3> dxj_dgw(Eigen::Matrix<T,16,3>::Zero());
 	dxj_dgw.template block<3,3>(7,0) = dv1_dgw;
 
@@ -596,16 +540,10 @@ void integrate_opt_gravity(Eigen::Matrix<T,3,1>& p_, Eigen::Quaternion<T>& q_,
 	dx1_dz0.template block<3,3>(7,3) = dv1_dai;
 	dx1_dz0.template block<3,3>(10,9) = Eigen::Matrix<T,3,3>::Identity() * dt_;
 	dx1_dz0.template block<3,3>(13,6) = Eigen::Matrix<T,3,3>::Identity() * dt_;
-//	std::cout << "dx1_dz0: \n" << dx1_dz0 << std::endl;
-//std::cout << "cov_x out A:\n" << cov_x_ << std::endl << std::endl;
 
 	//Propagate the state covariance
 	cov_x_ = dxj_dxi * cov_x_ * dxj_dxi.transpose() +
 			dx1_dz0 * cov_imu_meas_ * dx1_dz0.transpose();
-//std::cout << "dxj_dxi out B:\n" << dxj_dxi << std::endl << std::endl;
-//std::cout << "dx1_dz0 out B:\n" << dx1_dz0 << std::endl << std::endl;
-//std::cout << "cov_imu_meas_ out B:\n" << cov_imu_meas_ << std::endl << std::endl;
-//std::cout << "cov_x out B:\n" << cov_x_ << std::endl << std::endl;
 
 	//Propagate the jacobians
 	dx1_dx0 = dxj_dxi * dx1_dx0;
