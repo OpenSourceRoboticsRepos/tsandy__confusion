@@ -31,6 +31,15 @@ struct ImuStateParameters {
 
   const double t() { return t_; }
 
+  void operator=(const ImuStateParameters &in) {
+    t_ = in.t_;
+    T_w_i_ = in.T_w_i_;
+    angVel_ = in.angVel_;
+    linVel_ = in.linVel_;
+    accelBias_ = in.accelBias_;
+    gyroBias_ = in.gyroBias_;
+  }
+
   double t_;
   Pose<double> T_w_i_;
   Eigen::Vector3d angVel_;

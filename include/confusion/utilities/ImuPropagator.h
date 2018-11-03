@@ -31,7 +31,7 @@ namespace confusion {
  * It is thread-safe, so measurements can be added from a separate thread
  * than that which periodically calls the update function.
  *
- * Written to support hard-real-time usage in Xenomai, avoiding things like std::cout.
+ * Written to support hard-real-time usage in Xenomai, avoiding dynamic memory allocation and things like std::cout.
  *
  * Uses ImuStateParameters class to avoid dependency on a specific derived State implementation.
  */
@@ -43,7 +43,7 @@ class ImuPropagator {
   void addImuMeasurement(const ImuMeas &meas);
   void update(const ImuStateParameters &stateUpdate, const Eigen::Vector3d &g_t_update);
   void update(const ImuStateParameters &stateUpdate);
-  ImuStateParameters propagate(double t);
+  bool propagate(const double &t, ImuStateParameters &state);
 
   bool isBufferFull() { return imuBuffer.full(); }
   bool isBufferEmpty() { return imuBuffer.empty(); }
@@ -67,12 +67,14 @@ class ImuPropagator {
 
  protected:
   void forwardIntegrate(ImuStateParameters &state, const ImuMeas &meas, double t_des);
+  void updateImpl(const ImuStateParameters &stateUpdate);
 
   boost::circular_buffer<ImuMeas> imuBuffer; //Store imu measurements since the time of the last update
 
   size_t prop_index = 0;
   Eigen::Vector3d g_t; //The 't' frame is the frame in which the state is expressed
   ImuStateParameters state; //Propagated state. Gets updated to the time of the furthest imu measurement propagated through
+  bool stateValid_ = false;
 
   std::mutex mtx;
 };

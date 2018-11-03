@@ -66,15 +66,17 @@ void ImuPropagator::forwardIntegrate(ImuStateParameters &state_, const ImuMeas &
 //measurements up to the previously propagated time.
 void ImuPropagator::update(const ImuStateParameters &stateUpdate, const Eigen::Vector3d &g_t_update) {
   g_t = g_t_update;
-
   update(stateUpdate);
 }
 
 void ImuPropagator::update(const ImuStateParameters &stateUpdate) {
-  state = stateUpdate;
-
-  //Remove old measurements
   std::lock_guard<std::mutex> lockGuard(mtx);
+  update(stateUpdate);
+}
+
+void ImuPropagator::updateImpl(const ImuStateParameters &stateUpdate) {
+  state = stateUpdate;
+  stateValid_ = true;
 
   while (imuBuffer.size() > 1 && imuBuffer[1].t() <= stateUpdate.t_) {
     imuBuffer.pop_front();
@@ -93,18 +95,22 @@ void ImuPropagator::update(const ImuStateParameters &stateUpdate) {
 //Forward propagate through the imu measurements up to time t_des
 //Return the estimated state at time t_des
 //Note that the internally stored state is only updated up to the time of the closest preceding imu measurement
-ImuStateParameters ImuPropagator::propagate(double t_des) {
+bool ImuPropagator::propagate(const double &t_des, ImuStateParameters &state_out) {
+//ImuStateParameters ImuPropagator::propagate(double t_des) {
 //std::cout << "Propagating to t_des=" << t_des << ". t_state=" << state.t_ <<
 //		". t_imu_front=" << imuBuffer.front().t() << " t_imu_prop=" << imuBuffer[prop_index].t() << ". t_imu_back=" << imuBuffer.back().t() << std::endl;
 //state.print("state before");
 //imuBuffer[prop_index].print();
   std::lock_guard<std::mutex> lockGuard(mtx);
 
+  if (!stateValid_)
+    return false;
+
   if (t_des < imuBuffer[prop_index].t()) {
     printf("ERROR: ImuPropagator requested to propagate backwards in time. t_des=%f; t_imu=%f \n",
            t_des,
            imuBuffer[prop_index].t());
-    return state;
+    return false;
   }
 
   //Do some sanity checks
@@ -142,7 +148,7 @@ ImuStateParameters ImuPropagator::propagate(double t_des) {
   state.angVel_ = state.T_w_i_.rot * (imuBuffer[prop_index].w_ - state.gyroBias_);
 
   //Propagate the last chunk of time. Don't move the current index and don't update the internal state.
-  ImuStateParameters state_out = state;
+  state_out = state;
   if (t_des < imuBuffer[prop_index].t()) {
 //std::cout << "Last chunk: from " << state.t_ << " to " << t_des <<
 //		" using meas at t_imu=" << imuBuffer[prop_index].t() << std::endl;
@@ -150,7 +156,7 @@ ImuStateParameters ImuPropagator::propagate(double t_des) {
     forwardIntegrate(state_out, imuBuffer[prop_index], t_des);
   }
 
-  return state_out;
+  return true;
 }
 
 } // namespace confusion

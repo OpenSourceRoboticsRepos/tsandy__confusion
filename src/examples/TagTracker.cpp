@@ -253,7 +253,8 @@ void TagTracker::imuCallback(const sensor_msgs::Imu::ConstPtr &imuMsg) {
     imuPropagator_.addImuMeasurement(meas);
 
     if (tracking_) {
-      confusion::ImuStateParameters state = imuPropagator_.propagate(t_imu_source);
+      confusion::ImuStateParameters state;
+      imuPropagator_.propagate(t_imu_source, state);
 
       geometry_msgs::PoseStamped pose_msg = getMsg(state.T_w_i_, "/world", ros::Time(state.t()));
       pubRtPose_.publish(pose_msg);
