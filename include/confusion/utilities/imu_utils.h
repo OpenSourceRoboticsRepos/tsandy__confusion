@@ -27,17 +27,41 @@
 namespace confusion {
 
 struct ImuStateParameters {
-  EIGEN_MAKE_ALIGNED_OPERATOR_NEW
+//  EIGEN_MAKE_ALIGNED_OPERATOR_NEW
+
+  ImuStateParameters() {
+    t_ = 0.0;
+    angVel_.setZero();
+    linVel_.setZero();
+    accelBias_.setZero();
+    gyroBias_.setZero();
+  }
 
   const double t() { return t_; }
 
   void operator=(const ImuStateParameters &in) {
+    in.T_w_i_.print("operator=in");
+    std::cout << "q norm: " << in.T_w_i_.rot.norm() << std::endl;
+    T_w_i_.print("operator=out before");
+    std::cout << "q norm: " << T_w_i_.rot.norm() << std::endl;
     t_ = in.t_;
     T_w_i_ = in.T_w_i_;
     angVel_ = in.angVel_;
     linVel_ = in.linVel_;
     accelBias_ = in.accelBias_;
     gyroBias_ = in.gyroBias_;
+
+    T_w_i_.print("operator=out after");
+    std::cout << "q norm: " << T_w_i_.rot.norm() << std::endl;
+  }
+
+  void print(std::string prefix) const {
+    T_w_i_.print(prefix);
+    std::cout <<  "t=" << t_ <<
+                  "; angVel: " << angVel_.transpose() <<
+                  "; linVel_: " << linVel_.transpose() <<
+                  "; accelBias_: " << accelBias_.transpose() <<
+                  "; gyroBias_: " << gyroBias_.transpose() << std::endl;
   }
 
   double t_;
@@ -202,7 +226,7 @@ void propagate_q_tangentSpace(Eigen::Quaternion<T> &q0, const Eigen::Matrix<T, 3
  * @param q1 Returns the orientation at time t0+dt (the propagated q is returned separately since the prior orientation needs to be used later in the integrate function)
  */
 template<typename T>
-void propagate_q_no_jacob(Eigen::Quaternion<T> &q0, const Eigen::Matrix<T, 3, 1> &b_g,
+void propagate_q_no_jacob(const Eigen::Quaternion<T> &q0, const Eigen::Matrix<T, 3, 1> &b_g,
                           const Eigen::Matrix<T, 3, 1> &w_i, const T &dt, Eigen::Quaternion<T> &q1) {
 
   Eigen::Matrix<T, 3, 1> w = w_i - b_g;
@@ -566,7 +590,8 @@ bool integrate_no_jacob(Eigen::Matrix<T, 3, 1> &p_, Eigen::Quaternion<T> &q_,
                         Eigen::Matrix<T, 3, 1> &v_, Eigen::Matrix<T, 3, 1> &ba_,
                         Eigen::Matrix<T, 3, 1> &bg_, const ImuMeas *meas_,
                         const Eigen::Matrix<T, 3, 1> &gw_, const T &dt_) {
-
+  std::cout << "here1" << std::endl;
+  std::cout << "q:" << q_.coeffs().transpose() << std::endl;
   if (dt_ < T(0.0)) {
     std::cout << "imu integration was given a negative dt! exiting early. dt=" << dt_ << std::endl;
     return false;
@@ -579,12 +604,16 @@ bool integrate_no_jacob(Eigen::Matrix<T, 3, 1> &p_, Eigen::Quaternion<T> &q_,
   Eigen::Quaternion<T> q_prop;
   Eigen::Matrix<T, 3, 1> omega_i(T(meas_->w_.x()), T(meas_->w_.y()), T(meas_->w_.z()));
   propagate_q_no_jacob(q_, bg_, omega_i, dt_, q_prop);
-
+  std::cout << "here2" << std::endl;
+  std::cout << "q:" << q_.coeffs().transpose() << std::endl;
   //Propagate v
   Eigen::Matrix<T, 3, 1> a_i(T(meas_->a_.x()), T(meas_->a_.y()), T(meas_->a_.z()));
   propagate_v_no_jacob(v_, q_, ba_, a_i, gw_, dt_);
 
   //Dont forget to update q!
+  std::cout << "here3" << std::endl;
+  std::cout << "q:" << q_.coeffs().transpose() << std::endl;
+  std::cout << "q_prop:" << q_prop.coeffs().transpose() << std::endl;
   q_ = q_prop;
 
   return true;
