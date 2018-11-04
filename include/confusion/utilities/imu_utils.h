@@ -39,21 +39,14 @@ struct ImuStateParameters {
 
   const double t() { return t_; }
 
-  void operator=(const ImuStateParameters &in) {
-    in.T_w_i_.print("operator=in");
-    std::cout << "q norm: " << in.T_w_i_.rot.norm() << std::endl;
-    T_w_i_.print("operator=out before");
-    std::cout << "q norm: " << T_w_i_.rot.norm() << std::endl;
-    t_ = in.t_;
-    T_w_i_ = in.T_w_i_;
-    angVel_ = in.angVel_;
-    linVel_ = in.linVel_;
-    accelBias_ = in.accelBias_;
-    gyroBias_ = in.gyroBias_;
-
-    T_w_i_.print("operator=out after");
-    std::cout << "q norm: " << T_w_i_.rot.norm() << std::endl;
-  }
+//  void operator=(const ImuStateParameters &in) {
+//    t_ = in.t_;
+//    T_w_i_ = in.T_w_i_;
+//    angVel_ = in.angVel_;
+//    linVel_ = in.linVel_;
+//    accelBias_ = in.accelBias_;
+//    gyroBias_ = in.gyroBias_;
+//  }
 
   void print(std::string prefix) const {
     T_w_i_.print(prefix);
@@ -590,8 +583,6 @@ bool integrate_no_jacob(Eigen::Matrix<T, 3, 1> &p_, Eigen::Quaternion<T> &q_,
                         Eigen::Matrix<T, 3, 1> &v_, Eigen::Matrix<T, 3, 1> &ba_,
                         Eigen::Matrix<T, 3, 1> &bg_, const ImuMeas *meas_,
                         const Eigen::Matrix<T, 3, 1> &gw_, const T &dt_) {
-  std::cout << "here1" << std::endl;
-  std::cout << "q:" << q_.coeffs().transpose() << std::endl;
   if (dt_ < T(0.0)) {
     std::cout << "imu integration was given a negative dt! exiting early. dt=" << dt_ << std::endl;
     return false;
@@ -604,16 +595,12 @@ bool integrate_no_jacob(Eigen::Matrix<T, 3, 1> &p_, Eigen::Quaternion<T> &q_,
   Eigen::Quaternion<T> q_prop;
   Eigen::Matrix<T, 3, 1> omega_i(T(meas_->w_.x()), T(meas_->w_.y()), T(meas_->w_.z()));
   propagate_q_no_jacob(q_, bg_, omega_i, dt_, q_prop);
-  std::cout << "here2" << std::endl;
-  std::cout << "q:" << q_.coeffs().transpose() << std::endl;
+
   //Propagate v
   Eigen::Matrix<T, 3, 1> a_i(T(meas_->a_.x()), T(meas_->a_.y()), T(meas_->a_.z()));
   propagate_v_no_jacob(v_, q_, ba_, a_i, gw_, dt_);
 
   //Dont forget to update q!
-  std::cout << "here3" << std::endl;
-  std::cout << "q:" << q_.coeffs().transpose() << std::endl;
-  std::cout << "q_prop:" << q_prop.coeffs().transpose() << std::endl;
   q_ = q_prop;
 
   return true;

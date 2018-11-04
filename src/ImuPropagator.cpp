@@ -53,9 +53,7 @@ void ImuPropagator::forwardIntegrate(ImuStateParameters &state_, const ImuMeas &
     printf("Very small dt=%f. Skipping the integration step. \n", fabs(state_.t_ - t_des));
     return;
   }
-  state_.print("forwardIntegrate");
-  std::cout << "g_t: " << g_t.transpose() << ", dt=" << t_des - state_.t_ << std::endl;
-  std::cout << "q norm: " << state_.T_w_i_.rot.norm() << std::endl;
+
   if (!integrate_no_jacob<double>(state_.T_w_i_.trans, state_.T_w_i_.rot,
                           state_.linVel_, state_.accelBias_, state_.gyroBias_,
                           &meas, g_t, t_des - state_.t_))
@@ -67,18 +65,7 @@ void ImuPropagator::forwardIntegrate(ImuStateParameters &state_, const ImuMeas &
 //Update the state from a time in the past and forward propagate through the
 //measurements up to the previously propagated time.
 void ImuPropagator::update(const ImuStateParameters &stateUpdate, const Eigen::Vector3d &g_t_update) {
-  std::cout << "update before" << std::endl;
-  std::cout << "param address: " << &stateUpdate << std::endl;
-  std::cout << "T address: " << &stateUpdate.T_w_i_ << std::endl;
-  std::cout << "q.w address: " << &stateUpdate.T_w_i_.rot << std::endl;
-  stateUpdate.print("state update");
-  std::cout << "q: " << stateUpdate.T_w_i_.rot.w() << "," << stateUpdate.T_w_i_.rot.x() << "," <<stateUpdate.T_w_i_.rot.y() << "," <<stateUpdate.T_w_i_.rot.z() << std::endl;
-  std::cout << "param address: " << &stateUpdate << std::endl;
-  std::cout << "q.w address: " << &stateUpdate.T_w_i_.rot << std::endl;
-  std::cout << "q norm: " << stateUpdate.T_w_i_.rot.norm() << std::endl;
-  std::lock_guard<std::mutex> lockGuard(mtx);
   g_t = g_t_update;
-  std::cout << "g_t update: " << g_t.transpose() << std::endl;
   updateImpl(stateUpdate);
 }
 
@@ -88,10 +75,7 @@ void ImuPropagator::update(const ImuStateParameters &stateUpdate) {
 }
 
 void ImuPropagator::updateImpl(const ImuStateParameters &stateUpdate) {
-  std::cout << "updateImpl before" << std::endl;
   state = stateUpdate;
-  state.print("state updateImpl");
-  std::cout << "q norm: " << state.T_w_i_.rot.norm() << std::endl;
   stateValid_ = true;
 
   while (imuBuffer.size() > 1 && imuBuffer[1].t() <= stateUpdate.t_) {
@@ -111,16 +95,12 @@ void ImuPropagator::updateImpl(const ImuStateParameters &stateUpdate) {
 //Return the estimated state at time t_des
 //Note that the internally stored state is only updated up to the time of the closest preceding imu measurement
 bool ImuPropagator::propagate(const double &t_des, ImuStateParameters &state_out) {
-  std::cout << "propagate..." << std::endl;
-  state.print("state propagate");
-  std::cout << "q norm: " << state.T_w_i_.rot.norm() << std::endl;
-//ImuStateParameters ImuPropagator::propagate(double t_des) {
 //std::cout << "Propagating to t_des=" << t_des << ". t_state=" << state.t_ <<
 //		". t_imu_front=" << imuBuffer.front().t() << " t_imu_prop=" << imuBuffer[prop_index].t() << ". t_imu_back=" << imuBuffer.back().t() << std::endl;
 //state.print("state before");
 //imuBuffer[prop_index].print();
   std::lock_guard<std::mutex> lockGuard(mtx);
-  std::cout << "propagate1" << std::endl;
+
   if (!stateValid_)
     return false;
 
@@ -130,7 +110,7 @@ bool ImuPropagator::propagate(const double &t_des, ImuStateParameters &state_out
            imuBuffer[prop_index].t());
     return false;
   }
-  std::cout << "propagate2" << std::endl;
+
   //Do some sanity checks
   if (imuBuffer.front().t() > state.t_) {
     printf(
@@ -143,7 +123,7 @@ bool ImuPropagator::propagate(const double &t_des, ImuStateParameters &state_out
            imuBuffer[prop_index].t(),
            state.t_);
   }
-  std::cout << "propagate3" << std::endl;
+
   //Move to the time of the next imu meas if starting between measurement times
   if (state.t_ != imuBuffer[prop_index].t() &&
       prop_index != imuBuffer.size() - 1 &&
@@ -153,7 +133,7 @@ bool ImuPropagator::propagate(const double &t_des, ImuStateParameters &state_out
     forwardIntegrate(state, imuBuffer[prop_index], imuBuffer[prop_index + 1].t());
     ++prop_index;
   }
-  std::cout << "propagate4" << std::endl;
+
   //Propagate through the measurements
   while (prop_index != imuBuffer.size() - 1 && imuBuffer[prop_index + 1].t() <= t_des) {
 //std::cout << "Update middle: from " << state.t_ << " to " << imuBuffer[prop_index+1].t() <<
@@ -161,7 +141,7 @@ bool ImuPropagator::propagate(const double &t_des, ImuStateParameters &state_out
     forwardIntegrate(state, imuBuffer[prop_index], imuBuffer[prop_index + 1].t());
     ++prop_index;
   }
-  std::cout << "propagate5" << std::endl;
+
   //Update the angular velocity
   state.angVel_ = state.T_w_i_.rot * (imuBuffer[prop_index].w_ - state.gyroBias_);
 
@@ -173,7 +153,7 @@ bool ImuPropagator::propagate(const double &t_des, ImuStateParameters &state_out
 //std::cout << "diff: " << t_des - imuBuffer[prop_index].t() << std::endl;
     forwardIntegrate(state_out, imuBuffer[prop_index], t_des);
   }
-  std::cout << "propagate done" << std::endl;
+
   return true;
 }
 
