@@ -19,7 +19,7 @@
 
 
 #include "confusion/UpdateMeasurement.h"
-#incldue "confusion/utilities/Pose.h"
+#include "confusion/utilities/Pose.h"
 
 namespace confusion {
 
@@ -27,6 +27,8 @@ struct PoseMeasConfig
 {
   double w_trans; //[m] Translational inverse standard deviation
   double w_rot; //[rad] Rotational inverse standard deviation
+  double t_i_ba_init_stddev; //[m] Initial certainty in the target pose offset
+  double q_i_ba_init_stddev; //[m] Initial certainty in the target pose offset
 };
 
 class PoseMeas;
@@ -62,17 +64,18 @@ class PoseCost
 };
 
 /**
- * Measured from an external tracking system
+ * Measurement from an external tracking system
  */
 class PoseMeas : public confusion::UpdateMeasurement
 {
  public:
   EIGEN_MAKE_ALIGNED_OPERATOR_NEW;
 
-  PoseMeas(const double t, const confusion::Pose<double>& T_w_p,
-           confusion::Pose<double>& T_p_i, const PoseMeasConfig& config,
+  PoseMeas(const double t, const confusion::Pose<double>& T_wa_ba, confusion::Pose<double>& T_wa_w,
+           confusion::Pose<double>& T_i_ba, const PoseMeasConfig& config,
            const int measurement_type = 0, int starting_state_param_index = 0)
-      : confusion::UpdateMeasurement(measurement_type, t, "Pose", false), T_w_p_(T_w_p), T_p_i_(T_p_i),
+      : confusion::UpdateMeasurement(measurement_type, t, "Pose", false),
+        T_wa_ba_(T_wa_ba), T_wa_w_(T_wa_w), T_i_ba_(T_i_ba),
         config_(config), starting_state_param_index_(starting_state_param_index) {}
 
   ~PoseMeas() {}
@@ -85,18 +88,23 @@ class PoseMeas : public confusion::UpdateMeasurement
                           std::vector<confusion::Parameter*>& linkedStateParameters,
                           std::vector<confusion::Parameter*>& linkedStaticParameters)
   {
-    linkedStateParameters.push_back(&stateParameters[starting_state_param_index_]);
-    linkedStateParameters.push_back(&stateParameters[starting_state_param_index_+1]);
+    linkedStateParameters.push_back(&stateParameters[starting_state_param_index_]);       //IMU position
+    linkedStateParameters.push_back(&stateParameters[starting_state_param_index_+1]);    //IMU orientation
     parameterDataVector.push_back(stateParameters[starting_state_param_index_].data_);
     parameterDataVector.push_back(stateParameters[starting_state_param_index_+1].data_);
 
-    linkedStaticParameters.push_back(staticParameterVector.getParameter(T_p_i_.trans.data()));
-    linkedStaticParameters.push_back(staticParameterVector.getParameter(T_p_i_.rot.coeffs().data()));
-    parameterDataVector.push_back(T_p_i_.trans.data());
-    parameterDataVector.push_back(T_p_i_.rot.coeffs().data());
+    linkedStaticParameters.push_back(staticParameterVector.getParameter(T_wa_w_.trans.data()));
+    linkedStaticParameters.push_back(staticParameterVector.getParameter(T_wa_w_.rot.coeffs().data()));
+    parameterDataVector.push_back(T_wa_w_.trans.data());
+    parameterDataVector.push_back(T_wa_w_.rot.coeffs().data());
+
+    linkedStaticParameters.push_back(staticParameterVector.getParameter(T_i_ba_.trans.data()));
+    linkedStaticParameters.push_back(staticParameterVector.getParameter(T_i_ba_.rot.coeffs().data()));
+    parameterDataVector.push_back(T_i_ba_.trans.data());
+    parameterDataVector.push_back(T_i_ba_.rot.coeffs().data());
 
     std::unique_ptr<ceres::CostFunction> costFunctionPtr_(
-        new ceres::AutoDiffCostFunction<PoseCost, 6, 3, 4, 3, 4>(new PoseCost(this)));
+        new ceres::AutoDiffCostFunction<PoseCost, 6, 3, 4, 3, 4, 3, 4>(new PoseCost(this)));
     costFunctionPtr = std::move(costFunctionPtr_);
 
     return true;
@@ -104,42 +112,48 @@ class PoseMeas : public confusion::UpdateMeasurement
 
   int residualDimension() {return 6;}
 
-  const confusion::Pose<double>& T_w_p() const {return T_w_p_;}
-  const confusion::Pose<double>& T_p_i() const {return T_p_i_;}
+  const confusion::Pose<double>& T_wa_ba() const {return T_wa_ba_;}
+  const confusion::Pose<double>& T_i_ba() const {return T_i_ba_;}
   const PoseMeasConfig& config() const {return config_;}
 
  private:
-  const confusion::Pose<double> T_w_p_; // Measured pose
-  confusion::Pose<double>& T_p_i_;
-  const PoseMeasConfig& config_;
+  const confusion::Pose<double> T_wa_ba_;        ///< Measured pose
+  confusion::Pose<double>& T_wa_w_;       ///< World frame offset (only used to set the address of the parameters internally)
+  confusion::Pose<double>& T_i_ba_;       ///< Target frame offset to IMU (only used to set the address of the parameters internally)
+  const PoseMeasConfig& config_;                ///< Calibrations
 
   // Indicates the index of the state parameters which contains the position of the measured body pose.
-  // It is assumed that the orientation is then the next parameter.
+  // The orientation must then be the next parameter.
   const int starting_state_param_index_;
 };
 
 template <typename T>
 bool PoseCost::operator()(T const* t_w_i_, T const* q_w_i_,
-                          T const* t_p_i_, T const* q_p_i_, T* residual_) const
+                          T const* t_wa_w_, T const* q_wa_w_,
+                          T const* t_i_ba_, T const* q_i_ba_, T* residual_) const
 {
 #ifdef COST_DEBUG
   std::cout << "Starting pose cost computation" << std::endl;
 #endif
 
   Eigen::Matrix<T,3,1> t_w_i(t_w_i_);
-  Eigen::Quaternion<T> q_w_i = Eigen::Map<const Eigen::Quaternion<T>>(q_w_i_);
+  Eigen::Quaternion<T> q_w_i(q_w_i_);
   confusion::Pose<T> T_w_i(t_w_i, q_w_i);
 
-  Eigen::Matrix<T,3,1> t_p_i(t_p_i_);
-  Eigen::Quaternion<T> q_p_i = Eigen::Map<const Eigen::Quaternion<T>>(q_p_i_);
-  confusion::Pose<T> T_p_i(t_p_i, q_p_i);
+  Eigen::Matrix<T,3,1> t_wa_w(t_wa_w_);
+  Eigen::Quaternion<T> q_wa_w(q_wa_w_);
+  confusion::Pose<T> T_wa_w(t_wa_w, q_wa_w);
+
+  Eigen::Matrix<T,3,1> t_i_ba(t_i_ba_);
+  Eigen::Quaternion<T> q_i_ba(q_i_ba_);
+  confusion::Pose<T> T_i_ba(t_i_ba, q_i_ba);
 
   // Get the estimated measurement
-  confusion::Pose<T> T_w_p_est = T_w_i * T_p_i.inverse();
+  confusion::Pose<T> T_wa_ba_est = T_wa_w * T_w_i * T_i_ba;
 
   // Compute the residuals
-  confusion::VectorDistance(pose_meas_->T_w_p().trans.data(), T_w_p_est.trans.data(), residual_);
-  confusion::QuatDistance(pose_meas_->T_w_p().rot, T_w_p_est.rot, residual_+3);
+  confusion::VectorDistance(pose_meas_->T_wa_ba().trans.data(), T_wa_ba_est.trans.data(), residual_);
+  confusion::QuatDistance(pose_meas_->T_wa_ba().rot, T_wa_ba_est.rot, residual_+3);
 
   residual_[0] *= T(pose_meas_->config().w_trans);
   residual_[1] *= T(pose_meas_->config().w_trans);
@@ -151,9 +165,9 @@ bool PoseCost::operator()(T const* t_w_i_, T const* q_w_i_,
 #ifdef COST_DEBUG
   std::cout << "Done PoseCost" << std::endl;
 
-	Eigen::Matrix<double,6,1> res;
-	confusion::getDoubles(residual_, 6, res.data());
-	std::cout << "Pose cost = [" << res.transpose() << "]" << std::endl;
+  Eigen::Matrix<double,6,1> res;
+  confusion::getDoubles(residual_, 6, res.data());
+  std::cout << "Pose cost = [" << res.transpose() << "]" << std::endl;
 #endif
 
   return true;

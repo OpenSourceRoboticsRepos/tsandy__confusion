@@ -48,8 +48,9 @@
 #include <confusion/utilities/utilities.h>
 
 #include "confusion/models/TagMeas.h"
+#include "confusion/models/PoseMeas.h"
 #include "confusion/examples/ImuState.h"
-#include "confusion/examples/SolverParameters.h"
+#include "confusion/examples/TagTrackerParameters.h"
 #include "confusion/utilities/ros_conversions.h"
 #include "confusion/utilities/ImuPropagator.h"
 #include "confusion/Diagram.h"
@@ -66,13 +67,13 @@ class TagTracker {
 
   void imuCallback(const sensor_msgs::Imu::ConstPtr &msg);
 
-  void imuArrayCallback(const std_msgs::Float64MultiArray::ConstPtr &imuMsg);
-
   void processTagDetections(double t, std::vector<TagDetection> &tagDetections);
 
   void tagArrayCallback(const confusion::TagArray::ConstPtr &msg);
 
   void imageCallback(const sensor_msgs::ImageConstPtr &msg);
+
+  void externalPoseMeasCallback(const geometry_msgs::TransformStampedPtr &msg);
 
   void triggerBatchCalCallback(const std_msgs::Bool &msg);
 
@@ -86,8 +87,6 @@ class TagTracker {
 
   void startTracking();
 
-  void controlBatchSize();
-
   void publish(std::shared_ptr<confusion::State> statePtr, const confusion::StateVector *stateVector);
 
   ros::NodeHandle &node_;
@@ -97,6 +96,7 @@ class TagTracker {
   ros::Subscriber subTagArray_;
   ros::Subscriber subCameraCalibration_;
   ros::Subscriber subTriggerBatch_;
+  ros::Subscriber subExternalPoseMeas_;
 
   image_transport::Publisher imagePub_;
   image_transport::Publisher tagImagePub_;
@@ -113,12 +113,18 @@ class TagTracker {
   AprilTagDetector tagDetector_;
 
   confusion::ConFusor conFusor_;
-  SolverParameters solverParameters_;
+  TagTrackerParameters tagTrackerParameters_;
 
   Eigen::Vector2d gravity_rot_;
   confusion::Pose<double> T_c_i_;
   std::vector<std::shared_ptr<confusion::Tag>> tagVector_;
   std::map<int, int> tagIdMap_; //<tagId,tagVector index>
+
+  //Offsets to an external tracking system
+  //todo Currently only supports one external tracker and assume there is a prior for this provided in the config. Make this general to support multiple external trackers.
+  confusion::Pose<double> T_w_wa_;
+  confusion::Pose<double> T_i_ba_;
+  confusion::PoseMeasConfig poseMeasConfig_;
 
   bool firstMeasurement_ = true;
   double t_epoch_;

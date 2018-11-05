@@ -14,14 +14,14 @@
  * limitations under the License.
  */
 
-#ifndef INCLUDE_CONFUSION_EXAMPLES_SOLVERPARAMETERS_H_
-#define INCLUDE_CONFUSION_EXAMPLES_SOLVERPARAMETERS_H_
+#ifndef INCLUDE_CONFUSION_EXAMPLES_TAGTRACKERPARAMETERS_H_
+#define INCLUDE_CONFUSION_EXAMPLES_TAGTRACKERPARAMETERS_H_
 
 #include <Eigen/Core>
 #include <confusion/utilities/imu_utils.h>
 #include "confusion/models/TagMeas.h"
 
-struct SolverParameters {
+struct TagTrackerParameters {
 	EIGEN_MAKE_ALIGNED_OPERATOR_NEW;
 
 	void initialize() {
@@ -134,4 +134,4 @@ void writeTagPoses(const std::string& fname,
 	std::cout << "Wrote tag map to " << fname << std::endl;
 }
 
-#endif /* INCLUDE_CONFUSION_EXAMPLES_SOLVERPARAMETERS_H_ */
+#endif /* INCLUDE_CONFUSION_EXAMPLES_TAGTRACKERPARAMETERS_H_ */

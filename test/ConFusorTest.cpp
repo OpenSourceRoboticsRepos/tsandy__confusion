@@ -45,13 +45,13 @@
 #include "confusion/examples/ImuState.h"
 #include "confusion/models/TagMeas.h"
 #include "include_test/io_utils.h"
-#include "confusion/examples/SolverParameters.h"
+#include "confusion/examples/TagTrackerParameters.h"
 
 using namespace confusion;
 
 boost::property_tree::ptree propertyTree;
 Eigen::Matrix<double, 3, 4> projMat;
-SolverParameters solverParameters;
+TagTrackerParameters solverParameters;
 Eigen::Vector2d gravity_rot;
 confusion::Pose<double> T_c_i;
 
@@ -96,8 +96,9 @@ void runConFusor(std::deque<std::shared_ptr<ImuMeas>>& imuMeasVec,
 	stateParamInitialWeightings[4] = param_weighting;
 	std::vector<std::shared_ptr<Tag>> tagVector;
 	std::map<int,int> tagIdMap; //<tagId,tagVector index>
+	Pose<double> T_w_wa;
 
-	ConFusor conFusor(std::make_shared<ImuState>(tagVector, tagIdMap));
+	ConFusor conFusor(std::make_shared<ImuState>(tagVector, tagIdMap, T_w_wa));
 	conFusor.stateVector_.front()->setInitialStateWeighting(stateParamInitialWeightings);
 	conFusor.setSolverOptions(numThreads, maxNumIterations);
     bool removedStateLastTime = false;

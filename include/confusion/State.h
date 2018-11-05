@@ -45,7 +45,11 @@ public:
 
 	State(double t, int numProcessSensors, int numUpdateSensors):
 		t_(t), numProcessSensors_(numProcessSensors), numUpdateSensors_(numUpdateSensors),
-		updateMeasurements_(numUpdateSensors), processChains_(numProcessSensors) { }
+		updateMeasurements_(numUpdateSensors), processChains_(numProcessSensors) {
+	  for (int i=0; i<numUpdateSensors; ++i) {
+        updateMeasurements_.push_back(std::deque<std::shared_ptr<UpdateMeasurement>>());
+	  }
+	}
 
 	virtual ~State() { }
 
