@@ -875,8 +875,8 @@ double matd_vec_dist_n(const matd_t *a, const matd_t *b, int n)
 
     int lena = a->nrows*a->ncols;
     int lenb = b->nrows*b->ncols;
-    (void)a;
-    (void)b;
+    (void)lena;
+    (void)lenb;
 
     assert(n <= lena && n <= lenb);
 
