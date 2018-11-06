@@ -29,6 +29,7 @@
 #include <std_msgs/Float64MultiArray.h>
 #include <sensor_msgs/Imu.h>
 #include <tf/transform_datatypes.h>
+//#include "tf_conversions/tf_eigen.h"
 
 #include "confusion/utilities/Pose.h"
 #include "confusion/models/ImuMeas.h"
@@ -120,6 +121,14 @@ inline tf::StampedTransform getTfStampedMsg(Pose<double> T_a_b, std::string pare
   transform.setRotation(tf::Quaternion(T_a_b.rot.x(), T_a_b.rot.y(), T_a_b.rot.z(), T_a_b.rot.w())); //Careful! Order is x,y,z,w
   return tf::StampedTransform(transform, ros::Time::now(), parentFrameId, childFrameId);
 }
+
+inline tf::Transform getTfMsg(Pose<double> T_a_b) {
+  tf::Transform transform;
+  transform.setOrigin(tf::Vector3(T_a_b.trans(0), T_a_b.trans(1), T_a_b.trans(2)));
+  transform.setRotation(tf::Quaternion(T_a_b.rot.x(), T_a_b.rot.y(), T_a_b.rot.z(), T_a_b.rot.w())); //Careful! Order is x,y,z,w
+  return transform;
+}
+
 
 inline nav_msgs::Odometry getOdometryMsg(double t, Pose<double> T_w_i,
 		Eigen::Vector3d angVel, Eigen::Vector3d linVel) {

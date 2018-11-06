@@ -394,6 +394,7 @@ void zmaxheap_test()
             int32_t outv;
             float outfv;
             int res = zmaxheap_remove_max(heap, &outv, &outfv);
+            (void)res;
             if (sz == 0) {
                 assert(res == 0);
             } else {

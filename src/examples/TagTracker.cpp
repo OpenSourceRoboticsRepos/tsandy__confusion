@@ -24,7 +24,7 @@ TagTracker::TagTracker(ros::NodeHandle &node) : node_(node),
 
   confusionPath_ = ros::package::getPath("confusion");
   configFile = confusionPath_ + configFile;
-  std::string logFileName = confusionPath_ + "/examples/tagtracker_log.txt";
+  std::string logFileName = confusionPath_ + "/data/tagtracker_log.txt";
   logger_ = std::unique_ptr<confusion::Logger>(new confusion::Logger(logFileName,
                                                                      *conFusor_.stateVector_.front())); //ImuState(tagVector_, tagIdMap_)));
 
@@ -391,8 +391,8 @@ void TagTracker::runEstimator() {
       if (conFusor_.numStates() - batchSize_ > 1)
         std::cout << "WARNING: Had to marginalize " << conFusor_.numStates() - batchSize_ <<
                   " states in one iteration. The estimator is not running fast enough." << std::endl;
-      std::cout << "marginalizing " << conFusor_.numStates() - batchSize_ << " of " << conFusor_.numStates()
-                << " states. t_state_front=" << conFusor_.stateVector_.front()->t_ << std::endl;
+//      std::cout << "marginalizing " << conFusor_.numStates() - batchSize_ << " of " << conFusor_.numStates()
+//                << " states. t_state_front=" << conFusor_.stateVector_.front()->t_ << std::endl;
 
       stateToDropIndex_ -= conFusor_.numStates() - batchSize_;
 
@@ -410,7 +410,7 @@ void TagTracker::runEstimator() {
     }
 
     conFusor_.optimize();
-    conFusor_.briefPrint();
+//    conFusor_.briefPrint();
 
     tracking_ = true;
 
@@ -427,10 +427,10 @@ void TagTracker::runEstimator() {
 
     ros::Time t_end = ros::Time::now();
     double t_iter = (t_end - t_start).toSec();
-    std::cout << "TagTracker run took " << t_iter << " sec\n" << std::endl;
+//    std::cout << "TagTracker run took " << t_iter << " sec\n" << std::endl;
 
     if (t_iter > 0.15)
-      std::cout << "\nLong estimator iteration. It took " << t_iter << " sec.\n" << std::endl;
+      std::cout << "Long estimator iteration. It took " << t_iter << " sec" << std::endl;
 
     publish(conFusor_.stateVector_.back(), &(conFusor_.stateVector_));
 
