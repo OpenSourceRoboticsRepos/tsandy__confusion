@@ -42,10 +42,9 @@ enum UPDATE_TYPE {
 
 class ImuState : public confusion::State {
  public:
-  ImuState(std::vector<std::shared_ptr<confusion::Tag>> &tagVector, std::map<int, int> &tagIdMap,
-           confusion::Pose<double> &T_w_wa,
+  ImuState(std::map<std::string, std::shared_ptr<confusion::ExternalReferenceFrame>> &externalReferenceFrames,
            double t = 0.0) : confusion::State(t, NUM_PROCESS_SENSORS, NUM_UPDATE_SENSORS),
-                             tagVector_(tagVector), tagIdMap_(tagIdMap), T_w_wa_(T_w_wa) {
+                             externalReferenceFrames_(externalReferenceFrames) {
 #ifdef OPT_GRAVITY
     processChains_[0] = std::make_shared<confusion::ImuChain>();
 #else
@@ -73,10 +72,7 @@ class ImuState : public confusion::State {
                                       linVel_(stateIn->linVel_),
                                       accelBias_(stateIn->accelBias_),
                                       gyroBias_(stateIn->gyroBias_),
-                                      tagVector_(stateIn->tagVector_),
-                                      tagIdMap_(stateIn->tagIdMap_),
-                                      T_w_wa_(stateIn->T_w_wa_),
-                                      T_w_wa_initialized_(stateIn->T_w_wa_initialized_){
+                                      externalReferenceFrames_(stateIn->externalReferenceFrames_) {
 
 #ifdef OPT_GRAVITY
     processChains_[0] = std::make_shared<confusion::ImuChain>();
@@ -107,21 +103,17 @@ class ImuState : public confusion::State {
     //Initialize from the tag observation
     if (!updateMeasBuffer[TAG].empty() && processMeasBuffer[0].back()->t() >= updateMeasBuffer[TAG].front()->t()) {
       //If tags already exist, use those to initialize
-      if (!tagVector_.empty()) {
-        //Make sure that there are all measurements to initialize the first state
-        if (updateMeasBuffer[TAG].empty())
-          return false;
-
+      if (!externalReferenceFrames_.empty()) {
         //We need a tag and an odometry measurement at the same time
         //A tag that already exists has to have been seen.
         bool ready = false;
         std::shared_ptr<confusion::TagMeas> tagMeasPtr;
-        int tag_index;
+        std::shared_ptr<confusion::ExternalReferenceFrame> externalReferenceFrame;
         for (int tagMeasIndex = 0; tagMeasIndex < updateMeasBuffer[TAG].size(); ++tagMeasIndex) {
           //Check if a known tag was observed
           tagMeasPtr = std::dynamic_pointer_cast<confusion::TagMeas>(updateMeasBuffer[TAG][tagMeasIndex]);
           try {
-            tag_index = tagIdMap_.at(tagMeasPtr->id_);
+            externalReferenceFrame = externalReferenceFrames_.at(tagMeasPtr->frameName_);
             ready = true;
             break;
           }
@@ -130,19 +122,19 @@ class ImuState : public confusion::State {
           }
         }
 
-        if (!ready)
-          return false;
+        if (ready) {
+          t_ = tagMeasPtr->t();
+          confusion::Pose<double> T_c_t_init = tagMeasPtr->getTct();
+          T_c_t_init.print("T_c_t_init");
 
-        t_ = tagMeasPtr->t();
-        confusion::Pose<double> T_c_t_init = tagMeasPtr->getTct();
-        T_c_t_init.print("T_c_t_init");
-
-        //Initialize the state
-        T_w_i_ = tagVector_[tag_index]->T_w_t_ * T_c_t_init.inverse() * tagMeasPtr->T_c_i_;
-        T_w_i_.rot.normalize();
-        T_w_i_.print("First pose T_w_i");
-        angVel_.setZero();
-        linVel_.setZero();
+          //Initialize the state
+          T_w_i_ = externalReferenceFrame->T_w_ref_ * T_c_t_init.inverse() * tagMeasPtr->T_c_i_;
+          T_w_i_.rot.normalize();
+          T_w_i_.print("First pose T_w_i");
+          angVel_.setZero();
+          linVel_.setZero();
+          return true;
+        }
       } else {
         //Get the IMU measurement closest to the first state instance
         int index = 0;
@@ -172,30 +164,29 @@ class ImuState : public confusion::State {
         T_w_t_init.rot = q_w_i_init * tagMeasPtr->T_c_i_.rot.conjugate() * T_c_t_init.rot;
         T_w_t_init.print("First tag pose IC");
 
-        int tag_index = tagVector_.size();
-        tagVector_.push_back(std::make_shared<confusion::Tag>(tagMeasPtr->id_, T_w_t_init));
-        tagVector_.back()->initialized_ = true;
-        tagIdMap_[tagMeasPtr->id_] = tag_index;
+        std::shared_ptr<confusion::ExternalReferenceFrame> externalReferenceFrame =
+            std::make_shared<confusion::ExternalReferenceFrame>(T_w_t_init, tagMeasPtr->frameName_);
+        externalReferenceFrames_[tagMeasPtr->frameName_] = externalReferenceFrame;
 
         //Add the tag pose to the static parameters
 #ifdef OPT_GRAVITY
         staticParameters.addParameter(confusion::Parameter(
-                tagVector_.back()->T_w_t_.trans.data(), 3, "t_w_t", true));
+                externalReferenceFrame->T_w_ref_.trans.data(), 3, "t_w_t", true));
         staticParameters.addParameter(confusion::Parameter(
-                tagVector_.back()->T_w_t_.rot.coeffs().data(), 4, "q_w_t", true,
+                externalReferenceFrame->T_w_ref_.rot.coeffs().data(), 4, "q_w_t", true,
                 std::make_shared<confusion::QuatParam>()));
 #else
         staticParameters.addParameter(confusion::Parameter(
-            tagVector_.back()->T_w_t_.trans.data(), 3, "t_w_t", true));
+            externalReferenceFrame->T_w_ref_.trans.data(), 3, "t_w_t", true));
         Eigen::MatrixXd ftrInitialWeighting(2, 2);
         ftrInitialWeighting.setIdentity();
         ftrInitialWeighting /= tagMeasPtr->tagMeasCalibration_.ftr_init_stddev_;
-        confusion::Parameter ftrParam(tagVector_.back()->T_w_t_.rot.coeffs().data(), 4, "q_w_t",
+        confusion::Parameter ftrParam(externalReferenceFrame->T_w_ref_.rot.coeffs().data(), 4, "q_w_t",
                                       std::make_shared<confusion::FixedYawParameterization>());
         ftrParam.setInitialConstraintWeighting(ftrInitialWeighting);
         staticParameters.addParameter(ftrParam);
 #endif
-        std::cout << "Added tag with id " << tagMeasPtr->id_ << " to index " << tag_index << std::endl;
+        std::cout << "Added external reference frame with name " << tagMeasPtr->frameName_ << std::endl;
 
         //		tagMeasPtr->tag_ = tagVector_.back();
 
@@ -209,51 +200,78 @@ class ImuState : public confusion::State {
     }
 
     //Initialize from the posemeas
+    //Note that we assume that reference frame offsets from pose measurements are not known a priori!
     if (!updateMeasBuffer[POSEMEAS].empty() && processMeasBuffer[0].back()->t() >= updateMeasBuffer[POSEMEAS].front()->t()) {
-      //Get the IMU measurement closest to the first state instance
-      int index = 0;
-      while (index < processMeasBuffer[0].size() - 1
-          && processMeasBuffer[0][index + 1]->t() <= updateMeasBuffer[POSEMEAS].front()->t())
-        ++index;
-      std::cout << "Initializing the first state at t=" << updateMeasBuffer[POSEMEAS].front()->t() <<
-                " with IMU measurement at t=" << processMeasBuffer[0][index]->t() << std::endl;
+      if (!externalReferenceFrames_.empty()) {
+        bool ready = false;
+        auto poseMeasPtr = std::dynamic_pointer_cast<confusion::PoseMeas>(updateMeasBuffer[POSEMEAS].front());
+        std::shared_ptr<confusion::ExternalReferenceFrame> externalReferenceFrame;
+        try {
+          externalReferenceFrame = externalReferenceFrames_.at(poseMeasPtr->refFrameName());
+          ready = true;
+        }
+        catch (const std::out_of_range &oor) { }
 
-      //Align the first pose with the accelerometer measurement
-      auto imuMeasPtr = std::dynamic_pointer_cast<confusion::ImuMeas>(processMeasBuffer[0][index]);
-      Eigen::Quaterniond q_w_i_init = Eigen::Quaterniond::FromTwoVectors(imuMeasPtr->a_, Eigen::Vector3d(0, 0, 1));
-      std::cout << "first accel: " << imuMeasPtr->a_.transpose() << ", q_w_i_init: "
-                << q_w_i_init.coeffs().transpose() << std::endl;
+        if (ready) {
+          t_ = poseMeasPtr->t();
+          T_w_i_ = externalReferenceFrame->T_w_ref_ * poseMeasPtr->T_wa_ba() * poseMeasPtr->T_i_ba().inverse();
+          T_w_i_.rot.normalize();
+          T_w_i_.print("First pose T_w_i");
+          angVel_.setZero();
+          linVel_.setZero();
+          return true;
+        }
+      }
+      else {
+        //Get the IMU measurement closest to the first state instance
+        int index = 0;
+        while (index < processMeasBuffer[0].size() - 1
+            && processMeasBuffer[0][index + 1]->t() <= updateMeasBuffer[POSEMEAS].front()->t())
+          ++index;
+        std::cout << "Initializing the first state at t=" << updateMeasBuffer[POSEMEAS].front()->t() <<
+                  " with IMU measurement at t=" << processMeasBuffer[0][index]->t() << std::endl;
 
-      //Initialize the pose measurement reference frame. It is coincident with the world origin, but rotated to align with gravity
-      auto poseMeasPtr = std::dynamic_pointer_cast<confusion::PoseMeas>(updateMeasBuffer[POSEMEAS].front());
-      t_ = poseMeasPtr->t();
-      confusion::Pose<double> T_wa_ba = poseMeasPtr->T_wa_ba();
-      T_w_wa_.trans.setZero();
-      T_w_wa_.rot = q_w_i_init * poseMeasPtr->T_i_ba().rot * T_wa_ba.rot.conjugate();
-      T_w_wa_.print("T_w_wa initialized to");
+        //Align the first pose with the accelerometer measurement
+        auto imuMeasPtr = std::dynamic_pointer_cast<confusion::ImuMeas>(processMeasBuffer[0][index]);
+        Eigen::Quaterniond q_w_i_init = Eigen::Quaterniond::FromTwoVectors(imuMeasPtr->a_, Eigen::Vector3d(0, 0, 1));
+        std::cout << "first accel: " << imuMeasPtr->a_.transpose() << ", q_w_i_init: "
+                  << q_w_i_init.coeffs().transpose() << std::endl;
 
-      //Add the pose measurement reference frame to the static parameters
+        //Initialize the pose measurement reference frame. It is coincident with the world origin, but rotated to align with gravity
+        auto poseMeasPtr = std::dynamic_pointer_cast<confusion::PoseMeas>(updateMeasBuffer[POSEMEAS].front());
+        t_ = poseMeasPtr->t();
+        confusion::Pose<double> T_wa_ba = poseMeasPtr->T_wa_ba();
+        confusion::Pose<double> T_w_wa;
+        T_w_wa.trans.setZero();
+        T_w_wa.rot = q_w_i_init * poseMeasPtr->T_i_ba().rot * T_wa_ba.rot.conjugate();
+        T_w_wa.print("T_w_wa initialized to");
+
+        std::shared_ptr<confusion::ExternalReferenceFrame> externalReferenceFrame =
+            std::make_shared<confusion::ExternalReferenceFrame>(T_w_wa, poseMeasPtr->refFrameName());
+        externalReferenceFrames_[poseMeasPtr->refFrameName()] = externalReferenceFrame;
+
+        //Add the pose measurement reference frame to the static parameters
 #ifdef OPT_GRAVITY
-      staticParameters.addParameter(confusion::Parameter(
-                T_w_wa_.trans.data(), 3, "t_w_wa", true));
         staticParameters.addParameter(confusion::Parameter(
-                T_w_wa_.rot.coeffs().data(), 4, "q_w_wa", true,
-                std::make_shared<confusion::QuatParam>()));
+                  externalReferenceFrame->T_w_ref_.trans.data(), 3, "t_w_wa", true));
+          staticParameters.addParameter(confusion::Parameter(
+                  externalReferenceFrame->T_w_ref_.rot.coeffs().data(), 4, "q_w_wa", true,
+                  std::make_shared<confusion::QuatParam>()));
 #else
-      staticParameters.addParameter(confusion::Parameter(
-          T_w_wa_.trans.data(), 3, "t_w_wa", true));
-      staticParameters.addParameter(confusion::Parameter(
-          T_w_wa_.rot.coeffs().data(), 4, "q_w_wa", std::make_shared<confusion::FixedYawParameterization>()));
+        staticParameters.addParameter(confusion::Parameter(
+            externalReferenceFrame->T_w_ref_.trans.data(), 3, "t_w_wa", true));
+        staticParameters.addParameter(confusion::Parameter(
+            externalReferenceFrame->T_w_ref_.rot.coeffs().data(), 4, "q_w_wa", std::make_shared<confusion::FixedYawParameterization>()));
 #endif
-      T_w_wa_initialized_ = true;
 
-      //Initialize the imu state
-      T_w_i_ = T_w_wa_ * T_wa_ba * poseMeasPtr->T_i_ba().inverse();
-      T_w_i_.print("First pose IC");
-      angVel_.setZero();
-      linVel_.setZero();
+        //Initialize the imu state
+        T_w_i_ = T_w_wa * T_wa_ba * poseMeasPtr->T_i_ba().inverse();
+        T_w_i_.print("First pose IC");
+        angVel_.setZero();
+        linVel_.setZero();
 
-      return true;
+        return true;
+      }
     }
 
     return false;
@@ -312,54 +330,56 @@ class ImuState : public confusion::State {
       case TAG : {
         //Initialize the tag pose if a new tag was observed
         auto tagMeasPtr = std::dynamic_pointer_cast<confusion::TagMeas>(measPtr);
-        if (tagMeasPtr->tag_)
-          std::cout << "addUpdateMeas: tagMeas already has a tag assigned!?" << std::endl;
+        if (tagMeasPtr->externalReferenceFrame_)
+          std::cout << "addUpdateMeas: tagMeas already has a reference frame assigned!?" << std::endl;
 
-        int tag_index = -1;
+        std::shared_ptr<confusion::ExternalReferenceFrame> externalReferenceFrame;
         try {
-          tag_index = tagIdMap_.at(tagMeasPtr->id_);
+          externalReferenceFrame = externalReferenceFrames_.at(tagMeasPtr->frameName_);
         }
         catch (const std::out_of_range &oor) {
           confusion::Pose<double> T_c_t_init = tagMeasPtr->getTct();
-//			Eigen::Matrix4d T_c_t_mat = getRelativeTransform(tagMeasPtr->tagDetection_, tagMeasPtr->tagMeasCalibration_.tagSize_,
-//					tagMeasPtr->tagMeasCalibration_.projMat_(0,0), tagMeasPtr->tagMeasCalibration_.projMat_(1,1),
-//					tagMeasPtr->tagMeasCalibration_.projMat_(0,2), tagMeasPtr->tagMeasCalibration_.projMat_(1,2));
-//			confusion::Pose<double>T_c_t_init(T_c_t_mat);
-          tag_index = tagVector_.size();
-          tagVector_.push_back(std::make_shared<confusion::Tag>(tagMeasPtr->id_,
-                                                                T_w_i_ * tagMeasPtr->T_c_i_.inverse() * T_c_t_init));
-          tagIdMap_[tagMeasPtr->id_] = tag_index;
-          tagVector_.back()->initialized_ = true;
-          std::cout << "\nInitialized tag " << tagMeasPtr->id_ << " to:";
-          tagVector_.back()->T_w_t_.print("T_w_t_init");
+          std::shared_ptr<confusion::ExternalReferenceFrame> externalReferenceFrame =
+              std::make_shared<confusion::ExternalReferenceFrame>(
+                  T_w_i_ * tagMeasPtr->T_c_i_.inverse() * T_c_t_init, tagMeasPtr->frameName_);
+          externalReferenceFrames_[tagMeasPtr->frameName_] = externalReferenceFrame;
+
           //Add the tag pose to the static parameters
-          staticParameters.addParameter(confusion::Parameter(tagVector_.back()->T_w_t_.trans.data(), 3, "T_w_t"));
-          staticParameters.addParameter(confusion::Parameter(tagVector_.back()->T_w_t_.rot.coeffs().data(),
+          staticParameters.addParameter(confusion::Parameter(externalReferenceFrame->T_w_ref_.trans.data(), 3, "T_w_t"));
+          staticParameters.addParameter(confusion::Parameter(externalReferenceFrame->T_w_ref_.rot.coeffs().data(),
                                                              4,
                                                              "q_w_t",
                                                              std::make_shared<confusion::QuatParam>()));
         }
 
-        tagMeasPtr->assignTag(tagVector_[tag_index]);
+        tagMeasPtr->assignExternalReferenceFrame(externalReferenceFrame);
 
         break;
       }
       case POSEMEAS : {
         //Initialize the pose meas reference frame offset if it hasn't been initialized yet
-        if (!T_w_wa_initialized_) {
-          auto poseMeasPtr = std::dynamic_pointer_cast<confusion::PoseMeas>(measPtr);
-          T_w_wa_ = T_w_i_ * poseMeasPtr->T_i_ba() * poseMeasPtr->T_wa_ba().inverse();
-          T_w_wa_.print("T_w_wa initialized to");
+        auto poseMeasPtr = std::dynamic_pointer_cast<confusion::PoseMeas>(measPtr);
 
-          //Add the pose measurement reference frame to the static parameters
-          staticParameters.addParameter(confusion::Parameter(T_w_wa_.trans.data(), 3, "t_w_wa"));
-          staticParameters.addParameter(confusion::Parameter(T_w_wa_.rot.coeffs().data(),
-                                                             4,
-                                                             "q_w_wa",
-                                                             std::make_shared<confusion::QuatParam>()));
-
-          T_w_wa_initialized_ = true;
+        std::shared_ptr<confusion::ExternalReferenceFrame> externalReferenceFrame;
+        try {
+          externalReferenceFrame = externalReferenceFrames_.at(poseMeasPtr->refFrameName());
         }
+        catch (const std::out_of_range &oor) {
+          std::shared_ptr<confusion::ExternalReferenceFrame> externalReferenceFrame =
+              std::make_shared<confusion::ExternalReferenceFrame>(
+                  T_w_i_ * poseMeasPtr->T_i_ba() * poseMeasPtr->T_wa_ba().inverse(), poseMeasPtr->refFrameName());
+          externalReferenceFrames_[poseMeasPtr->refFrameName()] = externalReferenceFrame;
+
+          //Add the tag pose to the static parameters
+          staticParameters.addParameter(confusion::Parameter(externalReferenceFrame->T_w_ref_.trans.data(), 3, "T_w_ref"));
+          staticParameters.addParameter(confusion::Parameter(externalReferenceFrame->T_w_ref_.rot.coeffs().data(),
+                                                             4,
+                                                             "q_w_ref",
+                                                             std::make_shared<confusion::QuatParam>()));
+        }
+
+        poseMeasPtr->assignExternalReferenceFrame(externalReferenceFrame);
+
         break;
       }
       default :
@@ -404,12 +424,7 @@ class ImuState : public confusion::State {
   Eigen::Vector3d accelBias_;
   Eigen::Vector3d gyroBias_;
 
-  std::vector<std::shared_ptr<confusion::Tag>> &tagVector_;
-  std::map<int, int> &tagIdMap_; //<tagId,tagVector index>
-
-  //todo Currently only support one external tracking reference frame. Make this general and unify with Tag frames.
-  confusion::Pose<double> &T_w_wa_; //< Global frame offset to the PoseMeas reference frame
-  bool T_w_wa_initialized_ = false; //< Indicates if the pose measurement reference frame has been initialized and added to the sensor fusion problem
+  std::map<std::string, std::shared_ptr<confusion::ExternalReferenceFrame>> &externalReferenceFrames_;
 };
 
 #endif /* INCLUDE_CONFUSION_EXAMPLES_IMUSTATE_H_ */

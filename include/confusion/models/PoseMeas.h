@@ -20,6 +20,7 @@
 
 #include "confusion/UpdateMeasurement.h"
 #include "confusion/utilities/Pose.h"
+#include "confusion/utilities/ExternalReferenceFrame.h"
 
 namespace confusion {
 
@@ -43,7 +44,7 @@ class PoseMeas;
  * i: Frame of the IMU which is tracked by the estimator
  * ta: Traget frame of the external tracking system. This frame must be ridigly coupled to the IMU frame.
  * We can additionally estimate the two offsets to the external measurements:
- * T_wa_w: World frame offset. If gravity aligned, you could use a confusion::FixedYawParameterization on this offset's orientation with GRAVITY_OPT off
+ * T_w_wa: World frame offset. If gravity aligned, you could use a confusion::FixedYawParameterization on this offset's orientation with GRAVITY_OPT off
  * T_i_ba: Target frame offset
  */
 class PoseCost
@@ -57,7 +58,7 @@ class PoseCost
 
   template <typename T>
   bool operator()(T const* t_w_i_, T const* q_w_i_,
-                  T const* t_wa_w_, T const* q_wa_w_,
+                  T const* t_w_wa_, T const* q_w_wa_,
                   T const* t_i_ba_, T const* q_i_ba_, T* residual_) const;
  private:
   PoseMeas* pose_meas_;
@@ -71,12 +72,20 @@ class PoseMeas : public confusion::UpdateMeasurement
  public:
   EIGEN_MAKE_ALIGNED_OPERATOR_NEW;
 
-  PoseMeas(const double t, const confusion::Pose<double>& T_wa_ba, confusion::Pose<double>& T_wa_w,
+  PoseMeas(const double t, const std::string refFrameName, const confusion::Pose<double>& T_wa_ba,
            confusion::Pose<double>& T_i_ba, const PoseMeasConfig& config,
            const int measurement_type = 0, int starting_state_param_index = 0)
-      : confusion::UpdateMeasurement(measurement_type, t, "Pose", false),
-        T_wa_ba_(T_wa_ba), T_wa_w_(T_wa_w), T_i_ba_(T_i_ba),
+      : confusion::UpdateMeasurement(measurement_type, t, "Pose", false), refFrameName_(refFrameName),
+        T_wa_ba_(T_wa_ba), T_i_ba_(T_i_ba),
         config_(config), starting_state_param_index_(starting_state_param_index) {}
+
+  void assignExternalReferenceFrame(std::shared_ptr<confusion::ExternalReferenceFrame> erf) {
+    if (externalReferenceFrame_) {
+      std::cout << "ERROR: Trying to assign an externalReferenceFrame to a PoseMeas that already has one assigned to it!" << std::endl;
+      return;
+    }
+    externalReferenceFrame_ = erf;
+  }
 
   ~PoseMeas() {}
 
@@ -93,10 +102,10 @@ class PoseMeas : public confusion::UpdateMeasurement
     parameterDataVector.push_back(stateParameters[starting_state_param_index_].data_);
     parameterDataVector.push_back(stateParameters[starting_state_param_index_+1].data_);
 
-    linkedStaticParameters.push_back(staticParameterVector.getParameter(T_wa_w_.trans.data()));
-    linkedStaticParameters.push_back(staticParameterVector.getParameter(T_wa_w_.rot.coeffs().data()));
-    parameterDataVector.push_back(T_wa_w_.trans.data());
-    parameterDataVector.push_back(T_wa_w_.rot.coeffs().data());
+    linkedStaticParameters.push_back(staticParameterVector.getParameter(externalReferenceFrame_->T_w_ref_.trans.data()));
+    linkedStaticParameters.push_back(staticParameterVector.getParameter(externalReferenceFrame_->T_w_ref_.rot.coeffs().data()));
+    parameterDataVector.push_back(externalReferenceFrame_->T_w_ref_.trans.data());
+    parameterDataVector.push_back(externalReferenceFrame_->T_w_ref_.rot.coeffs().data());
 
     linkedStaticParameters.push_back(staticParameterVector.getParameter(T_i_ba_.trans.data()));
     linkedStaticParameters.push_back(staticParameterVector.getParameter(T_i_ba_.rot.coeffs().data()));
@@ -115,12 +124,16 @@ class PoseMeas : public confusion::UpdateMeasurement
   const confusion::Pose<double>& T_wa_ba() const {return T_wa_ba_;}
   const confusion::Pose<double>& T_i_ba() const {return T_i_ba_;}
   const PoseMeasConfig& config() const {return config_;}
+  const std::string &refFrameName() const {return refFrameName_; }
 
  private:
+  const std::string refFrameName_;
   const confusion::Pose<double> T_wa_ba_;        ///< Measured pose
-  confusion::Pose<double>& T_wa_w_;       ///< World frame offset (only used to set the address of the parameters internally)
   confusion::Pose<double>& T_i_ba_;       ///< Target frame offset to IMU (only used to set the address of the parameters internally)
   const PoseMeasConfig& config_;                ///< Calibrations
+
+
+  std::shared_ptr<confusion::ExternalReferenceFrame> externalReferenceFrame_;
 
   // Indicates the index of the state parameters which contains the position of the measured body pose.
   // The orientation must then be the next parameter.
@@ -129,7 +142,7 @@ class PoseMeas : public confusion::UpdateMeasurement
 
 template <typename T>
 bool PoseCost::operator()(T const* t_w_i_, T const* q_w_i_,
-                          T const* t_wa_w_, T const* q_wa_w_,
+                          T const* t_w_wa_, T const* q_w_wa_,
                           T const* t_i_ba_, T const* q_i_ba_, T* residual_) const
 {
 #ifdef COST_DEBUG
@@ -140,16 +153,16 @@ bool PoseCost::operator()(T const* t_w_i_, T const* q_w_i_,
   Eigen::Quaternion<T> q_w_i(q_w_i_);
   confusion::Pose<T> T_w_i(t_w_i, q_w_i);
 
-  Eigen::Matrix<T,3,1> t_wa_w(t_wa_w_);
-  Eigen::Quaternion<T> q_wa_w(q_wa_w_);
-  confusion::Pose<T> T_wa_w(t_wa_w, q_wa_w);
+  Eigen::Matrix<T,3,1> t_w_wa(t_w_wa_);
+  Eigen::Quaternion<T> q_w_wa(q_w_wa_);
+  confusion::Pose<T> T_w_wa(t_w_wa, q_w_wa);
 
   Eigen::Matrix<T,3,1> t_i_ba(t_i_ba_);
   Eigen::Quaternion<T> q_i_ba(q_i_ba_);
   confusion::Pose<T> T_i_ba(t_i_ba, q_i_ba);
 
   // Get the estimated measurement
-  confusion::Pose<T> T_wa_ba_est = T_wa_w * T_w_i * T_i_ba;
+  confusion::Pose<T> T_wa_ba_est = T_w_wa.inverse() * T_w_i * T_i_ba;
 
   // Compute the residuals
   confusion::VectorDistance(pose_meas_->T_wa_ba().trans.data(), T_wa_ba_est.trans.data(), residual_);

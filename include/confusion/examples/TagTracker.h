@@ -54,6 +54,8 @@
 #include "confusion/utilities/ros_conversions.h"
 #include "confusion/utilities/ImuPropagator.h"
 #include "confusion/Diagram.h"
+#include "confusion/utilities/ExternalReferenceFrame.h"
+
 
 class TagTracker {
  public:
@@ -117,8 +119,10 @@ class TagTracker {
 
   Eigen::Vector2d gravity_rot_;
   confusion::Pose<double> T_c_i_;
-  std::vector<std::shared_ptr<confusion::Tag>> tagVector_;
-  std::map<int, int> tagIdMap_; //<tagId,tagVector index>
+//  std::vector<std::shared_ptr<confusion::Tag>> tagVector_;
+//  std::map<int, int> tagIdMap_; //<tagId,tagVector index>
+
+  std::map<std::string, std::shared_ptr<confusion::ExternalReferenceFrame>> externalReferenceFrames_;
 
   //Offsets to an external tracking system
   //todo Currently only supports one external tracker and assume there is a prior for this provided in the config. Make this general to support multiple external trackers.

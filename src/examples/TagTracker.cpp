@@ -18,7 +18,7 @@
 
 TagTracker::TagTracker(ros::NodeHandle &node) : node_(node),
                                                 imageTransport_(node), tagDetector_("tag36h11", 2),
-                                                conFusor_(std::make_shared<ImuState>(tagVector_, tagIdMap_, T_w_wa_)),
+                                                conFusor_(std::make_shared<ImuState>(externalReferenceFrames_)),
                                                 statesBatch_(NUM_PROCESS_SENSORS, NUM_UPDATE_SENSORS),
                                                 imuPropagator_(5000) {
 
@@ -26,7 +26,7 @@ TagTracker::TagTracker(ros::NodeHandle &node) : node_(node),
   configFile = confusionPath_ + configFile;
   std::string logFileName = confusionPath_ + "/data/tagtracker_log.txt";
   logger_ = std::unique_ptr<confusion::Logger>(new confusion::Logger(logFileName,
-                                                                     *conFusor_.stateVector_.front())); //ImuState(tagVector_, tagIdMap_)));
+                                                                     *conFusor_.stateVector_.front()));
 
   boost::property_tree::read_info(configFile, pt);
 
@@ -60,9 +60,8 @@ TagTracker::TagTracker(ros::NodeHandle &node) : node_(node),
     confusion::Pose<double> T_b_ib;
     confusion::Pose<double> T_ie_e;
     Eigen::Matrix<double, 4, 1> b_q;
-//		readPammCalibration(tagVector_, tagIdMap_, T_b_ib, T_ie_e, b_q, gravity_rot_);
     std::string tagMapFilename = confusionPath_ + "/examples/tagMap.txt";
-    readTagPoses(tagMapFilename, tagVector_, tagIdMap_);
+    readTagPoses(tagMapFilename, externalReferenceFrames_);
 
     //Add the tag poses to the static parameters
     Eigen::MatrixXd ftr_initialWeighting(2, 2);
@@ -78,28 +77,28 @@ TagTracker::TagTracker(ros::NodeHandle &node) : node_(node),
     //Initialize the first tag, which is either completely fixed or has two rotational degrees of freedom
 #ifdef OPT_GRAVITY
     conFusor_.staticParameters_.addParameter(confusion::Parameter(
-            tagVector_.front()->T_w_t_.trans.data(), 3, "t_w_t" + std::to_string(tagVector_.front()->tagId_), true));
+            externalReferenceFrames_.begin()->second->T_w_ref_.trans.data(), 3, "t_w_t" + std::to_string(tagVector_.front()->tagId_), true));
     conFusor_.staticParameters_.addParameter(confusion::Parameter(
-            tagVector_.front()->T_w_t_.rot.coeffs().data(), 4, "q_w_t" + std::to_string(tagVector_.front()->tagId_), true,
+            externalReferenceFrames_.begin()->second->T_w_ref_.rot.coeffs().data(), 4, "q_w_t" + std::to_string(tagVector_.front()->tagId_), true,
             std::make_shared<confusion::QuatParam>()));
 #else
     conFusor_.staticParameters_.addParameter(confusion::Parameter(
-        tagVector_.front()->T_w_t_.trans.data(), 3, "t_w_t" + std::to_string(tagVector_.front()->tagId_), true));
-    confusion::Parameter ftrParam
-        (tagVector_.front()->T_w_t_.rot.coeffs().data(), 4, "q_w_t" + std::to_string(tagVector_.front()->tagId_),
+        externalReferenceFrames_.begin()->second->T_w_ref_.trans.data(), 3, externalReferenceFrames_.begin()->first+"_trans", true));
+    confusion::Parameter ftrParam(
+        externalReferenceFrames_.begin()->second->T_w_ref_.rot.coeffs().data(), 4, externalReferenceFrames_.begin()->first+"_rot",
          std::make_shared<confusion::FixedYawParameterization>());
     ftrParam.setInitialConstraintWeighting(ftr_initialWeighting);
     conFusor_.staticParameters_.addParameter(ftrParam);
 #endif
 
-    //Initialize all other tags
-    for (int i = 1; i < tagVector_.size(); ++i) {
+    //Initialize all other reference frames
+    for (auto externalReferenceFrame: externalReferenceFrames_) {
       confusion::Parameter
-          tagTransParam(tagVector_[i]->T_w_t_.trans.data(), 3, "t_w_t" + std::to_string(tagVector_[i]->tagId_));
+          tagTransParam(externalReferenceFrame.second->T_w_ref_.trans.data(), 3, externalReferenceFrame.first+"_trans");
       tagTransParam.setInitialConstraintWeighting(t_w_t_initialWeighting);
-      confusion::Parameter tagRotParam(tagVector_[i]->T_w_t_.rot.coeffs().data(),
+      confusion::Parameter tagRotParam(externalReferenceFrame.second->T_w_ref_.rot.coeffs().data(),
                                        4,
-                                       "q_w_t" + std::to_string(tagVector_[i]->tagId_),
+                                       externalReferenceFrame.first+"_rot",
                                        std::make_shared<confusion::QuatParam>());
       tagRotParam.setInitialConstraintWeighting(q_w_t_initialWeighting);
       conFusor_.staticParameters_.addParameter(tagTransParam);
@@ -239,7 +238,7 @@ TagTracker::TagTracker(ros::NodeHandle &node) : node_(node),
 TagTracker::~TagTracker() {
   //Write tag poses to text file
   std::string tagMapFilename = confusionPath_ + "/examples/tagMap.txt";
-  writeTagPoses(tagMapFilename, tagVector_, tagIdMap_);
+  writeTagPoses(tagMapFilename, externalReferenceFrames_);
 }
 
 void TagTracker::camCalCallback(const sensor_msgs::CameraInfo::ConstPtr &msg) {
@@ -352,8 +351,9 @@ void TagTracker::processTagDetections(double t, std::vector<TagDetection> &tagDe
     corners[3][0] = tagDetections[i].corners[3][0];
     corners[3][1] = tagDetections[i].corners[3][1];
 
+    std::string frameName = "tag" + std::to_string(tagDetections[i].id);
     conFusor_.addUpdateMeasurement(std::make_shared<confusion::TagMeas>(
-        t - t_epoch_, tagDetections[i].id, corners,
+        t - t_epoch_, frameName, corners,
         T_c_i_, tagTrackerParameters_.tagMeasCalibration_));
 
     newTagMeasReady_ = true;
@@ -414,10 +414,9 @@ void TagTracker::imageCallback(const sensor_msgs::ImageConstPtr &msg) {
 }
 
 void TagTracker::externalPoseMeasCallback(const geometry_msgs::TransformStampedPtr &msg) {
-  //todo Need to check and handle frame names when support for multiple external trackers is implemented
   conFusor_.addUpdateMeasurement(std::make_shared<confusion::PoseMeas>(
-      msg->header.stamp.toSec(), confusion::getPoseFromMsg(msg->transform),
-      T_w_wa_, T_i_ba_, poseMeasConfig_, POSEMEAS));
+      msg->header.stamp.toSec(), msg->header.frame_id, confusion::getPoseFromMsg(msg->transform),
+      T_i_ba_, poseMeasConfig_, POSEMEAS));
 }
 
 void TagTracker::runEstimator() {
@@ -583,7 +582,6 @@ void TagTracker::triggerBatchCalCallback(const std_msgs::Bool &msg) {
   publish(statesBatch_.back(), &statesBatch_);
 
   T_c_i_.print("T_c_i");
-  (tagVector_[tagIdMap_[36]]->T_w_t_.inverse() * tagVector_[tagIdMap_[42]]->T_w_t_.inverse()).print("T_35_42");
 //conFusor_.stateVector_.front()->print();
 
   processResiduals.clear();
@@ -692,11 +690,16 @@ void TagTracker::publish(std::shared_ptr<confusion::State> statePtr, const confu
   marker.color.r = 1.0;
   marker.color.g = 1.0;
   marker.color.b = 1.0;
-  for (int i = 0; i < tagVector_.size(); ++i) {
-    confusion::Pose<double> T_w_t = tagVector_[i]->T_w_t_;
-    marker.id = i;
-    marker.pose = getMsg(T_w_t);
-    markerArray.markers.push_back(marker);
+  int i = 0;
+  for (auto &externalReferenceFrame: externalReferenceFrames_) {
+    std::string frameName = externalReferenceFrame.first;
+    if (frameName.compare(0,3,"tag") == 0) {
+      confusion::Pose<double> T_w_t = externalReferenceFrame.second->T_w_ref_;
+      marker.id = i;
+      marker.pose = getMsg(T_w_t);
+      markerArray.markers.push_back(marker);
+      ++i;
+    }
   }
   pubTagMarkers_.publish(markerArray);
 
