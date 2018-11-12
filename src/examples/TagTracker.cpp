@@ -77,15 +77,15 @@ TagTracker::TagTracker(ros::NodeHandle &node) : node_(node),
     //Initialize the first tag, which is either completely fixed or has two rotational degrees of freedom
 #ifdef OPT_GRAVITY
     conFusor_.staticParameters_.addParameter(confusion::Parameter(
-            externalReferenceFrames_.begin()->second->T_w_ref_.trans.data(), 3, "t_w_t" + std::to_string(tagVector_.front()->tagId_), true));
+            externalReferenceFrames_.begin()->second.trans.data(), 3, "t_w_t" + std::to_string(tagVector_.front()->tagId_), true));
     conFusor_.staticParameters_.addParameter(confusion::Parameter(
-            externalReferenceFrames_.begin()->second->T_w_ref_.rot.coeffs().data(), 4, "q_w_t" + std::to_string(tagVector_.front()->tagId_), true,
+            externalReferenceFrames_.begin()->second.rot.coeffs().data(), 4, "q_w_t" + std::to_string(tagVector_.front()->tagId_), true,
             std::make_shared<confusion::QuatParam>()));
 #else
     conFusor_.staticParameters_.addParameter(confusion::Parameter(
-        externalReferenceFrames_.begin()->second->T_w_ref_.trans.data(), 3, externalReferenceFrames_.begin()->first+"_trans", true));
+        externalReferenceFrames_.begin()->second->trans.data(), 3, externalReferenceFrames_.begin()->first+"_trans", true));
     confusion::Parameter ftrParam(
-        externalReferenceFrames_.begin()->second->T_w_ref_.rot.coeffs().data(), 4, externalReferenceFrames_.begin()->first+"_rot",
+        externalReferenceFrames_.begin()->second->rot.coeffs().data(), 4, externalReferenceFrames_.begin()->first+"_rot",
          std::make_shared<confusion::FixedYawParameterization>());
     ftrParam.setInitialConstraintWeighting(ftr_initialWeighting);
     conFusor_.staticParameters_.addParameter(ftrParam);
@@ -94,9 +94,9 @@ TagTracker::TagTracker(ros::NodeHandle &node) : node_(node),
     //Initialize all other reference frames
     for (auto externalReferenceFrame: externalReferenceFrames_) {
       confusion::Parameter
-          tagTransParam(externalReferenceFrame.second->T_w_ref_.trans.data(), 3, externalReferenceFrame.first+"_trans");
+          tagTransParam(externalReferenceFrame.second->trans.data(), 3, externalReferenceFrame.first+"_trans");
       tagTransParam.setInitialConstraintWeighting(t_w_t_initialWeighting);
-      confusion::Parameter tagRotParam(externalReferenceFrame.second->T_w_ref_.rot.coeffs().data(),
+      confusion::Parameter tagRotParam(externalReferenceFrame.second->rot.coeffs().data(),
                                        4,
                                        externalReferenceFrame.first+"_rot",
                                        std::make_shared<confusion::QuatParam>());
@@ -330,6 +330,8 @@ void TagTracker::imuCallback(const sensor_msgs::Imu::ConstPtr &imuMsg) {
       msg.data[20] = state.gyroBias_.z();
       pubRtState_.publish(msg);
 
+      //Publish tf message
+      tfBroadcaster_.sendTransform(tf::StampedTransform(getTfMsg(state.T_w_i_), ros::Time::now(), "world", "imu"));
     }
   }
 
@@ -637,7 +639,7 @@ void TagTracker::publish(std::shared_ptr<confusion::State> statePtr, const confu
     imuPropagator_.update(state->getParameterStruct());
   }
 
-  //todo Remove the unused entried from this message
+  //todo Remove the unused entries from this message
   std_msgs::Float64MultiArray msg;
   msg.layout.dim.resize(1);
   msg.layout.dim[0].label = "state";
@@ -694,9 +696,8 @@ void TagTracker::publish(std::shared_ptr<confusion::State> statePtr, const confu
   for (auto &externalReferenceFrame: externalReferenceFrames_) {
     std::string frameName = externalReferenceFrame.first;
     if (frameName.compare(0,3,"tag") == 0) {
-      confusion::Pose<double> T_w_t = externalReferenceFrame.second->T_w_ref_;
       marker.id = i;
-      marker.pose = getMsg(T_w_t);
+      marker.pose = getMsg(*externalReferenceFrame.second);
       markerArray.markers.push_back(marker);
       ++i;
     }
@@ -711,4 +712,13 @@ void TagTracker::publish(std::shared_ptr<confusion::State> statePtr, const confu
     statesMsg.poses.push_back(getMsg(state->T_w_i_));
   }
   pubStates_.publish(statesMsg);
+
+  //Publish tfs for all active sensor and reference frames
+  //todo Only supports one sensor offset for now
+  ros::Time t_tf = ros::Time::now();
+  tfBroadcaster_.sendTransform(tf::StampedTransform(getTfMsg(T_i_ba_), t_tf, "imu", "lidar"));
+  for (auto &externalReferenceFrame: externalReferenceFrames_) {
+    tfBroadcaster_.sendTransform(tf::StampedTransform(getTfMsg(*externalReferenceFrame.second), t_tf,
+        "world", externalReferenceFrame.first));
+  }
 }

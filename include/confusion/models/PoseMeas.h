@@ -20,7 +20,6 @@
 
 #include "confusion/UpdateMeasurement.h"
 #include "confusion/utilities/Pose.h"
-#include "confusion/utilities/ExternalReferenceFrame.h"
 
 namespace confusion {
 
@@ -79,12 +78,12 @@ class PoseMeas : public confusion::UpdateMeasurement
         T_wa_ba_(T_wa_ba), T_i_ba_(T_i_ba),
         config_(config), starting_state_param_index_(starting_state_param_index) {}
 
-  void assignExternalReferenceFrame(std::shared_ptr<confusion::ExternalReferenceFrame> erf) {
-    if (externalReferenceFrame_) {
+  void assignExternalReferenceFrame(std::shared_ptr<confusion::Pose<double>> erf) {
+    if (T_w_ref_ptr) {
       std::cout << "ERROR: Trying to assign an externalReferenceFrame to a PoseMeas that already has one assigned to it!" << std::endl;
       return;
     }
-    externalReferenceFrame_ = erf;
+    T_w_ref_ptr = erf;
   }
 
   ~PoseMeas() {}
@@ -102,10 +101,10 @@ class PoseMeas : public confusion::UpdateMeasurement
     parameterDataVector.push_back(stateParameters[starting_state_param_index_].data_);
     parameterDataVector.push_back(stateParameters[starting_state_param_index_+1].data_);
 
-    linkedStaticParameters.push_back(staticParameterVector.getParameter(externalReferenceFrame_->T_w_ref_.trans.data()));
-    linkedStaticParameters.push_back(staticParameterVector.getParameter(externalReferenceFrame_->T_w_ref_.rot.coeffs().data()));
-    parameterDataVector.push_back(externalReferenceFrame_->T_w_ref_.trans.data());
-    parameterDataVector.push_back(externalReferenceFrame_->T_w_ref_.rot.coeffs().data());
+    linkedStaticParameters.push_back(staticParameterVector.getParameter(T_w_ref_ptr->trans.data()));
+    linkedStaticParameters.push_back(staticParameterVector.getParameter(T_w_ref_ptr->rot.coeffs().data()));
+    parameterDataVector.push_back(T_w_ref_ptr->trans.data());
+    parameterDataVector.push_back(T_w_ref_ptr->rot.coeffs().data());
 
     linkedStaticParameters.push_back(staticParameterVector.getParameter(T_i_ba_.trans.data()));
     linkedStaticParameters.push_back(staticParameterVector.getParameter(T_i_ba_.rot.coeffs().data()));
@@ -127,13 +126,12 @@ class PoseMeas : public confusion::UpdateMeasurement
   const std::string &refFrameName() const {return refFrameName_; }
 
  private:
-  const std::string refFrameName_;
+  const std::string refFrameName_; ///< Name of the reference frame. Used to link the measurement to the correct external frame offset.
   const confusion::Pose<double> T_wa_ba_;        ///< Measured pose
   confusion::Pose<double>& T_i_ba_;       ///< Target frame offset to IMU (only used to set the address of the parameters internally)
   const PoseMeasConfig& config_;                ///< Calibrations
 
-
-  std::shared_ptr<confusion::ExternalReferenceFrame> externalReferenceFrame_;
+  std::shared_ptr<confusion::Pose<double>> T_w_ref_ptr;
 
   // Indicates the index of the state parameters which contains the position of the measured body pose.
   // The orientation must then be the next parameter.

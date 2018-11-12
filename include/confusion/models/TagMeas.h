@@ -23,7 +23,6 @@
 #include "confusion/utilities/Pose.h"
 #include "confusion/utilities/ceres_utils.h"
 #include "confusion/utilities/apriltag_utils.h"
-#include "confusion/utilities/ExternalReferenceFrame.h"
 
 namespace confusion {
 
@@ -65,15 +64,15 @@ class TagMeas : public UpdateMeasurement {
 public:
 	TagMeas(double t, const std::string frameName, const std::array<std::array<double,2>,4> corners, Pose<double>& T_c_i,
 			const TagMeasCalibration& tagMeasCalibration, int measurementType = 0, int startingStateParamIndex = 0):
-		UpdateMeasurement(measurementType, t, "Tag", false), externalReferenceFrame_(nullptr), frameName_(frameName), corners_(corners),
+		UpdateMeasurement(measurementType, t, "Tag", false), T_w_ref_ptr_(nullptr), frameName_(frameName), corners_(corners),
 		T_c_i_(T_c_i), tagMeasCalibration_(tagMeasCalibration), startingStateParamIndex_(startingStateParamIndex) { }
 
-	void assignExternalReferenceFrame(std::shared_ptr<confusion::ExternalReferenceFrame> tag) {
-		if (externalReferenceFrame_) {
+	void assignExternalReferenceFrame(std::shared_ptr<confusion::Pose<double>> tag) {
+		if (T_w_ref_ptr_) {
 			std::cout << "ERROR: Trying to assign an externalReferenceFrame to a TagMeas that already has one assigned to it!" << std::endl;
 			return;
 		}
-      externalReferenceFrame_ = tag;
+      T_w_ref_ptr_ = tag;
 	}
 
 	~TagMeas() { }
@@ -100,12 +99,12 @@ public:
 
 		linkedStaticParameters.push_back(staticParameterVector.getParameter(T_c_i_.trans.data()));
 		linkedStaticParameters.push_back(staticParameterVector.getParameter(T_c_i_.rot.coeffs().data()));
-		linkedStaticParameters.push_back(staticParameterVector.getParameter(externalReferenceFrame_->T_w_ref_.trans.data()));
-		linkedStaticParameters.push_back(staticParameterVector.getParameter(externalReferenceFrame_->T_w_ref_.rot.coeffs().data()));
+		linkedStaticParameters.push_back(staticParameterVector.getParameter(T_w_ref_ptr_->trans.data()));
+		linkedStaticParameters.push_back(staticParameterVector.getParameter(T_w_ref_ptr_->rot.coeffs().data()));
 		parameterDataVector.push_back(T_c_i_.trans.data());
 		parameterDataVector.push_back(T_c_i_.rot.coeffs().data());
-		parameterDataVector.push_back(externalReferenceFrame_->T_w_ref_.trans.data());
-		parameterDataVector.push_back(externalReferenceFrame_->T_w_ref_.rot.coeffs().data());
+		parameterDataVector.push_back(T_w_ref_ptr_->trans.data());
+		parameterDataVector.push_back(T_w_ref_ptr_->rot.coeffs().data());
 
 		std::unique_ptr<ceres::CostFunction> constFunctionPtr_(new ceres::AutoDiffCostFunction<TagCost, 8, 3, 4, 3, 4, 3, 4>(new TagCost(this)));
 		costFunctionPtr = std::move(constFunctionPtr_);
@@ -125,13 +124,8 @@ public:
 
 	bool checkDerived() {
 		bool res = true;
-		if (!externalReferenceFrame_) {
+		if (!T_w_ref_ptr_) {
 			std::cout << "ERROR: TagMeas at " << t() << " of type " << measType() << " doesn't have an externalReferenceFrame assigned to it!" << std::endl;
-			res = false;
-		}
-		if (frameName_ != externalReferenceFrame_->frameName_) {
-			std::cout << "Update meas at t=" << t() << " is for reference frame " <<
-			    frameName_ << " but is assigned to " << externalReferenceFrame_->frameName_ << std::endl;
 			res = false;
 		}
 		return res;
@@ -142,7 +136,7 @@ public:
 	const TagMeasCalibration& tagMeasCalibration_;
 //	ceres::CostFunction* pose_cf = nullptr;
 
-	std::shared_ptr<confusion::ExternalReferenceFrame> externalReferenceFrame_;
+	std::shared_ptr<confusion::Pose<double>> T_w_ref_ptr_;
 	Pose<double>& T_c_i_;
 
 	const int startingStateParamIndex_; ///< Indicates the index of the state parameters which contains the position of the measured body pose. It is assumed that the orientation is then the next parameter.

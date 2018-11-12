@@ -19,7 +19,6 @@
 
 #include <Eigen/Core>
 #include <confusion/utilities/imu_utils.h>
-#include <confusion/utilities/ExternalReferenceFrame.h>
 #include "confusion/models/TagMeas.h"
 
 struct TagTrackerParameters {
@@ -69,7 +68,7 @@ struct TagTrackerParameters {
 };
 
 void readTagPoses(const std::string &fname,
-                  std::map<std::string, std::shared_ptr<confusion::ExternalReferenceFrame>> &externalReferenceFrames) {
+                  std::map<std::string, std::shared_ptr<confusion::Pose<double>>> &externalReferenceFrames) {
   std::cout << "Reading tag map from " << fname << std::endl;
   std::ifstream file(fname, std::ios::in);
 
@@ -110,7 +109,7 @@ void readTagPoses(const std::string &fname,
       T_w_t.rot.normalize();
       T_w_t.print();
 
-      externalReferenceFrames[frameName] = std::make_shared<confusion::ExternalReferenceFrame>(T_w_t, frameName);
+      externalReferenceFrames[frameName] = std::make_shared<confusion::Pose<double>>(T_w_t);
     }
   }
   std::cout << "Read " << externalReferenceFrames.size() << " tag poses from the tag map file" << std::endl;
@@ -119,18 +118,18 @@ void readTagPoses(const std::string &fname,
 //Note that this does not write the gravity vector orientation when OPT_GRAVITY is defined in ImuState.h
 void writeTagPoses(const std::string &fname,
                    const std::map<std::string,
-                                  std::shared_ptr<confusion::ExternalReferenceFrame>> &externalReferenceFrames) {
+                                  std::shared_ptr<confusion::Pose<double>>> &externalReferenceFrames) {
   std::ofstream file(fname);
 
   //Write the tag poses
   for (auto extFrameIter = externalReferenceFrames.begin(); extFrameIter != externalReferenceFrames.end();
        ++extFrameIter) {
-    file << extFrameIter->first << " " << extFrameIter->second->T_w_ref_.trans(0) << " "
-         << extFrameIter->second->T_w_ref_.trans(1) << " " << extFrameIter->second->T_w_ref_.trans(2) << " " <<
-         extFrameIter->second->T_w_ref_.rot.w() << " " << extFrameIter->second->T_w_ref_.rot.x() << " "
-         << extFrameIter->second->T_w_ref_.rot.y() << " " << extFrameIter->second->T_w_ref_.rot.z() << "\n";
+    file << extFrameIter->first << " " << extFrameIter->second->trans(0) << " "
+         << extFrameIter->second->trans(1) << " " << extFrameIter->second->trans(2) << " " <<
+         extFrameIter->second->rot.w() << " " << extFrameIter->second->rot.x() << " "
+         << extFrameIter->second->rot.y() << " " << extFrameIter->second->rot.z() << "\n";
 //		std::cout << "Tag " << extFrameIter->first << std::endl;
-//		extFrameIter->second->T_w_ref_.print("T_w_t");
+//		extFrameIter->second->print("T_w_t");
   }
   file << "donetags\n";
 

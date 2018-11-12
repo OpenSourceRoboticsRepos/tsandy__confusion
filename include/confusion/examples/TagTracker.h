@@ -41,6 +41,7 @@
 #include <sensor_msgs/image_encodings.h>
 #include "april_tag_detector.hpp"
 #include <confusion/TagArray.h>
+#include <tf/transform_broadcaster.h>
 
 #include <confusion/ConFusor.h>
 #include <confusion/BatchFusor.h>
@@ -54,7 +55,6 @@
 #include "confusion/utilities/ros_conversions.h"
 #include "confusion/utilities/ImuPropagator.h"
 #include "confusion/Diagram.h"
-#include "confusion/utilities/ExternalReferenceFrame.h"
 
 
 class TagTracker {
@@ -109,6 +109,7 @@ class TagTracker {
   ros::Publisher pubPose_;
   ros::Publisher pubRtPose_;
   ros::Publisher pubTagArray_;
+  tf::TransformBroadcaster tfBroadcaster_;
 
   std::thread estimatorThread_;
 
@@ -122,7 +123,7 @@ class TagTracker {
 //  std::vector<std::shared_ptr<confusion::Tag>> tagVector_;
 //  std::map<int, int> tagIdMap_; //<tagId,tagVector index>
 
-  std::map<std::string, std::shared_ptr<confusion::ExternalReferenceFrame>> externalReferenceFrames_;
+  std::map<std::string, std::shared_ptr<confusion::Pose<double>>> externalReferenceFrames_;
 
   //Offsets to an external tracking system
   //todo Currently only supports one external tracker and assume there is a prior for this provided in the config. Make this general to support multiple external trackers.
