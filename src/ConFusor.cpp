@@ -117,7 +117,7 @@ void ConFusor::setUpProblem() {
 		int numProcessCosts = 0;
 
 		//Add update residual blocks
-		for (int j=0; j<stateVector_[i]->numUpdateSensors_; ++j) {
+        for (int j=0; j<stateVector_[i]->numUpdateSensors_; ++j) {
 			for (int k=0; k<stateVector_[i]->updateMeasurements_[j].size(); ++k) {
 #ifdef OPT_DEBUG
 				std::cout << "State at " << stateVector_[i]->t_ << ". Adding update cost type " << j << " at index " << k << std::endl;

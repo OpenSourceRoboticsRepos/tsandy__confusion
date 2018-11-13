@@ -210,9 +210,6 @@ TagTracker::TagTracker(ros::NodeHandle &node) : node_(node),
                                                       std::make_shared<confusion::QuatParam>()));
   }
 
-  //This timing offset is just used for clean printing
-  t_epoch_ = ros::Time::now().toSec();
-
 
   //Set up publishers and subscribers
   auto callbackPtr = std::make_shared<confusion::SolverOverrunCallback>(newTagMeasReady_);
@@ -247,10 +244,10 @@ TagTracker::~TagTracker() {
 void TagTracker::camCalCallback(const sensor_msgs::CameraInfo::ConstPtr &msg) {
   subCameraCalibration_.shutdown();
 
-  //if (firstMeasurement_) {
-  //  t_epoch_ = msg->header.stamp.toSec();
-  //  firstMeasurement_ = false;
-  //}
+  if (firstMeasurement_) {
+    t_epoch_ = msg->header.stamp.toSec();
+    firstMeasurement_ = false;
+  }
 
   //Set the projection matrix
   tagTrackerParameters_.tagMeasCalibration_.projMat_.setZero();
@@ -280,6 +277,11 @@ void TagTracker::camCalCallback(const sensor_msgs::CameraInfo::ConstPtr &msg) {
 void TagTracker::imuCallback(const sensor_msgs::Imu::ConstPtr &imuMsg) {
   if (!run_)
     return;
+
+  if (firstMeasurement_) {
+    t_epoch_ = imuMsg->header.stamp.toSec();
+    firstMeasurement_ = false;
+  }
 
   double t_imu_source = imuMsg->header.stamp.toSec() - t_epoch_;
 
@@ -420,6 +422,12 @@ void TagTracker::imageCallback(const sensor_msgs::ImageConstPtr &msg) {
 
 void TagTracker::externalPoseMeasCallback(const geometry_msgs::TransformStampedPtr &msg) {
 std::cout << "Received PoseMeas from frame " << msg->header.frame_id << " to frame " << msg->child_frame_id << std::endl;
+
+  if (firstMeasurement_) {
+    t_epoch_ = msg->header.stamp.toSec();
+    firstMeasurement_ = false;
+  }
+
   conFusor_.addUpdateMeasurement(std::make_shared<confusion::PoseMeas>(
       msg->header.stamp.toSec() - t_epoch_, msg->header.frame_id, confusion::getPoseFromMsg(msg->transform),
       T_i_ba_, poseMeasConfig_, POSEMEAS));

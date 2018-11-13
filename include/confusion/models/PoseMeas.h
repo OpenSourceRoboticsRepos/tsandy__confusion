@@ -95,7 +95,6 @@ class PoseMeas : public confusion::UpdateMeasurement
                           std::vector<confusion::Parameter*>& linkedStateParameters,
                           std::vector<confusion::Parameter*>& linkedStaticParameters)
   {
-std::cout << "creating PoseMeas cost function" << std::endl;
     linkedStateParameters.push_back(&stateParameters[starting_state_param_index_]);       //IMU position
     linkedStateParameters.push_back(&stateParameters[starting_state_param_index_+1]);    //IMU orientation
     parameterDataVector.push_back(stateParameters[starting_state_param_index_].data_);
@@ -143,9 +142,9 @@ bool PoseCost::operator()(T const* t_w_i_, T const* q_w_i_,
                           T const* t_w_wa_, T const* q_w_wa_,
                           T const* t_i_ba_, T const* q_i_ba_, T* residual_) const
 {
-//#ifdef COST_DEBUG
+#ifdef COST_DEBUG
   std::cout << "Starting pose cost computation" << std::endl;
-//#endif
+#endif
 
   Eigen::Matrix<T,3,1> t_w_i(t_w_i_);
   Eigen::Quaternion<T> q_w_i(q_w_i_);
@@ -161,8 +160,9 @@ bool PoseCost::operator()(T const* t_w_i_, T const* q_w_i_,
 
   // Get the estimated measurement
   confusion::Pose<T> T_wa_ba_est = T_w_wa.inverse() * T_w_i * T_i_ba;
-T_wa_ba_est.print("T_wa_ba_est");
-pose_meas_->T_wa_ba().print("T_wa_ba");
+//T_wa_ba_est.print("T_wa_ba_est");
+//pose_meas_->T_wa_ba().print("T_wa_ba");
+
   // Compute the residuals
   confusion::VectorDistance(pose_meas_->T_wa_ba().trans.data(), T_wa_ba_est.trans.data(), residual_);
   confusion::QuatDistance(pose_meas_->T_wa_ba().rot, T_wa_ba_est.rot, residual_+3);
@@ -174,13 +174,13 @@ pose_meas_->T_wa_ba().print("T_wa_ba");
   residual_[4] *= T(pose_meas_->config().w_rot);
   residual_[5] *= T(pose_meas_->config().w_rot);
 
-//#ifdef COST_DEBUG
+#ifdef COST_DEBUG
   std::cout << "Done PoseCost" << std::endl;
 
   Eigen::Matrix<double,6,1> res;
   confusion::getDoubles(residual_, 6, res.data());
   std::cout << "Pose cost = [" << res.transpose() << "]" << std::endl;
-//#endif
+#endif
 
   return true;
 }

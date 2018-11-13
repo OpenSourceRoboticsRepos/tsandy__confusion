@@ -66,7 +66,7 @@ class ImuState : public confusion::State {
     gyroBias_.setZero();
   }
 
-  ImuState(const ImuState *stateIn) : confusion::State(stateIn->t(), 1, 1),
+  ImuState(const ImuState *stateIn) : confusion::State(stateIn->t(), NUM_PROCESS_SENSORS, NUM_UPDATE_SENSORS),
                                       T_w_i_(stateIn->T_w_i_),
                                       angVel_(stateIn->angVel_),
                                       linVel_(stateIn->linVel_),
@@ -196,7 +196,7 @@ class ImuState : public confusion::State {
         angVel_.setZero();
         linVel_.setZero();
       }
-std::cout << "--------------Initialized first ImuState from a TagMeas" << std::endl;
+
       return true;
     }
 
@@ -357,7 +357,6 @@ std::cout << "--------------Initialized first ImuState from a TagMeas" << std::e
         break;
       }
       case POSEMEAS : {
-std::cout << "------------adding posemeas at time " << measPtr->t() << " to state at time " << t_ << std::endl;
         //Initialize the pose meas reference frame offset if it hasn't been initialized yet
         auto poseMeasPtr = std::dynamic_pointer_cast<confusion::PoseMeas>(measPtr);
 
