@@ -17,8 +17,7 @@
 #ifndef INCLUDE_CONFUSION_EXAMPLES_TAGTRACKER_H_
 #define INCLUDE_CONFUSION_EXAMPLES_TAGTRACKER_H_
 
-//#define DEBUG_MEAS_MAN
-//#define SYNC_DEBUG
+#define SYNC_DEBUG
 //#define COST_DEBUG
 
 #include <thread>

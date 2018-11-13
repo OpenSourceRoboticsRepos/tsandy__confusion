@@ -182,7 +182,7 @@ TagTracker::TagTracker(ros::NodeHandle &node) : node_(node),
   T_i_ba_.rot.z() = pt.get<double>("T_i_ba.qz");
 
   poseMeasConfig_.w_trans = 1.0 / pt.get<double>("external_pose_meas_trans_stddev");
-  poseMeasConfig_.w_trans = 1.0 / pt.get<double>("external_pose_meas_rot_stddev");
+  poseMeasConfig_.w_rot = 1.0 / pt.get<double>("external_pose_meas_rot_stddev");
   poseMeasConfig_.t_i_ba_init_stddev = 1.0 / pt.get<double>("t_i_ba_init_stddev");
   poseMeasConfig_.q_i_ba_init_stddev = 1.0 / pt.get<double>("q_i_ba_init_stddev");
 
@@ -209,6 +209,9 @@ TagTracker::TagTracker(ros::NodeHandle &node) : node_(node),
                                                       true,
                                                       std::make_shared<confusion::QuatParam>()));
   }
+
+  //This timing offset is just used for clean printing
+  t_epoch_ = ros::Time::now().toSec();
 
 
   //Set up publishers and subscribers
@@ -244,10 +247,10 @@ TagTracker::~TagTracker() {
 void TagTracker::camCalCallback(const sensor_msgs::CameraInfo::ConstPtr &msg) {
   subCameraCalibration_.shutdown();
 
-  if (firstMeasurement_) {
-    t_epoch_ = msg->header.stamp.toSec();
-    firstMeasurement_ = false;
-  }
+  //if (firstMeasurement_) {
+  //  t_epoch_ = msg->header.stamp.toSec();
+  //  firstMeasurement_ = false;
+  //}
 
   //Set the projection matrix
   tagTrackerParameters_.tagMeasCalibration_.projMat_.setZero();
@@ -416,9 +419,14 @@ void TagTracker::imageCallback(const sensor_msgs::ImageConstPtr &msg) {
 }
 
 void TagTracker::externalPoseMeasCallback(const geometry_msgs::TransformStampedPtr &msg) {
+std::cout << "Received PoseMeas from frame " << msg->header.frame_id << " to frame " << msg->child_frame_id << std::endl;
   conFusor_.addUpdateMeasurement(std::make_shared<confusion::PoseMeas>(
-      msg->header.stamp.toSec(), msg->header.frame_id, confusion::getPoseFromMsg(msg->transform),
+      msg->header.stamp.toSec() - t_epoch_, msg->header.frame_id, confusion::getPoseFromMsg(msg->transform),
       T_i_ba_, poseMeasConfig_, POSEMEAS));
+
+#ifdef SYNC_DEBUG
+	std::cout << "PoesMeas received with stamp " << msg->header.stamp.toSec() - t_epoch_ << " from frame " << msg->header.frame_id << " to frame " << msg->child_frame_id  << std::endl;
+#endif
 }
 
 void TagTracker::runEstimator() {
@@ -462,12 +470,19 @@ void TagTracker::runEstimator() {
     }
 
     conFusor_.optimize();
-//    conFusor_.briefPrint();
+    conFusor_.briefPrint();
+
+    confusion::Pose<double> T_w_lidar;
+    try {
+          T_w_lidar = *externalReferenceFrames_.at("/map");
+          T_w_lidar.print("T_w_lidar");
+        }
+        catch (const std::out_of_range &oor) { }
 
     tracking_ = true;
 
 //		ros::Time t_beforeDiagram = ros::Time::now();
-//		Diagram diagram(conFusor_);
+//		confusion::Diagram diagram(conFusor_);
 //		std::cout << "Drawing diagram took " << (ros::Time::now() - t_beforeDiagram).toSec() << " seconds\n";
 
 //		controlBatchSize();

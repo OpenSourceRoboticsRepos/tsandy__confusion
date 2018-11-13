@@ -147,6 +147,9 @@ private:
 
 			//If an update measurement was not found following the first process meas, wait for more measurements
 			if (!validUpdateMeasFound) {
+#ifdef DEBUG_MEAS_MAN
+                                std::cout << "Valid update measurement not yet found..." << std::endl;
+#endif
 //			    recursionDepth--;
 				return;
 			}

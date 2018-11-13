@@ -196,6 +196,7 @@ class ImuState : public confusion::State {
         angVel_.setZero();
         linVel_.setZero();
       }
+std::cout << "--------------Initialized first ImuState from a TagMeas" << std::endl;
       return true;
     }
 
@@ -356,6 +357,7 @@ class ImuState : public confusion::State {
         break;
       }
       case POSEMEAS : {
+std::cout << "------------adding posemeas at time " << measPtr->t() << " to state at time " << t_ << std::endl;
         //Initialize the pose meas reference frame offset if it hasn't been initialized yet
         auto poseMeasPtr = std::dynamic_pointer_cast<confusion::PoseMeas>(measPtr);
 
