@@ -21,6 +21,7 @@
 //#define COST_DEBUG
 
 #include <thread>
+#include <mutex>
 #include <Eigen/Core>
 #include <boost/property_tree/ptree.hpp>
 #include <boost/property_tree/info_parser.hpp>
@@ -155,6 +156,10 @@ class TagTracker {
 
   std::string configFile = "/config/tagtracker_config.xml";
   double loop_freq = 100; // [Hz]
+
+  //For publishing estimate information from the callbacks
+  std::mutex estimateMutex_;
+  confusion::Pose<double> _T_i_ba_;
 };
 
 #endif /* INCLUDE_CONFUSION_EXAMPLES_TAGTRACKER_H_ */

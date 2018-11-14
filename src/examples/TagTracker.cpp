@@ -230,6 +230,12 @@ TagTracker::TagTracker(ros::NodeHandle &node) : node_(node),
 
   subTriggerBatch_ = node_.subscribe("/trigger_batch", 1, &TagTracker::triggerBatchCalCallback, this);
 
+  //Start listening for measurements
+  subImu_ = node_.subscribe(pt.get<std::string>("imu_topic"), 1000, &TagTracker::imuCallback,
+      this, ros::TransportHints().tcpNoDelay());
+  subExternalPoseMeas_ = node_.subscribe(pt.get<std::string>("external_pose_meas_topic"), 10,
+      &TagTracker::externalPoseMeasCallback, this, ros::TransportHints().tcpNoDelay());
+
   //Start the estimator
   estimatorThread_ = std::thread(&TagTracker::runEstimator, this);
   estimatorThread_.detach();
@@ -258,9 +264,7 @@ void TagTracker::camCalCallback(const sensor_msgs::CameraInfo::ConstPtr &msg) {
   tagTrackerParameters_.tagMeasCalibration_.projMat_(2, 2) = 1.0;
   std::cout << "projMat:\n" << tagTrackerParameters_.tagMeasCalibration_.projMat_ << std::endl;
 
-  //Start listening for measurements
-  subImu_ = node_.subscribe(pt.get<std::string>("imu_topic"), 1000, &TagTracker::imuCallback,
-                            this, ros::TransportHints().tcpNoDelay());
+  //Start listening for camera measurements
   subImage_ = imageTransport_.subscribe(pt.get<std::string>("camera_topic"), 2,
                                         &TagTracker::imageCallback, this);
   subTagArray_ = node_.subscribe<confusion::TagArray>("camera0/tags",
@@ -268,10 +272,9 @@ void TagTracker::camCalCallback(const sensor_msgs::CameraInfo::ConstPtr &msg) {
                                                       &TagTracker::tagArrayCallback,
                                                       this,
                                                       ros::TransportHints().tcpNoDelay());
-  subExternalPoseMeas_ = node_.subscribe(pt.get<std::string>("external_pose_meas_topic"), 10,
-      &TagTracker::externalPoseMeasCallback, this, ros::TransportHints().tcpNoDelay());
 
-  std::cout << "Camera info received. Starting the tracker." << std::endl;
+
+  std::cout << "Camera info received. Now listening for camera measurements." << std::endl;
 }
 
 void TagTracker::imuCallback(const sensor_msgs::Imu::ConstPtr &imuMsg) {
@@ -337,6 +340,13 @@ void TagTracker::imuCallback(const sensor_msgs::Imu::ConstPtr &imuMsg) {
 
       //Publish tf message
       tfBroadcaster_.sendTransform(tf::StampedTransform(getTfMsg(state.T_w_i_), ros::Time::now(), "world", "imu"));
+
+      confusion::Pose<double> T_i_ba;
+      {
+        std::lock_guard<std::mutex> lg(estimateMutex_);
+        T_i_ba = _T_i_ba_;
+      }
+      tfBroadcaster_.sendTransform(tf::StampedTransform(getTfMsg(T_i_ba), ros::Time::now(), "imu", "lidar"));
     }
   }
 
@@ -743,5 +753,11 @@ void TagTracker::publish(std::shared_ptr<confusion::State> statePtr, const confu
   for (auto &externalReferenceFrame: externalReferenceFrames_) {
     tfBroadcaster_.sendTransform(tf::StampedTransform(getTfMsg(*externalReferenceFrame.second), t_tf,
         "world", externalReferenceFrame.first));
+  }
+
+  //Copy stuff over for publishing from the callbacks
+  {
+    std::lock_guard<std::mutex> lg(estimateMutex_);
+    _T_i_ba_ = T_i_ba_;
   }
 }
