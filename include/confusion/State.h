@@ -283,7 +283,7 @@ private:
 	 * @param staticParameters The static parameters being optimized.
 	 * 		These are passed so that new static parameters can be added from the
 	 * 		new update measurement (e.g. if a new feature is observed in the latest image).
-	 * @return Return true if the measurement was accepted and added to the state, false otherwise.
+	 * @return Return true if the measurement was accepted and added to the state, false otherwise. If the measurement is not accepted, it will be dropped.
 	 */
 	bool addUpdateMeas(std::shared_ptr<UpdateMeasurement> measPtr,
 			StaticParameterVector& staticParameters) {

@@ -63,7 +63,7 @@ T_c_i_2 {	; 150218 vi cal from STA
 	qz		0.502791
 }
 
-T_i_ba {
+T_imu_lidar {
     px      0.3
     py      0.2
     pz      -0.38
@@ -75,6 +75,6 @@ T_i_ba {
 
 external_pose_meas_trans_stddev     0.01 ; [m]
 external_pose_meas_rot_stddev       0.001 ; [rad]
-t_i_ba_init_stddev                  0.1 ; [m]
-q_i_ba_init_stddev                  0.05 ; [rad]
-optimize_T_i_ba                     false
+t_imu_lidar_init_stddev                  0.1 ; [m]
+q_imu_lidar_init_stddev                  0.05 ; [rad]
+optimize_T_imu_lidar                     false

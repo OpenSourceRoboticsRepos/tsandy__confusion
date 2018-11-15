@@ -119,17 +119,21 @@ class TagTracker {
   TagTrackerParameters tagTrackerParameters_;
 
   Eigen::Vector2d gravity_rot_;
-  confusion::Pose<double> T_c_i_;
+//  confusion::Pose<double> T_c_i_;
 //  std::vector<std::shared_ptr<confusion::Tag>> tagVector_;
 //  std::map<int, int> tagIdMap_; //<tagId,tagVector index>
 
-  std::map<std::string, std::shared_ptr<confusion::Pose<double>>> externalReferenceFrames_;
+  std::map<std::string, std::shared_ptr<confusion::Pose<double>>> referenceFrameOffsets_; //Vector of offsets from external reference frames to the estimator world frame
+  std::map<std::string, std::shared_ptr<confusion::Pose<double>>> sensorFrameOffsets_;    //Vector of offsets from the IMU to other sensor frames
 
   //Offsets to an external tracking system
   //todo Currently only supports one external tracker and assume there is a prior for this provided in the config. Make this general to support multiple external trackers.
   confusion::Pose<double> T_w_wa_;
-  confusion::Pose<double> T_i_ba_;
-  confusion::PoseMeasConfig poseMeasConfig_;
+//  confusion::Pose<double> T_imu_lidar_;
+
+  //todo Make a vector of these and load them dynamically
+  confusion::PoseMeasConfig lidarPoseMeasConfig_;
+  confusion::PoseMeasConfig halPoseMeasConfig_;
 
   bool firstMeasurement_ = true;
   double t_epoch_;
@@ -159,7 +163,7 @@ class TagTracker {
 
   //For publishing estimate information from the callbacks
   std::mutex estimateMutex_;
-  confusion::Pose<double> _T_i_ba_;
+  confusion::Pose<double> _T_imu_lidar_;
 };
 
 #endif /* INCLUDE_CONFUSION_EXAMPLES_TAGTRACKER_H_ */
