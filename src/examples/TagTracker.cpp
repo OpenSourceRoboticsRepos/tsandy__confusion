@@ -140,6 +140,7 @@ TagTracker::TagTracker(ros::NodeHandle &node) : node_(node),
       conFusor_.addStaticParameter(confusion::Parameter(gravity_rot_.data(), 2, "g_r")); //, gravityRotInitialWeighting);
 #endif
 
+  //todo How to dynamically set up X-many sensor frame offsets?
   //Initialize camera/imu offset
   auto T_c_i_ptr = std::make_shared<confusion::Pose<double>>();
   T_c_i_ptr->trans(0) = pt.get<double>("T_c_i.px");
