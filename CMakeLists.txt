@@ -46,7 +46,7 @@ if (Ceres_FOUND)
     message(WARNING "OpenCV not found. Will not be able to use the MHE Diagram drawing functionality or the TagTracker example.")
     catkin_package(
         INCLUDE_DIRS include extern
-        LIBRARIES ConFusor BatchFusor Diagram ImuPropagator
+        LIBRARIES ConFusor BatchFusor ImuPropagator
         CATKIN_DEPENDS roscpp
         DEPENDS CERES
     )
@@ -69,9 +69,6 @@ if (Ceres_FOUND)
 
   add_library(ImuPropagator src/ImuPropagator.cpp)
 
-  #add_executable(drawDiagramDemo src/DrawDiagramDemo.cpp)
-  #target_link_libraries(drawDiagramDemo ConFusor Diagram ${catkin_LIBRARIES} ${OpenCV_LIBRARIES} ${CERES_LIBRARIES})
-
   catkin_add_gtest(parameterizationTest test/parameterizationTest.cpp)
   target_link_libraries(parameterizationTest ${catkin_LIBRARIES} ${CERES_LIBRARIES})
 
@@ -82,7 +79,7 @@ if (Ceres_FOUND)
   target_link_libraries(ImuChainTest ConFusor ${catkin_LIBRARIES} ${CERES_LIBRARIES})
 
   catkin_add_gtest(ConFusorTest test/ConFusorTest.cpp)
-  target_link_libraries(ConFusorTest BatchFusor ConFusor Diagram ${catkin_LIBRARIES} ${OpenCV_LIBRARIES} ${CERES_LIBRARIES})
+  target_link_libraries(ConFusorTest BatchFusor ConFusor ${catkin_LIBRARIES} ${OpenCV_LIBRARIES} ${CERES_LIBRARIES})
   add_dependencies(ConFusorTest ${confusion_EXPORTED_TARGETS})
 
   catkin_add_gtest(PriorCostTest test/PriorCostTest.cpp)

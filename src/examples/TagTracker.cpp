@@ -16,6 +16,8 @@
 
 #include "confusion/examples/TagTracker.h"
 
+namespace confusion {
+
 TagTracker::TagTracker(ros::NodeHandle &node) : node_(node),
                                                 imageTransport_(node), tagDetector_("tag36h11", 2),
                                                 conFusor_(std::make_shared<ImuState>(referenceFrameOffsets_)),
@@ -75,10 +77,13 @@ TagTracker::TagTracker(ros::NodeHandle &node) : node_(node),
             std::make_shared<confusion::QuatParam>()));
 #else
     conFusor_.staticParameters_.addParameter(confusion::Parameter(
-        referenceFrameOffsets_.begin()->second->trans.data(), 3, referenceFrameOffsets_.begin()->first+"_trans", true));
+        referenceFrameOffsets_.begin()->second->trans.data(),
+        3,
+        referenceFrameOffsets_.begin()->first + "_trans",
+        true));
     confusion::Parameter ftrParam(
-        referenceFrameOffsets_.begin()->second->rot.coeffs().data(), 4, referenceFrameOffsets_.begin()->first+"_rot",
-         std::make_shared<confusion::FixedYawParameterization>());
+        referenceFrameOffsets_.begin()->second->rot.coeffs().data(), 4, referenceFrameOffsets_.begin()->first + "_rot",
+        std::make_shared<confusion::FixedYawParameterization>());
     ftrParam.setInitialConstraintWeighting(ftr_initialWeighting);
     conFusor_.staticParameters_.addParameter(ftrParam);
 #endif
@@ -86,11 +91,11 @@ TagTracker::TagTracker(ros::NodeHandle &node) : node_(node),
     //Initialize all other reference frames
     for (auto externalReferenceFrame: referenceFrameOffsets_) {
       confusion::Parameter
-          tagTransParam(externalReferenceFrame.second->trans.data(), 3, externalReferenceFrame.first+"_trans");
+          tagTransParam(externalReferenceFrame.second->trans.data(), 3, externalReferenceFrame.first + "_trans");
       tagTransParam.setInitialConstraintWeighting(t_w_t_initialWeighting);
       confusion::Parameter tagRotParam(externalReferenceFrame.second->rot.coeffs().data(),
                                        4,
-                                       externalReferenceFrame.first+"_rot",
+                                       externalReferenceFrame.first + "_rot",
                                        std::make_shared<confusion::QuatParam>());
       tagRotParam.setInitialConstraintWeighting(q_w_t_initialWeighting);
       conFusor_.staticParameters_.addParameter(tagTransParam);
@@ -204,7 +209,8 @@ TagTracker::TagTracker(ros::NodeHandle &node) : node_(node),
     Eigen::MatrixXd q_imu_lidar_initialWeighting(3, 3);
     q_imu_lidar_initialWeighting.setIdentity();
     q_imu_lidar_initialWeighting /= lidarPoseMeasConfig_.sensorOffset_rot_init_stddev;
-    confusion::Parameter qParam(T_imu_lidar_ptr->rot.coeffs().data(), 4, "q_imu_lidar", std::make_shared<confusion::QuatParam>());
+    confusion::Parameter
+        qParam(T_imu_lidar_ptr->rot.coeffs().data(), 4, "q_imu_lidar", std::make_shared<confusion::QuatParam>());
     qParam.setInitialConstraintWeighting(q_imu_lidar_initialWeighting);
     conFusor_.addStaticParameter(qParam);
   } else {
@@ -239,9 +245,12 @@ TagTracker::TagTracker(ros::NodeHandle &node) : node_(node),
 
   //Start listening for measurements
   subImu_ = node_.subscribe(pt.get<std::string>("imu_topic"), 1000, &TagTracker::imuCallback,
-      this, ros::TransportHints().tcpNoDelay());
-  subExternalPoseMeas_ = node_.subscribe(pt.get<std::string>("external_pose_meas_topic"), 10,
-      &TagTracker::externalPoseMeasCallback, this, ros::TransportHints().tcpNoDelay());
+                            this, ros::TransportHints().tcpNoDelay());
+  subExternalPoseMeas_ = node_.subscribe(pt.get<std::string>("external_pose_meas_topic"),
+                                         10,
+                                         &TagTracker::externalPoseMeasCallback,
+                                         this,
+                                         ros::TransportHints().tcpNoDelay());
 
   //Start the estimator
   estimatorThread_ = std::thread(&TagTracker::runEstimator, this);
@@ -279,7 +288,6 @@ void TagTracker::camCalCallback(const sensor_msgs::CameraInfo::ConstPtr &msg) {
                                                       &TagTracker::tagArrayCallback,
                                                       this,
                                                       ros::TransportHints().tcpNoDelay());
-
 
   std::cout << "Camera info received. Now listening for camera measurements." << std::endl;
 }
@@ -461,7 +469,8 @@ void TagTracker::externalPoseMeasCallback(const geometry_msgs::TransformStampedP
   }
   catch (const std::out_of_range &oor) {
     //todo Add new sensor offsets here dynamically?
-    std::cerr << "ERROR: PoseMeas received with uninitialized sensor frame offset. Throwing out the tag measurements." << std::endl;
+    std::cerr << "ERROR: PoseMeas received with uninitialized sensor frame offset. Throwing out the tag measurements."
+              << std::endl;
     return;
   }
 
@@ -477,8 +486,8 @@ void TagTracker::externalPoseMeasCallback(const geometry_msgs::TransformStampedP
         halPoseMeasConfig_, POSEMEAS));
 
 #ifdef SYNC_DEBUG
-	std::cout << "PoesMeas received with stamp " << msg->header.stamp.toSec() - t_epoch_ <<
-	  " from frame " << msg->header.frame_id << " to frame " << msg->child_frame_id  << std::endl;
+  std::cout << "PoesMeas received with stamp " << msg->header.stamp.toSec() - t_epoch_ <<
+    " from frame " << msg->header.frame_id << " to frame " << msg->child_frame_id  << std::endl;
 #endif
 }
 
@@ -527,10 +536,10 @@ void TagTracker::runEstimator() {
 
     confusion::Pose<double> T_w_lidar;
     try {
-          T_w_lidar = *referenceFrameOffsets_.at("/map");
-          T_w_lidar.print("T_w_lidar");
-        }
-        catch (const std::out_of_range &oor) { }
+      T_w_lidar = *referenceFrameOffsets_.at("/map");
+      T_w_lidar.print("T_w_lidar");
+    }
+    catch (const std::out_of_range &oor) {}
 
     tracking_ = true;
 
@@ -621,7 +630,7 @@ void TagTracker::triggerBatchCalCallback(const std_msgs::Bool &msg) {
   std::cout << "Starting a batch calibration run for " << statesBatch_.size() << " states" << std::endl;
 
   //Activate the extrinsic calibrations
-  auto& T_c_i_ptr = sensorFrameOffsets_["cam"];
+  auto &T_c_i_ptr = sensorFrameOffsets_["cam"];
   conFusor_.staticParameters_.getParameter(T_c_i_ptr->trans.data())->unsetConstant();
   conFusor_.staticParameters_.getParameter(T_c_i_ptr->rot.coeffs().data())->unsetConstant();
 
@@ -764,7 +773,7 @@ void TagTracker::publish(std::shared_ptr<confusion::State> statePtr, const confu
   int i = 0;
   for (auto &externalReferenceFrame: referenceFrameOffsets_) {
     std::string frameName = externalReferenceFrame.first;
-    if (frameName.compare(0,3,"tag") == 0) {
+    if (frameName.compare(0, 3, "tag") == 0) {
       marker.id = i;
       marker.pose = getMsg(*externalReferenceFrame.second);
       markerArray.markers.push_back(marker);
@@ -785,11 +794,11 @@ void TagTracker::publish(std::shared_ptr<confusion::State> statePtr, const confu
   //Publish tfs for all active sensor and reference frames
   //todo Only supports one sensor offset for now
   ros::Time t_tf = ros::Time::now();
-  auto& T_imu_lidar_ptr = sensorFrameOffsets_["lidar"];
+  auto &T_imu_lidar_ptr = sensorFrameOffsets_["lidar"];
   tfBroadcaster_.sendTransform(tf::StampedTransform(getTfMsg(*T_imu_lidar_ptr), t_tf, "imu", "lidar"));
   for (auto &externalReferenceFrame: referenceFrameOffsets_) {
     tfBroadcaster_.sendTransform(tf::StampedTransform(getTfMsg(*externalReferenceFrame.second), t_tf,
-        "world", externalReferenceFrame.first));
+                                                      "world", externalReferenceFrame.first));
   }
 
   //Copy stuff over for publishing from the callbacks
@@ -798,3 +807,5 @@ void TagTracker::publish(std::shared_ptr<confusion::State> statePtr, const confu
     _T_imu_lidar_ = *T_imu_lidar_ptr;
   }
 }
+
+} // namespace confusion

@@ -10,7 +10,7 @@ int main(int argc, char** argv) {
   ros::init(argc, argv, "TagTracker");
   ros::NodeHandle nh;
 
-  TagTracker tagTracker(nh);
+  confusion::TagTracker tagTracker(nh);
 
   ros::spin();
 

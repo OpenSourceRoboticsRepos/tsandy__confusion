@@ -39,7 +39,7 @@
 #include <sensor_msgs/Imu.h>
 #include <sensor_msgs/Image.h>
 #include <sensor_msgs/image_encodings.h>
-#include "april_tag_detector.hpp"
+#include "apriltag/april_tag_detector.hpp"
 #include <confusion/TagArray.h>
 #include <tf/transform_broadcaster.h>
 
@@ -56,6 +56,7 @@
 #include "confusion/utilities/ImuPropagator.h"
 #include "confusion/Diagram.h"
 
+namespace confusion {
 
 class TagTracker {
  public:
@@ -79,7 +80,7 @@ class TagTracker {
 
   void triggerBatchCalCallback(const std_msgs::Bool &msg);
 
-  void runEstimator();
+  virtual void runEstimator();
 
   void stopTracking(const std_msgs::Bool &msg);
 
@@ -123,8 +124,10 @@ class TagTracker {
 //  std::vector<std::shared_ptr<confusion::Tag>> tagVector_;
 //  std::map<int, int> tagIdMap_; //<tagId,tagVector index>
 
-  std::map<std::string, std::shared_ptr<confusion::Pose<double>>> referenceFrameOffsets_; //Vector of offsets from external reference frames to the estimator world frame
-  std::map<std::string, std::shared_ptr<confusion::Pose<double>>> sensorFrameOffsets_;    //Vector of offsets from the IMU to other sensor frames
+  std::map<std::string, std::shared_ptr<confusion::Pose<double>>>
+      referenceFrameOffsets_; //Vector of offsets from external reference frames to the estimator world frame
+  std::map<std::string, std::shared_ptr<confusion::Pose<double>>>
+      sensorFrameOffsets_;    //Vector of offsets from the IMU to other sensor frames
 
   //Offsets to an external tracking system
   //todo Currently only supports one external tracker and assume there is a prior for this provided in the config. Make this general to support multiple external trackers.
@@ -165,5 +168,7 @@ class TagTracker {
   std::mutex estimateMutex_;
   confusion::Pose<double> _T_imu_lidar_;
 };
+
+} //namespace confusion
 
 #endif /* INCLUDE_CONFUSION_EXAMPLES_TAGTRACKER_H_ */
