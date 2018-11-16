@@ -70,11 +70,11 @@ class PoseMeas : public confusion::UpdateMeasurement
  public:
   EIGEN_MAKE_ALIGNED_OPERATOR_NEW;
 
-  PoseMeas(const double t, const std::string referenceFrameName, const std::string sensorFrameName,
+  PoseMeas(const double t, const std::string referenceFrameName, confusion::Pose<double> &T_imu_sensor,
            const confusion::Pose<double>& T_wa_ba, const PoseMeasConfig& config,
            const int measurement_type = 0, int starting_state_param_index = 0)
       : confusion::UpdateMeasurement(measurement_type, t, "Pose", false),
-        referenceFrameName_(referenceFrameName), sensorFrameName_(sensorFrameName), T_wa_ba_(T_wa_ba),
+        referenceFrameName_(referenceFrameName), T_imu_sensor_(T_imu_sensor), T_wa_ba_(T_wa_ba),
         config_(config), starting_state_param_index_(starting_state_param_index) {}
 
   void assignExternalReferenceFrame(std::shared_ptr<confusion::Pose<double>> erf) {
@@ -83,14 +83,6 @@ class PoseMeas : public confusion::UpdateMeasurement
       return;
     }
     T_w_ref_ptr = erf;
-  }
-
-  void assignSensorFrameOffset(std::shared_ptr<confusion::Pose<double>> &T_imu_sensor_ptr) {
-    if (T_imu_sensor_ptr_) {
-      std::cout << "ERROR: Trying to assign the sensor frame offset to a PoseMeas that already has one assigned to it!" << std::endl;
-      return;
-    }
-    T_imu_sensor_ptr_ = T_imu_sensor_ptr;
   }
 
 
@@ -114,10 +106,10 @@ class PoseMeas : public confusion::UpdateMeasurement
     parameterDataVector.push_back(T_w_ref_ptr->trans.data());
     parameterDataVector.push_back(T_w_ref_ptr->rot.coeffs().data());
 
-    linkedStaticParameters.push_back(staticParameterVector.getParameter(T_imu_sensor_ptr_->trans.data()));
-    linkedStaticParameters.push_back(staticParameterVector.getParameter(T_imu_sensor_ptr_->rot.coeffs().data()));
-    parameterDataVector.push_back(T_imu_sensor_ptr_->trans.data());
-    parameterDataVector.push_back(T_imu_sensor_ptr_->rot.coeffs().data());
+    linkedStaticParameters.push_back(staticParameterVector.getParameter(T_imu_sensor_.trans.data()));
+    linkedStaticParameters.push_back(staticParameterVector.getParameter(T_imu_sensor_.rot.coeffs().data()));
+    parameterDataVector.push_back(T_imu_sensor_.trans.data());
+    parameterDataVector.push_back(T_imu_sensor_.rot.coeffs().data());
 
     std::unique_ptr<ceres::CostFunction> costFunctionPtr_(
         new ceres::AutoDiffCostFunction<PoseCost, 6, 3, 4, 3, 4, 3, 4>(new PoseCost(this)));
@@ -129,20 +121,17 @@ class PoseMeas : public confusion::UpdateMeasurement
   int residualDimension() {return 6;}
 
   const confusion::Pose<double>& T_wa_ba() const {return T_wa_ba_;}
-  const confusion::Pose<double>& T_imu_sensor() const {return *T_imu_sensor_ptr_;}
+  const confusion::Pose<double>& T_imu_sensor() const {return T_imu_sensor_;}
   const PoseMeasConfig& config() const {return config_;}
   const std::string &referenceFrameName() const {return referenceFrameName_; }
-  const std::string &sensorFrameName() const {return sensorFrameName_; }
 
  private:
   const std::string referenceFrameName_; ///< Name of the reference frame. Used to link the measurement to the correct external frame offset.
-  const std::string sensorFrameName_; ///< Name of the sensor frame from which the measurement was taken
   const confusion::Pose<double> T_wa_ba_;        ///< Measured pose
-//  confusion::Pose<double>& T_i_ba_;       ///< Target frame offset to IMU (only used to set the address of the parameters internally)
+  confusion::Pose<double>& T_imu_sensor_;       ///< Target frame offset to IMU (only used to set the address of the parameters internally)
   const PoseMeasConfig& config_;                ///< Calibrations
 
   std::shared_ptr<confusion::Pose<double>> T_w_ref_ptr;
-  std::shared_ptr<confusion::Pose<double>> T_imu_sensor_ptr_;
 
   // Indicates the index of the state parameters which contains the position of the measured body pose.
   // The orientation must then be the next parameter.

@@ -55,12 +55,12 @@ public:
 
 class TagMeas : public UpdateMeasurement {
 public:
-	TagMeas(double t, const std::string referenceFrameName, const std::string sensorFrameName,
+	TagMeas(double t, const std::string referenceFrameName, confusion::Pose<double> &T_c_i,
 	        const std::array<std::array<double,2>,4> corners,
 			const TagMeasCalibration& tagMeasCalibration, int measurementType = 0, int startingStateParamIndex = 0):
 		UpdateMeasurement(measurementType, t, "Tag", false),
-		referenceFrameName_(referenceFrameName), sensorFrameName_(sensorFrameName), corners_(corners),
-		tagMeasCalibration_(tagMeasCalibration),  T_w_ref_ptr_(nullptr), T_c_i_ptr_(nullptr),
+		referenceFrameName_(referenceFrameName), T_c_i_(T_c_i), corners_(corners),
+		tagMeasCalibration_(tagMeasCalibration),  T_w_ref_ptr_(nullptr),
 		startingStateParamIndex_(startingStateParamIndex) { }
 
 	void assignExternalReferenceFrame(std::shared_ptr<confusion::Pose<double>> &T_w_tag) {
@@ -70,14 +70,6 @@ public:
 		}
       T_w_ref_ptr_ = T_w_tag;
 	}
-
-    void assignSensorFrameOffset(std::shared_ptr<confusion::Pose<double>> &T_c_i) {
-      if (T_c_i_ptr_) {
-        std::cout << "ERROR: Trying to assign the sensor frame offset to a TagMeas that already has one assigned to it!" << std::endl;
-        return;
-      }
-      T_c_i_ptr_ = T_c_i;
-    }
 
 	~TagMeas() { }
 
@@ -101,12 +93,12 @@ public:
 		parameterDataVector.push_back(stateParameters[startingStateParamIndex_].data_);
 		parameterDataVector.push_back(stateParameters[startingStateParamIndex_+1].data_);
 
-		linkedStaticParameters.push_back(staticParameterVector.getParameter(T_c_i_ptr_->trans.data()));
-		linkedStaticParameters.push_back(staticParameterVector.getParameter(T_c_i_ptr_->rot.coeffs().data()));
+		linkedStaticParameters.push_back(staticParameterVector.getParameter(T_c_i_.trans.data()));
+		linkedStaticParameters.push_back(staticParameterVector.getParameter(T_c_i_.rot.coeffs().data()));
 		linkedStaticParameters.push_back(staticParameterVector.getParameter(T_w_ref_ptr_->trans.data()));
 		linkedStaticParameters.push_back(staticParameterVector.getParameter(T_w_ref_ptr_->rot.coeffs().data()));
-		parameterDataVector.push_back(T_c_i_ptr_->trans.data());
-		parameterDataVector.push_back(T_c_i_ptr_->rot.coeffs().data());
+		parameterDataVector.push_back(T_c_i_.trans.data());
+		parameterDataVector.push_back(T_c_i_.rot.coeffs().data());
 		parameterDataVector.push_back(T_w_ref_ptr_->trans.data());
 		parameterDataVector.push_back(T_w_ref_ptr_->rot.coeffs().data());
 
@@ -132,24 +124,19 @@ public:
           std::cout << "ERROR: TagMeas at " << t() << " of type " << measType() << " doesn't have an externalReferenceFrame assigned to it!" << std::endl;
           res = false;
 		}
-        if (!T_c_i_ptr_) {
-          std::cout << "ERROR: TagMeas at " << t() << " of type " << measType() << " doesn't have a sensor frame offset assigned to it!" << std::endl;
-          res = false;
-        }
 		return res;
 	}
 
-    const confusion::Pose<double>& T_c_i() const {return *T_c_i_ptr_;}
+    const confusion::Pose<double>& T_c_i() const {return T_c_i_;}
 
 
 	const std::string referenceFrameName_;
-    const std::string sensorFrameName_;
+    confusion::Pose<double> &T_c_i_;
 	const std::array<std::array<double,2>,4> corners_; //4x2 array of [x,y] image coordinates ordered BOTTOM_LEFT, BOTTOM_RIGHT, TOP_RIGHT, TOP_LEFT
 	const TagMeasCalibration& tagMeasCalibration_;
 //	ceres::CostFunction* pose_cf = nullptr;
 
 	std::shared_ptr<confusion::Pose<double>> T_w_ref_ptr_;
-    std::shared_ptr<confusion::Pose<double>> T_c_i_ptr_;
 
 	const int startingStateParamIndex_; ///< Indicates the index of the state parameters which contains the position of the measured body pose. It is assumed that the orientation is then the next parameter.
 };

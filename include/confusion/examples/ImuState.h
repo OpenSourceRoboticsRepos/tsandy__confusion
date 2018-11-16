@@ -43,10 +43,8 @@ enum UPDATE_TYPE {
 class ImuState : public confusion::State {
  public:
   ImuState(std::map<std::string, std::shared_ptr<confusion::Pose<double>>> &referenceFrameOffsets,
-           std::map<std::string, std::shared_ptr<confusion::Pose<double>>> &sensorFrameOffsets,
            double t = 0.0) : confusion::State(t, NUM_PROCESS_SENSORS, NUM_UPDATE_SENSORS),
-                             referenceFrameOffsets_(referenceFrameOffsets),
-                             sensorFrameOffsets_(sensorFrameOffsets) {
+                             referenceFrameOffsets_(referenceFrameOffsets) {
 #ifdef OPT_GRAVITY
     processChains_[0] = std::make_shared<confusion::ImuChain>();
 #else
@@ -74,8 +72,7 @@ class ImuState : public confusion::State {
                                       linVel_(stateIn->linVel_),
                                       accelBias_(stateIn->accelBias_),
                                       gyroBias_(stateIn->gyroBias_),
-                                      referenceFrameOffsets_(stateIn->referenceFrameOffsets_),
-                                      sensorFrameOffsets_(stateIn->sensorFrameOffsets_) {
+                                      referenceFrameOffsets_(stateIn->referenceFrameOffsets_) {
 
 #ifdef OPT_GRAVITY
     processChains_[0] = std::make_shared<confusion::ImuChain>();
@@ -355,17 +352,6 @@ class ImuState : public confusion::State {
 
         tagMeasPtr->assignExternalReferenceFrame(T_w_ref);
 
-        std::shared_ptr<confusion::Pose<double>> T_c_i_ptr;
-        try {
-          T_c_i_ptr = sensorFrameOffsets_[tagMeasPtr->sensorFrameName_];
-        }
-        catch (const std::out_of_range &oor) {
-          //todo Add new sensor offsets here dynamically? How to initialize them?
-          std::cerr << "ERROR: TagMeas received with unknown sensor frame! Throwing out the measurement." << std::endl;
-          return false;
-        }
-        tagMeasPtr->assignSensorFrameOffset(T_c_i_ptr);
-
         break;
       }
       case POSEMEAS : {
@@ -391,17 +377,6 @@ class ImuState : public confusion::State {
         }
 
         poseMeasPtr->assignExternalReferenceFrame(T_w_ref);
-
-        std::shared_ptr<confusion::Pose<double>> T_imu_laser_ptr;
-        try {
-          T_imu_laser_ptr = sensorFrameOffsets_[poseMeasPtr->sensorFrameName()];
-        }
-        catch (const std::out_of_range &oor) {
-          //todo Add new sensor offsets here dynamically? How to initialize them?
-          std::cerr << "ERROR: PoseMeas received with unknown sensor frame! Throwing out the measurement." << std::endl;
-          return false;
-        }
-        poseMeasPtr->assignSensorFrameOffset(T_imu_laser_ptr);
 
         break;
       }
@@ -451,7 +426,6 @@ class ImuState : public confusion::State {
   Eigen::Vector3d gyroBias_;
 
   std::map<std::string, std::shared_ptr<confusion::Pose<double>>> &referenceFrameOffsets_;
-  std::map<std::string, std::shared_ptr<confusion::Pose<double>>> &sensorFrameOffsets_;
 };
 
 #endif /* INCLUDE_CONFUSION_EXAMPLES_IMUSTATE_H_ */

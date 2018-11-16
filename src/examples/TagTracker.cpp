@@ -18,7 +18,7 @@
 
 TagTracker::TagTracker(ros::NodeHandle &node) : node_(node),
                                                 imageTransport_(node), tagDetector_("tag36h11", 2),
-                                                conFusor_(std::make_shared<ImuState>(referenceFrameOffsets_, sensorFrameOffsets_)),
+                                                conFusor_(std::make_shared<ImuState>(referenceFrameOffsets_)),
                                                 statesBatch_(NUM_PROCESS_SENSORS, NUM_UPDATE_SENSORS),
                                                 imuPropagator_(5000) {
 
@@ -186,6 +186,7 @@ TagTracker::TagTracker(ros::NodeHandle &node) : node_(node),
   T_imu_lidar_ptr->rot.x() = pt.get<double>("T_imu_lidar.qx");
   T_imu_lidar_ptr->rot.y() = pt.get<double>("T_imu_lidar.qy");
   T_imu_lidar_ptr->rot.z() = pt.get<double>("T_imu_lidar.qz");
+  sensorFrameOffsets_["lidar"] = T_imu_lidar_ptr;
 
   lidarPoseMeasConfig_.w_trans = 1.0 / pt.get<double>("external_pose_meas_trans_stddev");
   lidarPoseMeasConfig_.w_rot = 1.0 / pt.get<double>("external_pose_meas_rot_stddev");
@@ -363,6 +364,17 @@ void TagTracker::imuCallback(const sensor_msgs::Imu::ConstPtr &imuMsg) {
 
 //Note that this does not consider a pre-computed tag pose, as it is not used in the sensor fusion
 void TagTracker::processTagDetections(double t, std::vector<TagDetection> &tagDetections) {
+  //Get the camera/imu offset pose
+  std::shared_ptr<confusion::Pose<double>> T_c_i_ptr;
+  try {
+    T_c_i_ptr = sensorFrameOffsets_["cam"];
+  }
+  catch (const std::out_of_range &oor) {
+    //todo Add new sensor offsets here dynamically? How to initialize them?
+    std::cerr << "ERROR: T_c_i is not initialized! Throwing out the tag measurements." << std::endl;
+    return;
+  }
+
   for (int i = 0; i < tagDetections.size(); ++i) {
     std::array<std::array<double, 2>, 4> corners;
     corners[0][0] = tagDetections[i].corners[0][0];
@@ -374,10 +386,9 @@ void TagTracker::processTagDetections(double t, std::vector<TagDetection> &tagDe
     corners[3][0] = tagDetections[i].corners[3][0];
     corners[3][1] = tagDetections[i].corners[3][1];
 
-    //todo Make the sensor frme dynamic to support multiple cameras
     std::string referenceFrameName = "tag" + std::to_string(tagDetections[i].id);
     conFusor_.addUpdateMeasurement(std::make_shared<confusion::TagMeas>(
-        t - t_epoch_, referenceFrameName, "cam", corners, tagTrackerParameters_.tagMeasCalibration_));
+        t - t_epoch_, referenceFrameName, *T_c_i_ptr, corners, tagTrackerParameters_.tagMeasCalibration_));
 
     newTagMeasReady_ = true;
   }
@@ -437,26 +448,37 @@ void TagTracker::imageCallback(const sensor_msgs::ImageConstPtr &msg) {
 }
 
 void TagTracker::externalPoseMeasCallback(const geometry_msgs::TransformStampedPtr &msg) {
-std::cout << "Received PoseMeas from frame " << msg->header.frame_id << " to frame " << msg->child_frame_id << std::endl;
 
   if (firstMeasurement_) {
     t_epoch_ = msg->header.stamp.toSec();
     firstMeasurement_ = false;
   }
 
+  //Get the sensor frame offset pose
+  std::shared_ptr<confusion::Pose<double>> sensorOffsetPtr;
+  try {
+    sensorOffsetPtr = sensorFrameOffsets_[msg->child_frame_id];
+  }
+  catch (const std::out_of_range &oor) {
+    //todo Add new sensor offsets here dynamically?
+    std::cerr << "ERROR: PoseMeas received with uninitialized sensor frame offset. Throwing out the tag measurements." << std::endl;
+    return;
+  }
+
   if (msg->child_frame_id == "lidar")
     conFusor_.addUpdateMeasurement(std::make_shared<confusion::PoseMeas>(
-        msg->header.stamp.toSec() - t_epoch_, msg->header.frame_id, msg->child_frame_id,
+        msg->header.stamp.toSec() - t_epoch_, msg->header.frame_id, *sensorOffsetPtr,
         confusion::getPoseFromMsg(msg->transform),
         lidarPoseMeasConfig_, POSEMEAS));
   else if (msg->child_frame_id == "hal")
     conFusor_.addUpdateMeasurement(std::make_shared<confusion::PoseMeas>(
-        msg->header.stamp.toSec() - t_epoch_, msg->header.frame_id, msg->child_frame_id,
+        msg->header.stamp.toSec() - t_epoch_, msg->header.frame_id, *sensorOffsetPtr,
         confusion::getPoseFromMsg(msg->transform),
         halPoseMeasConfig_, POSEMEAS));
 
 #ifdef SYNC_DEBUG
-	std::cout << "PoesMeas received with stamp " << msg->header.stamp.toSec() - t_epoch_ << " from frame " << msg->header.frame_id << " to frame " << msg->child_frame_id  << std::endl;
+	std::cout << "PoesMeas received with stamp " << msg->header.stamp.toSec() - t_epoch_ <<
+	  " from frame " << msg->header.frame_id << " to frame " << msg->child_frame_id  << std::endl;
 #endif
 }
 
