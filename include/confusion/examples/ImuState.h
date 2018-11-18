@@ -29,17 +29,6 @@
 #include <vector>
 #include <memory>
 
-enum PROCESS_TYPE {
-  IMU = 0,
-  NUM_PROCESS_SENSORS
-};
-
-enum UPDATE_TYPE {
-  TAG = 0,
-  POSEMEAS,
-  NUM_UPDATE_SENSORS
-};
-
 class ImuState : public confusion::State {
  public:
   ImuState(std::map<std::string, std::shared_ptr<confusion::Pose<double>>> &referenceFrameOffsets,

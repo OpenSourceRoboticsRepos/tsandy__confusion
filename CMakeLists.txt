@@ -19,8 +19,6 @@ find_package(Eigen3 REQUIRED)
 find_package(Ceres QUIET)
 find_package(OpenCV QUIET)
 
-
-
 if (Ceres_FOUND)
   if (OpenCV_FOUND)
     add_definitions("-DOPENCV_FOUND=1")
@@ -34,7 +32,7 @@ if (Ceres_FOUND)
 
     catkin_package(
         INCLUDE_DIRS include extern
-        LIBRARIES ConFusor BatchFusor Diagram ImuPropagator april_tag_detector TagTracker
+        LIBRARIES ConFusor BatchFusor Diagram ImuPropagator april_tag_detector
         CATKIN_DEPENDS roscpp image_transport cv_bridge
         DEPENDS CERES OpenCV
     )
@@ -62,10 +60,10 @@ if (Ceres_FOUND)
       ${CERES_INCLUDE_DIR})
 
   add_library(ConFusor src/ConFusor.cpp)
-  target_link_libraries(ConFusor ${CERES_LIBRARIES})
+  target_link_libraries(ConFusor ${CERES_LIBRARIES} ${catkin_LIBRARIES})
 
   add_library(BatchFusor src/BatchFusor.cpp)
-  target_link_libraries(BatchFusor ${CERES_LIBRARIES})
+  target_link_libraries(BatchFusor ${CERES_LIBRARIES} ${catkin_LIBRARIES})
 
   add_library(ImuPropagator src/ImuPropagator.cpp)
 
@@ -130,12 +128,12 @@ if (Ceres_FOUND)
     target_link_libraries(april_tag_detector apriltag ${catkin_LIBRARIES} ${OpenCV_LIBRARIES})
     add_dependencies(april_tag_detector ${confusion_EXPORTED_TARGETS})
 
-    add_library(TagTracker src/examples/TagTracker.cpp)
-    target_link_libraries(TagTracker april_tag_detector ConFusor Diagram BatchFusor ImuPropagator ${catkin_LIBRARIES} ${CERES_LIBRARIES} ${OpenCV_LIBRARIES})
-    add_dependencies(TagTracker ${confusion_EXPORTED_TARGETS})
+#    add_library(TagTracker src/examples/TagTracker.cpp)
+#    target_link_libraries(TagTracker april_tag_detector ConFusor Diagram BatchFusor ImuPropagator ${catkin_LIBRARIES} ${CERES_LIBRARIES} ${OpenCV_LIBRARIES})
+#    add_dependencies(TagTracker ${confusion_EXPORTED_TARGETS})
 
     add_executable(tag_tracker_node src/examples/tag_tracker_node.cpp)
-    target_link_libraries(tag_tracker_node TagTracker ${catkin_LIBRARIES})
+    target_link_libraries(tag_tracker_node april_tag_detector ConFusor Diagram BatchFusor ImuPropagator ${catkin_LIBRARIES} ${CERES_LIBRARIES} ${OpenCV_LIBRARIES})
     add_dependencies(tag_tracker_node ${confusion_EXPORTED_TARGETS})
   endif ()
 

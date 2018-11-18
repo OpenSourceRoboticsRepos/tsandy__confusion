@@ -50,7 +50,6 @@
 
 #include "confusion/models/TagMeas.h"
 #include "confusion/models/PoseMeas.h"
-#include "confusion/examples/ImuState.h"
 #include "confusion/examples/TagTrackerParameters.h"
 #include "confusion/utilities/ros_conversions.h"
 #include "confusion/utilities/ImuPropagator.h"
@@ -58,6 +57,7 @@
 
 namespace confusion {
 
+template <typename StateType>
 class TagTracker {
  public:
   EIGEN_MAKE_ALIGNED_OPERATOR_NEW;
@@ -170,5 +170,7 @@ class TagTracker {
 };
 
 } //namespace confusion
+
+#include "confusion/examples/impl/TagTracker.h"
 
 #endif /* INCLUDE_CONFUSION_EXAMPLES_TAGTRACKER_H_ */

@@ -18,9 +18,10 @@
 
 namespace confusion {
 
+template <typename StateType>
 TagTracker::TagTracker(ros::NodeHandle &node) : node_(node),
                                                 imageTransport_(node), tagDetector_("tag36h11", 2),
-                                                conFusor_(std::make_shared<ImuState>(referenceFrameOffsets_)),
+                                                conFusor_(std::make_shared<StateType>(referenceFrameOffsets_)),
                                                 statesBatch_(NUM_PROCESS_SENSORS, NUM_UPDATE_SENSORS),
                                                 imuPropagator_(5000) {
 
@@ -257,12 +258,14 @@ TagTracker::TagTracker(ros::NodeHandle &node) : node_(node),
   estimatorThread_.detach();
 }
 
+template <typename StateType>
 TagTracker::~TagTracker() {
   //Write tag poses to text file
   std::string tagMapFilename = confusionPath_ + "/examples/tagMap.txt";
   writeTagPoses(tagMapFilename, referenceFrameOffsets_);
 }
 
+template <typename StateType>
 void TagTracker::camCalCallback(const sensor_msgs::CameraInfo::ConstPtr &msg) {
   subCameraCalibration_.shutdown();
 
@@ -292,6 +295,7 @@ void TagTracker::camCalCallback(const sensor_msgs::CameraInfo::ConstPtr &msg) {
   std::cout << "Camera info received. Now listening for camera measurements." << std::endl;
 }
 
+template <typename StateType>
 void TagTracker::imuCallback(const sensor_msgs::Imu::ConstPtr &imuMsg) {
   if (!run_)
     return;
@@ -371,6 +375,7 @@ void TagTracker::imuCallback(const sensor_msgs::Imu::ConstPtr &imuMsg) {
 }
 
 //Note that this does not consider a pre-computed tag pose, as it is not used in the sensor fusion
+template <typename StateType>
 void TagTracker::processTagDetections(double t, std::vector<TagDetection> &tagDetections) {
   //Get the camera/imu offset pose
   std::shared_ptr<confusion::Pose<double>> T_c_i_ptr;
@@ -407,6 +412,7 @@ void TagTracker::processTagDetections(double t, std::vector<TagDetection> &tagDe
 #endif
 }
 
+template <typename StateType>
 void TagTracker::tagArrayCallback(const confusion::TagArray::ConstPtr &msg) {
   if (!run_)
     return;
@@ -420,6 +426,7 @@ void TagTracker::tagArrayCallback(const confusion::TagArray::ConstPtr &msg) {
   }
 }
 
+template <typename StateType>
 void TagTracker::imageCallback(const sensor_msgs::ImageConstPtr &msg) {
   if (!run_)
     return;
@@ -455,6 +462,7 @@ void TagTracker::imageCallback(const sensor_msgs::ImageConstPtr &msg) {
   }
 }
 
+template <typename StateType>
 void TagTracker::externalPoseMeasCallback(const geometry_msgs::TransformStampedPtr &msg) {
 
   if (firstMeasurement_) {
@@ -491,6 +499,7 @@ void TagTracker::externalPoseMeasCallback(const geometry_msgs::TransformStampedP
 #endif
 }
 
+template <typename StateType>
 void TagTracker::runEstimator() {
   ros::Rate loop_rate(loop_freq);
 
@@ -580,6 +589,7 @@ void TagTracker::runEstimator() {
   runEstimatorLoopDone_ = true;
 }
 
+template <typename StateType>
 void TagTracker::stopTracking() {
   std::cout << "Stopping tracking" << std::endl;
 
@@ -595,6 +605,7 @@ void TagTracker::stopTracking() {
   runEstimatorLoopDone_ = false;
 }
 
+template <typename StateType>
 void TagTracker::startTracking() {
   if (run_) {
     std::cout << "TagTracker is already running." << std::endl;
@@ -609,14 +620,17 @@ void TagTracker::startTracking() {
   estimatorThread_.detach();
 }
 
+template <typename StateType>
 void TagTracker::stopTracking(const std_msgs::Bool &msg) {
   stopTracking();
 }
 
+template <typename StateType>
 void TagTracker::startTracking(const std_msgs::Bool &msg) {
   startTracking();
 }
 
+template <typename StateType>
 void TagTracker::triggerBatchCalCallback(const std_msgs::Bool &msg) {
   if (!runBatch_) {
     std::cout << "WARNING: User requested a batch calibration run even runBatch is not set in "
@@ -709,9 +723,10 @@ void TagTracker::triggerBatchCalCallback(const std_msgs::Bool &msg) {
   startTracking();
 }
 
+template <typename StateType>
 void TagTracker::publish(std::shared_ptr<confusion::State> statePtr, const confusion::StateVector *stateVector) {
   //Publish the most recent state for use in SL
-  auto state = std::dynamic_pointer_cast<ImuState>(statePtr);
+  auto state = std::dynamic_pointer_cast<StateType>(statePtr);
 
   if (forwardPropagateState_) {
     imuPropagator_.update(state->getParameterStruct());
@@ -786,7 +801,7 @@ void TagTracker::publish(std::shared_ptr<confusion::State> statePtr, const confu
   geometry_msgs::PoseArray statesMsg;
   statesMsg.header.frame_id = "/world";
   for (int i = 0; i < stateVector->size(); ++i) {
-    auto state = std::dynamic_pointer_cast<const ImuState>((*stateVector)[i]);
+    auto state = std::dynamic_pointer_cast<const StateType>((*stateVector)[i]);
     statesMsg.poses.push_back(getMsg(state->T_w_i_));
   }
   pubStates_.publish(statesMsg);
