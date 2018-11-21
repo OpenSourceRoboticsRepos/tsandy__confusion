@@ -541,14 +541,16 @@ void TagTracker<StateType>::runEstimator() {
     }
 
     conFusor_.optimize();
-    conFusor_.briefPrint();
+    //conFusor_.briefPrint();
 
-    confusion::Pose<double> T_w_lidar;
-    try {
-      T_w_lidar = *referenceFrameOffsets_.at("/map");
-      T_w_lidar.print("T_w_lidar");
-    }
-    catch (const std::out_of_range &oor) {}
+    //confusion::Pose<double> T_w_lidar;
+    //try {
+    //  T_w_lidar = *referenceFrameOffsets_.at("/map");
+    //  T_w_lidar.print("T_w_lidar");
+    //}
+    //catch (const std::out_of_range &oor) {}
+    auto &T_imu_lidar_ptr = sensorFrameOffsets_["lidar"];
+    T_imu_lidar_ptr->print("T_imu_lidar");
 
     tracking_ = true;
 

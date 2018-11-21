@@ -6,6 +6,7 @@
 #include "confusion/examples/ImuState.h"
 #include "confusion/examples/TagTracker.h"
 
+
 int main(int argc, char** argv) {
   google::InitGoogleLogging(argv[0]);
 

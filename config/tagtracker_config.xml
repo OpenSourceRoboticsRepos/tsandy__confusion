@@ -5,16 +5,16 @@ forwardPropagateState		true					; When true, the latest state estimate will be f
 tagSize				0.231 ; [m]
 
 ; Subscribed topics
-camera_topic				/cam0/image_rect
+camera_topic				/cam/image_rect
 imu_topic					/imu0
-camera_calibration_topic	/cam0/camera_info
+camera_calibration_topic	/cam/camera_info
 external_pose_meas_topic	/icp_pose
 
 ; MHE params
-batchSize 				4
-numThreads				1
-maxNumIterations		20
-logData					true
+batchSize 				5
+numThreads				2
+maxNumIterations			20
+logData					false
 runBatch				false
 
 optimizeTci				false
@@ -77,4 +77,4 @@ external_pose_meas_trans_stddev     0.1 ; [m]
 external_pose_meas_rot_stddev       0.1 ; [rad]
 t_imu_lidar_init_stddev                  0.1 ; [m]
 q_imu_lidar_init_stddev                  0.05 ; [rad]
-optimize_T_imu_lidar                     false
+optimize_T_imu_lidar                     true
