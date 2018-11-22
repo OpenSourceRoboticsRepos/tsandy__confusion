@@ -549,8 +549,8 @@ void TagTracker<StateType>::runEstimator() {
     //  T_w_lidar.print("T_w_lidar");
     //}
     //catch (const std::out_of_range &oor) {}
-    auto &T_imu_lidar_ptr = sensorFrameOffsets_["lidar"];
-    T_imu_lidar_ptr->print("T_imu_lidar");
+    //auto &T_imu_lidar_ptr = sensorFrameOffsets_["lidar"];
+    //T_imu_lidar_ptr->print("T_imu_lidar");
 
     tracking_ = true;
 
