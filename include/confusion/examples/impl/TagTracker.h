@@ -196,8 +196,8 @@ TagTracker<StateType>::TagTracker(ros::NodeHandle &node) : node_(node),
 
   lidarPoseMeasConfig_.w_trans = 1.0 / pt.get<double>("external_pose_meas_trans_stddev");
   lidarPoseMeasConfig_.w_rot = 1.0 / pt.get<double>("external_pose_meas_rot_stddev");
-  lidarPoseMeasConfig_.sensorOffset_trans_init_stddev = 1.0 / pt.get<double>("t_imu_lidar_init_stddev");
-  lidarPoseMeasConfig_.sensorOffset_rot_init_stddev = 1.0 / pt.get<double>("q_imu_lidar_init_stddev");
+  lidarPoseMeasConfig_.sensorOffset_trans_init_stddev = pt.get<double>("t_imu_lidar_init_stddev");
+  lidarPoseMeasConfig_.sensorOffset_rot_init_stddev = pt.get<double>("q_imu_lidar_init_stddev");
 
   if (pt.get<bool>("optimize_T_imu_lidar")) {
     //Optimize T_imu_lidar
@@ -549,8 +549,8 @@ void TagTracker<StateType>::runEstimator() {
     //  T_w_lidar.print("T_w_lidar");
     //}
     //catch (const std::out_of_range &oor) {}
-    //auto &T_imu_lidar_ptr = sensorFrameOffsets_["lidar"];
-    //T_imu_lidar_ptr->print("T_imu_lidar");
+//    auto &T_imu_lidar_ptr = sensorFrameOffsets_["lidar"];
+//    T_imu_lidar_ptr->print("T_imu_lidar");
 
     tracking_ = true;
 

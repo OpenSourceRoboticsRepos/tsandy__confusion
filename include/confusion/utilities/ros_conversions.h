@@ -115,6 +115,15 @@ inline Pose<double> getPoseFromMsg(geometry_msgs::Transform msg) {
 			msg.rotation.w, msg.rotation.x, msg.rotation.y, msg.rotation.z);
 }
 
+inline Pose<double> getPoseFromMsg(const tf::Transform &msg) {
+  return Pose<double>(msg.getOrigin().x(), msg.getOrigin().y(), msg.getOrigin().z(),
+                      msg.getRotation().w(), msg.getRotation().x(), msg.getRotation().y(), msg.getRotation().z());
+}
+inline Pose<double> getPoseFromMsg(const tf::StampedTransform &msg) {
+  return Pose<double>(msg.getOrigin().x(), msg.getOrigin().y(), msg.getOrigin().z(),
+                      msg.getRotation().w(), msg.getRotation().x(), msg.getRotation().y(), msg.getRotation().z());
+}
+
 inline tf::StampedTransform getTfStampedMsg(Pose<double> T_a_b, std::string parentFrameId, std::string childFrameId) {
   tf::Transform transform;
   transform.setOrigin(tf::Vector3(T_a_b.trans(0), T_a_b.trans(1), T_a_b.trans(2)));
