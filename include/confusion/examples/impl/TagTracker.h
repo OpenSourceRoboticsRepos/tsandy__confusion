@@ -255,6 +255,8 @@ TagTracker<StateType>::TagTracker(ros::NodeHandle &node) : node_(node),
   //Start the estimator
   estimatorThread_ = std::thread(&TagTracker<StateType>::runEstimator, this);
   estimatorThread_.detach();
+
+  std::cout << "[TagTracker] Initialization complete." << std::endl;
 }
 
 template <typename StateType>
@@ -368,12 +370,11 @@ void TagTracker<StateType>::imuCallback(const sensor_msgs::Imu::ConstPtr &imuMsg
     }
   }
 
-//#ifdef SYNC_DEBUG
-//	std::cout << "Imu meas received with stamp " << t_imu_source-t_epoch_ << std::endl;
-//#endif
+#ifdef SYNC_DEBUG
+	std::cout << "Imu meas received with stamp " << t_imu_source << std::endl;
+#endif
 }
 
-//Note that this does not consider a pre-computed tag pose, as it is not used in the sensor fusion
 template <typename StateType>
 void TagTracker<StateType>::processTagDetections(double t, std::vector<TagDetection> &tagDetections) {
   //Get the camera/imu offset pose
@@ -492,10 +493,10 @@ void TagTracker<StateType>::externalPoseMeasCallback(const geometry_msgs::Transf
         confusion::getPoseFromMsg(msg->transform),
         halPoseMeasConfig_, POSEMEAS));
 
-#ifdef SYNC_DEBUG
+//#ifdef SYNC_DEBUG
   std::cout << "PoesMeas received with stamp " << msg->header.stamp.toSec() - t_epoch_ <<
     " from frame " << msg->header.frame_id << " to frame " << msg->child_frame_id  << std::endl;
-#endif
+//#endif
 }
 
 template <typename StateType>

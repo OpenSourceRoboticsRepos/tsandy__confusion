@@ -70,19 +70,19 @@ void ImuPropagator::update(const ImuStateParameters& stateUpdate, const Eigen::V
 }
 
 void ImuPropagator::update(const ImuStateParameters& stateUpdate) {
-	state = stateUpdate;
+  state = stateUpdate;
 
-	//Remove old measurements
-	std::lock_guard<std::mutex> lockGuard(mtx);
+  //Remove old measurements
+  std::lock_guard<std::mutex> lockGuard(mtx);
 
-	while (imuBuffer.size() > 1 && imuBuffer[1].t() <= stateUpdate.t_) {
-		imuBuffer.pop_front();
-	}
-	prop_index = 0;
+  while (imuBuffer.size() > 1 && imuBuffer[1].t() <= stateUpdate.t_) {
+      imuBuffer.pop_front();
+  }
+  prop_index = 0;
 
-	if (state.t_ > imuBuffer.back().t())
-		printf("WARNING: ImuPropagator updated to a time newer than the received IMU measurements. imu_front "
-				"is %f sec behind and imu_back is %f sec behind\n", state.t_ - imuBuffer.front().t(), state.t_ - imuBuffer.back().t());
+  if (state.t_ > imuBuffer.back().t())
+      printf("WARNING: ImuPropagator updated to a time newer than the received IMU measurements. imu_front "
+              "is %f sec behind and imu_back is %f sec behind\n", state.t_ - imuBuffer.front().t(), state.t_ - imuBuffer.back().t());
 //	printf("ImuPropagator updated to t=%f; t_imu_front=%f; t_imu_back=%f \n",
 //			state.t_, imuBuffer[prop_index].t(), imuBuffer.back().t());
 }

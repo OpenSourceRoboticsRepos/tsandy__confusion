@@ -35,9 +35,9 @@ class ImuState : public confusion::State {
            double t = 0.0) : confusion::State(t, NUM_PROCESS_SENSORS, NUM_UPDATE_SENSORS),
                              referenceFrameOffsets_(referenceFrameOffsets) {
 #ifdef OPT_GRAVITY
-    processChains_[0] = std::make_shared<confusion::ImuChain>();
+    processChains_[IMU] = std::make_shared<confusion::ImuChain>();
 #else
-    processChains_[0] = std::make_shared<confusion::ImuChain>(false);
+    processChains_[IMU] = std::make_shared<confusion::ImuChain>(false);
 #endif
 
     parameters_.emplace_back(confusion::Parameter(T_w_i_.trans.data(), 3, "t_w_i"));
@@ -64,9 +64,9 @@ class ImuState : public confusion::State {
                                       referenceFrameOffsets_(stateIn->referenceFrameOffsets_) {
 
 #ifdef OPT_GRAVITY
-    processChains_[0] = std::make_shared<confusion::ImuChain>();
+    processChains_[IMU] = std::make_shared<confusion::ImuChain>();
 #else
-    processChains_[0] = std::make_shared<confusion::ImuChain>(false);
+    processChains_[IMU] = std::make_shared<confusion::ImuChain>(false);
 #endif
 
     //todo Clone the passed state parameters to seed the biases and linVel
@@ -85,12 +85,13 @@ class ImuState : public confusion::State {
       const std::vector<std::deque<std::shared_ptr<confusion::ProcessMeasurement>>> &processMeasBuffer,
       const std::vector<std::deque<std::shared_ptr<confusion::UpdateMeasurement>>> &updateMeasBuffer,
       confusion::StaticParameterVector &staticParameters) {
+std::cout << "trying to initialize first state" << std::endl;
     //Make sure that there are process measurements preceeding the first state
-    if (processMeasBuffer[0].empty())
+    if (processMeasBuffer[IMU].empty())
       return false;
 
     //Initialize from the tag observation
-    if (!updateMeasBuffer[TAG].empty() && processMeasBuffer[0].back()->t() >= updateMeasBuffer[TAG].front()->t()) {
+    if (!updateMeasBuffer[TAG].empty() && processMeasBuffer[IMU].back()->t() >= updateMeasBuffer[TAG].front()->t()) {
       //If tags already exist, use those to initialize
       if (!referenceFrameOffsets_.empty()) {
         //We need a tag and an odometry measurement at the same time
@@ -127,14 +128,14 @@ class ImuState : public confusion::State {
       } else {
         //Get the IMU measurement closest to the first state instance
         int index = 0;
-        while (index < processMeasBuffer[0].size() - 1
-            && processMeasBuffer[0][index + 1]->t() <= updateMeasBuffer[TAG].front()->t())
+        while (index < processMeasBuffer[IMU].size() - 1
+            && processMeasBuffer[IMU][index + 1]->t() <= updateMeasBuffer[TAG].front()->t())
           ++index;
         std::cout << "Initializing the first state at t=" << updateMeasBuffer[TAG].front()->t() <<
-                  " with IMU measurement at t=" << processMeasBuffer[0][index]->t() << std::endl;
+                  " with IMU measurement at t=" << processMeasBuffer[IMU][index]->t() << std::endl;
 
         //Align the first pose with the accelerometer measurement
-        auto imuMeasPtr = std::dynamic_pointer_cast<confusion::ImuMeas>(processMeasBuffer[0][index]);
+        auto imuMeasPtr = std::dynamic_pointer_cast<confusion::ImuMeas>(processMeasBuffer[IMU][index]);
         Eigen::Quaterniond q_w_i_init = Eigen::Quaterniond::FromTwoVectors(imuMeasPtr->a_, Eigen::Vector3d(0, 0, 1));
         std::cout << "first accel: " << imuMeasPtr->a_.transpose() << ", q_w_i_init: "
                   << q_w_i_init.coeffs().transpose() << std::endl;
@@ -191,7 +192,7 @@ class ImuState : public confusion::State {
 
     //Initialize from the posemeas
     //Note that we assume that reference frame offsets from pose measurements are not known a priori!
-    if (!updateMeasBuffer[POSEMEAS].empty() && processMeasBuffer[0].back()->t() >= updateMeasBuffer[POSEMEAS].front()->t()) {
+    if (!updateMeasBuffer[POSEMEAS].empty() && processMeasBuffer[IMU].back()->t() >= updateMeasBuffer[POSEMEAS].front()->t()) {
       if (!referenceFrameOffsets_.empty()) {
         bool ready = false;
         auto poseMeasPtr = std::dynamic_pointer_cast<confusion::PoseMeas>(updateMeasBuffer[POSEMEAS].front());
@@ -215,14 +216,14 @@ class ImuState : public confusion::State {
       else {
         //Get the IMU measurement closest to the first state instance
         int index = 0;
-        while (index < processMeasBuffer[0].size() - 1
-            && processMeasBuffer[0][index + 1]->t() <= updateMeasBuffer[POSEMEAS].front()->t())
+        while (index < processMeasBuffer[IMU].size() - 1
+            && processMeasBuffer[IMU][index + 1]->t() <= updateMeasBuffer[POSEMEAS].front()->t())
           ++index;
         std::cout << "Initializing the first state at t=" << updateMeasBuffer[POSEMEAS].front()->t() <<
-                  " with IMU measurement at t=" << processMeasBuffer[0][index]->t() << std::endl;
+                  " with IMU measurement at t=" << processMeasBuffer[IMU][index]->t() << std::endl;
 
         //Align the first pose with the accelerometer measurement
-        auto imuMeasPtr = std::dynamic_pointer_cast<confusion::ImuMeas>(processMeasBuffer[0][index]);
+        auto imuMeasPtr = std::dynamic_pointer_cast<confusion::ImuMeas>(processMeasBuffer[IMU][index]);
         Eigen::Quaterniond q_w_i_init = Eigen::Quaterniond::FromTwoVectors(imuMeasPtr->a_, Eigen::Vector3d(0, 0, 1));
         std::cout << "first accel: " << imuMeasPtr->a_.transpose() << ", q_w_i_init: "
                   << q_w_i_init.coeffs().transpose() << std::endl;
@@ -267,9 +268,12 @@ class ImuState : public confusion::State {
   }
 
 
+
+
   //Step through the process measurements to get the predicted new state. Can also add the appropriate prediction measurements here as well.
   //There is risk that this will process the update measurements in a different order than the StateVector. Is that a problem?
-  std::shared_ptr<State> createNextState(
+  //todo TEMP Made this virtual to support creating the shared_ptr of the derived class
+  virtual std::shared_ptr<State> createNextState(
       const std::vector<std::deque<std::shared_ptr<confusion::ProcessMeasurement>>> &processMeasBuffer,
       const std::vector<std::deque<std::shared_ptr<confusion::UpdateMeasurement>>> &updateMeasBuffer,
       confusion::StaticParameterVector &staticParameters) {
@@ -277,7 +281,7 @@ class ImuState : public confusion::State {
     double t_des;
     size_t measType = 0;
     while (measType < NUM_UPDATE_SENSORS) {
-      if (!updateMeasBuffer[measType].empty() && processMeasBuffer[0].back()->t() >= updateMeasBuffer[measType].front()->t()) {
+      if (!updateMeasBuffer[measType].empty() && processMeasBuffer[IMU].back()->t() >= updateMeasBuffer[measType].front()->t()) {
         t_des = updateMeasBuffer[measType].front()->t();
         foundGoodUpdate = true;
         break;
@@ -294,15 +298,15 @@ class ImuState : public confusion::State {
     auto state = std::make_shared<ImuState>(this);
 
 #ifdef OPT_GRAVITY
-    auto firstMeasPtr = std::dynamic_pointer_cast<confusion::ImuMeas>(processMeasBuffer[0].front());
+    auto firstMeasPtr = std::dynamic_pointer_cast<confusion::ImuMeas>(processMeasBuffer[IMU].front());
     Eigen::Vector3d g_w = gravityVec(firstMeasPtr->gravity_rot_->data(),
             firstMeasPtr->imuCalibration_->gravityMagnitude_);
 #else
-    auto firstMeasPtr = std::dynamic_pointer_cast<confusion::ImuMeas>(processMeasBuffer[0].front());
+    auto firstMeasPtr = std::dynamic_pointer_cast<confusion::ImuMeas>(processMeasBuffer[IMU].front());
     Eigen::Vector3d g_w = firstMeasPtr->imuCalibration_->g_w_;
 #endif
 
-    forwardPropagateImuMeas(processMeasBuffer[0], t_, t_des, g_w,
+    forwardPropagateImuMeas(processMeasBuffer[IMU], t_, t_des, g_w,
                             state->T_w_i_, state->linVel_, state->accelBias_, state->gyroBias_);
 
     state->t_ = t_des;
@@ -380,10 +384,10 @@ class ImuState : public confusion::State {
   }
 
   Eigen::Vector3d getAngularVelocity() {
-    if (processChains_[0]->measurements_.empty())
+    if (processChains_[IMU]->measurements_.empty())
       return Eigen::Vector3d::Zero();
 
-    auto firstMeasPtr = std::dynamic_pointer_cast<confusion::ImuMeas>(processChains_[0]->measurements_.front());
+    auto firstMeasPtr = std::dynamic_pointer_cast<confusion::ImuMeas>(processChains_[IMU]->measurements_.front());
     angVel_ = T_w_i_.rot * (firstMeasPtr->w_ - gyroBias_);
     return angVel_;
   }

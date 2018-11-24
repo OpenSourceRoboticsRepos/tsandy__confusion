@@ -30,6 +30,15 @@ namespace confusion {
 struct ImuStateParameters {
 	const double t() { return t_; }
 
+	void print(const std::string &prefix = "") const {
+	  std::cout << "ImuStateParameters at t=" << t_ << "\n";
+	  T_w_i_.print();
+	  std::cout << "angVel: " << angVel_.transpose() << std::endl;
+      std::cout << "linVel: " << linVel_.transpose() << std::endl;
+      std::cout << "accelBias: " << accelBias_.transpose() << std::endl;
+      std::cout << "gyroBias: " << gyroBias_.transpose() << std::endl;
+	}
+
 	double t_;
 	Pose<double> T_w_i_;
 	Eigen::Vector3d angVel_;

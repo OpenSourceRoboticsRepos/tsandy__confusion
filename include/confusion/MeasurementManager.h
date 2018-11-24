@@ -112,17 +112,16 @@ private:
 //			std::cout << "assignMeasurements: trying to initialize the first state" << std::endl;
 //#endif
 			double tProcessFront;
-			bool firstOne = true;
+			bool processMeasFound = false;
 			for (int i=0; i<numProcessSensors_; ++i) {
-				 if (processMeasBuffer_[i].empty()) {
-//				     recursionDepth--;
-					 return;
-				 }
-				 else if (firstOne || processMeasBuffer_[i].front()->t() < tProcessFront) {
+				 if (!processMeasBuffer_[i].empty() && (!processMeasFound || processMeasBuffer_[i].front()->t() < tProcessFront)) {
 					 tProcessFront = processMeasBuffer_[i].front()->t();
-					 firstOne = false;
+                   processMeasFound = true;
 				 }
 			}
+
+			if (!processMeasFound)
+			  return; //No process measurements received so far
 
 			//Remove update measurements that come before the first process measurement
 			//This means we have to wait until there is an update measurement following the earliest process measurement
