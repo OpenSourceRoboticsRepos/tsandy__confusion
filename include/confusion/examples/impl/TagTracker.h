@@ -224,7 +224,6 @@ TagTracker<StateType>::TagTracker(ros::NodeHandle &node) : node_(node),
                                                       std::make_shared<confusion::QuatParam>()));
   }
 
-
   //Set up publishers and subscribers
   auto callbackPtr = std::make_shared<confusion::SolverOverrunCallback>(newTagMeasReady_);
   conFusor_.setIterationCallback(callbackPtr);
@@ -823,6 +822,8 @@ void TagTracker<StateType>::publish(std::shared_ptr<confusion::State> statePtr, 
     std::lock_guard<std::mutex> lg(estimateMutex_);
     _T_imu_lidar_ = *T_imu_lidar_ptr;
   }
+
+  publishDerived(statePtr, stateVector);
 }
 
 } // namespace confusion

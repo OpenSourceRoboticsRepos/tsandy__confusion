@@ -91,6 +91,7 @@ class TagTracker {
   void startTracking();
 
   void publish(std::shared_ptr<confusion::State> statePtr, const confusion::StateVector *stateVector);
+  virtual void publishDerived(std::shared_ptr<confusion::State> statePtr, const confusion::StateVector *stateVector) { }
 
   ros::NodeHandle &node_;
   image_transport::ImageTransport imageTransport_;
