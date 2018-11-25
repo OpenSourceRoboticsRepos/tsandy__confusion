@@ -360,15 +360,17 @@ void TagTracker<StateType>::imuCallback(const sensor_msgs::Imu::ConstPtr &imuMsg
 
       //Publish tf message
       tfBroadcaster_.sendTransform(tf::StampedTransform(getTfMsg(state.T_w_i_), ros::Time::now(), "world", "imu"));
-
-      confusion::Pose<double> T_imu_lidar;
-      {
-        std::lock_guard<std::mutex> lg(estimateMutex_);
-        T_imu_lidar = _T_imu_lidar_;
-      }
-      tfBroadcaster_.sendTransform(tf::StampedTransform(getTfMsg(T_imu_lidar), ros::Time::now(), "imu", "lidar"));
     }
   }
+
+  //Publish tfs here to keep them up to date
+  //todo Is this really needed?
+  confusion::Pose<double> T_imu_lidar;
+  {
+    std::lock_guard<std::mutex> lg(estimateMutex_);
+    T_imu_lidar = _T_imu_lidar_;
+  }
+  tfBroadcaster_.sendTransform(tf::StampedTransform(getTfMsg(T_imu_lidar), ros::Time::now(), "imu", "lidar"));
 
 #ifdef SYNC_DEBUG
 	std::cout << "Imu meas received with stamp " << t_imu_source << std::endl;
