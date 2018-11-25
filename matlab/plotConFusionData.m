@@ -115,9 +115,20 @@ if plot_residuals
     % Process residuals of the newest states of the batches
     process_residuals = zeros(1 + num_process_sensors, size(confusion_data.processResidualBatches, 2));
     for i=1:size(confusion_data.processResidualBatches, 2)
-        process_residuals(1, i) = confusion_data.processResidualBatches{i}(end, 1);
-        for j=num_process_sensors:-1:1
-            process_residuals(j+1, i) = confusion_data.processResidualBatches{i}(end-j+1, 3:end) * confusion_data.processResidualBatches{i}(end-j+1, 3:end)';
+        t_latest_state = confusion_data.processResidualBatches{i}(end, 1);
+        process_residuals(1, i) = t_latest_state;
+        for j=1:num_process_sensors
+            % Look for a residual for each sensor at the current time
+            for k=size(confusion_data.processResidualBatches{i},1):-1:1
+                if confusion_data.processResidualBatches{i}(k, 1) ~= t_latest_state
+                    % Residual not found for this sensor at this time
+                    break;
+                else
+                    if confusion_data.processResidualBatches{i}(k, 2) == j-1
+                        process_residuals(j+1, i) = process_residuals(j+1, i) + confusion_data.processResidualBatches{i}(k, 3:end) * confusion_data.processResidualBatches{i}(k, 3:end)';
+                    end
+                end
+            end         
         end
     end
     
@@ -132,9 +143,20 @@ if plot_residuals
     % Update residuals of the newest states of the batches
     update_residuals = zeros(1 + num_update_sensors, size(confusion_data.updateResidualBatches, 2));
     for i=1:size(confusion_data.updateResidualBatches, 2)
-        update_residuals(1, i) = confusion_data.updateResidualBatches{i}(end, 1);
-        for j=num_update_sensors:-1:1
-            update_residuals(j+1, i) = confusion_data.updateResidualBatches{i}(end-j+1, 3:end) * confusion_data.updateResidualBatches{i}(end-j+1, 3:end)';
+        t_latest_state = confusion_data.updateResidualBatches{i}(end, 1);
+        update_residuals(1, i) = t_latest_state;
+        for j=1:num_update_sensors
+            % Look for a residual for each sensor at the current time
+            for k=size(confusion_data.updateResidualBatches{i},1):-1:1
+                if confusion_data.updateResidualBatches{i}(k, 1) ~= t_latest_state
+                    % Residual not found for this sensor at this time
+                    break;
+                else
+                    if confusion_data.updateResidualBatches{i}(k, 2) == j-1
+                        update_residuals(j+1, i) = update_residuals(j+1, i) + confusion_data.updateResidualBatches{i}(k, 3:end) * confusion_data.updateResidualBatches{i}(k, 3:end)';
+                    end
+                end
+            end
         end
     end
     

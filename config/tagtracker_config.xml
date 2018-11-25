@@ -14,7 +14,7 @@ external_pose_meas_topic	/icp_pose
 batchSize 				5
 numThreads				2
 maxNumIterations			20
-logData					false
+logData					true
 runBatch				false
 
 optimizeTci				false
@@ -73,8 +73,8 @@ T_imu_lidar {
     qz      0.0
 }
 
-external_pose_meas_trans_stddev     0.1 ; [m]
-external_pose_meas_rot_stddev       0.1 ; [rad]
+external_pose_meas_trans_stddev         0.05 ; [m]
+external_pose_meas_rot_stddev           0.05 ; [rad]
 t_imu_lidar_init_stddev                  0.1 ; [m]
 q_imu_lidar_init_stddev                  0.1 ; [rad]
 optimize_T_imu_lidar                     true
