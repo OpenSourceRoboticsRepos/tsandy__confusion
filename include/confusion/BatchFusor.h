@@ -17,7 +17,7 @@
 #ifndef INCLUDE_CONFUSION_BATCHFUSOR_H_
 #define INCLUDE_CONFUSION_BATCHFUSOR_H_
 
-//#define OPT_DEBUG
+//#define OPT_DE/BUG
 
 #include <deque>
 #include <memory>
@@ -87,8 +87,10 @@ public:
 
 	void printParameterCovariance(double* d, std::string paramName) {
 		Parameter* param = staticParameters_.getParameter(d);
+		Eigen::MatrixXd cov;
 		if (param)
-			getCovariance(*problem_, param->data_, param->size(), param->data_, param->size(), paramName);
+			getCovariance(*problem_, param->data_, param->size(), param->data_, param->size(), paramName, &cov);
+		std::cout << paramName << " cov:\n" << cov << std::endl;
 	}
 
 //	void setCallback();
@@ -97,6 +99,7 @@ public:
 	StaticParameterVector& staticParameters_;
 
 	ceres::Problem* problem_ = nullptr;
+	ceres::Solver::Summary summary_;
 	std::shared_ptr<ceres::IterationCallback> callback_;
 	ceres::Solver::Options solverOptions_;
 };

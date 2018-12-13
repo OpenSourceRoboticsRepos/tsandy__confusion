@@ -28,12 +28,12 @@ namespace confusion {
  * Class to buffer IMU measurements and forward propagate the most recent state
  * estimates through the more recent measurements up to the current time.
  *
- * It is mutex protected, so that measurements can be added from a separate thread
+ * It is thread-safe, so measurements can be added from a separate thread
  * than that which periodically calls the update function.
  *
  * Written to support hard-real-time usage in Xenomai, avoiding things like std::cout.
  *
- * Uses ImuStateParameters to avoid dependency on a specific derived ImuState.
+ * Uses ImuStateParameters class to avoid dependency on a specific derived State implementation.
  */
 class ImuPropagator {
 public:

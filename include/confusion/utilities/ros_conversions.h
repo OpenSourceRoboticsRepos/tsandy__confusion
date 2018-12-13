@@ -27,9 +27,12 @@
 #include <geometry_msgs/PoseStamped.h>
 #include <nav_msgs/Odometry.h>
 #include <std_msgs/Float64MultiArray.h>
+#include <sensor_msgs/Imu.h>
+#include <tf/transform_datatypes.h>
+//#include "tf_conversions/tf_eigen.h"
 
 #include "confusion/utilities/Pose.h"
-//#include "confusion/utilities/ImuState.h"
+#include "confusion/models/ImuMeas.h"
 
 
 namespace confusion {
@@ -112,6 +115,21 @@ inline Pose<double> getPoseFromMsg(geometry_msgs::Transform msg) {
 			msg.rotation.w, msg.rotation.x, msg.rotation.y, msg.rotation.z);
 }
 
+inline tf::StampedTransform getTfStampedMsg(Pose<double> T_a_b, std::string parentFrameId, std::string childFrameId) {
+  tf::Transform transform;
+  transform.setOrigin(tf::Vector3(T_a_b.trans(0), T_a_b.trans(1), T_a_b.trans(2)));
+  transform.setRotation(tf::Quaternion(T_a_b.rot.x(), T_a_b.rot.y(), T_a_b.rot.z(), T_a_b.rot.w())); //Careful! Order is x,y,z,w
+  return tf::StampedTransform(transform, ros::Time::now(), parentFrameId, childFrameId);
+}
+
+inline tf::Transform getTfMsg(Pose<double> T_a_b) {
+  tf::Transform transform;
+  transform.setOrigin(tf::Vector3(T_a_b.trans(0), T_a_b.trans(1), T_a_b.trans(2)));
+  transform.setRotation(tf::Quaternion(T_a_b.rot.x(), T_a_b.rot.y(), T_a_b.rot.z(), T_a_b.rot.w())); //Careful! Order is x,y,z,w
+  return transform;
+}
+
+
 inline nav_msgs::Odometry getOdometryMsg(double t, Pose<double> T_w_i,
 		Eigen::Vector3d angVel, Eigen::Vector3d linVel) {
 	nav_msgs::Odometry msg;
@@ -171,6 +189,38 @@ inline std_msgs::Float64MultiArray vectorToRosMsg(std::string topic, Eigen::Vect
 	}
 
 	return msg;
+}
+
+/**
+ * Convert a ROS IMU message to ConFusion type. Note that this does not fill in the calibration struct or gravity orientation parameter reference.
+ * @param msg The ROS message
+ * @return The ConFusion-type IMU measurement
+ */
+inline ImuMeas rosmsgToConfusionImuMeas(const sensor_msgs::Imu& msg) {
+  Eigen::Vector3d a(msg.linear_acceleration.x,
+                    msg.linear_acceleration.y,
+                    msg.linear_acceleration.z);
+  Eigen::Vector3d w(msg.angular_velocity.x,
+                    msg.angular_velocity.y,
+                    msg.angular_velocity.z);
+  return confusion::ImuMeas(msg.header.stamp.toSec(), a, w);
+}
+
+/**
+ * Convert a ROS IMU message to ConFusion type. Note that this does not fill in the calibration struct or gravity orientation parameter reference.
+ * @param msg The ROS message
+ * @return The ConFusion-type IMU measurement
+ */
+inline sensor_msgs::Imu confusionImuMeasToRosmsg(const ImuMeas& meas) {
+  sensor_msgs::Imu msg;
+  msg.header.stamp = ros::Time(meas.t());
+  msg.linear_acceleration.x = meas.a_(0);
+  msg.linear_acceleration.y = meas.a_(1);
+  msg.linear_acceleration.z = meas.a_(2);
+  msg.angular_velocity.x = meas.w_(0);
+  msg.angular_velocity.y = meas.w_(1);
+  msg.angular_velocity.z = meas.w_(2);
+  return msg;
 }
 
 }

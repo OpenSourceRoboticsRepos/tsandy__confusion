@@ -212,6 +212,13 @@ public:
 		firstStateInitialized = false;
 	}
 
+	//This wipes out the whole state history. Used when the vector of stored states for a batch problem is reset to start another batch run.
+	//Note that the measurement state index vectors are invalid after this is called.
+	void clear() {
+		states_.clear();
+		firstStateInitialized = false;
+	}
+
 	//todo Are these necessary? Would be nice to keep states_ private
 	std::shared_ptr<State>& operator[](size_t pos) { return states_[pos]; }
 	const std::shared_ptr<const State> operator[](size_t pos) const { return std::const_pointer_cast<const State>(states_[pos]); }

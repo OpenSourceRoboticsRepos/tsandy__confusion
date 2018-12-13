@@ -29,7 +29,8 @@ void ImuPropagator::addImuMeasurement(const ImuMeas& meas) {
 	std::lock_guard<std::mutex> lockGuard(mtx);
 
 	if (!imuBuffer.empty() && meas.t() < imuBuffer.back().t())
-		printf("WARNING: Imu measurement added to the propagator which jumps back in time!");
+		printf("WARNING: Imu measurement added to the propagator which jumps back in time! t_back=%f, t_new=%f",
+		        imuBuffer.back().t(), meas.t());
 
 	//We need to move the imu index if the buffer is already full
 	if (imuBuffer.full()) {
@@ -47,7 +48,7 @@ void ImuPropagator::addImuMeasurement(const ImuMeas& meas) {
 //todo Strange to pass that state and not g_t. What is proper way to do this?
 void ImuPropagator::forwardIntegrate(ImuStateParameters& state_, const ImuMeas& meas, double t_des) {
 	if (fabs(state_.t_ - t_des) < 1e-10) {
-		printf("Very small dt. Skipping the integration step. \n");
+		printf("Very small dt=%f. Skipping the integration step. \n", fabs(state_.t_ - t_des));
 		return;
 	}
 

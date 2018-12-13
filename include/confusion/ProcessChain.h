@@ -22,32 +22,10 @@
 #include <string>
 #include "confusion/Parameter.h"
 #include "confusion/StaticParameterVector.h"
+#include "confusion/ProcessMeasurement.h"
 
 namespace confusion {
 
-/**
- * Base class for process measurements. This is typically just a bin for the
- * measurement data and references to any relevant calibration data, with the
- * sensor model and cost function implemented in the corresponding ProcessChain.
- */
-class ProcessMeasurement {
-public:
-	/**
-	 * Construct a process measurement
-	 *
-	 * @param measType The integer identifier for the measurement type.
-	 * @param t Measurement timestamp
-	 */
-	ProcessMeasurement(int measType, double t): measType_(measType), t_(t) { }
-	virtual ~ProcessMeasurement() { }
-
-	const int measType() const { return measType_; }
-	const double t() const { return t_; }
-
-protected:
-	int measType_; ///< Measurement index identifier
-	double t_; ///< Timestamp
-};
 
 /**
  * The base class for a chain of process measurements linking two subsequent state instances.

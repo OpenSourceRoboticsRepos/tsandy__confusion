@@ -36,9 +36,9 @@ bool evaluateImuChainCost(ImuChain* imuChain, double const* const* x,
 	auto firstMeasPtr = std::dynamic_pointer_cast<ImuMeas>(imuChain->measurements_.front());
 	Eigen::Vector3d g_w;
 	if (imuChain->optGravity_)
-		g_w = confusion::gravityVec(x[10], firstMeasPtr->imuCalibration_.gravityMagnitude_);
+		g_w = confusion::gravityVec(x[10], firstMeasPtr->imuCalibration_->gravityMagnitude_);
 	else
-		g_w = firstMeasPtr->imuCalibration_.g_w_;
+		g_w = firstMeasPtr->imuCalibration_->g_w_;
 
 	Eigen::Matrix<double,3,1> p_i_prop = p_i_prev;
 	Eigen::Quaterniond q_i_prop = q_i_prev;
@@ -62,21 +62,21 @@ bool evaluateImuChainCost(ImuChain* imuChain, double const* const* x,
 		if ((imu_current+1) != imuChain->measurements_.end() && (*imu_current)->t() <= imuChain->tStart()) {
 			integrate_opt_gravity(p_i_prop, q_i_prop, v_i_prop, b_a_prop, b_g_prop,
 				*imu_current, g_w, (*(imu_current+1))->t() - imuChain->tStart(), cov_x, dx1_dx0, dx1_dgw,
-				firstMeasPtr->imuCalibration_.cov_imu_nominal_);
+				firstMeasPtr->imuCalibration_->cov_imu_nominal_);
 			++imu_current;
 		}
 		else {
 			//This when there is no imu measurement preceeding ti_
 			integrate_opt_gravity(p_i_prop, q_i_prop, v_i_prop, b_a_prop, b_g_prop,
 				*imu_current, g_w, ((*imu_current)->t() - imuChain->tStart()), cov_x, dx1_dx0, dx1_dgw,
-				firstMeasPtr->imuCalibration_.cov_imu_nominal_);
+				firstMeasPtr->imuCalibration_->cov_imu_nominal_);
 		}
 
 		//Iterate through the imu measurements
 		while ((imu_current+1) != imuChain->measurements_.end() && (*(imu_current+1))->t() <= imuChain->tEnd()) {
 			integrate_opt_gravity(p_i_prop, q_i_prop, v_i_prop, b_a_prop, b_g_prop,
 				*imu_current, g_w, (*(imu_current+1))->t() - (*imu_current)->t(),
-				cov_x, dx1_dx0, dx1_dgw, firstMeasPtr->imuCalibration_.cov_imu_nominal_);
+				cov_x, dx1_dx0, dx1_dgw, firstMeasPtr->imuCalibration_->cov_imu_nominal_);
 			++imu_current;
 		}
 
@@ -84,7 +84,7 @@ bool evaluateImuChainCost(ImuChain* imuChain, double const* const* x,
 		if ((*imu_current)->t() < imuChain->tEnd()) {
 			integrate_opt_gravity(p_i_prop, q_i_prop, v_i_prop, b_a_prop, b_g_prop,
 				*imu_current, g_w, imuChain->tEnd() - (*imu_current)->t(), cov_x, dx1_dx0, dx1_dgw,
-				firstMeasPtr->imuCalibration_.cov_imu_nominal_);
+				firstMeasPtr->imuCalibration_->cov_imu_nominal_);
 		}
 	}
 	else {
@@ -92,21 +92,21 @@ bool evaluateImuChainCost(ImuChain* imuChain, double const* const* x,
 		if ((imu_current+1) != imuChain->measurements_.end() && (*imu_current)->t() <= imuChain->tStart()) {
 			integrate(p_i_prop, q_i_prop, v_i_prop, b_a_prop, b_g_prop,
 				*imu_current, g_w, (*(imu_current+1))->t() - imuChain->tStart(), cov_x, dx1_dx0,
-				firstMeasPtr->imuCalibration_.cov_imu_nominal_);
+				firstMeasPtr->imuCalibration_->cov_imu_nominal_);
 			++imu_current;
 		}
 		else {
 			//This when there is no imu measurement preceeding ti_
 			integrate(p_i_prop, q_i_prop, v_i_prop, b_a_prop, b_g_prop,
 				*imu_current, g_w, ((*imu_current)->t() - imuChain->tStart()), cov_x, dx1_dx0,
-				firstMeasPtr->imuCalibration_.cov_imu_nominal_);
+				firstMeasPtr->imuCalibration_->cov_imu_nominal_);
 		}
 
 		//Iterate through the imu measurements
 		while ((imu_current+1) != imuChain->measurements_.end() && (*(imu_current+1))->t() <= imuChain->tEnd()) {
 			integrate(p_i_prop, q_i_prop, v_i_prop, b_a_prop, b_g_prop,
 				*imu_current, g_w, (*(imu_current+1))->t() - (*imu_current)->t(),
-				cov_x, dx1_dx0, firstMeasPtr->imuCalibration_.cov_imu_nominal_);
+				cov_x, dx1_dx0, firstMeasPtr->imuCalibration_->cov_imu_nominal_);
 			++imu_current;
 		}
 
@@ -114,7 +114,7 @@ bool evaluateImuChainCost(ImuChain* imuChain, double const* const* x,
 		if ((*imu_current)->t() < imuChain->tEnd()) {
 			integrate(p_i_prop, q_i_prop, v_i_prop, b_a_prop, b_g_prop,
 				*imu_current, g_w, imuChain->tEnd() - (*imu_current)->t(), cov_x, dx1_dx0,
-				firstMeasPtr->imuCalibration_.cov_imu_nominal_);
+				firstMeasPtr->imuCalibration_->cov_imu_nominal_);
 		}
 	}
 #if defined IMU_COST_DEBUG
@@ -238,7 +238,7 @@ bool evaluateImuChainCost(ImuChain* imuChain, double const* const* x,
 			Eigen::Matrix<double,15,3> de_dgw = c1 * dx1_dgw;
 
 			//Need to relate this to the gravity vector rotation angles
-			Eigen::Matrix<double,3,2> dg_dr = confusion::gravityVec_jacob(x[10], firstMeasPtr->imuCalibration_.gravityMagnitude_);
+			Eigen::Matrix<double,3,2> dg_dr = confusion::gravityVec_jacob(x[10], firstMeasPtr->imuCalibration_->gravityMagnitude_);
 			Eigen::Map<Eigen::Matrix<double,15,2,Eigen::RowMajor> > de_dr(jacobians[10]);
 			de_dr = de_dgw * dg_dr;
 		}

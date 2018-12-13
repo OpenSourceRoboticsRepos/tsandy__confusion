@@ -32,7 +32,7 @@ namespace confusion {
 //Note that the diagram should be created AFTER solving the MHE problem so that the links are established
 class Diagram {
 public:
-	Diagram(const ConFusor& in);
+	Diagram(const ConFusor& in, std::string  = "ConFusorDiagram.png");
 private:
 	struct Location {
 		std::size_t stateIndex;
@@ -81,6 +81,8 @@ private:
 	void drawStates(cv::Mat& image, const std::map<const confusion::Parameter*, Location> parameterPointerLocations) const;
 	void drawStaticParameters(cv::Mat& image, const StaticParameterVector& staticParameters) const;
 	void drawPrior(cv::Mat& image, const cv::Scalar& color) const;
+
+	std::string fname;
 };
 
 } //namespace confusion

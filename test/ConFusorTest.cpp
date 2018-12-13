@@ -25,7 +25,6 @@
 #include <boost/property_tree/info_parser.hpp>
 
 #include <Eigen/Core>
-
 #include <gtest/gtest.h>
 
 #include <ros/ros.h>
@@ -43,10 +42,10 @@
 #include "confusion/StaticParameterVector.h"
 
 #include "confusion/utilities/apriltag_utils.h"
-#include "include_test/ImuState.h"
+#include "confusion/examples/ImuState.h"
 #include "confusion/models/TagMeas.h"
 #include "include_test/io_utils.h"
-#include "include_test/SolverParameters.h"
+#include "confusion/examples/SolverParameters.h"
 
 using namespace confusion;
 
@@ -196,7 +195,9 @@ void runConFusor(std::deque<std::shared_ptr<ImuMeas>>& imuMeasVec,
 		++numPosesProcessed;
 
 		if (numPosesProcessed == 20) {
-			Diagram diagram(conFusor);
+			std::string path = ros::package::getPath("confusion");
+			std::string diagramFilename = path + "/data/ConfusorDiagram.png";
+			Diagram diagram(conFusor, diagramFilename);
 		}
 
 		cycleTimes[cycleTimeIndex] = (t_iter_end-t_iter_start).toSec();
@@ -205,7 +206,13 @@ void runConFusor(std::deque<std::shared_ptr<ImuMeas>>& imuMeasVec,
 
 	conFusor.stateVector_.back()->print();
 
-	Diagram diagram(conFusor);
+	//Check that the tag poses make sense
+	EXPECT_LT(fabs(tagVector[0]->T_w_t_.trans(0)), 1e-8);
+	EXPECT_LT(fabs(tagVector[0]->T_w_t_.trans(1)), 1e-8);
+	EXPECT_LT(fabs(tagVector[0]->T_w_t_.trans(2)), 1e-8);
+	for (int i=1; i<tagVector.size(); ++i) {
+		EXPECT_LT(fabs(tagVector[i]->T_w_t_.trans.norm()), 2.0);
+	}
 
 	double avgCycleTime = 0.0;
 	double maxCycleTime = 0.0;
@@ -217,7 +224,6 @@ void runConFusor(std::deque<std::shared_ptr<ImuMeas>>& imuMeasVec,
 	avgCycleTime /= (double)cycleTimeIndex;
 	std::cout << "\n\nConFusor avg cycle time: " << avgCycleTime << "; max cycle time: " << maxCycleTime << std::endl;
 
-
 	//Print the tag poses
 	for (int i=0; i<tagVector.size(); ++i) {
 //		std::cout << "Tag " << tagVector[i]->tagId_ << std::endl;
@@ -226,7 +232,7 @@ void runConFusor(std::deque<std::shared_ptr<ImuMeas>>& imuMeasVec,
 
 	for (int i=0; i<conFusor.stateVector_.size(); ++i)
 		statesOut.pushState(conFusor.stateVector_[i]);
-
+	EXPECT_EQ(statesOut.size(), 92);
 
 	//Optimize Tci
 	conFusor.staticParameters_.getParameter(T_c_i.trans.data())->unsetConstant();
@@ -241,7 +247,6 @@ void runConFusor(std::deque<std::shared_ptr<ImuMeas>>& imuMeasVec,
 		}
 	}
 
-
 	BatchFusor batchFusor(statesOut, conFusor.staticParameters_);
 	batchFusor.buildProblem();
 	batchFusor.optimize();
@@ -251,13 +256,26 @@ void runConFusor(std::deque<std::shared_ptr<ImuMeas>>& imuMeasVec,
 
 	std::vector<double> batchFusorStaticParameters = saveStaticParameterValues(batchFusor.staticParameters_);
 
-	ASSERT_EQ(conFusorStaticParameters.size(), batchFusorStaticParameters.size());
+	EXPECT_EQ(conFusorStaticParameters.size(), batchFusorStaticParameters.size());
 	// Test static parameters are similar for ConFusor and BatchFusor
 	for (std::size_t i = 0; i < conFusorStaticParameters.size(); ++i) {
 		EXPECT_NEAR(conFusorStaticParameters[i], batchFusorStaticParameters[i], 0.1);
 	}
 
-	//todo Add better checks!
+	//Check that tag poses make sense
+	EXPECT_LT(fabs(tagVector[0]->T_w_t_.trans(0)), 1e-8);
+	EXPECT_LT(fabs(tagVector[0]->T_w_t_.trans(1)), 1e-8);
+	EXPECT_LT(fabs(tagVector[0]->T_w_t_.trans(2)), 1e-8);
+	for (int i=1; i<tagVector.size(); ++i) {
+		EXPECT_LT(fabs(tagVector[i]->T_w_t_.trans.norm()), 2.0);
+	}
+
+	//Check quaternion norms
+	EXPECT_LT(fabs(tagVector[0]->T_w_t_.rot.norm() - 1.0), 1e-6);
+	EXPECT_LT(fabs(tagVector[1]->T_w_t_.rot.norm() - 1.0), 1e-6);
+	EXPECT_LT(fabs(T_c_i.rot.norm() - 1.0), 1e-6);
+	auto testState = std::dynamic_pointer_cast<ImuState>(statesOut[5]);
+	EXPECT_LT(fabs(testState->T_w_i_.rot.norm() - 1.0), 1e-6);
 }
 
 
