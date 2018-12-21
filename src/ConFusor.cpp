@@ -24,6 +24,7 @@ ConFusor::ConFusor(std::shared_ptr<State> firstStatePtr):
 	//Configure the ceres problem now to take ownership of these things because they are reused as long as a state remains in the batch
 	problemOptions_.cost_function_ownership = ceres::DO_NOT_TAKE_OWNERSHIP;
 	problemOptions_.local_parameterization_ownership = ceres::DO_NOT_TAKE_OWNERSHIP;
+	problemOptions_.loss_function_ownership = ceres::DO_NOT_TAKE_OWNERSHIP;
 
 	//todo These need to be configurable by the user
 //	solverOptions_.minimizer_progress_to_stdout = true;
