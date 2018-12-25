@@ -274,13 +274,18 @@ private:
 		//Assign update measurements to the states
 		for (int i=0; i<numUpdateSensors_; ++i) {
 			while (!updateMeasBuffer_[i].empty()) {
-				//Throw out the measurement if it is too old. This should never happen
+				//Move the state index at or before the update measurement. Drop the measurement if it is too old.
 				if (stateVector.states_[stateVector.updateMeasStateIndex[i]]->t() > updateMeasBuffer_[i].front()->t()) {
-					std::cout << "Update measurement is behind the current updateMeasStateIndex time. Throwing it out. "
-							"t_state=" << stateVector.states_[stateVector.updateMeasStateIndex[i]]->t() <<
-							"; t_meas=" << updateMeasBuffer_[i].front()->t() << std::endl;
-					updateMeasBuffer_[i].pop_front();
-					continue;
+					if (stateVector.states_.front()->t() > updateMeasBuffer_[i].front()->t()) {
+						std::cout << "Update measurement is older than the oldest state. Throwing it out. "
+								    "t_state=" << stateVector.states_.front()->t() <<
+									"; t_meas=" << updateMeasBuffer_[i].front()->t() << std::endl;
+						updateMeasBuffer_[i].pop_front();
+						continue;
+					}
+
+					//Reset the state index for this update measurement
+					stateVector.updateMeasStateIndex[i] = 0;
 				}
 
 				//March through the states forward in time up to the time of the measurement
