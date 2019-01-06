@@ -251,6 +251,11 @@ void ConFusor::optimize() {
 
 	//Solve
 	Solve(solverOptions_, problem_, &summary_);
+
+	//Print if there was an error solving
+	if (summary_.termination_type == ceres::FAILURE || summary_.termination_type == ceres::USER_FAILURE) {
+		std::cout << "ConFusor::optimize ERROR: Solving the MHE problem failed! Terminated with message: " << summary_.message << std::endl;
+	}
 }
 
 void ConFusor::verbosePrint() {
@@ -406,7 +411,7 @@ void ConFusor::marginalizeFrontStates(int numStatesToMarginalize, StateVector* s
 	for (const auto& p: priorConstraint_.staticPriorParameters_)
 		priorParameterBlocks.push_back(p->data_);
 
-	#ifdef DEBUG_PRIOR
+#ifdef DEBUG_PRIOR
 	std::cout << "Marginalizing " << numStatesToMarginalize << " states. "
 			"The prior problem has " << priorResidualIds.size() << " residual blocks and " << priorParameterBlocks.size() << " parameters.\n"
 			"The static parameters have a priorLocalSize of " << priorConstraint_.staticPortionLocalSize_ <<
