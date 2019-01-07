@@ -9,6 +9,7 @@ staticParameters = struct();
 priorResiduals = [];
 updateResidualBatches = cell(0);
 processResidualBatches = cell(0);
+userData = [];
 
 % Process header
 line = fgetl(file);
@@ -128,6 +129,8 @@ while ischar(line)
             if ~strcmp(type, 'BP') || ~strcmp(code, '-1')
                 error('Batch ended in wrong order');
             end
+        case 'UU'
+            userData = readLogFileLine(userData, line);
         otherwise
             error('Unrecognized line format');
     end           
@@ -143,5 +146,6 @@ conFusionData.staticParameters = staticParameters;
 conFusionData.priorResiduals = priorResiduals;
 conFusionData.updateResidualBatches = updateResidualBatches;
 conFusionData.processResidualBatches = processResidualBatches;
+conFusionData.userData = userData;
 
 end

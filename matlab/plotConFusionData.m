@@ -5,8 +5,10 @@
 % * plot_state: Plotting states (boolean)
 % * plot_static_parameters: Plotting static parameters (boolean)
 % * plot_residuals: Plotting residuals (boolean)
+% * plot_user_data: Plotting user data (boolean) Only done in a separate
+% figure currently
 % * separate_figures: Separating the plots of the three options above into multiple figures (boolean)
-function plotConFusionData(bag_name, plot_state, plot_static_parameters, plot_residuals, separate_figures)
+function plotConFusionData(bag_name, plot_state, plot_static_parameters, plot_residuals, plot_user_data, separate_figures)
 % Import data
 confusion_data = importConFusionData(bag_name);
 disp('Finished importing data.');
@@ -167,6 +169,14 @@ if plot_residuals
         plot(update_residuals(1, :), update_residuals(1+j, :));
     end
     ylabel('e\_update');
+end
+
+% Plot user data. todo Only doing this in a separate plot for now.
+if plot_user_data
+    figure('name','ConFusion Analysis - User Data'); hold on;
+    for i=1:size(confusion_data.userData, 2)
+        plot(1:size(confusion_data.userData, 1),confusion_data.userData(:,i));
+    end
 end
 
 linkaxes(axes,'x');
