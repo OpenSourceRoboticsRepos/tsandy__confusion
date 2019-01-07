@@ -119,7 +119,7 @@ public:
 
 		//Do some sanity checks
 		if (residualIndex != errorSize)
-			std::cout << "ERROR! PriorCost residualIndex is not equal to errorSize after cost computation!" << std::endl;
+			std::cout << "ERROR! PriorCost residualIndex is not equal to errorSize after cost computation! actual size: " << residualIndex << ", expected size: " << errorSize << std::endl;
 #ifdef PRINT_PRIOR_COST
 		std::cout << "PriorCost before weighting: " << e.transpose() << std::endl;
 #endif

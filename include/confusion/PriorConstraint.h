@@ -91,10 +91,11 @@ public:
 		if (param.constant_ || param.priorConstraintActive()) {
 			return;
 		}
-		if (param.priorConstraintActive()) {
-			std::cout << "ERROR: Trying to add a static parameter that is already in the prior problem to the prior problem!" << std::endl;
-			return;
-		}
+#ifdef DEBUG_PRIOR
+		std::cout << "Adding static parameter " << param.name() << " to the prior constraint. local size=" << param.localSize() << ", constant=" <<
+		param.constant_ << ", prior active=" << param.priorConstraintActive() <<
+		", immediatelyAddToPrior=" << param.immediatelyAddToPrior() << std::endl;
+#endif
 		staticPriorParameters_.push_back(&param);
 		param.priorConstraintActive_ = true;
 		param.priorConstraintLocalPosition_ = staticPortionLocalSize_;
@@ -177,8 +178,8 @@ public:
 		}
 
 #ifdef DEBUG_PRIOR
-		std::cout << "Marginalized " << statePriorParameters_.size() << " state parameters and " <<
-				staticPriorParameters_.size() << " static parameters" << std::endl;
+		std::cout << "Fixed " << statePriorParameters_.size() << " state parameters and " <<
+				staticPriorParameters_.size() << " static parameters for marginalization" << std::endl;
 #endif
 	}
 

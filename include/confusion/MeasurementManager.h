@@ -29,6 +29,11 @@
 
 namespace confusion {
 
+/**
+ * Handles the assignment of measurements to states in the MHE problem and triggers the creation of new states
+ * when apropriate. Process measurements of each type must be added sequantially in time, and update measurements can
+ * be added arbitrarily as desired.
+ */
 class MeasurementManager {
 public:
 	MeasurementManager(int numProcessSensors, int numUpdateSensors):
@@ -55,9 +60,11 @@ public:
 	}
 
 
-	//It is assumed that measurements of each type arrive sequentially
-	//States can only be created progressing in time
-	//Return true if a new state or measurements were added
+	/**
+	 * This is called by the ConFusor to assign new measurements to states and spawn new states when apropriate. It is
+	 * assumed that process measurements of each type arrive sequentially. States can only be created progressing in
+	 * time. Returns true if a new state was created.
+	 */
 	bool assignMeasurements(StateVector& stateVector, StaticParameterVector& staticParameters) {
 		bool res = false;
 		std::lock_guard<std::mutex> lock(measMtx);
@@ -274,13 +281,18 @@ private:
 		//Assign update measurements to the states
 		for (int i=0; i<numUpdateSensors_; ++i) {
 			while (!updateMeasBuffer_[i].empty()) {
-				//Throw out the measurement if it is too old. This should never happen
+				//Move the state index at or before the update measurement. Drop the measurement if it is too old.
 				if (stateVector.states_[stateVector.updateMeasStateIndex[i]]->t() > updateMeasBuffer_[i].front()->t()) {
-					std::cout << "Update measurement is behind the current updateMeasStateIndex time. Throwing it out. "
-							"t_state=" << stateVector.states_[stateVector.updateMeasStateIndex[i]]->t() <<
-							"; t_meas=" << updateMeasBuffer_[i].front()->t() << std::endl;
-					updateMeasBuffer_[i].pop_front();
-					continue;
+					if (stateVector.states_.front()->t() > updateMeasBuffer_[i].front()->t()) {
+						std::cout << "Update measurement is older than the oldest state. Throwing it out. "
+								    "t_state=" << stateVector.states_.front()->t() <<
+									"; t_meas=" << updateMeasBuffer_[i].front()->t() << std::endl;
+						updateMeasBuffer_[i].pop_front();
+						continue;
+					}
+
+					//Reset the state index for this update measurement
+					stateVector.updateMeasStateIndex[i] = 0;
 				}
 
 				//March through the states forward in time up to the time of the measurement
