@@ -29,6 +29,11 @@
 
 namespace confusion {
 
+/**
+ * Handles the assignment of measurements to states in the MHE problem and triggers the creation of new states
+ * when apropriate. Process measurements of each type must be added sequantially in time, and update measurements can
+ * be added arbitrarily as desired.
+ */
 class MeasurementManager {
 public:
 	MeasurementManager(int numProcessSensors, int numUpdateSensors):
@@ -55,9 +60,11 @@ public:
 	}
 
 
-	//It is assumed that measurements of each type arrive sequentially
-	//States can only be created progressing in time
-	//Return true if a new state or measurements were added
+	/**
+	 * This is called by the ConFusor to assign new measurements to states and spawn new states when apropriate. It is
+	 * assumed that process measurements of each type arrive sequentially. States can only be created progressing in
+	 * time. Returns true if a new state was created.
+	 */
 	bool assignMeasurements(StateVector& stateVector, StaticParameterVector& staticParameters) {
 		bool res = false;
 		std::lock_guard<std::mutex> lock(measMtx);
