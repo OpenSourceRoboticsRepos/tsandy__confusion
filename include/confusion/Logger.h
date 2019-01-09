@@ -94,7 +94,6 @@ class Logger {
   void writeHeader(const State &state);
 
   std::ofstream file_;
-  std::mutex mtx_; ///< Only used to ensure that writing to the log is completed before destruction
 };
 
 } // namespace confusion
