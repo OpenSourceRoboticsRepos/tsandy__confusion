@@ -229,9 +229,11 @@ private:
 	void addNewParametersToPrior(StaticParameterVector& staticParameters, PriorConstraint& priorConstraint) {
 		for (int i=0; i<numUpdateSensors_; ++i) {
 			for (int j=0; j<updateMeasurements_[i].size(); ++j) {
-				for (int k=0; k<updateMeasurements_[i][j]->linkedStaticParameters_.size(); ++k) {
-					priorConstraint.addStaticParameter(*updateMeasurements_[i][j]->linkedStaticParameters_[k]);
-				}
+			  if (updateMeasurements_[i][j]->isEnabled()) {
+                for (int k = 0; k < updateMeasurements_[i][j]->linkedStaticParameters_.size(); ++k) {
+                  priorConstraint.addStaticParameter(*updateMeasurements_[i][j]->linkedStaticParameters_[k]);
+                }
+              }
 			}
 		}
 		for (int i=0; i<numProcessSensors_; ++i) {
@@ -267,7 +269,6 @@ private:
 		//Reset the process chains
 		for (int i=0; i<numProcessSensors_; ++i)
 			processChains_[i]->reset();
-		residualBlockIds_.clear();
 	}
 
 	/**
@@ -285,9 +286,6 @@ private:
 			StaticParameterVector& staticParameters) {
 		return addUpdateMeasDerived(measPtr, staticParameters);
 	}
-
-	std::vector<ceres::ResidualBlockId> residualBlockIds_; ///< Keeps track of which residual blocks are linked to this state in the Ceres solver.
-														   ///< This is needed to get all of the relevant residual blocks when marginalizing out the state.
 };
 
 } // namespace confusion

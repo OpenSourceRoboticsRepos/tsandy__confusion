@@ -112,8 +112,6 @@ void ConFusor::setUpProblem() {
 	staticParameters_.deactivateParameters();
 
 	for(int i=0; i<stateVector_.size(); ++i) {
-		stateVector_[i]->residualBlockIds_.clear();
-
 		int numUpdateCosts = 0;
 		int numProcessCosts = 0;
 
@@ -124,10 +122,8 @@ void ConFusor::setUpProblem() {
 				std::cout << "State at " << stateVector_[i]->t_ << ". Adding update cost type " << j << " at index " << k << std::endl;
 #endif
 				//todo Check nullptr even though it should never be null?
-				ceres::ResidualBlockId residualBlockId;
 				if (stateVector_[i]->updateMeasurements_[j][k]->addCostToProblem(problem_,
-						stateVector_[i]->parameters_, staticParameters_, residualBlockId)) {
-					stateVector_[i]->residualBlockIds_.push_back(residualBlockId);
+						stateVector_[i]->parameters_, staticParameters_)) {
 					++numUpdateCosts;
 				}
 			}
@@ -140,11 +136,9 @@ void ConFusor::setUpProblem() {
 #ifdef OPT_DEBUG
 					std::cout << "State at " << stateVector_[i]->t_ << ". Adding process cost type " << j << std::endl;
 #endif
-					ceres::ResidualBlockId imuResidualId;
 					if (stateVector_[i]->processChains_[j]->addCostToProblem(problem_,
 							stateVector_[i]->parameters_, stateVector_[i+1]->parameters_,
-							staticParameters_, imuResidualId)) {
-						stateVector_[i]->residualBlockIds_.push_back(imuResidualId);
+							staticParameters_)) {
 						++numProcessCosts;
 					}
 				}
@@ -298,14 +292,16 @@ void ConFusor::getResiduals(Eigen::VectorXd& priorResidual,
 	for (int i=0; i<stateVector_.size(); ++i) {
 		for (int j=0; j<stateVector_[i]->numUpdateSensors_; ++j) {
 			for (int k=0; k<stateVector_[i]->updateMeasurements_[j].size(); ++k) {
-				Eigen::VectorXd updateResidual(stateVector_[i]->updateMeasurements_[j][k]->residualDimension()+2);
-				updateResidual(0) = stateVector_[i]->t_;
-				updateResidual(1) = (double)j;
-				for (int l=0; l<stateVector_[i]->updateMeasurements_[j][k]->residualDimension(); ++l) {
-					updateResidual(l+2) = residuals_[residual_index];
-					++residual_index;
-				}
-				updateResiduals.push_back(updateResidual);
+			  if (stateVector_[i]->updateMeasurements_[j][k]->isEnabled()) {
+                Eigen::VectorXd updateResidual(stateVector_[i]->updateMeasurements_[j][k]->residualDimension() + 2);
+                updateResidual(0) = stateVector_[i]->t_;
+                updateResidual(1) = (double) j;
+                for (int l = 0; l < stateVector_[i]->updateMeasurements_[j][k]->residualDimension(); ++l) {
+                  updateResidual(l + 2) = residuals_[residual_index];
+                  ++residual_index;
+                }
+                updateResiduals.push_back(updateResidual);
+              }
 			}
 		}
 
@@ -355,6 +351,7 @@ void ConFusor::marginalizeFrontStates(int numStatesToMarginalize, StateVector* s
 			statesOut->pushState(stateVector_[i]);
 	}
 
+	//todo It would be safer to build the prior problem from scratch here instead of relying on the previous problem
 	//Add any new static parameters connected to the marginalized states to the prior cost
 	for (int i=0; i<numStatesToMarginalize; ++i)
 		stateVector_[i]->addNewParametersToPrior(staticParameters_, priorConstraint_);
@@ -363,9 +360,23 @@ void ConFusor::marginalizeFrontStates(int numStatesToMarginalize, StateVector* s
 	std::vector<ceres::ResidualBlockId> priorResidualIds;
 	priorResidualIds.push_back(priorResidualId_);
 	for (int i=0; i<numStatesToMarginalize; ++i) {
-		priorResidualIds.insert(priorResidualIds.end(),
-				stateVector_[i]->residualBlockIds_.begin(),
-				stateVector_[i]->residualBlockIds_.end());
+      //Add update residual blocks
+      for (int j=0; j<stateVector_[i]->numUpdateSensors_; ++j) {
+        for (int k=0; k<stateVector_[i]->updateMeasurements_[j].size(); ++k) {
+          if (stateVector_[i]->updateMeasurements_[j][k]->isEnabled()) {
+            priorResidualIds.push_back(stateVector_[i]->updateMeasurements_[j][k]->residualBlockId());
+          }
+        }
+      }
+
+      //Add process residual blocks
+      for (int j=0; j<stateVector_[i]->numProcessSensors_; ++j) {
+        if (stateVector_[i]->processChains_[j]->ready()) {
+          if (stateVector_[i]->processChains_[j]->isEnabled()) {
+            priorResidualIds.push_back(stateVector_[i]->processChains_[j]->residualBlockId());
+          }
+        }
+      }
 	}
 
 	//Get the parameter blocks in the prior part of the problem
