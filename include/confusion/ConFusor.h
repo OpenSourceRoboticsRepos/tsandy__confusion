@@ -115,8 +115,9 @@ public:
 	 * @param param2_size
 	 * @param ss
 	 * @param cov_out
+	 * @return True if the covariance was successfully computed
 	 */
-	void checkCovariance(const double* param1, const size_t param1_size,
+	bool checkCovariance(const double* param1, const size_t param1_size,
 		const double* param2, size_t param2_size, std::string ss,
 		Eigen::MatrixXd* cov_out = nullptr);
 

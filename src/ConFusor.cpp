@@ -98,12 +98,16 @@ bool ConFusor::checkProblemSetup() {
 }
 
 
-void ConFusor::checkCovariance(const double* param1, const size_t param1_size,
+bool ConFusor::checkCovariance(const double* param1, const size_t param1_size,
 		const double* param2, size_t param2_size, std::string ss, Eigen::MatrixXd* cov_out) {
-	if (problem_)
-		getCovariance(*problem_, param1, param1_size, param2, param2_size, ss, cov_out);
+	if (problem_) {
+      if (getCovariance(*problem_, param1, param1_size, param2, param2_size, ss, cov_out))
+        return true;
+    }
 	else
 		std::cout << "ERROR: User must call optimize() before checkCovariance!" << std::endl;
+
+	return false;
 }
 
 void ConFusor::setUpProblem() {

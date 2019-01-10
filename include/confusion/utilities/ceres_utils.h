@@ -67,7 +67,8 @@ Pose<double> getDoublesPose(const Pose<ceres::Jet<double,N>> P) {
 	return Pout;
 }
 
-void getCovariance(ceres::Problem& problem, const double* param1, const size_t param1_size,
+//Return true if successful
+bool getCovariance(ceres::Problem& problem, const double* param1, const size_t param1_size,
 		const double* param2, size_t param2_size, std::string ss, Eigen::MatrixXd* cov_out = nullptr) {
 	ceres::Covariance::Options cov_options;
 	ceres::Covariance covariance(cov_options);
@@ -83,10 +84,14 @@ void getCovariance(ceres::Problem& problem, const double* param1, const size_t p
 
 		if (cov_out)
 			*cov_out = cov;
+
+		return true;
 	}
 	else {
 		std::cout << "Unable to compute covariance " << ss << std::endl;
 	}
+
+	return false;
 }
 
 //Build a dense eigen matrix from the ceres CRSMatrix datatype
