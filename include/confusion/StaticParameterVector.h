@@ -105,6 +105,14 @@ public:
 //	void removeParameter() { } todo
 //	void makeParameterConstant() { } todo?
 
+    void print() {
+      for (auto& p: parameterMap_) {
+        std::cout << "Static parameter " << p.second.name() << ": size=" << p.second.size() <<
+                  "; constant=" << p.second.isConstant() <<
+                  "; priorConstr=" << p.second.priorConstraintActive() << std::endl;
+      }
+    }
+
 	//todo Add tests?
 	bool check() {
 		return true;
