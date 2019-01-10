@@ -17,7 +17,7 @@
 #ifndef INCLUDE_CONFUSION_CONFUSOR_H_
 #define INCLUDE_CONFUSION_CONFUSOR_H_
 
-//#define OPT_DEBUG
+#define OPT_DEBUG
 //#define DEBUG_PRIOR
 //#define PRINT_PRIOR_COST
 
@@ -258,6 +258,9 @@ private:
 //	void setMarginalizedParams();
 
 	void setUpProblem();
+
+    //Return the local size of the parameters to be marginalized
+    int buildPriorProblem(size_t numStatesToMarginalize);
 
 	ceres::Problem* problem_ = nullptr;
 	ceres::Problem::Options problemOptions_;
