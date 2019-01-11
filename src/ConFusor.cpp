@@ -409,24 +409,31 @@ int ConFusor::buildPriorProblem(size_t numStatesToMarginalize, std::vector<doubl
 #endif
   }
 
-  // Add the state parameters for the states to be marginalized, plus the next state.
+  // Add the state parameters for the states to be marginalized, plus the next state
   // Keep track of the parameter sizes
   // Add the active parameters of the new leading state to the next priorConstraint
+  //We also need to explicitly specify the parameter ordering to make sure it is correct for marginalizing the first states only.
+  //Ordering for e.g. marginalizing two states is: [x0, x1, x2, s_marg, s_new]
   int margParamLocalSize = 0;
   int stayParamLocalSize = 0;
   priorConstraint_.clearStateParameters();
-
-  for(int i=0; i<numStatesToMarginalize+1; ++i) {
+  priorParameterBlocks.clear();
+  for(int i=0; i<=numStatesToMarginalize; ++i) {
     int numParameters = 0;
     for (int j=0; j<stateVector_[i]->parameters_.size(); ++j) {
       if (stateVector_[i]->parameters_[j].isActive()) {
 //std::cout << "Adding state parameter. i=" << i << "; j=" << j << std::endl;
         stateVector_[i]->parameters_[j].addToProblem(problem_);
+
         if (i < numStatesToMarginalize)
           margParamLocalSize += stateVector_[i]->parameters_[j].localSize();
         else {
           stayParamLocalSize += stateVector_[i]->parameters_[j].localSize();
           priorConstraint_.addStateParameter(stateVector_[i]->parameters_[j]);
+        }
+
+        if (!stateVector_[i]->parameters_[j].isConstant()) {
+          priorParameterBlocks.push_back(stateVector_[i]->parameters_[j].data_);
         }
         ++numParameters;
       }
@@ -436,9 +443,6 @@ int ConFusor::buildPriorProblem(size_t numStatesToMarginalize, std::vector<doubl
 				" parameters for the state at " << stateVector_[i]->t_ << std::endl;
 #endif
   }
-  //todo Temp check
-  if (priorConstraint_.statePortionLocalSize_ != stayParamLocalSize)
-    std::cout << "----------priorConstraint state local size doesn't match???" << std::endl;
 
   //Add any new active static parameters to the prior constraint
   for (auto& iter: staticParameters_) {
@@ -456,17 +460,7 @@ int ConFusor::buildPriorProblem(size_t numStatesToMarginalize, std::vector<doubl
     }
   }
 
-  //We need to explicitly specify the parameter ordering to make sure it is correct for marginalizing the first states only.
-  //Ordering for marginalizing two states is: [x0, x1, x2, s_marg, s_new]
-  priorParameterBlocks.clear();
-  for(int i=0; i<=numStatesToMarginalize; ++i) {
-    for (int j=0; j<stateVector_[i]->parameters_.size(); ++j) {
-      if (stateVector_[i]->parameters_[j].isActive() && !stateVector_[i]->parameters_[j].isConstant()) {
-        priorParameterBlocks.push_back(stateVector_[i]->parameters_[j].data_);
-      }
-    }
-  }
-
+  //Add all static parameters in the prior problem at the end of the parameter vector
   for (const auto& p: priorConstraint_.staticPriorParameters_)
     priorParameterBlocks.push_back(p->data_);
 
@@ -491,21 +485,11 @@ void ConFusor::marginalizeFrontStates(int numStatesToMarginalize, StateVector* s
 			statesOut->pushState(stateVector_[i]);
 	}
 
-    std::vector<double*> priorParameterBlocks;
+	std::vector<double*> priorParameterBlocks;
 	int margParamLocalSize = buildPriorProblem(numStatesToMarginalize, priorParameterBlocks);
 
 	priorConstraint_.check();
 	priorConstraint_.print();
-
-//#ifdef DEBUG_PRIOR
-//	std::cout << "Marginalizing " << numStatesToMarginalize << " states. "
-//			"The prior problem has " << priorResidualIds.size() << " residual blocks and " << priorParameterBlocks.size() << " parameters.\n"
-//			"The static parameters have a priorLocalSize of " << priorConstraint_.staticPortionLocalSize_ <<
-//			". The local size of the states being marginalized is " << margParamLocalSize <<  ".\n" <<
-//			"The local size of the new front state constrainted parameters is " << stayParamLocalSize << "." << std::endl;
-//	std::cout << priorConstraint_.staticPriorParameters_.size() << " of " << staticParameters_.numParameters() <<
-//			" static parameters are in the prior problem." << std::endl;
-//#endif
 
 	ceres::Problem::EvaluateOptions evalOptions;
 	evalOptions.num_threads = numThreads_;
@@ -514,7 +498,6 @@ void ConFusor::marginalizeFrontStates(int numStatesToMarginalize, StateVector* s
 	double cost;
 	std::vector<double> residuals;
 	ceres::CRSMatrix priorJacobian_crs;
-  std::cout << "Evaluating the prior problem" << std::endl;
 	problem_->Evaluate(evalOptions, &cost, &residuals, nullptr, &priorJacobian_crs);
 
 #ifdef DEBUG_PRIOR
@@ -529,7 +512,7 @@ void ConFusor::marginalizeFrontStates(int numStatesToMarginalize, StateVector* s
 
 	Eigen::MatrixXd priorJacobian;
 	buildDenseMatrix(priorJacobian_crs, priorJacobian);
-std::cout << "priorJacobian for factoring:\n" << priorJacobian.topLeftCorner(margParamLocalSize,margParamLocalSize) << std::endl;
+//std::cout << "priorJacobian for factoring:\n" << priorJacobian.topLeftCorner(margParamLocalSize,margParamLocalSize) << std::endl;
 	Eigen::MatrixXd H = priorJacobian.transpose() * priorJacobian;
 	Eigen::VectorXd b = priorJacobian.transpose() * priorResidual;
 

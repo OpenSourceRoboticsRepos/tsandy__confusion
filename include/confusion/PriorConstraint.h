@@ -248,9 +248,9 @@ public:
 	  std::cout << "PriorConstraint has " << priorParams_.size() << " parameters linked to it of local size -- state=" << statePortionLocalSize_ <<
 	      ", static=" << staticPortionLocalSize_ << std::endl;
 	  for (auto &param: statePriorParameters_)
-	    std::cout << "State parameter " << param->name() << " of local size " << param->localSize() << std::endl;
+	    std::cout << "Prior constrained state parameter " << param->name() << " of local size " << param->localSize() << std::endl;
       for (auto &param: staticPriorParameters_)
-        std::cout << "Static parameter " << param->name() << " of local size " << param->localSize() << std::endl;
+        std::cout << "Prior constrained static parameter " << param->name() << " of local size " << param->localSize() << std::endl;
 	}
 
 	void initialize() {
