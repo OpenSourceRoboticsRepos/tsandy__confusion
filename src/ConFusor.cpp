@@ -489,7 +489,7 @@ void ConFusor::marginalizeFrontStates(int numStatesToMarginalize, StateVector* s
 	int margParamLocalSize = buildPriorProblem(numStatesToMarginalize, priorParameterBlocks);
 
 	priorConstraint_.check();
-	priorConstraint_.print();
+//	priorConstraint_.print();
 
 	ceres::Problem::EvaluateOptions evalOptions;
 	evalOptions.num_threads = numThreads_;
