@@ -260,7 +260,7 @@ private:
 	void buildProblem();
 
     //Return the local size of the parameters to be marginalized
-    int buildPriorProblem(size_t numStatesToMarginalize);
+    int buildPriorProblem(size_t numStatesToMarginalize, std::vector<double*> &priorParameterBlocks);
 
 	ceres::Problem* problem_ = nullptr;
 	ceres::Problem::Options problemOptions_;
