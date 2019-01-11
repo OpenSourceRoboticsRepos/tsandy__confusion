@@ -17,7 +17,7 @@
 #ifndef INCLUDE_CONFUSION_CONFUSOR_H_
 #define INCLUDE_CONFUSION_CONFUSOR_H_
 
-#define OPT_DEBUG
+//#define OPT_DEBUG
 //#define DEBUG_PRIOR
 //#define PRINT_PRIOR_COST
 
@@ -257,7 +257,7 @@ public:
 private:
 //	void setMarginalizedParams();
 
-	void setUpProblem();
+	void buildProblem();
 
     //Return the local size of the parameters to be marginalized
     int buildPriorProblem(size_t numStatesToMarginalize);

@@ -110,7 +110,13 @@ bool ConFusor::checkCovariance(const double* param1, const size_t param1_size,
 	return false;
 }
 
-void ConFusor::setUpProblem() {
+void ConFusor::buildProblem() {
+  //Remove the old problem and set up the new one
+  //todo Use the same problem all of the time? How much can be retained?
+  if(problem_)
+    delete problem_;
+  problem_ = new ceres::Problem(problemOptions_);
+
 	//Start with all static parameters deactivated and activate them as they appear linked to measurements
 	stateVector_.deactivateParameters();
 	staticParameters_.deactivateParameters();
@@ -197,6 +203,7 @@ void ConFusor::setUpProblem() {
   }
 
   //Create and add the prior cost
+  //todo Not handling deletion of the prior cost!
   PriorCost* priorCostPtr = priorConstraint_.createPriorCost();
   priorResidualId_ = problem_->AddResidualBlock(priorCostPtr, NULL, priorConstraint_.priorParams_);
 
@@ -231,20 +238,13 @@ void ConFusor::setUpProblem() {
   }
 }
 
-
 void ConFusor::optimize() {
-	//Remove the old problem and set up the new one
-	//todo Use the same problem all of the time? How much can be retained?
-	if(problem_)
-		delete problem_;
-	problem_ = new ceres::Problem(problemOptions_);
-
 	//Check the problem setup
 	//todo Fail gracefully if this fails?
 	checkProblemSetup();
 
 	//Add all measurement cost functions
-	setUpProblem();
+	buildProblem();
 
 #ifdef OPT_DEBUG
 	std::cout << "Optimizing " << stateVector_.size() << " states, over a " << stateVector_.back()->t_ - stateVector_.front()->t_ <<
@@ -270,7 +270,6 @@ void ConFusor::briefPrint() {
 			summary_.num_unsuccessful_steps+summary_.num_successful_steps <<
 			" successful steps. Final cost: " << summary_.final_cost << std::endl;
 }
-
 
 void ConFusor::getResiduals(Eigen::VectorXd& priorResidual,
 		std::vector<Eigen::VectorXd>& processResiduals,
@@ -340,12 +339,20 @@ void ConFusor::getResiduals(Eigen::VectorXd& priorResidual,
 }
 
 int ConFusor::buildPriorProblem(size_t numStatesToMarginalize) {
+  //Remove the old problem and set up the new one
+  if(problem_)
+    delete problem_;
+  problem_ = new ceres::Problem(problemOptions_);
+
   if (numStatesToMarginalize >= stateVector_.size()) {
     std::cout << "ERROR: ConFusor::buildPriorProblem requested for too many states!" << std::endl;
     numStatesToMarginalize = stateVector_.size() - 1;
   }
 
   //For maginalization, we build the prior problem from scratch, but keep the prior constraint from the previous marginalization
+#ifdef OPT_DEBUG
+  std::cout << "---Building the prior problem to marginalize " << numStatesToMarginalize << " states---" << std::endl;
+#endif
 
   //Start with all static parameters deactivated and activate them as they appear linked to measurements
   stateVector_.deactivateParameters();
@@ -434,12 +441,16 @@ int ConFusor::buildPriorProblem(size_t numStatesToMarginalize) {
 
   //Add any new active static parameters to the prior constraint
   for (auto& iter: staticParameters_) {
-    if (iter.second.isActive() && !iter.second.isConstant() && !iter.second.priorConstraintActive()) {
+    if (iter.second.isActive()) {
       iter.second.addToProblem(problem_);
-      priorConstraint_.addStaticParameter(iter.second);
+      bool addToPriorConstraint = false;
+      if (!iter.second.isConstant() && !iter.second.priorConstraintActive()) {
+        priorConstraint_.addStaticParameter(iter.second);
+        addToPriorConstraint = true;
+      }
 #ifdef OPT_DEBUG
       std::cout << "Added static parameter with size " <<
-					iter.second.size() << " to the prior constraint" << std::endl;
+                iter.second.size() << ". addToPriorConstraint=" << addToPriorConstraint << std::endl;
 #endif
     }
   }
@@ -467,6 +478,9 @@ void ConFusor::marginalizeFrontStates(int numStatesToMarginalize, StateVector* s
 
 	int margParamLocalSize = buildPriorProblem(numStatesToMarginalize);
 
+	priorConstraint_.check();
+	priorConstraint_.print();
+
 //#ifdef DEBUG_PRIOR
 //	std::cout << "Marginalizing " << numStatesToMarginalize << " states. "
 //			"The prior problem has " << priorResidualIds.size() << " residual blocks and " << priorParameterBlocks.size() << " parameters.\n"
@@ -483,12 +497,13 @@ void ConFusor::marginalizeFrontStates(int numStatesToMarginalize, StateVector* s
 	double cost;
 	std::vector<double> residuals;
 	ceres::CRSMatrix priorJacobian_crs;
+  std::cout << "Evaluating the prior problem" << std::endl;
 	problem_->Evaluate(evalOptions, &cost, &residuals, nullptr, &priorJacobian_crs);
 
 #ifdef DEBUG_PRIOR
 	std::cout << "Evaluting the previous problem generated " << residuals.size() <<
 			" residuals, and jacobian of size " << priorJacobian_crs.num_rows << "," <<
-			priorJacobian_crs.num_cols << "\n" << std::endl;
+			priorJacobian_crs.num_cols << ". Will factor out the top-left portion of size " << margParamLocalSize << std::endl;
 #endif
 
 	Eigen::VectorXd priorResidual(residuals.size());
@@ -497,7 +512,7 @@ void ConFusor::marginalizeFrontStates(int numStatesToMarginalize, StateVector* s
 
 	Eigen::MatrixXd priorJacobian;
 	buildDenseMatrix(priorJacobian_crs, priorJacobian);
-//std::cout << "priorJacobian:\n" << priorJacobian << std::endl;
+std::cout << "priorJacobian for factoring:\n" << priorJacobian.topLeftCorner(margParamLocalSize,margParamLocalSize) << std::endl;
 	Eigen::MatrixXd H = priorJacobian.transpose() * priorJacobian;
 	Eigen::VectorXd b = priorJacobian.transpose() * priorResidual;
 

@@ -56,6 +56,11 @@ public:
 					"called even though the PriorConstraint is already active!" << std::endl;
 		}
 
+#ifdef DEBUG_PRIOR
+        std::cout << "Adding state parameter " << param.name() << " to the prior constraint. local size=" << param.localSize() << ", constant=" <<
+          param.constant_ << std::endl;
+#endif
+
 		//Add the state parameter to the end of the state portion of the prior constraint
 		Eigen::VectorXd priorErrorOffset(priorParameterLocalSize_ + param.localSize());
 		priorErrorOffset.head(statePortionLocalSize_) = priorErrorOffset_.head(statePortionLocalSize_);
@@ -131,8 +136,8 @@ public:
 	//Note that this will invalidate the marginalizedParams and the prior problem
 	//so these need to be re-constructed.
 	//todo Hold a flag indicating if these things are valid to notify the user if they are doing things in the wrong order?
-	void removeStaticParameter(confusion::Parameter& parameter) {
-		if (!parameter.priorConstraintActive()) {
+	void removeStaticParameter(confusion::Parameter& param) {
+		if (!param.priorConstraintActive()) {
 			std::cout << "ERROR: Trying to remove a static parameter from the prior problem that isn't in the prior problem!?" << std::endl;
 			return;
 		}
@@ -141,12 +146,12 @@ public:
 		int index = -1;
 		int i = 0;
 		for (auto& p: staticPriorParameters_) {
-			if (&parameter == p) {
+			if (&param == p) {
 				index = i;
 			}
 			else if (index >= 0) {
 				//We need to shift the position of the parameters following the one removed
-				p->priorConstraintLocalPosition_ -= parameter.localSize();
+				p->priorConstraintLocalPosition_ -= param.localSize();
 			}
 			++i;
 		}
@@ -157,10 +162,14 @@ public:
 		}
 
 		staticPriorParameters_.erase(staticPriorParameters_.begin()+index);
-		parameter.priorConstraintActive_ = false;
+		param.priorConstraintActive_ = false;
 
-		staticPortionLocalSize_ -= parameter.localSize();
-		priorParameterLocalSize_ -= parameter.localSize();
+		staticPortionLocalSize_ -= param.localSize();
+		priorParameterLocalSize_ -= param.localSize();
+
+#ifdef DEBUG_PRIOR
+      std::cout << "Reomved static parameter " << param.name() << " from the prior constraint" << std::endl;
+#endif
 	}
 
 	//Fix the value of the parameters in the prior cost for the next problem
@@ -233,6 +242,15 @@ public:
 			p->active_ = true;
 
 		return priorCostPtr.get();
+	}
+
+	void print() {
+	  std::cout << "PriorConstraint has " << priorParams_.size() << " parameters linked to it of local size -- state=" << statePortionLocalSize_ <<
+	      ", static=" << staticPortionLocalSize_ << std::endl;
+	  for (auto &param: statePriorParameters_)
+	    std::cout << "State parameter " << param->name() << " of local size " << param->localSize() << std::endl;
+      for (auto &param: staticPriorParameters_)
+        std::cout << "Static parameter " << param->name() << " of local size " << param->localSize() << std::endl;
 	}
 
 	void initialize() {
