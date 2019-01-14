@@ -122,8 +122,6 @@ void ConFusor::buildProblem() {
 	staticParameters_.deactivateParameters();
 
 	for(int i=0; i<stateVector_.size(); ++i) {
-		stateVector_[i]->residualBlockIds_.clear();
-
 		int numUpdateCosts = 0;
 		int numProcessCosts = 0;
 
@@ -134,10 +132,8 @@ void ConFusor::buildProblem() {
 				std::cout << "State at " << stateVector_[i]->t_ << ". Adding update cost type " << j << " at index " << k << std::endl;
 #endif
 				//todo Check nullptr even though it should never be null?
-				ceres::ResidualBlockId residualBlockId;
 				if (stateVector_[i]->updateMeasurements_[j][k]->addCostToProblem(problem_,
-						stateVector_[i]->parameters_, staticParameters_, residualBlockId)) {
-					stateVector_[i]->residualBlockIds_.push_back(residualBlockId);
+						stateVector_[i]->parameters_, staticParameters_)) {
 					++numUpdateCosts;
 				}
 			}
@@ -150,11 +146,9 @@ void ConFusor::buildProblem() {
 #ifdef OPT_DEBUG
 					std::cout << "State at " << stateVector_[i]->t_ << ". Adding process cost type " << j << std::endl;
 #endif
-					ceres::ResidualBlockId imuResidualId;
 					if (stateVector_[i]->processChains_[j]->addCostToProblem(problem_,
 							stateVector_[i]->parameters_, stateVector_[i+1]->parameters_,
-							staticParameters_, imuResidualId)) {
-						stateVector_[i]->residualBlockIds_.push_back(imuResidualId);
+							staticParameters_)) {
 						++numProcessCosts;
 					}
 				}
@@ -299,20 +293,22 @@ void ConFusor::getResiduals(Eigen::VectorXd& priorResidual,
 	for (int i=0; i<stateVector_.size(); ++i) {
 		for (int j=0; j<stateVector_[i]->numUpdateSensors_; ++j) {
 			for (int k=0; k<stateVector_[i]->updateMeasurements_[j].size(); ++k) {
-				Eigen::VectorXd updateResidual(stateVector_[i]->updateMeasurements_[j][k]->residualDimension()+2);
-				updateResidual(0) = stateVector_[i]->t_;
-				updateResidual(1) = (double)j;
-				for (int l=0; l<stateVector_[i]->updateMeasurements_[j][k]->residualDimension(); ++l) {
-					updateResidual(l+2) = residuals_[residual_index];
-					++residual_index;
-				}
-				updateResiduals.push_back(updateResidual);
+			  if (stateVector_[i]->updateMeasurements_[j][k]->initialized()) {
+                Eigen::VectorXd updateResidual(stateVector_[i]->updateMeasurements_[j][k]->residualDimension() + 2);
+                updateResidual(0) = stateVector_[i]->t_;
+                updateResidual(1) = (double) j;
+                for (int l = 0; l < stateVector_[i]->updateMeasurements_[j][k]->residualDimension(); ++l) {
+                  updateResidual(l + 2) = residuals_[residual_index];
+                  ++residual_index;
+                }
+                updateResiduals.push_back(updateResidual);
+              }
 			}
 		}
 
 		if (i < stateVector_.size()-1) {
 			for (int j=0; j<stateVector_[i]->numProcessSensors_; ++j) {
-				if (stateVector_[i]->processChains_[j]->initialized_) {
+				if (stateVector_[i]->processChains_[j]->initialized()) {
 					Eigen::VectorXd processResidual(stateVector_[i]->processChains_[j]->residualDimension()+2);
 					processResidual(0) = stateVector_[i]->t_;
 					processResidual(1) = (double)j;
@@ -381,7 +377,7 @@ int ConFusor::buildPriorProblem(size_t numStatesToMarginalize, std::vector<doubl
         //todo Check nullptr even though it should never be null?
         ceres::ResidualBlockId residualBlockId;
         if (stateVector_[i]->updateMeasurements_[j][k]->addCostToProblem(problem_,
-                                                                         stateVector_[i]->parameters_, staticParameters_, residualBlockId)) {
+                                                                         stateVector_[i]->parameters_, staticParameters_)) {
           ++numUpdateCosts;
         }
       }
@@ -393,11 +389,9 @@ int ConFusor::buildPriorProblem(size_t numStatesToMarginalize, std::vector<doubl
 #ifdef OPT_DEBUG
         std::cout << "State at " << stateVector_[i]->t_ << ". Adding process cost type " << j << std::endl;
 #endif
-        ceres::ResidualBlockId imuResidualId;
         if (stateVector_[i]->processChains_[j]->addCostToProblem(problem_,
                                                                  stateVector_[i]->parameters_, stateVector_[i+1]->parameters_,
-                                                                 staticParameters_, imuResidualId)) {
-          stateVector_[i]->residualBlockIds_.push_back(imuResidualId);
+                                                                 staticParameters_)) {
           ++numProcessCosts;
         }
       }
@@ -485,6 +479,7 @@ void ConFusor::marginalizeFrontStates(int numStatesToMarginalize, StateVector* s
 			statesOut->pushState(stateVector_[i]);
 	}
 
+	//Build the prior problem
 	std::vector<double*> priorParameterBlocks;
 	int margParamLocalSize = buildPriorProblem(numStatesToMarginalize, priorParameterBlocks);
 
@@ -639,7 +634,9 @@ void ConFusor::setStaticParamsConstant(std::vector<double*> parameterAddresses) 
 		parametersForMarg.push_back(parameter);
 	}
 
-	if (!segmentPositionAndSize.empty()) {
+  if (parametersForMarg.empty()) //We don't need to manipulate the prior constraint
+    return;
+
 //std::cout << "H before:\n" << Hstar_lastStateMarg_ << std::endl;
 		//Reorder the prior constraint matrices to move the parameter to the front
 		Eigen::MatrixXd H = Hstar_lastStateMarg_;
@@ -654,14 +651,12 @@ void ConFusor::setStaticParamsConstant(std::vector<double*> parameterAddresses) 
 				priorConstraint_.priorCostWeighting_, priorConstraint_.priorErrorOffset_,
 				&Hstar_lastStateMarg_, &bstar_lastStateMarg_);
 //std::cout << "H after:\n" << Hstar_lastStateMarg_ << std::endl;
-	}
 
 	for (auto& parameter : parametersForMarg) {
 		//Remove the parameter from the prior constraint
 //std::cout << "Removing static parameter of size " << parameter->localSize() << " in position " << parameter->priorConstraintLocalPosition() << std::endl;
 		priorConstraint_.removeStaticParameter(*parameter);
 	}
-
 
 	priorConstraint_.fixMarginalizedParams();
 	priorConstraint_.check();

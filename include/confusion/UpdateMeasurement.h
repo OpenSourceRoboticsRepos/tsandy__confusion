@@ -139,8 +139,14 @@ public:
 	const double t() const { return t_; }
 	const bool initialized() const { return initialized_; }
 	const std::string name() const { return name_; }
+    ceres::ResidualBlockId residualBlockId() { return residualBlockId_; }
 
-	bool enable = true; ///< If false, this measurement will be ignored and not considered when building the sensor fusion problems.
+	void enable() { enable_ = true; }
+    void disable() {
+		enable_ = false;
+		initialized_ = false;
+	}
+    const bool isEnabled() const { return enable_;}
 
 protected:
 	 /**
@@ -150,14 +156,14 @@ protected:
 	 * @param problem Pointer to the underlying Ceres problem
 	 * @param stateParameters The vector of parameters associated with the state
 	 * @param staticParameterVector The vector of static parameters
-	 * @param residualBlockId The ceres-assigned block id is filled in here
 	 * @return Return true when the cost function was successfully added to the problem, false otherwise
 	 */
 	 bool addCostToProblem(ceres::Problem* problem,
 			std::vector<Parameter>& stateParameters,
-			StaticParameterVector& staticParameterVector,
-			ceres::ResidualBlockId& residualBlockId) {
-		if (enable && (dynamicParameters_ || !initialized_)) {
+			StaticParameterVector& staticParameterVector) {
+	    if (!enable_)
+	      return false;
+	    else if (dynamicParameters_ || !initialized_) {
 			costFunctionPtr_.reset();
 			lossFunctionPtr_.reset();
 			parameterDataVector_.clear();
@@ -194,49 +200,49 @@ protected:
 		//Note that we assume that a Dynamic ceres cost function type is not used unless there are more than 10 associated parameters
 		int numParams = parameterDataVector_.size();
 		if (dynamicParameters_ || numParams > 10)
-			residualBlockId = problem->AddResidualBlock(costFunctionPtr_.get(), lossFunctionPtr_.get(),
+			residualBlockId_ = problem->AddResidualBlock(costFunctionPtr_.get(), lossFunctionPtr_.get(),
 					parameterDataVector_);
 		else if (numParams == 10)
-			residualBlockId = problem->AddResidualBlock(costFunctionPtr_.get(), lossFunctionPtr_.get(),
+			residualBlockId_ = problem->AddResidualBlock(costFunctionPtr_.get(), lossFunctionPtr_.get(),
 					parameterDataVector_[0], parameterDataVector_[1], parameterDataVector_[2],
 					parameterDataVector_[3], parameterDataVector_[4], parameterDataVector_[5],
 					parameterDataVector_[6], parameterDataVector_[7], parameterDataVector_[8],
 					parameterDataVector_[9]);
 		else if (numParams == 9)
-			residualBlockId = problem->AddResidualBlock(costFunctionPtr_.get(), lossFunctionPtr_.get(),
+			residualBlockId_ = problem->AddResidualBlock(costFunctionPtr_.get(), lossFunctionPtr_.get(),
 					parameterDataVector_[0], parameterDataVector_[1], parameterDataVector_[2],
 					parameterDataVector_[3], parameterDataVector_[4], parameterDataVector_[5],
 					parameterDataVector_[6], parameterDataVector_[7], parameterDataVector_[8]);
 		else if (numParams == 8)
-			residualBlockId = problem->AddResidualBlock(costFunctionPtr_.get(), lossFunctionPtr_.get(),
+			residualBlockId_ = problem->AddResidualBlock(costFunctionPtr_.get(), lossFunctionPtr_.get(),
 					parameterDataVector_[0], parameterDataVector_[1], parameterDataVector_[2],
 					parameterDataVector_[3], parameterDataVector_[4], parameterDataVector_[5],
 					parameterDataVector_[6], parameterDataVector_[7]);
 		else if (numParams == 7)
-			residualBlockId = problem->AddResidualBlock(costFunctionPtr_.get(), lossFunctionPtr_.get(),
+			residualBlockId_ = problem->AddResidualBlock(costFunctionPtr_.get(), lossFunctionPtr_.get(),
 					parameterDataVector_[0], parameterDataVector_[1], parameterDataVector_[2],
 					parameterDataVector_[3], parameterDataVector_[4], parameterDataVector_[5],
 					parameterDataVector_[6]);
 		else if (numParams == 6)
-			residualBlockId = problem->AddResidualBlock(costFunctionPtr_.get(), lossFunctionPtr_.get(),
+			residualBlockId_ = problem->AddResidualBlock(costFunctionPtr_.get(), lossFunctionPtr_.get(),
 					parameterDataVector_[0], parameterDataVector_[1], parameterDataVector_[2],
 					parameterDataVector_[3], parameterDataVector_[4], parameterDataVector_[5]);
 		else if (numParams == 5)
-			residualBlockId = problem->AddResidualBlock(costFunctionPtr_.get(), lossFunctionPtr_.get(),
+			residualBlockId_ = problem->AddResidualBlock(costFunctionPtr_.get(), lossFunctionPtr_.get(),
 					parameterDataVector_[0], parameterDataVector_[1], parameterDataVector_[2],
 					parameterDataVector_[3], parameterDataVector_[4]);
 		else if (numParams == 4)
-			residualBlockId = problem->AddResidualBlock(costFunctionPtr_.get(), lossFunctionPtr_.get(),
+			residualBlockId_ = problem->AddResidualBlock(costFunctionPtr_.get(), lossFunctionPtr_.get(),
 					parameterDataVector_[0], parameterDataVector_[1], parameterDataVector_[2],
 					parameterDataVector_[3]);
 		else if (numParams == 3)
-			residualBlockId = problem->AddResidualBlock(costFunctionPtr_.get(), lossFunctionPtr_.get(),
+			residualBlockId_ = problem->AddResidualBlock(costFunctionPtr_.get(), lossFunctionPtr_.get(),
 					parameterDataVector_[0], parameterDataVector_[1], parameterDataVector_[2]);
 		else if (numParams == 2)
-			residualBlockId = problem->AddResidualBlock(costFunctionPtr_.get(), lossFunctionPtr_.get(),
+			residualBlockId_ = problem->AddResidualBlock(costFunctionPtr_.get(), lossFunctionPtr_.get(),
 					parameterDataVector_[0], parameterDataVector_[1]);
 		else
-			residualBlockId = problem->AddResidualBlock(costFunctionPtr_.get(), lossFunctionPtr_.get(),
+			residualBlockId_ = problem->AddResidualBlock(costFunctionPtr_.get(), lossFunctionPtr_.get(),
 					parameterDataVector_[0]);
 
 		//Active the linked state and static parameters
@@ -261,6 +267,8 @@ private:
 	std::string name_; ///< Name assigned to the measurement type. This is only used for printing and for the automatically generated MHE diagrams
 	bool dynamicParameters_; ///< If true, the parameters assigned to the class can be changed after the cost function is build the first time.
 	bool initialized_ = false; ///< Indicates if the associated cost function is active in the current optimization problem.
+    bool enable_ = true; ///< If false, this measurement will be ignored and not considered when building the sensor fusion problems.
+    ceres::ResidualBlockId residualBlockId_; ///< The address of the residual block tied to this measurement. This is used to marginalize states without rebuilding the problem.
 };
 
 } // namespace confusion

@@ -137,6 +137,8 @@ public:
 			std::vector<Parameter*>& linkedStartStateParameters,
 			std::vector<Parameter*>& linkedEndStateParameters,
 			std::vector<Parameter*>& linkedStaticParameters) {
+		std::cout << "Creating ImuChain cost from " << tStart() << " to " << tEnd() << std::endl;
+
 		auto firstMeasPtr = std::dynamic_pointer_cast<ImuMeas>(measurements_.front());
 
 		linkedStartStateParameters.push_back(&startStateParameters[startingStateParamIndex_]);

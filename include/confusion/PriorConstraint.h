@@ -220,7 +220,8 @@ public:
 		}
 
 		if (priorErrorOffset_.size() != priorParameterLocalSize_) {
-			std::cout << "ERROR: PriorConstraint priorErrorOffset has incorrect size!" << std::endl;
+			std::cout << "ERROR: PriorConstraint priorErrorOffset has incorrect size! size=" << priorErrorOffset_.size() <<
+					", expected=" << priorParameterLocalSize_ << std::endl;
 			return false;
 		}
 
