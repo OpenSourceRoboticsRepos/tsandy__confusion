@@ -307,6 +307,7 @@ void TagTracker<StateType>::imuCallback(const sensor_msgs::Imu::ConstPtr &imuMsg
   }
 
   double t_imu_source = imuMsg->header.stamp.toSec() - t_epoch_;
+  t_imu_latest_ = t_imu_source;
 
   Eigen::Vector3d a(imuMsg->linear_acceleration.x,
                     imuMsg->linear_acceleration.y,
@@ -472,6 +473,8 @@ void TagTracker<StateType>::externalPoseMeasCallback(const geometry_msgs::Transf
     firstMeasurement_ = false;
   }
 
+  double t = msg->header.stamp.toSec() - t_epoch_;
+
   //Get the sensor frame offset pose
   std::shared_ptr<confusion::Pose<double>> sensorOffsetPtr;
   try {
@@ -486,18 +489,18 @@ void TagTracker<StateType>::externalPoseMeasCallback(const geometry_msgs::Transf
 
   if (msg->child_frame_id == "lidar")
     conFusor_.addUpdateMeasurement(std::make_shared<confusion::PoseMeas>(
-        msg->header.stamp.toSec() - t_epoch_, msg->header.frame_id, *sensorOffsetPtr,
+        t, msg->header.frame_id, *sensorOffsetPtr,
         confusion::getPoseFromMsg(msg->transform),
         lidarPoseMeasConfig_, POSEMEAS));
   else if (msg->child_frame_id == "hal")
     conFusor_.addUpdateMeasurement(std::make_shared<confusion::PoseMeas>(
-        msg->header.stamp.toSec() - t_epoch_, msg->header.frame_id, *sensorOffsetPtr,
+        t, msg->header.frame_id, *sensorOffsetPtr,
         confusion::getPoseFromMsg(msg->transform),
         halPoseMeasConfig_, POSEMEAS));
 
 //#ifdef SYNC_DEBUG
-  std::cout << "PoesMeas received with stamp " << msg->header.stamp.toSec() - t_epoch_ <<
-    " from frame " << msg->header.frame_id << " to frame " << msg->child_frame_id  << std::endl;
+  std::cout << "PoesMeas received with stamp " << t <<
+    " from frame " << msg->header.frame_id << " to frame " << msg->child_frame_id  << ". delayed vs IMU measurements by " << t_imu_latest_ - t << " sec" << std::endl;
 //#endif
 }
 
