@@ -546,7 +546,7 @@ void TagTracker<StateType>::runEstimator() {
     }
 
     conFusor_.optimize();
-    //conFusor_.briefPrint();
+    conFusor_.briefPrint();
 
     //confusion::Pose<double> T_w_lidar;
     //try {
@@ -572,6 +572,7 @@ void TagTracker<StateType>::runEstimator() {
 
     ros::Time t_end = ros::Time::now();
     double t_iter = (t_end - t_start).toSec();
+    std::cout << "Estimate delayed from latest IMU measurement by " << t_imu_latest_-conFusor_.stateVector_.back()->t() << " sec. Sovler time: " << t_iter << " sec" << std::endl;
 //    std::cout << "TagTracker run took " << t_iter << " sec\n" << std::endl;
 
     if (t_iter > 0.15)
@@ -588,6 +589,14 @@ void TagTracker<StateType>::runEstimator() {
       logger_->writeBatch(conFusor_.stateVector_);
       logger_->writeStaticParameters(conFusor_.staticParameters_, conFusor_.stateVector_.back()->t_);
       logger_->writeResiduals(priorResidual, processResiduals, updateResiduals);
+
+      //Print the residuals
+      std::cout << "Prior residual: " << priorResidual.transpose() << "\n";
+      for (auto &res: processResiduals)
+        std::cout << "Process residual: " << res.transpose() << "\n";
+      for (auto &res: updateResiduals)
+        std::cout << "Update residual: " << res.transpose() << "\n";
+      std::cout << std::endl;
     }
 
     loop_rate.sleep();
