@@ -24,6 +24,7 @@ ConFusor::ConFusor(std::shared_ptr<State> firstStatePtr):
 	//Configure the ceres problem now to take ownership of these things because they are reused as long as a state remains in the batch
 	problemOptions_.cost_function_ownership = ceres::DO_NOT_TAKE_OWNERSHIP;
 	problemOptions_.local_parameterization_ownership = ceres::DO_NOT_TAKE_OWNERSHIP;
+	problemOptions_.loss_function_ownership = ceres::DO_NOT_TAKE_OWNERSHIP;
 
 	//todo These need to be configurable by the user
 //	solverOptions_.minimizer_progress_to_stdout = true;
@@ -250,6 +251,11 @@ void ConFusor::optimize() {
 
 	//Solve
 	Solve(solverOptions_, problem_, &summary_);
+
+	//Print if there was an error solving
+	if (summary_.termination_type == ceres::FAILURE || summary_.termination_type == ceres::USER_FAILURE) {
+		std::cout << "ConFusor::optimize ERROR: Solving the MHE problem failed! Terminated with message: " << summary_.message << std::endl;
+	}
 }
 
 void ConFusor::verbosePrint() {
@@ -405,7 +411,7 @@ void ConFusor::marginalizeFrontStates(int numStatesToMarginalize, StateVector* s
 	for (const auto& p: priorConstraint_.staticPriorParameters_)
 		priorParameterBlocks.push_back(p->data_);
 
-	#ifdef DEBUG_PRIOR
+#ifdef DEBUG_PRIOR
 	std::cout << "Marginalizing " << numStatesToMarginalize << " states. "
 			"The prior problem has " << priorResidualIds.size() << " residual blocks and " << priorParameterBlocks.size() << " parameters.\n"
 			"The static parameters have a priorLocalSize of " << priorConstraint_.staticPortionLocalSize_ <<

@@ -245,6 +245,8 @@ public:
 		return summary_.termination_type;
 	}
 
+	size_t priorConstraintSize() const { return priorConstraint_.priorCostWeighting_.rows(); }
+
 
 	StateVector stateVector_;
 	StaticParameterVector staticParameters_;

@@ -69,7 +69,7 @@ bool schurMarginalize(const Eigen::MatrixXd& H, const Eigen::VectorXd& b, const 
 	bool res = true;
 	size_t stayDim = H.rows() - margDim;
 
-	//Invert the top-left corner of H
+	//Invert the top-left corner of H. Could use a pre-conditioner here if required, but haven't needed it yet.
 	Eigen::LLT<Eigen::MatrixXd> llt(H.topLeftCorner(margDim,margDim));
 	Eigen::MatrixXd ii(margDim,margDim); ii.setIdentity();
 	Eigen::MatrixXd Hmm_inv = llt.solve(ii);

@@ -184,35 +184,37 @@ protected:
 			linkedStartStateParameters_.clear();
 			linkedEndStateParameters_.clear();
 			linkedStaticParameters_.clear();
-			if (createCostFunction(startStateParameters, endStateParameters, staticParameterVector,
+
+			if (!createCostFunction(startStateParameters, endStateParameters, staticParameterVector,
 					costFunctionPtr_, lossFunctionPtr_, parameterDataVector_,
-					linkedStartStateParameters_, linkedEndStateParameters_, linkedStaticParameters_)) {
-				if (!costFunctionPtr_) {
-					std::cout << "ERROR: createCostFunction returned true but the"
-						" cost function was not created!" << std::endl;
-					return false;
-				}
+					linkedStartStateParameters_, linkedEndStateParameters_, linkedStaticParameters_))
+				return false;
 
-				if (parameterDataVector_.empty()) {
-					std::cout << "ERROR: createCostFunction returned true but the"
-						" parameter vector is empty!" << std::endl;
-					return false;
-				}
-
-				if (linkedStartStateParameters_.empty()) {
-					std::cout << "ERROR: createCostFunction returned true but there"
-						" are no state parameters linked to the start of the process chain!" << std::endl;
-					return false;
-				}
-
-				if (linkedEndStateParameters_.empty()) {
-					std::cout << "ERROR: createCostFunction returned true but there"
-						" are no state parameters linked to the end of the process chain!" << std::endl;
-					return false;
-				}
-
-				initialized_ = true;
+			if (!costFunctionPtr_) {
+				std::cout << "ERROR: createCostFunction returned true but the"
+					" cost function was not created!" << std::endl;
+				return false;
 			}
+
+			if (parameterDataVector_.empty()) {
+				std::cout << "ERROR: createCostFunction returned true but the"
+					" parameter vector is empty!" << std::endl;
+				return false;
+			}
+
+			if (linkedStartStateParameters_.empty()) {
+				std::cout << "ERROR: createCostFunction returned true but there"
+					" are no state parameters linked to the start of the process chain!" << std::endl;
+				return false;
+			}
+
+			if (linkedEndStateParameters_.empty()) {
+				std::cout << "ERROR: createCostFunction returned true but there"
+					" are no state parameters linked to the end of the process chain!" << std::endl;
+				return false;
+			}
+
+			initialized_ = true;
 		}
 
 		//Add the cost function to the problem

@@ -17,136 +17,83 @@
 #ifndef INCLUDE_CONFUSION_LOGGER_H_
 #define INCLUDE_CONFUSION_LOGGER_H_
 
+#include <mutex>
 #include <fstream>
 #include "confusion/Parameter.h"
-#include "confusion/State.h"
+#include "confusion/StateVector.h"
 
 namespace confusion {
 
-// Logger produces a human-readable text log file.
-// If a state is passed to the constructor, there is a header of the form
-// 		State names
-// 		num name
-//		num name
-// 		...
-// where
-//		num is the number of dimensions of this parameter
-//		name is the name of this parameter, state batches are imported into variables of this name if using the provided Matlab script
-//
-// The body of the log file is always in the form
-// 		Start log
-//		ID n1 n2 n3 n4 ... nN
-// 		ID n1 n2 n3 n4 ... nN
-//		...
-// where ID identifies the recorded data
-//      BP: Batch of Process residuals
-//      BS: Batch of States
-//      BU: Batch of Update residuals
-//      PI: PrIor residuals
-//      PO: PrOcess residuals
-//      SP: Static Parameters
-//      ST: STate
-//      UR: Update Residuals
-//
-// Batches of x with n entries start with
-//      Bx n
-// continue with the corresponding lines, and end with
-//      Bx -1
-//  e. g. for a state bath the entry would be
-//      BS 3
-//      ST ...
-//      ST...
-//      ST...
-//      BS -1
-//
-// The resulting log file can be imported by /matlab/importConFusionFromText.m
+/**
+ * @brief Logger produces a human-readable text log file.
+ *
+ * If a state is passed to the constructor, there is a header of the form
+ * 		State names
+ * 		num name
+ *		num name
+ * 		...
+ * where
+ *		num is the number of dimensions of this parameter
+ *		name is the name of this parameter, state batches are imported into variables of this name if using the provided Matlab script
+ *
+ * The body of the log file is always in the form
+ * 		Start log
+ *		ID n1 n2 n3 n4 ... nN
+ * 		ID n1 n2 n3 n4 ... nN
+ *		...
+ * where ID identifies the recorded data
+ *      BP: Batch of Process residuals
+ *      BS: Batch of States
+ *      BU: Batch of Update residuals
+ *      PI: PrIor residuals
+ *      PO: PrOcess residuals
+ *      SP: Static Parameters
+ *      ST: STate
+ *      UR: Update Residuals
+ *      UU: User data vector
+ *
+ * Batches of x with n entries start with
+ *      Bx n
+ * continue with the corresponding lines, and end with
+ *      Bx -1
+ *  e. g. for a state bath the entry would be
+ *      BS 3
+ *      ST ...
+ *      ST...
+ *      ST...
+ *      BS -1
+ *
+ * The resulting log file can be imported by /matlab/importConFusionFromText.m
+ */
 class Logger {
-public:
-	Logger(const std::string fName): file_(fName) {
-		file_.precision(9);
-		startLog();
-	}
+ public:
+  Logger(const std::string &fName);
 
-	Logger(const std::string fName, const State& firstState) : file_(fName) {
-		file_.precision(9);
-		writeHeader(firstState);
-		startLog();
-	}
+  Logger(const std::string &fName, const State &firstState);
 
-	~Logger() {
-		file_.close();
-	}
+  ~Logger();
 
-	void writeBatch(StateVector stateVector) {
-	    file_ << "BS " << stateVector.size() << "\n";
-	    for (const auto& state : stateVector) {
-	        file_ << "ST " << state->t_ << " ";
-	        for (const auto& parameter : state->parameters_) {
-	            for (int k=0; k<parameter.size(); ++k) {
-	                file_ << parameter.data_[k] << " ";
-	            }
-	        }
-	        file_ << "\n";
-		}
-		file_ << "BS -1\n";
-	}
+  void writeBatch(StateVector stateVector);
 
-	void writeStaticParameters(StaticParameterVector staticParameterVector, double t) {
-	    file_ << "SP " << staticParameterVector.size() << "\n";
-	    for (const auto& parameter : staticParameterVector) {
-	    	file_ << parameter.second.name() << " " << t << " ";
-            for (int k=0; k<parameter.second.size(); ++k) {
-                file_ << parameter.second.data_[k] << " ";
-            }
-            file_ << "\n";
-	    }
-	    file_ << "SP -1\n";
-	}
+  void writeStaticParameters(StaticParameterVector staticParameterVector, double t);
 
-	void writeResiduals(const Eigen::VectorXd& priorResidual,
-	        const std::vector<Eigen::VectorXd>& processResiduals,
-	        const std::vector<Eigen::VectorXd>& updateResiduals) {
-	    writePriorResiduals(priorResidual);
-        writeProcessResiduals(processResiduals);
-	    writeUpdateResiduals(updateResiduals);
-	}
+  void writeResiduals(const Eigen::VectorXd &priorResidual,
+                      const std::vector<Eigen::VectorXd> &processResiduals,
+                      const std::vector<Eigen::VectorXd> &updateResiduals);
 
-	void writePriorResiduals(const Eigen::VectorXd& priorResidual) {
-	    file_ << "PI " << priorResidual.transpose() << "\n";
-	}
+  void writePriorResiduals(const Eigen::VectorXd &priorResidual);
 
+  void writeProcessResiduals(const std::vector<Eigen::VectorXd> &processResiduals);
 
-    void writeProcessResiduals(const std::vector<Eigen::VectorXd>& processResiduals) {
-        file_ << "BP " << processResiduals.size() << "\n";
-        for (const auto& processResidual : processResiduals) {
-            file_ << "PO " << processResidual.transpose() << "\n";
-        }
-        file_ << "BP -1\n";
-    }
+  void writeUpdateResiduals(const std::vector<Eigen::VectorXd> &updateResiduals);
 
-	void writeUpdateResiduals(const std::vector<Eigen::VectorXd>& updateResiduals) {
-	    file_ << "BU " << updateResiduals.size() << "\n";
-	    for (const auto& updateResidual : updateResiduals) {
-	        file_ << "UR " << updateResidual.transpose() << "\n";
-	    }
-	    file_ << "BU -1\n";
-	}
+  void writeUserDataVector(const Eigen::VectorXd &userData);
 
-private:
-	void startLog() {
-		file_ << "Start log\n";
-	}
+ private:
+  void startLog();
+  void writeHeader(const State &state);
 
-	void writeHeader(const State& state) {
-		// Write first line which defines structure of state
-		file_ << "State names\n";
-		for (const Parameter& parameter : state.parameters_) {
-			file_ << parameter.size() << " " << parameter.name() << "\n";
-		}
-	}
-
-	std::ofstream file_;
-	int batchSeq = 0;
+  std::ofstream file_;
 };
 
 } // namespace confusion

@@ -572,7 +572,7 @@ void TagTracker<StateType>::runEstimator() {
 
     ros::Time t_end = ros::Time::now();
     double t_iter = (t_end - t_start).toSec();
-    std::cout << "Estimate delayed from latest IMU measurement by " << t_imu_latest_-conFusor_.stateVector_.back()->t() << " sec. Sovler time: " << t_iter << " sec" << std::endl;
+    std::cout << "Estimate delayed from latest IMU measurement by " << t_imu_latest_-conFusor_.stateVector_.back()->t() << " sec. Solver time: " << t_iter << " sec" << std::endl;
 //    std::cout << "TagTracker run took " << t_iter << " sec\n" << std::endl;
 
     if (t_iter > 0.15)
@@ -597,6 +597,19 @@ void TagTracker<StateType>::runEstimator() {
       for (auto &res: updateResiduals)
         std::cout << "Update residual: " << res.transpose() << "\n";
       std::cout << std::endl;
+
+      //todo Temp Additionally log the lidar update
+      if (!conFusor_.stateVector_.back()->updateMeasurements_[POSEMEAS].empty()) {
+        auto lidarMeas =
+            std::dynamic_pointer_cast<PoseMeas>(conFusor_.stateVector_.back()->updateMeasurements_[POSEMEAS].front());
+
+        if (lidarMeas) {
+          Eigen::VectorXd lidarMeasData(8);
+          lidarMeasData << lidarMeas->t(), lidarMeas->T_wa_ba().trans(0), lidarMeas->T_wa_ba().trans(1),lidarMeas->T_wa_ba().trans(2),
+              lidarMeas->T_wa_ba().rot.w(), lidarMeas->T_wa_ba().rot.x(),lidarMeas->T_wa_ba().rot.y(),lidarMeas->T_wa_ba().rot.z();
+          logger_->writeUserDataVector(lidarMeasData);
+        }
+      }
     }
 
     loop_rate.sleep();

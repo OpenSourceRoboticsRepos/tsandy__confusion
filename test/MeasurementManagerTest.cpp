@@ -335,7 +335,7 @@ TEST(ProcessMeasNotAligned, ShouldPass) {
 }
 
 
-// Update measurement does not arrive in sequence -> throw error
+// Update measurement does not arrive in sequence -> add the measurements correctly
 TEST(UpdateOutOfSequence, ShouldPass) {
     const int numProcessSensors = 1;
     const int numUpdateSensors = 1;
@@ -348,19 +348,17 @@ TEST(UpdateOutOfSequence, ShouldPass) {
         confusor.stateVector_.pushState(TestState(tState, numProcessSensors, numUpdateSensors).sharedBasePointer());
     }
 
-    testing::internal::CaptureStdout();
-
     // Add update measurements out of sequence
     confusor.addUpdateMeasurement(std::make_shared<TestUpdateMeas>(0, 4));
     confusor.assignMeasurements();
     confusor.addUpdateMeasurement(std::make_shared<TestUpdateMeas>(0, 3));
     confusor.assignMeasurements();
+    confusor.addUpdateMeasurement(std::make_shared<TestUpdateMeas>(0, -1));
+    confusor.assignMeasurements();
 
-    std::string output = testing::internal::GetCapturedStdout();
-//    std::cout << "Captured stdout:\n" << output;
-
-    // Expect printed error message
-    EXPECT_FALSE(output.empty());
+    EXPECT_EQ(confusor.stateVector_[0]->updateMeasurements_[0].size(), 0);
+    EXPECT_EQ(confusor.stateVector_[1]->updateMeasurements_[0].size(), 1);
+    EXPECT_EQ(confusor.stateVector_[2]->updateMeasurements_[0].size(), 1);
 }
 
 // Process measurements arrive in sequence, but one sensor delayed -> accept

@@ -163,29 +163,31 @@ protected:
 			parameterDataVector_.clear();
 			linkedStateParameters_.clear();
 			linkedStaticParameters_.clear();
-			if (createCostFunction(stateParameters, staticParameterVector,
+
+			if (!createCostFunction(stateParameters, staticParameterVector,
 					costFunctionPtr_, lossFunctionPtr_, parameterDataVector_,
-					linkedStateParameters_, linkedStaticParameters_)) {
-				if (!costFunctionPtr_) {
-					std::cout << "ERROR: createCostFunction returned true but the"
-						" cost function was not created!" << std::endl;
-					return false;
-				}
+					linkedStateParameters_, linkedStaticParameters_))
+			  return false;
 
-				if (parameterDataVector_.empty()) {
-					std::cout << "ERROR: createCostFunction returned true but the"
-						" parameter vector is empty!" << std::endl;
-					return false;
-				}
+            if (!costFunctionPtr_) {
+                std::cout << "ERROR: createCostFunction returned true but the"
+                    " cost function was not created!" << std::endl;
+                return false;
+            }
 
-				if (linkedStateParameters_.empty() && linkedStaticParameters_.empty()) {
-					std::cout << "ERROR: createCostFunction returned true but there"
-						" are no state or static parameters linked to the cost function!" << std::endl;
-					return false;
-				}
+            if (parameterDataVector_.empty()) {
+                std::cout << "ERROR: createCostFunction returned true but the"
+                    " parameter vector is empty!" << std::endl;
+                return false;
+            }
 
-				initialized_ = true;
-			}
+            if (linkedStateParameters_.empty() && linkedStaticParameters_.empty()) {
+                std::cout << "ERROR: createCostFunction returned true but there"
+                    " are no state or static parameters linked to the cost function!" << std::endl;
+                return false;
+            }
+
+            initialized_ = true;
 		}
 
 		//Add the cost function to the problem

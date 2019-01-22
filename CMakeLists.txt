@@ -32,7 +32,7 @@ if (Ceres_FOUND)
 
     catkin_package(
         INCLUDE_DIRS include extern
-        LIBRARIES ConFusor BatchFusor Diagram ImuPropagator april_tag_detector
+        LIBRARIES ConFusor BatchFusor Diagram ImuPropagator april_tag_detector Logger
         CATKIN_DEPENDS roscpp image_transport cv_bridge
         DEPENDS CERES OpenCV
     )
@@ -44,7 +44,7 @@ if (Ceres_FOUND)
     message(WARNING "OpenCV not found. Will not be able to use the MHE Diagram drawing functionality or the TagTracker example.")
     catkin_package(
         INCLUDE_DIRS include extern
-        LIBRARIES ConFusor BatchFusor ImuPropagator
+        LIBRARIES ConFusor BatchFusor Diagram ImuPropagator Logger
         CATKIN_DEPENDS roscpp
         DEPENDS CERES
     )
@@ -60,12 +60,13 @@ if (Ceres_FOUND)
       ${CERES_INCLUDE_DIR})
 
   add_library(ConFusor src/ConFusor.cpp)
-  target_link_libraries(ConFusor ${CERES_LIBRARIES} ${catkin_LIBRARIES})
+  target_link_libraries(ConFusor ${CERES_LIBRARIES})
 
   add_library(BatchFusor src/BatchFusor.cpp)
-  target_link_libraries(BatchFusor ${CERES_LIBRARIES} ${catkin_LIBRARIES})
+  target_link_libraries(BatchFusor ${CERES_LIBRARIES})
 
   add_library(ImuPropagator src/ImuPropagator.cpp)
+  add_library(Logger src/Logger.cpp)
 
   catkin_add_gtest(parameterizationTest test/parameterizationTest.cpp)
   target_link_libraries(parameterizationTest ${catkin_LIBRARIES} ${CERES_LIBRARIES})
@@ -77,7 +78,7 @@ if (Ceres_FOUND)
   target_link_libraries(ImuChainTest ConFusor ${catkin_LIBRARIES} ${CERES_LIBRARIES})
 
   catkin_add_gtest(ConFusorTest test/ConFusorTest.cpp)
-  target_link_libraries(ConFusorTest BatchFusor ConFusor ${catkin_LIBRARIES} ${OpenCV_LIBRARIES} ${CERES_LIBRARIES})
+  target_link_libraries(ConFusorTest BatchFusor ConFusor Diagram Logger ${catkin_LIBRARIES} ${OpenCV_LIBRARIES} ${CERES_LIBRARIES})
   add_dependencies(ConFusorTest ${confusion_EXPORTED_TARGETS})
 
   catkin_add_gtest(PriorCostTest test/PriorCostTest.cpp)
@@ -85,6 +86,9 @@ if (Ceres_FOUND)
 
   catkin_add_gtest(marginalizationTest test/marginalizationTest.cpp)
   target_link_libraries(marginalizationTest ${catkin_LIBRARIES} ${CERES_LIBRARIES})
+
+  catkin_add_gtest(distancesTest test/distancesTest.cpp)
+  target_link_libraries(distancesTest ${catkin_LIBRARIES} ${CERES_LIBRARIES})
 
   if (OpenCV_FOUND)
     add_library(apriltag-common
@@ -128,12 +132,8 @@ if (Ceres_FOUND)
     target_link_libraries(april_tag_detector apriltag ${catkin_LIBRARIES} ${OpenCV_LIBRARIES})
     add_dependencies(april_tag_detector ${confusion_EXPORTED_TARGETS})
 
-#    add_library(TagTracker src/examples/TagTracker.cpp)
-#    target_link_libraries(TagTracker april_tag_detector ConFusor Diagram BatchFusor ImuPropagator ${catkin_LIBRARIES} ${CERES_LIBRARIES} ${OpenCV_LIBRARIES})
-#    add_dependencies(TagTracker ${confusion_EXPORTED_TARGETS})
-
     add_executable(tag_tracker_node src/examples/tag_tracker_node.cpp)
-    target_link_libraries(tag_tracker_node april_tag_detector ConFusor Diagram BatchFusor ImuPropagator ${catkin_LIBRARIES} ${CERES_LIBRARIES} ${OpenCV_LIBRARIES})
+    target_link_libraries(tag_tracker_node april_tag_detector ConFusor Diagram BatchFusor ImuPropagator Logger ${catkin_LIBRARIES} ${CERES_LIBRARIES} ${OpenCV_LIBRARIES})
     add_dependencies(tag_tracker_node ${confusion_EXPORTED_TARGETS})
   endif ()
 
