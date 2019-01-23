@@ -198,15 +198,21 @@ TagTracker<StateType>::TagTracker(ros::NodeHandle &node) : node_(node),
   lidarPoseMeasConfig_.w_rot = 1.0 / pt.get<double>("external_pose_meas_rot_stddev");
   lidarPoseMeasConfig_.sensorOffset_trans_init_stddev = pt.get<double>("t_imu_lidar_init_stddev");
   lidarPoseMeasConfig_.sensorOffset_rot_init_stddev = pt.get<double>("q_imu_lidar_init_stddev");
+  lidarPoseMeasConfig_.useLossFunction = pt.get<bool>("lidar_use_loss_function");
+  lidarPoseMeasConfig_.lossCoefficient = pt.get<double>("lidar_loss_coefficient");
 
-  if (pt.get<bool>("optimize_T_imu_lidar")) {
-    //Optimize T_imu_lidar
+  if (pt.get<bool>("optimize_t_imu_lidar")) {
     Eigen::MatrixXd t_imu_lidar_initialWeighting(3, 3);
     t_imu_lidar_initialWeighting.setIdentity();
     t_imu_lidar_initialWeighting /= lidarPoseMeasConfig_.sensorOffset_trans_init_stddev;
     confusion::Parameter tParam(T_imu_lidar_ptr->trans.data(), 3, "t_imu_lidar");
     tParam.setInitialConstraintWeighting(t_imu_lidar_initialWeighting);
     conFusor_.addStaticParameter(tParam);
+  } else {
+    conFusor_.addStaticParameter(confusion::Parameter(T_imu_lidar_ptr->trans.data(), 3, "T_imu_lidar", true));
+  }
+
+  if (pt.get<bool>("optimize_q_imu_lidar")) {
     Eigen::MatrixXd q_imu_lidar_initialWeighting(3, 3);
     q_imu_lidar_initialWeighting.setIdentity();
     q_imu_lidar_initialWeighting /= lidarPoseMeasConfig_.sensorOffset_rot_init_stddev;
@@ -215,8 +221,6 @@ TagTracker<StateType>::TagTracker(ros::NodeHandle &node) : node_(node),
     qParam.setInitialConstraintWeighting(q_imu_lidar_initialWeighting);
     conFusor_.addStaticParameter(qParam);
   } else {
-    //Don't optimize Tci
-    conFusor_.addStaticParameter(confusion::Parameter(T_imu_lidar_ptr->trans.data(), 3, "T_imu_lidar", true));
     conFusor_.addStaticParameter(confusion::Parameter(T_imu_lidar_ptr->rot.coeffs().data(),
                                                       4,
                                                       "q_imu_lidar",
@@ -236,6 +240,10 @@ TagTracker<StateType>::TagTracker(ros::NodeHandle &node) : node_(node),
   pubPose_ = node_.advertise<geometry_msgs::PoseStamped>("/T_w_ie", 10);
   pubRtPose_ = node_.advertise<geometry_msgs::PoseStamped>("/T_w_ie_rt", 10);
   pubTagArray_ = node_.advertise<confusion::TagArray>("/tags", 10);
+
+  //todo Temp for debugging
+  pubLidarPose_ = node_.advertise<geometry_msgs::PoseStamped>("/lidarPoseRaw", 10);
+  pubRawImuPose_ = node_.advertise<geometry_msgs::PoseStamped>("/imuPoseRaw", 10);
 
   //Start listening for the camera info message
   subCameraCalibration_ = node_.subscribe(pt.get<std::string>("camera_calibration_topic"), 10,
@@ -487,16 +495,31 @@ void TagTracker<StateType>::externalPoseMeasCallback(const geometry_msgs::Transf
     return;
   }
 
+  //todo Temp for debugging
+  confusion::Pose<double> T_w_wa;
+  confusion::Pose<double> T_wa_ba_meas = confusion::getPoseFromMsg(msg->transform);
+  try {
+    T_w_wa = *referenceFrameOffsets_.at("/map");
+
+    confusion::Pose<double> T_w_i_meas = T_w_wa * T_wa_ba_meas * (*sensorOffsetPtr).inverse();
+    pubRawImuPose_.publish(getMsg(T_w_i_meas,"/world"));
+  }
+  catch (...) { }
+
   if (msg->child_frame_id == "lidar")
     conFusor_.addUpdateMeasurement(std::make_shared<confusion::PoseMeas>(
         t, msg->header.frame_id, *sensorOffsetPtr,
-        confusion::getPoseFromMsg(msg->transform),
+        T_wa_ba_meas,
         lidarPoseMeasConfig_, POSEMEAS));
   else if (msg->child_frame_id == "hal")
     conFusor_.addUpdateMeasurement(std::make_shared<confusion::PoseMeas>(
         t, msg->header.frame_id, *sensorOffsetPtr,
-        confusion::getPoseFromMsg(msg->transform),
+        T_wa_ba_meas,
         halPoseMeasConfig_, POSEMEAS));
+
+  //todo Temp for debugging
+  pubLidarPose_.publish(getMsg(T_wa_ba_meas,"/world"));
+
 
 //#ifdef SYNC_DEBUG
   std::cout << "PoesMeas received with stamp " << t <<
@@ -604,9 +627,10 @@ void TagTracker<StateType>::runEstimator() {
             std::dynamic_pointer_cast<PoseMeas>(conFusor_.stateVector_.back()->updateMeasurements_[POSEMEAS].front());
 
         if (lidarMeas) {
+          confusion::Pose<double> T_w_i_meas = lidarMeas->getMeasuredImuPose();
           Eigen::VectorXd lidarMeasData(8);
-          lidarMeasData << lidarMeas->t(), lidarMeas->T_wa_ba().trans(0), lidarMeas->T_wa_ba().trans(1),lidarMeas->T_wa_ba().trans(2),
-              lidarMeas->T_wa_ba().rot.w(), lidarMeas->T_wa_ba().rot.x(),lidarMeas->T_wa_ba().rot.y(),lidarMeas->T_wa_ba().rot.z();
+          lidarMeasData << lidarMeas->t(), T_w_i_meas.trans(0), T_w_i_meas.trans(1),T_w_i_meas.trans(2),
+              T_w_i_meas.rot.x(), T_w_i_meas.rot.y(), T_w_i_meas.rot.z(), T_w_i_meas.rot.w();
           logger_->writeUserDataVector(lidarMeasData);
         }
       }

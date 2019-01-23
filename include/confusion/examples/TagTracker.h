@@ -111,6 +111,8 @@ class TagTracker {
   ros::Publisher pubPose_;
   ros::Publisher pubRtPose_;
   ros::Publisher pubTagArray_;
+  ros::Publisher pubLidarPose_;
+  ros::Publisher pubRawImuPose_;
   tf::TransformBroadcaster tfBroadcaster_;
 
   std::thread estimatorThread_;

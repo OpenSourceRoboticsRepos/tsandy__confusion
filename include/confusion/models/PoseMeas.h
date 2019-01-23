@@ -26,6 +26,8 @@ struct PoseMeasConfig
 {
   double w_trans; //[m] Translational inverse standard deviation
   double w_rot; //[rad] Rotational inverse standard deviation
+  bool useLossFunction = false; //Use a Huber loss function for the residual
+  double lossCoefficient = 0.0; //Huber loss coefficient
   double sensorOffset_trans_init_stddev; //[m] Initial certainty in the target pose offset
   double sensorOffset_rot_init_stddev; //[m] Initial certainty in the target pose offset
 };
@@ -78,11 +80,11 @@ class PoseMeas : public confusion::UpdateMeasurement
         config_(config), starting_state_param_index_(starting_state_param_index) {}
 
   void assignExternalReferenceFrame(std::shared_ptr<confusion::Pose<double>> erf) {
-    if (T_w_ref_ptr) {
+    if (T_w_ref_ptr_) {
       std::cout << "ERROR: Trying to assign an externalReferenceFrame to a PoseMeas that already has one assigned to it!" << std::endl;
       return;
     }
-    T_w_ref_ptr = erf;
+    T_w_ref_ptr_ = erf;
   }
 
 
@@ -101,10 +103,10 @@ class PoseMeas : public confusion::UpdateMeasurement
     parameterDataVector.push_back(stateParameters[starting_state_param_index_].data_);
     parameterDataVector.push_back(stateParameters[starting_state_param_index_+1].data_);
 
-    linkedStaticParameters.push_back(staticParameterVector.getParameter(T_w_ref_ptr->trans.data()));
-    linkedStaticParameters.push_back(staticParameterVector.getParameter(T_w_ref_ptr->rot.coeffs().data()));
-    parameterDataVector.push_back(T_w_ref_ptr->trans.data());
-    parameterDataVector.push_back(T_w_ref_ptr->rot.coeffs().data());
+    linkedStaticParameters.push_back(staticParameterVector.getParameter(T_w_ref_ptr_->trans.data()));
+    linkedStaticParameters.push_back(staticParameterVector.getParameter(T_w_ref_ptr_->rot.coeffs().data()));
+    parameterDataVector.push_back(T_w_ref_ptr_->trans.data());
+    parameterDataVector.push_back(T_w_ref_ptr_->rot.coeffs().data());
 
     linkedStaticParameters.push_back(staticParameterVector.getParameter(T_imu_sensor_.trans.data()));
     linkedStaticParameters.push_back(staticParameterVector.getParameter(T_imu_sensor_.rot.coeffs().data()));
@@ -115,7 +117,22 @@ class PoseMeas : public confusion::UpdateMeasurement
         new ceres::AutoDiffCostFunction<PoseCost, 6, 3, 4, 3, 4, 3, 4>(new PoseCost(this)));
     costFunctionPtr = std::move(costFunctionPtr_);
 
+    if (!config_.useLossFunction)
+      lossFunctionPtr.reset();
+    else {
+      std::unique_ptr<ceres::LossFunction> lossFunctionPtr_(new ceres::HuberLoss(config_.lossCoefficient));
+      lossFunctionPtr = std::move(lossFunctionPtr_);
+    }
+
     return true;
+  }
+
+  confusion::Pose<double> getMeasuredImuPose() {
+    if (!T_w_ref_ptr_) {
+      std::cout << "ERROR: PoseMeas::getMeasuredImuPose called with invalid T_w_ref_ptr_!" << std::endl;
+      return confusion::Pose<double>();
+    }
+    return (*T_w_ref_ptr_) * T_wa_ba_ * T_imu_sensor_.inverse();
   }
 
   int residualDimension() {return 6;}
@@ -131,7 +148,7 @@ class PoseMeas : public confusion::UpdateMeasurement
   confusion::Pose<double>& T_imu_sensor_;       ///< Target frame offset to IMU (only used to set the address of the parameters internally)
   const PoseMeasConfig& config_;                ///< Calibrations
 
-  std::shared_ptr<confusion::Pose<double>> T_w_ref_ptr;
+  std::shared_ptr<confusion::Pose<double>> T_w_ref_ptr_;
 
   // Indicates the index of the state parameters which contains the position of the measured body pose.
   // The orientation must then be the next parameter.
