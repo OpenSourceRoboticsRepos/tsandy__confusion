@@ -94,6 +94,9 @@ public:
 	const double t() const { return t_; }
 	double t_; ///< Timestamp assigned to the state. todo Should be private but sometimes its nice to update this, e.g. after ImuPropagation
 
+    const size_t numProcessSensors() const { return numProcessSensors_; }
+    const size_t numUpdateSensors() const { return numUpdateSensors_; }
+
 	std::vector<Parameter> parameters_; ///< Holds all of the parameter blocks in the state
 
 	//todo Provide const getters so that these can be protected
