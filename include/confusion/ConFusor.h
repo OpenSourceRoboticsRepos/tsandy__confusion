@@ -276,8 +276,6 @@ private:
 
 	ceres::ResidualBlockId priorResidualId_;
 	Eigen::VectorXd lastPriorError_;
-	Eigen::MatrixXd Hstar_lastStateMarg_;
-	Eigen::VectorXd bstar_lastStateMarg_;
 
 	int numThreads_ = 4;
 	int maxIterations_ = 20;

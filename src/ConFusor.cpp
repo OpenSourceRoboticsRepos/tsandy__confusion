@@ -513,8 +513,8 @@ void ConFusor::marginalizeFrontStates(int numStatesToMarginalize, StateVector* s
 
 	schurMarginalize(H, b, margParamLocalSize,
 			priorConstraint_.priorCostWeighting_, priorConstraint_.priorErrorOffset_,
-			&Hstar_lastStateMarg_, &bstar_lastStateMarg_);
-//std::cout << "priorJ is: " << priorJacobian.rows() << "'" << priorJacobian.cols() << "; H: "  << H.rows() << "'" << H.cols() << "; Hstar_lastStateMarg_: "   << Hstar_lastStateMarg_.rows() << "'" << Hstar_lastStateMarg_.cols() << std::endl;
+			&priorConstraint_.Hstar_, &priorConstraint_.bstar_);
+//std::cout << "priorJ is: " << priorJacobian.rows() << "'" << priorJacobian.cols() << "; H: "  << H.rows() << "'" << H.cols() << "; Hstar_lastStateMarg_: "   << priorConstraint_.Hstar_.rows() << "'" << priorConstraint_.Hstar_.cols() << std::endl;
 //std::cout << "J_prior:\n" << priorJacobian << std::endl;
 //std::cout << "priorCostWeighting_:\n" << priorCostWeighting_ << std::endl;
 //std::cout << "priorErrorOffset_:\n" << priorErrorOffset_.transpose() << std::endl;
@@ -572,23 +572,16 @@ void ConFusor::stopTracking(StateVector* statesOut) {
 
 	//Do some sanity checks on sizes
 	priorConstraint_.check();
-	if (priorConstraint_.priorParameterLocalSize_ != Hstar_lastStateMarg_.rows()) {
-		std::cout << "ERROR in ConFusor::stopTracking: The prior parameter size does"
-				" not match the size of Hstar. Cannot stop and restart tracking! "
-				"priorConstraintParameterSize=" << priorConstraint_.priorParameterLocalSize_ <<
-				"; HstarParameterSize=" << Hstar_lastStateMarg_.rows() << std::endl;
-		return;
-	}
 
 	//Remove the state portion of the prior constraint
 	Eigen::MatrixXd Hstar_temp;
 	Eigen::VectorXd bstar_temp;
-	schurMarginalize(Hstar_lastStateMarg_, bstar_lastStateMarg_, priorConstraint_.statePortionLocalSize_,
+	schurMarginalize(priorConstraint_.Hstar_, priorConstraint_.bstar_, priorConstraint_.statePortionLocalSize_,
 			priorConstraint_.priorCostWeighting_, priorConstraint_.priorErrorOffset_,
 			&Hstar_temp, &bstar_temp);
 //std::cout << "Stopped tracking. W:\n" << priorConstraint_.priorCostWeighting_ << "\n priorErrorOffset: " << priorConstraint_.priorErrorOffset_.transpose() << std::endl;
-	Hstar_lastStateMarg_ = Hstar_temp;
-	bstar_lastStateMarg_ = bstar_temp;
+	priorConstraint_.Hstar_ = Hstar_temp;
+	priorConstraint_.bstar_ = bstar_temp;
 
 //	std::cout << "Prior constraint after stopping tracking:\n priorErrorOffset: " << priorConstraint_.priorErrorOffset_.transpose() <<
 //			"\npriorCostWeighting:\n" << priorConstraint_.priorCostWeighting_ << std::endl;
@@ -637,10 +630,10 @@ void ConFusor::setStaticParamsConstant(std::vector<double*> parameterAddresses) 
   if (parametersForMarg.empty()) //We don't need to manipulate the prior constraint
     return;
 
-//std::cout << "H before:\n" << Hstar_lastStateMarg_ << std::endl;
+//std::cout << "H before:\n" << priorConstraint_.Hstar_ << std::endl;
 		//Reorder the prior constraint matrices to move the parameter to the front
-		Eigen::MatrixXd H = Hstar_lastStateMarg_;
-		Eigen::VectorXd b = bstar_lastStateMarg_;
+		Eigen::MatrixXd H = priorConstraint_.Hstar_;
+		Eigen::VectorXd b = priorConstraint_.bstar_;
 		reorderNormalEquations(H, b, segmentPositionAndSize);
 
 		//Remove the static params through Gaussian elimination
@@ -649,8 +642,8 @@ void ConFusor::setStaticParamsConstant(std::vector<double*> parameterAddresses) 
 		Eigen::MatrixXd priorCostWeighting;
 		schurMarginalize(H, b, dimToMarginalize,
 				priorConstraint_.priorCostWeighting_, priorConstraint_.priorErrorOffset_,
-				&Hstar_lastStateMarg_, &bstar_lastStateMarg_);
-//std::cout << "H after:\n" << Hstar_lastStateMarg_ << std::endl;
+				&priorConstraint_.Hstar_, &priorConstraint_.bstar_);
+//std::cout << "H after:\n" << priorConstraint_.Hstar_ << std::endl;
 
 	for (auto& parameter : parametersForMarg) {
 		//Remove the parameter from the prior constraint

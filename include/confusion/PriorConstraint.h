@@ -68,6 +68,12 @@ public:
 		priorErrorOffset.segment(statePortionLocalSize_, param.localSize()).setZero();
 		priorErrorOffset_ = priorErrorOffset;
 
+      Eigen::VectorXd bstar(priorParameterLocalSize_ + param.localSize());
+      bstar.head(statePortionLocalSize_) = bstar_.head(statePortionLocalSize_);
+      bstar.tail(staticPortionLocalSize_) = bstar_.tail(staticPortionLocalSize_);
+      bstar.segment(statePortionLocalSize_, param.localSize()).setZero();
+      bstar_ = bstar;
+
 		Eigen::MatrixXd priorCostWeighting(priorParameterLocalSize_ + param.localSize(), priorParameterLocalSize_ + param.localSize());
 		priorCostWeighting.topLeftCorner(statePortionLocalSize_, statePortionLocalSize_) = priorCostWeighting_.topLeftCorner(statePortionLocalSize_, statePortionLocalSize_);
 		priorCostWeighting.bottomRightCorner(staticPortionLocalSize_, staticPortionLocalSize_) = priorCostWeighting_.bottomRightCorner(staticPortionLocalSize_, staticPortionLocalSize_);
@@ -77,7 +83,16 @@ public:
 		priorCostWeighting.block(statePortionLocalSize_, 0, param.localSize(), priorParameterLocalSize_ + param.localSize()).setZero();
 		priorCostWeighting.block(statePortionLocalSize_, statePortionLocalSize_, param.localSize(), param.localSize()) = param.initialConstraintWeighting_;
 		priorCostWeighting_ = priorCostWeighting;
-//std::cout << "state: priorCostWeighting:\n" << priorCostWeighting_ << std::endl;
+
+      Eigen::MatrixXd Hstar(priorParameterLocalSize_ + param.localSize(), priorParameterLocalSize_ + param.localSize());
+      Hstar.topLeftCorner(statePortionLocalSize_, statePortionLocalSize_) = Hstar_.topLeftCorner(statePortionLocalSize_, statePortionLocalSize_);
+      Hstar.bottomRightCorner(staticPortionLocalSize_, staticPortionLocalSize_) = Hstar_.bottomRightCorner(staticPortionLocalSize_, staticPortionLocalSize_);
+      Hstar.topRightCorner(statePortionLocalSize_, staticPortionLocalSize_) = Hstar_.topRightCorner(statePortionLocalSize_, staticPortionLocalSize_);
+      Hstar.bottomLeftCorner(staticPortionLocalSize_, statePortionLocalSize_) = Hstar_.bottomLeftCorner(staticPortionLocalSize_, statePortionLocalSize_);
+      Hstar.block(0, statePortionLocalSize_, priorParameterLocalSize_ + param.localSize(), param.localSize()).setZero();
+      Hstar.block(statePortionLocalSize_, 0, param.localSize(), priorParameterLocalSize_ + param.localSize()).setZero();
+      Hstar.block(statePortionLocalSize_, statePortionLocalSize_, param.localSize(), param.localSize()) = param.initialConstraintWeighting_.transpose() * param.initialConstraintWeighting_;
+      Hstar_ = Hstar;
 
 		statePriorParameters_.push_back(&param);
 		param.priorConstraintActive_ = true;
@@ -112,6 +127,11 @@ public:
 			priorErrorOffset.tail(param.localSize()).setZero();
 			priorErrorOffset_ = priorErrorOffset;
 
+          Eigen::VectorXd bstar(priorParameterLocalSize_ + param.localSize());
+          bstar.head(priorParameterLocalSize_) = bstar_;
+          bstar.tail(param.localSize()).setZero();
+          bstar_ = bstar;
+
 			Eigen::MatrixXd priorCostWeighting(priorParameterLocalSize_ + param.localSize(), priorParameterLocalSize_ + param.localSize());
 			priorCostWeighting.topLeftCorner(priorParameterLocalSize_, priorParameterLocalSize_) = priorCostWeighting_.topLeftCorner(priorParameterLocalSize_, priorParameterLocalSize_);
 			priorCostWeighting.block(0, priorParameterLocalSize_, priorParameterLocalSize_ + param.localSize(), param.localSize()).setZero();
@@ -120,6 +140,13 @@ public:
 			priorCostWeighting_ = priorCostWeighting;
 //std::cout << "static: priorCostWeighting size: " << priorCostWeighting_.rows() << std::endl;
 //std::cout << "static: priorCostWeighting:\n" << priorCostWeighting_ << std::endl;
+
+          Eigen::MatrixXd Hstar(priorParameterLocalSize_ + param.localSize(), priorParameterLocalSize_ + param.localSize());
+          Hstar.topLeftCorner(priorParameterLocalSize_, priorParameterLocalSize_) = Hstar_.topLeftCorner(priorParameterLocalSize_, priorParameterLocalSize_);
+          Hstar.block(0, priorParameterLocalSize_, priorParameterLocalSize_ + param.localSize(), param.localSize()).setZero();
+          Hstar.block(priorParameterLocalSize_, 0, param.localSize(), priorParameterLocalSize_ + param.localSize()).setZero();
+          Hstar.block(priorParameterLocalSize_, priorParameterLocalSize_, param.localSize(), param.localSize()) = param.initialConstraintWeighting_.transpose() * param.initialConstraintWeighting_;
+          Hstar_ = Hstar;
 
 			//Fix the value of the parameter immediately as well
 			//Note that this step is not there for adding state parameters
@@ -230,6 +257,18 @@ public:
 			return false;
 		}
 
+      if (priorErrorOffset_.size() != bstar_.size()) {
+        std::cout << "ERROR: PriorConstraint priorErrorOffset and bstar sizes don't match! priorErrorOffset size=" << priorErrorOffset_.size() <<
+                  ", bstar size=" << bstar_.size() << std::endl;
+        return false;
+      }
+
+      if (priorCostWeighting_.rows() != Hstar_.rows() || priorCostWeighting_.cols() != Hstar_.cols()) {
+        std::cout << "ERROR: PriorConstraint priorCostWeighting and Hstar sizes don't match! priorCostWeighting size=" << priorCostWeighting_.rows() << "," << priorCostWeighting_.cols() <<
+                  ", Hstar size=" << Hstar_.rows() << "," << Hstar_.cols() << std::endl;
+        return false;
+      }
+
 		return true;
 	}
 
@@ -282,13 +321,18 @@ public:
 		//Wipe out everything else
 		priorErrorOffset_.resize(0);
 		priorCostWeighting_.resize(0,0);
+        bstar_.resize(0);
+        Hstar_.resize(0,0);
 		marginalizedParams_.clear();
 		priorCostPtr = nullptr;
 		priorParams_.clear();
 	}
 
-	Eigen::VectorXd priorErrorOffset_;
-	Eigen::MatrixXd priorCostWeighting_;
+	//Members governing the prior cost. These are set during state marginalization and manipulated when tracking is stopped and static parameters are added/removed from the prior constraint.
+	Eigen::VectorXd priorErrorOffset_; ///< (J_p^T)^dagger bstar
+	Eigen::MatrixXd priorCostWeighting_; ///< J_p
+    Eigen::MatrixXd Hstar_; ///< Hstar = J_p^T J_p
+    Eigen::VectorXd bstar_;
 
 	std::vector<confusion::Parameter*> statePriorParameters_;
 	std::vector<confusion::Parameter*> staticPriorParameters_;
