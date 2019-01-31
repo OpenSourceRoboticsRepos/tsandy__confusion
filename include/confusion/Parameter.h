@@ -190,7 +190,10 @@ protected:
 	int priorConstraintLocalPosition_; ///< Indicates where the parameter sits among the static parameters (NOT including the state parameters!) in the prior constraint.
 };
 
-//This class copies and fixes the values of a parameter for use in marginalization
+/**
+ * This class copies and fixes the values of a parameter for use in marginalization, also providing access
+ * to the asociated local parameterization.
+ */
 class FixedParameter {
 	friend class PriorCost;
 public:
@@ -215,6 +218,39 @@ protected:
 	std::shared_ptr<LocalParameterizationBase> parameterization_;
 	bool constant_;
 	std::string name_;
+};
+
+template <typename T, size_t N>
+class ParameterContainer;
+
+class ParameterInfo {
+ public:
+  ParameterInfo(Parameter param) : parameterization_(param.parameterization_), size_(param.size()) { }
+
+  template <typename T>
+  ParameterContainer<T,size_> getContainer(T const *data) {
+    return ParameterContainer<T,size_>(data, parameterization_);
+  }
+
+ protected:
+  std::shared_ptr<LocalParameterizationBase> parameterization_;
+  size_t size_;
+};
+
+/**
+ * This class provides a bin to put parameter values for manipulation in cost computations (currently only used
+ * in RegularProcessChain), also providing access to the local parameterization.
+ */
+template <typename T, size_t N>
+class ParameterContainer {
+ public:
+  ParameterContainer(T const *dataPtr, std::shared_ptr<LocalParameterizationBase> parameterization) :
+        parameterization_(parameterization),
+        data(dataPtr) { }
+
+ protected:
+  Eigen::Matrix<T,N,1> data;
+  std::shared_ptr<LocalParameterizationBase> parameterization_;
 };
 
 } //namespace confusion
