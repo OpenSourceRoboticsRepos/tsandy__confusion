@@ -235,7 +235,9 @@ void ConFusor::buildProblem() {
 void ConFusor::optimize() {
 	//Check the problem setup
 	//todo Fail gracefully if this fails?
-	checkProblemSetup();
+	if (!checkProblemSetup()) {
+      std::cout << "ERROR: ConFusor::checkProblemSetup failed!" << std::endl;
+	}
 
 	//Add all measurement cost functions
 	buildProblem();
@@ -483,9 +485,6 @@ void ConFusor::marginalizeFrontStates(int numStatesToMarginalize, StateVector* s
 	std::vector<double*> priorParameterBlocks;
 	int margParamLocalSize = buildPriorProblem(numStatesToMarginalize, priorParameterBlocks);
 
-	priorConstraint_.check();
-//	priorConstraint_.print();
-
 	ceres::Problem::EvaluateOptions evalOptions;
 	evalOptions.num_threads = numThreads_;
     evalOptions.parameter_blocks = priorParameterBlocks;
@@ -524,6 +523,11 @@ void ConFusor::marginalizeFrontStates(int numStatesToMarginalize, StateVector* s
 		stateVector_.popState();
 
 	priorConstraint_.fixMarginalizedParams();
+
+    if (!priorConstraint_.check()) {
+      std::cout << "ERROR: PriorConstraint::check failed after building the prior problem" << std::endl;
+      priorConstraint_.print();
+    }
 }
 
 void ConFusor::removeIntermediateState(int index) {
