@@ -1,6 +1,6 @@
 getTagMapFromFile			false					; Read the tag poses from a text file at startup to re-use a previously generated tag map
 tagMapFilename				/examples/tagMap.txt 	; Location of the tag map text file within the ConFusion directory
-forwardPropagateState		true					; When true, the latest state estimate will be forward-propagated through the more recent IMU measurements up to the time of the most recent IMU measurement
+forwardPropagateState		false					; When true, the latest state estimate will be forward-propagated through the more recent IMU measurements up to the time of the most recent IMU measurement
 
 tagSize				0.231 ; [m]
 
@@ -14,7 +14,7 @@ external_pose_meas_topic	/icp_pose
 batchSize 				5
 numThreads				2
 maxNumIterations			20
-logData					true
+logData					false
 runBatch				false
 
 optimizeTci				false

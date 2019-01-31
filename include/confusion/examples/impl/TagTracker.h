@@ -521,10 +521,10 @@ void TagTracker<StateType>::externalPoseMeasCallback(const geometry_msgs::Transf
   pubLidarPose_.publish(getMsg(T_wa_ba_meas,"/world"));
 
 
-//#ifdef SYNC_DEBUG
+#ifdef SYNC_DEBUG
   std::cout << "PoesMeas received with stamp " << t <<
     " from frame " << msg->header.frame_id << " to frame " << msg->child_frame_id  << ". delayed vs IMU measurements by " << t_imu_latest_ - t << " sec" << std::endl;
-//#endif
+#endif
 }
 
 template <typename StateType>
@@ -569,7 +569,7 @@ void TagTracker<StateType>::runEstimator() {
     }
 
     conFusor_.optimize();
-    conFusor_.briefPrint();
+    //conFusor_.briefPrint();
 
     //confusion::Pose<double> T_w_lidar;
     //try {
@@ -577,8 +577,8 @@ void TagTracker<StateType>::runEstimator() {
     //  T_w_lidar.print("T_w_lidar");
     //}
     //catch (const std::out_of_range &oor) {}
-    auto &T_imu_lidar_ptr = sensorFrameOffsets_["lidar"];
-    T_imu_lidar_ptr->print("T_imu_lidar");
+    //auto &T_imu_lidar_ptr = sensorFrameOffsets_["lidar"];
+    //T_imu_lidar_ptr->print("T_imu_lidar");
 
     tracking_ = true;
 
@@ -595,7 +595,8 @@ void TagTracker<StateType>::runEstimator() {
 
     ros::Time t_end = ros::Time::now();
     double t_iter = (t_end - t_start).toSec();
-    std::cout << "Estimate delayed from latest IMU measurement by " << t_imu_latest_-conFusor_.stateVector_.back()->t() << " sec. Solver time: " << t_iter << " sec" << std::endl;
+
+    //std::cout << "Estimate delayed from latest IMU measurement by " << t_imu_latest_-conFusor_.stateVector_.back()->t() << " sec. Solver time: " << t_iter << " sec" << std::endl;
 //    std::cout << "TagTracker run took " << t_iter << " sec\n" << std::endl;
 
     if (t_iter > 0.15)
@@ -614,12 +615,12 @@ void TagTracker<StateType>::runEstimator() {
       logger_->writeResiduals(priorResidual, processResiduals, updateResiduals);
 
       //Print the residuals
-      std::cout << "Prior residual: " << priorResidual.transpose() << "\n";
-      for (auto &res: processResiduals)
-        std::cout << "Process residual: " << res.transpose() << "\n";
-      for (auto &res: updateResiduals)
-        std::cout << "Update residual: " << res.transpose() << "\n";
-      std::cout << std::endl;
+      //std::cout << "Prior residual: " << priorResidual.transpose() << "\n";
+      //for (auto &res: processResiduals)
+      //  std::cout << "Process residual: " << res.transpose() << "\n";
+      //for (auto &res: updateResiduals)
+      //  std::cout << "Update residual: " << res.transpose() << "\n";
+      //std::cout << std::endl;
 
       //todo Temp Additionally log the lidar update
       if (!conFusor_.stateVector_.back()->updateMeasurements_[POSEMEAS].empty()) {
