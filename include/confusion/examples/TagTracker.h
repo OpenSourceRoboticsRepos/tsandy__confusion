@@ -148,6 +148,10 @@ class TagTracker {
 
   bool logData_;
 
+ protected:
+  bool forwardPropagateState_;
+  bool tracking_ = false;
+
  private:
   std::string confusionPath_;
   std::unique_ptr<confusion::Logger> logger_;
@@ -157,11 +161,9 @@ class TagTracker {
   confusion::StateVector statesBatch_;
   bool runBatch_ = false;
   bool run_ = true;
-  bool tracking_ = false;
   bool runEstimatorLoopDone_ = false;
   int stateToDropIndex_ = -1; //-1 means that we shouldn't drop a state
 
-  bool forwardPropagateState_;
   confusion::ImuPropagator imuPropagator_;
   double t_imu_latest_ = 0.0;
 
