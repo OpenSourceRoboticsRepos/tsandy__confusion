@@ -93,8 +93,8 @@ public:
 	 * @param numThreads Number of threads used for cost function computations. Regardless of this value, only one thread is used for the final optimization computations, though.
 	 * @param maxIterations Maximum number of iterations allowed for the solver.
 	 */
-	//todo Pass the full ceres options struct to give the user more flexibility?
-	void setSolverOptions(int numThreads, int maxIterations);
+	//todo Pass the full ceres options struct to give more flexibility?
+	void setSolverOptions(int numThreads, int maxIterations, bool minimizerProgressToStdout = false);
 
 	/**
 	 * @brief Create new states and assign measurements to the states

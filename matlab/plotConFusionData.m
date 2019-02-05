@@ -8,7 +8,7 @@
 % * plot_user_data: Plotting user data (boolean) Only done in a separate
 % figure currently
 % * separate_figures: Separating the plots of the three options above into multiple figures (boolean)
-function plotConFusionData(bag_name, plot_state, plot_static_parameters, plot_residuals, plot_user_data, separate_figures)
+function [confusion_data] = plotConFusionData(bag_name, plot_state, plot_static_parameters, plot_residuals, plot_user_data, separate_figures)
 % Import data
 confusion_data = importConFusionData(bag_name);
 disp('Finished importing data.');

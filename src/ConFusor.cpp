@@ -37,11 +37,12 @@ ConFusor::ConFusor(std::shared_ptr<State> firstStatePtr):
 }
 
 
-void ConFusor::setSolverOptions(int numThreads, int maxIterations) {
+void ConFusor::setSolverOptions(int numThreads, int maxIterations, bool minimizerProgressToStdout) {
 	maxIterations_ = maxIterations;
 	numThreads_ = numThreads;
 	solverOptions_.max_num_iterations = maxIterations_;
 	solverOptions_.num_threads = numThreads_;
+    solverOptions_.minimizer_progress_to_stdout = minimizerProgressToStdout;
 }
 
 
