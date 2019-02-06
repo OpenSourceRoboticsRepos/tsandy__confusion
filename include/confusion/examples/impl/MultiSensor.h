@@ -186,93 +186,8 @@ MultiSensor<StateType>::MultiSensor(ros::NodeHandle &node)
   }
 
   // Initialize lidar/imu offset
-  auto T_imu_lidar_ptr = std::make_shared<confusion::Pose<double>>();
-  T_imu_lidar_ptr->trans(0) = pt.get<double>("T_imu_lidar.px");
-  T_imu_lidar_ptr->trans(1) = pt.get<double>("T_imu_lidar.py");
-  T_imu_lidar_ptr->trans(2) = pt.get<double>("T_imu_lidar.pz");
-  T_imu_lidar_ptr->rot.w() = pt.get<double>("T_imu_lidar.qw");
-  T_imu_lidar_ptr->rot.x() = pt.get<double>("T_imu_lidar.qx");
-  T_imu_lidar_ptr->rot.y() = pt.get<double>("T_imu_lidar.qy");
-  T_imu_lidar_ptr->rot.z() = pt.get<double>("T_imu_lidar.qz");
-  sensorFrameOffsets_["lidar"] = T_imu_lidar_ptr;
-
-  lidarPoseMeasConfig_.w_trans = 1.0 / pt.get<double>("external_pose_meas_trans_stddev");
-  lidarPoseMeasConfig_.w_rot = 1.0 / pt.get<double>("external_pose_meas_rot_stddev");
-  lidarPoseMeasConfig_.sensorOffset_trans_init_stddev = pt.get<double>("t_imu_lidar_init_stddev");
-  lidarPoseMeasConfig_.sensorOffset_rot_init_stddev = pt.get<double>("q_imu_lidar_init_stddev");
-  lidarPoseMeasConfig_.useLossFunction = pt.get<bool>("lidar_use_loss_function");
-  lidarPoseMeasConfig_.lossCoefficient = pt.get<double>("lidar_loss_coefficient");
-
-  if (pt.get<bool>("optimize_t_imu_lidar")) {
-    Eigen::MatrixXd t_imu_lidar_initialWeighting(3, 3);
-    t_imu_lidar_initialWeighting.setIdentity();
-    t_imu_lidar_initialWeighting /= lidarPoseMeasConfig_.sensorOffset_trans_init_stddev;
-    confusion::Parameter tParam(T_imu_lidar_ptr->trans.data(), 3, "t_imu_lidar");
-    tParam.setInitialConstraintWeighting(t_imu_lidar_initialWeighting);
-    conFusor_.addStaticParameter(tParam);
-  } else {
-    conFusor_.addStaticParameter(
-        confusion::Parameter(T_imu_lidar_ptr->trans.data(), 3, "T_imu_lidar", true));
-  }
-
-  if (pt.get<bool>("optimize_q_imu_lidar")) {
-    Eigen::MatrixXd q_imu_lidar_initialWeighting(3, 3);
-    q_imu_lidar_initialWeighting.setIdentity();
-    q_imu_lidar_initialWeighting /= lidarPoseMeasConfig_.sensorOffset_rot_init_stddev;
-    confusion::Parameter qParam(T_imu_lidar_ptr->rot.coeffs().data(), 4, "q_imu_lidar",
-                                std::make_shared<confusion::QuatParam>());
-    qParam.setInitialConstraintWeighting(q_imu_lidar_initialWeighting);
-    conFusor_.addStaticParameter(qParam);
-  } else {
-    conFusor_.addStaticParameter(confusion::Parameter(T_imu_lidar_ptr->rot.coeffs().data(), 4,
-                                                      "q_imu_lidar", true,
-                                                      std::make_shared<confusion::QuatParam>()));
-  }
-
-  // Initialize vio/imu offset
-  auto T_imu_vio_ptr = std::make_shared<confusion::Pose<double>>();
-  T_imu_vio_ptr->trans(0) = pt.get<double>("T_imu_vio.px");
-  T_imu_vio_ptr->trans(1) = pt.get<double>("T_imu_vio.py");
-  T_imu_vio_ptr->trans(2) = pt.get<double>("T_imu_vio.pz");
-  T_imu_vio_ptr->rot.w() = pt.get<double>("T_imu_vio.qw");
-  T_imu_vio_ptr->rot.x() = pt.get<double>("T_imu_vio.qx");
-  T_imu_vio_ptr->rot.y() = pt.get<double>("T_imu_vio.qy");
-  T_imu_vio_ptr->rot.z() = pt.get<double>("T_imu_vio.qz");
-  sensorFrameOffsets_["vio"] = T_imu_vio_ptr;
-
-  // TODO should be different parameters per measurement type
-  vioPoseMeasConfig_.w_trans = 1.0 / pt.get<double>("external_pose_meas_trans_stddev");
-  vioPoseMeasConfig_.w_rot = 1.0 / pt.get<double>("external_pose_meas_rot_stddev");
-  vioPoseMeasConfig_.sensorOffset_trans_init_stddev = pt.get<double>("t_imu_vio_init_stddev");
-  vioPoseMeasConfig_.sensorOffset_rot_init_stddev = pt.get<double>("q_imu_vio_init_stddev");
-  vioPoseMeasConfig_.useLossFunction = pt.get<bool>("vio_use_loss_function");
-  vioPoseMeasConfig_.lossCoefficient = pt.get<double>("vio_loss_coefficient");
-
-  if (pt.get<bool>("optimize_t_imu_vio")) {
-    Eigen::MatrixXd t_imu_vio_initialWeighting(3, 3);
-    t_imu_vio_initialWeighting.setIdentity();
-    t_imu_vio_initialWeighting /= vioPoseMeasConfig_.sensorOffset_trans_init_stddev;
-    confusion::Parameter tParam(T_imu_vio_ptr->trans.data(), 3, "t_imu_vio");
-    tParam.setInitialConstraintWeighting(t_imu_vio_initialWeighting);
-    conFusor_.addStaticParameter(tParam);
-  } else {
-    conFusor_.addStaticParameter(
-        confusion::Parameter(T_imu_vio_ptr->trans.data(), 3, "T_imu_vio", true));
-  }
-
-  if (pt.get<bool>("optimize_q_imu_vio")) {
-    Eigen::MatrixXd q_imu_vio_initialWeighting(3, 3);
-    q_imu_vio_initialWeighting.setIdentity();
-    q_imu_vio_initialWeighting /= vioPoseMeasConfig_.sensorOffset_rot_init_stddev;
-    confusion::Parameter qParam(T_imu_vio_ptr->rot.coeffs().data(), 4, "q_imu_vio",
-                                std::make_shared<confusion::QuatParam>());
-    qParam.setInitialConstraintWeighting(q_imu_vio_initialWeighting);
-    conFusor_.addStaticParameter(qParam);
-  } else {
-    conFusor_.addStaticParameter(confusion::Parameter(T_imu_vio_ptr->rot.coeffs().data(), 4,
-                                                      "q_imu_vio", true,
-                                                      std::make_shared<confusion::QuatParam>()));
-  }
+  initializeSensorframeOffset("lidar");
+  initializeSensorframeOffset("vio");
 
   // Set up publishers and subscribers
   auto callbackPtr = std::make_shared<confusion::SolverOverrunCallback>(newTagMeasReady_);
@@ -319,6 +234,58 @@ MultiSensor<StateType>::~MultiSensor() {
   std::string tagMapFilename = confusionPath_ + "/examples/tagMap.txt";
   writeTagPoses(tagMapFilename, referenceFrameOffsets_);
 }
+
+template <typename StateType>
+void MultiSensor<StateType>::initializeSensorframeOffset(std::string sensorname) {
+  // create pose for initial offset
+  std::string settings_key = sensorname + ".T_imu_" + sensorname;
+  auto T_imu_sensor = std::make_shared<confusion::Pose<double>>();
+  T_imu_sensor->trans(0) = pt.get<double>(settings_key + ".px");
+  T_imu_sensor->trans(1) = pt.get<double>(settings_key + ".py");
+  T_imu_sensor->trans(2) = pt.get<double>(settings_key + ".pz");
+  T_imu_sensor->rot.w() = pt.get<double>(settings_key + ".qw");
+  T_imu_sensor->rot.x() = pt.get<double>(settings_key + ".qx");
+  T_imu_sensor->rot.y() = pt.get<double>(settings_key + ".qy");
+  T_imu_sensor->rot.z() = pt.get<double>(settings_key + ".qz");
+  T_imu_sensor->rot.normalize();
+  sensorFrameOffsets_[sensorname] = T_imu_sensor;
+
+  auto pose_meas_config = std::make_shared<confusion::PoseMeasConfig>();
+  pose_meas_config->w_trans = 1.0 / pt.get<double>(sensorname + ".pose_meas_trans_stddev");
+  pose_meas_config->w_rot = 1.0 / pt.get<double>(sensorname + ".pose_meas_rot_stddev");
+  pose_meas_config->sensorOffset_trans_init_stddev = pt.get<double>(sensorname + ".t_init_stddev");
+  pose_meas_config->sensorOffset_rot_init_stddev = pt.get<double>(sensorname + ".q_init_stddev");
+  pose_meas_config->useLossFunction = pt.get<bool>(sensorname + ".use_loss_function");
+  pose_meas_config->lossCoefficient = pt.get<double>(sensorname + ".loss_coefficient");
+  sensorPoseMeasConfigs_[sensorname] = pose_meas_config;
+
+  // Optimisation of Translation
+  if (pt.get<bool>(sensorname + ".optimize_t_imu")) {
+    Eigen::MatrixXd t_imu_sensor_initial_weighting(3, 3);
+    t_imu_sensor_initial_weighting.setIdentity();
+    t_imu_sensor_initial_weighting /= pose_meas_config->sensorOffset_trans_init_stddev;
+    confusion::Parameter tParam(T_imu_sensor->trans.data(), 3, "t_imu_" + sensorname);
+    tParam.setInitialConstraintWeighting(t_imu_sensor_initial_weighting);
+    conFusor_.addStaticParameter(tParam);
+  } else {
+    conFusor_.addStaticParameter(
+        confusion::Parameter(T_imu_sensor->trans.data(), 3, "t_imu_" + sensorname, true));
+  }
+
+  // Optimisation of Rotation
+  if (pt.get<bool>(sensorname + ".optimize_q_imu")) {
+    Eigen::MatrixXd q_imu_sensor_initial_weighting(3, 3);
+    q_imu_sensor_initial_weighting.setIdentity();
+    q_imu_sensor_initial_weighting /= pose_meas_config->sensorOffset_rot_init_stddev;
+    confusion::Parameter tParam(T_imu_sensor->rot.coeffs().data(), 4, "q_imu_" + sensorname);
+    tParam.setInitialConstraintWeighting(q_imu_sensor_initial_weighting);
+    conFusor_.addStaticParameter(tParam);
+  } else {
+    conFusor_.addStaticParameter(confusion::Parameter(T_imu_sensor->rot.coeffs().data(), 4,
+                                                      "q_imu_" + sensorname, true,
+                                                      std::make_shared<confusion::QuatParam>()));
+  }
+};
 
 template <typename StateType>
 void MultiSensor<StateType>::camCalCallback(const sensor_msgs::CameraInfo::ConstPtr &msg) {
@@ -528,10 +495,12 @@ void MultiSensor<StateType>::externalPoseMeasCallback(
 
   double t = msg->header.stamp.toSec() - t_epoch_;
 
-  // Get the sensor frame offset pose
+  // Get the sensor configuration
   std::shared_ptr<confusion::Pose<double>> sensorOffsetPtr;
+  std::shared_ptr<confusion::PoseMeasConfig> poseMeasConfigPtr;
   try {
     sensorOffsetPtr = sensorFrameOffsets_[msg->child_frame_id];
+    poseMeasConfigPtr = sensorPoseMeasConfigs_[msg->child_frame_id];
   } catch (const std::out_of_range &oor) {
     // todo Add new sensor offsets here dynamically?
     std::cerr << "ERROR: PoseMeas received with uninitialized sensor frame "
@@ -553,13 +522,13 @@ void MultiSensor<StateType>::externalPoseMeasCallback(
 
   if (msg->child_frame_id == "lidar")
     conFusor_.addUpdateMeasurement(std::make_shared<confusion::PoseMeas>(
-        t, msg->header.frame_id, *sensorOffsetPtr, T_wa_ba_meas, lidarPoseMeasConfig_, POSEMEAS));
+        t, msg->header.frame_id, *sensorOffsetPtr, T_wa_ba_meas, *poseMeasConfigPtr, POSEMEAS));
   else if (msg->child_frame_id == "hal")
     conFusor_.addUpdateMeasurement(std::make_shared<confusion::PoseMeas>(
-        t, msg->header.frame_id, *sensorOffsetPtr, T_wa_ba_meas, halPoseMeasConfig_, POSEMEAS));
+        t, msg->header.frame_id, *sensorOffsetPtr, T_wa_ba_meas, *poseMeasConfigPtr, POSEMEAS));
   else if (msg->child_frame_id == "vio")
     conFusor_.addUpdateMeasurement(std::make_shared<confusion::PoseMeas>(
-        t, msg->header.frame_id, *sensorOffsetPtr, T_wa_ba_meas, vioPoseMeasConfig_, POSEMEAS));
+        t, msg->header.frame_id, *sensorOffsetPtr, T_wa_ba_meas, *poseMeasConfigPtr, POSEMEAS));
 
   // todo Temp for debugging
   pubLidarPose_.publish(getMsg(T_wa_ba_meas, "/world"));

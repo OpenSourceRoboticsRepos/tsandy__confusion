@@ -76,6 +76,8 @@ class MultiSensor {
 
   void imageCallback(const sensor_msgs::ImageConstPtr &msg);
 
+  void initializeSensorframeOffset(std::string sensorname);
+
   void externalPoseMeasCallback(const geometry_msgs::TransformStampedPtr &msg);
 
   void triggerBatchCalCallback(const std_msgs::Bool &msg);
@@ -129,12 +131,11 @@ class MultiSensor {
   //  std::vector<std::shared_ptr<confusion::Tag>> tagVector_;
   //  std::map<int, int> tagIdMap_; //<tagId,tagVector index>
 
-  std::map<std::string, std::shared_ptr<confusion::Pose<double>>>
-      referenceFrameOffsets_;  // Vector of offsets from external reference
-                               // frames to the estimator world frame
-  std::map<std::string, std::shared_ptr<confusion::Pose<double>>>
-      sensorFrameOffsets_;  // Vector of offsets from the IMU to other sensor
-                            // frames
+  // Vector of offsets from external reference frames to the estimator world frame
+  std::map<std::string, std::shared_ptr<confusion::Pose<double>>> referenceFrameOffsets_;
+  // Vector of offsets from the IMU to other sensor frames
+  std::map<std::string, std::shared_ptr<confusion::Pose<double>>> sensorFrameOffsets_;
+  std::map<std::string, std::shared_ptr<confusion::PoseMeasConfig>> sensorPoseMeasConfigs_;
 
   // Offsets to an external tracking system
   // todo Currently only supports one external tracker and assume there is a
