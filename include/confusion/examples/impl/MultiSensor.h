@@ -518,6 +518,7 @@ void MultiSensor<StateType>::externalPoseMeasCallback(
     confusion::Pose<double> T_w_i_meas = T_w_wa * T_wa_ba_meas * (*sensorOffsetPtr).inverse();
     pubRawImuPose_.publish(getMsg(T_w_i_meas, "/world"));
   } catch (...) {
+    std::cerr << "ERROR: Could not find a referenceFrameOffset for '/map'" << std::endl;
   }
 
   if (msg->child_frame_id == "lidar")
