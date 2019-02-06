@@ -559,7 +559,7 @@ void MultiSensor<StateType>::externalPoseMeasCallback(
         t, msg->header.frame_id, *sensorOffsetPtr, T_wa_ba_meas, halPoseMeasConfig_, POSEMEAS));
   else if (msg->child_frame_id == "vio")
     conFusor_.addUpdateMeasurement(std::make_shared<confusion::PoseMeas>(
-        t, msg->header.frame_id, *sensorOffserPtr, T_wa_ba_meas, vioPoseMeasConfig_, POSEMEAS));
+        t, msg->header.frame_id, *sensorOffsetPtr, T_wa_ba_meas, vioPoseMeasConfig_, POSEMEAS));
 
   // todo Temp for debugging
   pubLidarPose_.publish(getMsg(T_wa_ba_meas, "/world"));

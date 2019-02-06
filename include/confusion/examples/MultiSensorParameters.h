@@ -21,7 +21,7 @@
 #include <Eigen/Core>
 #include "confusion/models/TagMeas.h"
 
-struct TagTrackerParameters {
+struct MultiSensorParameters {
   EIGEN_MAKE_ALIGNED_OPERATOR_NEW;
 
   void initialize() {
@@ -51,6 +51,7 @@ struct TagTrackerParameters {
   double ai_stddev_;
   double bg_stddev_;
   double ba_stddev_;
+  double tag_corner_stddev_;
   double odometry_stddev_;
 
   double twi_init_stddev;    //[m]
