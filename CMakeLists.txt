@@ -135,6 +135,10 @@ if (Ceres_FOUND)
     add_executable(tag_tracker_node src/examples/tag_tracker_node.cpp)
     target_link_libraries(tag_tracker_node april_tag_detector ConFusor Diagram BatchFusor ImuPropagator Logger ${catkin_LIBRARIES} ${CERES_LIBRARIES} ${OpenCV_LIBRARIES})
     add_dependencies(tag_tracker_node ${confusion_EXPORTED_TARGETS})
+
+    add_executable(multi_sensor_node src/examples/multi_sensor_node.cpp)
+    target_link_libraries(multi_sensor_node april_tag_detector ConFusor Diagram BatchFusor ImuPropagator Logger ${catkin_LIBRARIES} ${CERES_LIBRARIES} ${OpenCV_LIBRARIES})
+    add_dependencies(multi_sensor_node ${confusion_EXPORTED_TARGETS})
   endif ()
 
 else ()
