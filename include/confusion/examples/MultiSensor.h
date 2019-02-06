@@ -17,7 +17,7 @@
 #ifndef INCLUDE_CONFUSION_EXAMPLES_MULTISENSOR_H_
 #define INCLUDE_CONFUSION_EXAMPLES_MULTISENSOR_H_
 
-//#define SYNC_DEBUG
+#define SYNC_DEBUG
 //#define COST_DEBUG
 
 #include <ros/package.h>

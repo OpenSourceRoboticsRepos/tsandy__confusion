@@ -277,7 +277,9 @@ void MultiSensor<StateType>::initializeSensorframeOffset(std::string sensorname)
     Eigen::MatrixXd q_imu_sensor_initial_weighting(3, 3);
     q_imu_sensor_initial_weighting.setIdentity();
     q_imu_sensor_initial_weighting /= pose_meas_config->sensorOffset_rot_init_stddev;
-    confusion::Parameter tParam(T_imu_sensor->rot.coeffs().data(), 4, "q_imu_" + sensorname);
+
+    confusion::Parameter tParam(T_imu_sensor->rot.coeffs().data(), 4, "q_imu_" + sensorname, false,
+                                std::make_shared<confusion::QuatParam>());
     tParam.setInitialConstraintWeighting(q_imu_sensor_initial_weighting);
     conFusor_.addStaticParameter(tParam);
   } else {
@@ -393,7 +395,7 @@ void MultiSensor<StateType>::imuCallback(const sensor_msgs::Imu::ConstPtr &imuMs
       tf::StampedTransform(getTfMsg(T_imu_lidar), ros::Time::now(), "imu", "lidar"));
 
 #ifdef SYNC_DEBUG
-  std::cout << "Imu meas received with stamp " << t_imu_source << std::endl;
+  //std::cout << "Imu meas received with stamp " << t_imu_source << std::endl;
 #endif
 }
 
@@ -561,6 +563,8 @@ void MultiSensor<StateType>::runEstimator() {
     }
     newTagMeasReady_ = false;
 
+    std::cout << __LINE__ << __FILE__ << std::endl;
+
     if (conFusor_.numStates() > batchSize_) {
       if (conFusor_.numStates() - batchSize_ > 1)
         std::cout << "WARNING: Had to marginalize " << conFusor_.numStates() - batchSize_
@@ -589,7 +593,7 @@ void MultiSensor<StateType>::runEstimator() {
     }
 
     conFusor_.optimize();
-    // conFusor_.briefPrint();
+     conFusor_.verbosePrint();
 
     // confusion::Pose<double> T_w_lidar;
     // try {
