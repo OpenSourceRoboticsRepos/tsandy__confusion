@@ -183,7 +183,7 @@ class MultiSensor {
   confusion::ImuPropagator imuPropagator_;
   double t_imu_latest_ = 0.0;
 
-  std::string configFile = "/config/multisensor_config.xml";
+  std::string configFile = "/config/multisensor_config.info";
   double loop_freq = 100;  // [Hz]
 
   // For publishing estimate information from the callbacks
