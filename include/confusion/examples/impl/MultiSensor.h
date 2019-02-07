@@ -511,27 +511,28 @@ void MultiSensor<StateType>::externalPoseMeasCallback(
     return;
   }
 
-  // todo Temp for debugging
-  confusion::Pose<double> T_w_wa;
-  confusion::Pose<double> T_wa_ba_meas = confusion::getPoseFromMsg(msg->transform);
-  try {
-    T_w_wa = *referenceFrameOffsets_.at("/map");
+//  // todo Temp for debugging
+//  confusion::Pose<double> T_w_wa;
+//  try {
+//    T_w_wa = *referenceFrameOffsets_.at("/map");
+//
+//    confusion::Pose<double> T_w_i_meas = T_w_wa * T_wa_ba_meas * (*sensorOffsetPtr).inverse();
+//    pubRawImuPose_.publish(getMsg(T_w_i_meas, "/world"));
+//  } catch (...) {
+//    std::cerr << "ERROR: Could not find a referenceFrameOffset for '/map'" << std::endl;
+//  }
 
-    confusion::Pose<double> T_w_i_meas = T_w_wa * T_wa_ba_meas * (*sensorOffsetPtr).inverse();
-    pubRawImuPose_.publish(getMsg(T_w_i_meas, "/world"));
-  } catch (...) {
-    std::cerr << "ERROR: Could not find a referenceFrameOffset for '/map'" << std::endl;
-  }
+  confusion::Pose<double> T_wa_ba_meas = confusion::getPoseFromMsg(msg->transform);
 
   if (msg->child_frame_id == "lidar")
     conFusor_.addUpdateMeasurement(std::make_shared<confusion::PoseMeas>(
-        t, msg->header.frame_id, *sensorOffsetPtr, T_wa_ba_meas, *poseMeasConfigPtr, POSEMEAS));
+        t, msg->header.frame_id, *sensorOffsetPtr, T_wa_ba_meas, *poseMeasConfigPtr, POSEMEAS2));
   else if (msg->child_frame_id == "hal")
     conFusor_.addUpdateMeasurement(std::make_shared<confusion::PoseMeas>(
         t, msg->header.frame_id, *sensorOffsetPtr, T_wa_ba_meas, *poseMeasConfigPtr, POSEMEAS1));
   else if (msg->child_frame_id == "vio")
     conFusor_.addUpdateMeasurement(std::make_shared<confusion::PoseMeas>(
-        t, msg->header.frame_id, *sensorOffsetPtr, T_wa_ba_meas, *poseMeasConfigPtr, POSEMEAS2));
+        t, msg->header.frame_id, *sensorOffsetPtr, T_wa_ba_meas, *poseMeasConfigPtr, POSEMEAS));
   else {
     std::cout << "WARNING: PoseMeas received from unknown sensor frame?" << std::endl;
   }
@@ -565,8 +566,6 @@ void MultiSensor<StateType>::runEstimator() {
                  // measurements
     }
     newTagMeasReady_ = false;
-
-    std::cout << __LINE__ << __FILE__ << std::endl;
 
     if (conFusor_.numStates() > batchSize_) {
       if (conFusor_.numStates() - batchSize_ > 1)
@@ -907,15 +906,18 @@ void MultiSensor<StateType>::publish(std::shared_ptr<confusion::State> statePtr,
   // Publish tfs for all active sensor and reference frames
   // todo Only supports one sensor offset for now
   ros::Time t_tf = ros::Time::now();
-  auto &T_imu_lidar_ptr = sensorFrameOffsets_["lidar"];
-  tfBroadcaster_.sendTransform(
-      tf::StampedTransform(getTfMsg(*T_imu_lidar_ptr), t_tf, "imu", "lidar"));
+
   for (auto &externalReferenceFrame : referenceFrameOffsets_) {
     tfBroadcaster_.sendTransform(tf::StampedTransform(getTfMsg(*externalReferenceFrame.second),
                                                       t_tf, "world", externalReferenceFrame.first));
   }
+  for (auto &sensorFrameOffset : sensorFrameOffsets_) {
+    tfBroadcaster_.sendTransform(tf::StampedTransform(getTfMsg(*sensorFrameOffset.second),
+                                                      t_tf, "imu", sensorFrameOffset.first));
+  }
 
   // Copy stuff over for publishing from the callbacks
+  auto &T_imu_lidar_ptr = sensorFrameOffsets_["lidar"];
   {
     std::lock_guard<std::mutex> lg(estimateMutex_);
     _T_imu_lidar_ = *T_imu_lidar_ptr;
