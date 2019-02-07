@@ -29,6 +29,7 @@
 #include <mutex>
 #include <thread>
 
+#include <confusion/OdomWithState.h>
 #include <confusion/TagArray.h>
 #include <cv_bridge/cv_bridge.h>
 #include <geometry_msgs/PoseArray.h>
@@ -80,6 +81,12 @@ class MultiSensor {
 
   void externalPoseMeasCallback(const geometry_msgs::TransformStampedPtr &msg);
 
+  void externalPoseMeasTFStampedCallback(const geometry_msgs::TransformStampedPtr &msg);
+
+  void externalPoseMeasOdomCallback(const nav_msgs::OdometryPtr &msg);
+
+  void externalPoseMeasOdomWithStateCallback(const OdomWithState &msg);
+
   void triggerBatchCalCallback(const std_msgs::Bool &msg);
 
   virtual void runEstimator();
@@ -105,6 +112,7 @@ class MultiSensor {
   ros::Subscriber subCameraCalibration_;
   ros::Subscriber subTriggerBatch_;
   ros::Subscriber subExternalPoseMeas_;
+
 
   image_transport::Publisher imagePub_;
   image_transport::Publisher tagImagePub_;

@@ -254,6 +254,7 @@ TagTracker<StateType>::TagTracker(ros::NodeHandle &node) : node_(node),
   //Start listening for measurements
   subImu_ = node_.subscribe(pt.get<std::string>("imu_topic"), 1000, &TagTracker<StateType>::imuCallback,
                             this, ros::TransportHints().tcpNoDelay());
+
   subExternalPoseMeas_ = node_.subscribe(pt.get<std::string>("external_pose_meas_topic"),
                                          10,
                                          &TagTracker<StateType>::externalPoseMeasCallback,

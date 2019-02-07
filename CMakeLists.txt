@@ -24,6 +24,7 @@ if (Ceres_FOUND)
     add_definitions("-DOPENCV_FOUND=1")
 
     add_message_files(FILES
+        OdomWithState.msg
         TagMsg.msg
         TagArray.msg)
     generate_messages(DEPENDENCIES

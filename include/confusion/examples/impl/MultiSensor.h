@@ -488,6 +488,24 @@ void MultiSensor<StateType>::imageCallback(const sensor_msgs::ImageConstPtr &msg
 }
 
 template <typename StateType>
+void MultiSensor<StateType>::externalPoseMeasTFStampedCallback(
+    const geometry_msgs::TransformStampedPtr &msg) {
+
+}
+
+template <typename StateType>
+void MultiSensor<StateType>::externalPoseMeasOdomCallback(
+    const nav_msgs::OdometryPtr &msg) {
+
+}
+
+template <typename StateType>
+void MultiSensor<StateType>::externalPoseMeasOdomWithStateCallback(
+    const OdomWithState &msg) {
+
+}
+
+template <typename StateType>
 void MultiSensor<StateType>::externalPoseMeasCallback(
     const geometry_msgs::TransformStampedPtr &msg) {
   if (firstMeasurement_) {
