@@ -52,6 +52,7 @@ external_pose_meas {; the name of the meas input has to correspond the child_fra
 		loss_coefficient               0.2
 		msg_type                       geometry_msgs::TransformStamped
 		ros_topic                      icp_pose
+		frame                          lidar
 	}
 
 	vio {
@@ -74,8 +75,9 @@ external_pose_meas {; the name of the meas input has to correspond the child_fra
 		loss_coefficient               0.2
 		msg_type                       geometry_msgs::TransformStamped
         ros_topic                      rovio/transform
+        frame                          vio
 	}
-	/aft_mapped {
+	loam {
     		T_imu_/aft_mapped {
     			px      -0.0624284
     			py      -0.0806119
@@ -95,6 +97,7 @@ external_pose_meas {; the name of the meas input has to correspond the child_fra
     		loss_coefficient               0.2
     		msg_type                       nav_msgs::Odometry
     		ros_topic                      aft_mapped_to_init
+    		frame                          /aft_mapped
     	}
 
 }
