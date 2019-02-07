@@ -552,6 +552,15 @@ void MultiSensor<StateType>::externalPoseMeasCallback(
   std::shared_ptr<confusion::PoseMeasConfig> poseMeasConfigPtr;
   try {
     sensorOffsetPtr = sensorFrameOffsets_[msg->child_frame_id];
+  } catch (const std::out_of_range &oor) {
+    // todo Add new sensor offsets here dynamically?
+    std::cerr << "ERROR: PoseMeas received with uninitialized sensor frame "
+                 "offset. Throwing out the tag measurements."
+              << std::endl;
+    return;
+  }
+
+  try {
     poseMeasConfigPtr = sensorPoseMeasConfigs_[msg->child_frame_id];
   } catch (const std::out_of_range &oor) {
     // todo Add new sensor offsets here dynamically?

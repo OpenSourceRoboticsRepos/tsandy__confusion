@@ -107,5 +107,27 @@ external_pose_meas {
 		msg_type                       geometry_msgs::TransformStamped
         ros_topic                      rovio/transform
 	}
+	/aft_mapped {
+    		T_imu_/aft_mapped {
+    			px      -0.0624284
+    			py      -0.0806119
+    			pz      0.277212
+    			qw      1.0
+    			qx      0.0
+    			qy      0.0
+    			qz      0.0
+    		}
+    		pose_meas_trans_stddev         0.01 ; [m]
+    		pose_meas_rot_stddev           0.005 ; [rad]
+    		t_init_stddev                  0.1 ; [m]
+    		q_init_stddev                  0.1 ; [rad]
+    		optimize_t_imu                 false
+    		optimize_q_imu                 true
+    		use_loss_function              false
+    		loss_coefficient               0.2
+    		msg_type                       nav_msgs::Odometry
+    		ros_topic                      aft_mapped_to_init
+    	}
+
 }
 
