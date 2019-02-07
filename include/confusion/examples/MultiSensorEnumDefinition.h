@@ -1,0 +1,22 @@
+//
+// Created by tim on 17.11.18.
+//
+
+#ifndef WACO_MULTISENSORENUMDEFINITION_H
+#define WACO_MULTISENSORENUMDEFINITION_H
+
+enum PROCESS_TYPE {
+  IMU = 0,
+  NUM_PROCESS_SENSORS
+};
+
+//todo Dynamic number of sensors?
+enum UPDATE_TYPE {
+  POSEMEAS = 0,
+  POSEMEAS1,
+  POSEMEAS2,
+  TAG,
+  NUM_UPDATE_SENSORS
+};
+
+#endif //WACO_MULTISENSORENUMDEFINITION_H
