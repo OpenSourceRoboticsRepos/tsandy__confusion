@@ -526,13 +526,13 @@ void MultiSensor<StateType>::externalPoseMeasCallback(
 
   if (msg->child_frame_id == "lidar")
     conFusor_.addUpdateMeasurement(std::make_shared<confusion::PoseMeas>(
-        t, msg->header.frame_id, *sensorOffsetPtr, T_wa_ba_meas, *poseMeasConfigPtr, POSEMEAS2));
+        t, msg->header.frame_id, *sensorOffsetPtr, T_wa_ba_meas, *poseMeasConfigPtr, POSEMEAS));
   else if (msg->child_frame_id == "hal")
     conFusor_.addUpdateMeasurement(std::make_shared<confusion::PoseMeas>(
         t, msg->header.frame_id, *sensorOffsetPtr, T_wa_ba_meas, *poseMeasConfigPtr, POSEMEAS1));
   else if (msg->child_frame_id == "vio")
     conFusor_.addUpdateMeasurement(std::make_shared<confusion::PoseMeas>(
-        t, msg->header.frame_id, *sensorOffsetPtr, T_wa_ba_meas, *poseMeasConfigPtr, POSEMEAS));
+        t, msg->header.frame_id, *sensorOffsetPtr, T_wa_ba_meas, *poseMeasConfigPtr, POSEMEAS2));
   else {
     std::cout << "WARNING: PoseMeas received from unknown sensor frame?" << std::endl;
   }
@@ -626,8 +626,7 @@ void MultiSensor<StateType>::runEstimator() {
     // std::cout << "Estimate delayed from latest IMU measurement by " <<
     // t_imu_latest_-conFusor_.stateVector_.back()->t() << " sec. Solver time: "
     // << t_iter << " sec" << std::endl;
-    //    std::cout << "MultiSensor run took " << t_iter << " sec\n" <<
-    //    std::endl;
+        std::cout << "MultiSensor run took " << t_iter << " sec\n" << std::endl;
 
     if (t_iter > 0.15)
       std::cout << "Long estimator iteration. It took " << t_iter << " sec" << std::endl;

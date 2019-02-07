@@ -11,9 +11,9 @@ camera_calibration_topic	/cam/camera_info
 external_pose_meas_topic	/icp_pose
 
 ; MHE params
-batchSize 				5
-numThreads				2
-maxNumIterations			20
+batchSize 				10
+numThreads				3
+maxNumIterations			10
 logData					false
 runBatch				false
 
