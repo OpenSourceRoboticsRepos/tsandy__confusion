@@ -76,8 +76,8 @@ T_imu_lidar {
 external_pose_meas_trans_stddev         0.01 ; [m]
 external_pose_meas_rot_stddev           0.005 ; [rad]
 t_imu_lidar_init_stddev                  0.1 ; [m]
-q_imu_lidar_init_stddev                  0.1 ; [rad]
+q_imu_lidar_init_stddev                  1.0 ; [rad]
 optimize_t_imu_lidar                     false
 optimize_q_imu_lidar                     true
-lidar_use_loss_function                  false
+lidar_use_loss_function                  true
 lidar_loss_coefficient                   0.2

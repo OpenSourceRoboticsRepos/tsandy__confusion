@@ -59,7 +59,6 @@ public:
 		}
 	}
 
-
 	/**
 	 * This is called by the ConFusor to assign new measurements to states and spawn new states when apropriate. It is
 	 * assumed that process measurements of each type arrive sequentially. States can only be created progressing in
@@ -127,10 +126,14 @@ private:
 				 }
 			}
 
-			if (!processMeasFound)
-			  return; //No process measurements received so far
+			if (!processMeasFound) {
+#ifdef DEBUG_MEAS_MAN
+              std::cout << "assignMeasurements: Didn't find a process measurement for initializing the first state." << std::endl;
+#endif
+              return; //No process measurements received so far
+            }
 
-			//Remove update measurements that come before the first process measurement
+            //Remove update measurements that come before the first process measurement
 			//This means we have to wait until there is an update measurement following the earliest process measurement
 			bool validUpdateMeasFound = false;
 			for (int i=0; i<numUpdateSensors_; ++i) {

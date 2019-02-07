@@ -395,7 +395,7 @@ void MultiSensor<StateType>::imuCallback(const sensor_msgs::Imu::ConstPtr &imuMs
       tf::StampedTransform(getTfMsg(T_imu_lidar), ros::Time::now(), "imu", "lidar"));
 
 #ifdef SYNC_DEBUG
-  //std::cout << "Imu meas received with stamp " << t_imu_source << std::endl;
+//  std::cout << "Imu meas received with stamp " << t_imu_source << std::endl;
 #endif
 }
 
@@ -532,6 +532,9 @@ void MultiSensor<StateType>::externalPoseMeasCallback(
   else if (msg->child_frame_id == "vio")
     conFusor_.addUpdateMeasurement(std::make_shared<confusion::PoseMeas>(
         t, msg->header.frame_id, *sensorOffsetPtr, T_wa_ba_meas, *poseMeasConfigPtr, POSEMEAS2));
+  else {
+    std::cout << "WARNING: PoseMeas received from unknown sensor frame?" << std::endl;
+  }
 
   // todo Temp for debugging
   pubLidarPose_.publish(getMsg(T_wa_ba_meas, "/world"));
@@ -593,7 +596,7 @@ void MultiSensor<StateType>::runEstimator() {
     }
 
     conFusor_.optimize();
-     conFusor_.verbosePrint();
+     conFusor_.briefPrint();
 
     // confusion::Pose<double> T_w_lidar;
     // try {

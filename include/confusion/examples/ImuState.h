@@ -61,8 +61,8 @@ class ImuState : public confusion::State {
                                       linVel_(stateIn->linVel_),
                                       accelBias_(stateIn->accelBias_),
                                       gyroBias_(stateIn->gyroBias_),
-                                      referenceFrameOffsets_(stateIn->referenceFrameOffsets_),
-                                      tLastLidarUpdate_(stateIn->tLastLidarUpdate_) {
+                                      referenceFrameOffsets_(stateIn->referenceFrameOffsets_) {
+
 #ifdef OPT_GRAVITY
     processChains_[IMU] = std::make_shared<confusion::ImuChain>();
 #else
@@ -267,8 +267,6 @@ std::cout << "trying to initialize first state" << std::endl;
       }
     }
 
-    tLastLidarUpdate_ = t_;
-
     return false;
   }
 
@@ -285,8 +283,6 @@ std::cout << "trying to initialize first state" << std::endl;
       const std::vector<std::deque<std::shared_ptr<confusion::ProcessMeasurement>>> &processMeasBuffer,
       const std::vector<std::deque<std::shared_ptr<confusion::UpdateMeasurement>>> &updateMeasBuffer,
       confusion::StaticParameterVector &staticParameters) {
-
-    std::cout << "In creatNextState " << __LINE__ << __FILE__ << std::endl;
     bool foundGoodUpdate = false;
     double t_des;
 
@@ -305,6 +301,7 @@ std::cout << "trying to initialize first state" << std::endl;
           updateMeasBuffer[measType].front()->t() < tLidarUpdate) {
         t_des = updateMeasBuffer[measType].front()->t();
         foundGoodUpdate = true;
+        std::cout << "Creating new state for update type " << measType << " at " << t_des << ". t_lidar=" << tLidarUpdate << std::endl;
         break;
       }
       ++measType;
@@ -314,6 +311,7 @@ std::cout << "trying to initialize first state" << std::endl;
     if (!foundGoodUpdate) {
       t_des = tLidarUpdate;
       foundGoodUpdate = true;
+      std::cout << "Creating new state for update type " << POSEMEAS << " at " << t_des << std::endl;
     }
     //todo Temp end-----------------------------------------------------------------------------------------------------
 
@@ -439,9 +437,6 @@ std::cout << "trying to initialize first state" << std::endl;
   Eigen::Vector3d gyroBias_;
 
   std::map<std::string, std::shared_ptr<confusion::Pose<double>>> &referenceFrameOffsets_;
-
-  //todo Temp hack for lidar/rovio testing
-  double tLastLidarUpdate_;
 };
 
 #endif /* INCLUDE_CONFUSION_EXAMPLES_IMUSTATE_H_ */
