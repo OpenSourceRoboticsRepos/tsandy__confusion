@@ -79,13 +79,14 @@ class MultiSensor {
 
   void initializeSensorframeOffset(std::string sensorname);
 
-  void externalPoseMeasCallback(const geometry_msgs::TransformStampedPtr &msg);
+  template <typename MsgType>
+  void externalPoseMeasCallback(const MsgType &msg);
 
   void externalPoseMeasTFStampedCallback(const geometry_msgs::TransformStampedPtr &msg);
 
   void externalPoseMeasOdomCallback(const nav_msgs::OdometryPtr &msg);
 
-  void externalPoseMeasOdomWithStateCallback(const OdomWithState &msg);
+  void externalPoseMeasOdomWithStateCallback(const OdomWithStatePtr &msg);
 
   void triggerBatchCalCallback(const std_msgs::Bool &msg);
 
@@ -112,6 +113,7 @@ class MultiSensor {
   ros::Subscriber subCameraCalibration_;
   ros::Subscriber subTriggerBatch_;
   ros::Subscriber subExternalPoseMeas_;
+  std::vector<ros::Subscriber> subsExternalPoseMeas_;
 
 
   image_transport::Publisher imagePub_;

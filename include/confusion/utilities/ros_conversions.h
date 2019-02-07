@@ -33,9 +33,12 @@
 
 #include "confusion/utilities/Pose.h"
 #include "confusion/models/ImuMeas.h"
+#include "confusion/OdomWithState.h"
 
 
 namespace confusion {
+
+typedef boost::shared_ptr<OdomWithState> OdomWithStatePtr;
 
 inline geometry_msgs::Vector3 VectorToRosMsg(const Eigen::Vector3d& vector)
 {
@@ -122,6 +125,36 @@ inline Pose<double> getPoseFromMsg(const tf::Transform &msg) {
 inline Pose<double> getPoseFromMsg(const tf::StampedTransform &msg) {
   return Pose<double>(msg.getOrigin().x(), msg.getOrigin().y(), msg.getOrigin().z(),
                       msg.getRotation().w(), msg.getRotation().x(), msg.getRotation().y(), msg.getRotation().z());
+}
+
+inline Pose<double> getPoseFromMsg(const geometry_msgs::TransformStampedPtr &msg) {
+	return Pose<double>(msg->transform.translation.x,
+						msg->transform.translation.y,
+						msg->transform.translation.z,
+						msg->transform.rotation.w,
+						msg->transform.rotation.x,
+						msg->transform.rotation.y,
+						msg->transform.rotation.z);
+}
+
+inline Pose<double> getPoseFromMsg(const nav_msgs::OdometryPtr &msg) {
+	return Pose<double>(msg->pose.pose.position.x,
+						msg->pose.pose.position.y,
+						msg->pose.pose.position.z,
+						msg->pose.pose.orientation.w,
+						msg->pose.pose.orientation.x,
+						msg->pose.pose.orientation.y,
+						msg->pose.pose.orientation.z);
+}
+
+inline Pose<double> getPoseFromMsg(const OdomWithStatePtr &msg) {
+	return Pose<double>(msg->pose.pose.position.x,
+						msg->pose.pose.position.y,
+						msg->pose.pose.position.z,
+						msg->pose.pose.orientation.w,
+						msg->pose.pose.orientation.x,
+						msg->pose.pose.orientation.y,
+						msg->pose.pose.orientation.z);
 }
 
 inline tf::StampedTransform getTfStampedMsg(Pose<double> T_a_b, std::string parentFrameId, std::string childFrameId) {
