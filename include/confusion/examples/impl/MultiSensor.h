@@ -185,9 +185,10 @@ MultiSensor<StateType>::MultiSensor(ros::NodeHandle &node)
                                                       std::make_shared<confusion::QuatParam>()));
   }
 
-  // Initialize lidar/imu offset
-  initializeSensorframeOffset("lidar");
-  initializeSensorframeOffset("vio");
+  // Initialize external posemeas sources
+  for (auto &child : pt.get_child("external_pose_meas")) {
+    initializeSensorframeOffset(child.first.data());
+  }
 
   // Set up publishers and subscribers
   auto callbackPtr = std::make_shared<confusion::SolverOverrunCallback>(newTagMeasReady_);
@@ -237,30 +238,33 @@ MultiSensor<StateType>::~MultiSensor() {
 
 template <typename StateType>
 void MultiSensor<StateType>::initializeSensorframeOffset(std::string sensorname) {
+  // get the configuration subtree of this sensorframe
+  ptree config = pt.get_child("external_pose_meas." + sensorname);
+
   // create pose for initial offset
-  std::string settings_key = sensorname + ".T_imu_" + sensorname;
+  std::string settings_key = "T_imu_" + sensorname;
   auto T_imu_sensor = std::make_shared<confusion::Pose<double>>();
-  T_imu_sensor->trans(0) = pt.get<double>(settings_key + ".px");
-  T_imu_sensor->trans(1) = pt.get<double>(settings_key + ".py");
-  T_imu_sensor->trans(2) = pt.get<double>(settings_key + ".pz");
-  T_imu_sensor->rot.w() = pt.get<double>(settings_key + ".qw");
-  T_imu_sensor->rot.x() = pt.get<double>(settings_key + ".qx");
-  T_imu_sensor->rot.y() = pt.get<double>(settings_key + ".qy");
-  T_imu_sensor->rot.z() = pt.get<double>(settings_key + ".qz");
+  T_imu_sensor->trans(0) = config.get<double>(settings_key + ".px");
+  T_imu_sensor->trans(1) = config.get<double>(settings_key + ".py");
+  T_imu_sensor->trans(2) = config.get<double>(settings_key + ".pz");
+  T_imu_sensor->rot.w() = config.get<double>(settings_key + ".qw");
+  T_imu_sensor->rot.x() = config.get<double>(settings_key + ".qx");
+  T_imu_sensor->rot.y() = config.get<double>(settings_key + ".qy");
+  T_imu_sensor->rot.z() = config.get<double>(settings_key + ".qz");
   T_imu_sensor->rot.normalize();
   sensorFrameOffsets_[sensorname] = T_imu_sensor;
 
   auto pose_meas_config = std::make_shared<confusion::PoseMeasConfig>();
-  pose_meas_config->w_trans = 1.0 / pt.get<double>(sensorname + ".pose_meas_trans_stddev");
-  pose_meas_config->w_rot = 1.0 / pt.get<double>(sensorname + ".pose_meas_rot_stddev");
-  pose_meas_config->sensorOffset_trans_init_stddev = pt.get<double>(sensorname + ".t_init_stddev");
-  pose_meas_config->sensorOffset_rot_init_stddev = pt.get<double>(sensorname + ".q_init_stddev");
-  pose_meas_config->useLossFunction = pt.get<bool>(sensorname + ".use_loss_function");
-  pose_meas_config->lossCoefficient = pt.get<double>(sensorname + ".loss_coefficient");
+  pose_meas_config->w_trans = 1.0 / config.get<double>("pose_meas_trans_stddev");
+  pose_meas_config->w_rot = 1.0 / config.get<double>("pose_meas_rot_stddev");
+  pose_meas_config->sensorOffset_trans_init_stddev = config.get<double>("t_init_stddev");
+  pose_meas_config->sensorOffset_rot_init_stddev = config.get<double>("q_init_stddev");
+  pose_meas_config->useLossFunction = config.get<bool>("use_loss_function");
+  pose_meas_config->lossCoefficient = config.get<double>("loss_coefficient");
   sensorPoseMeasConfigs_[sensorname] = pose_meas_config;
 
   // Optimisation of Translation
-  if (pt.get<bool>(sensorname + ".optimize_t_imu")) {
+  if (config.get<bool>("optimize_t_imu")) {
     Eigen::MatrixXd t_imu_sensor_initial_weighting(3, 3);
     t_imu_sensor_initial_weighting.setIdentity();
     t_imu_sensor_initial_weighting /= pose_meas_config->sensorOffset_trans_init_stddev;
@@ -273,7 +277,7 @@ void MultiSensor<StateType>::initializeSensorframeOffset(std::string sensorname)
   }
 
   // Optimisation of Rotation
-  if (pt.get<bool>(sensorname + ".optimize_q_imu")) {
+  if (config.get<bool>("optimize_q_imu")) {
     Eigen::MatrixXd q_imu_sensor_initial_weighting(3, 3);
     q_imu_sensor_initial_weighting.setIdentity();
     q_imu_sensor_initial_weighting /= pose_meas_config->sensorOffset_rot_init_stddev;
@@ -395,7 +399,7 @@ void MultiSensor<StateType>::imuCallback(const sensor_msgs::Imu::ConstPtr &imuMs
       tf::StampedTransform(getTfMsg(T_imu_lidar), ros::Time::now(), "imu", "lidar"));
 
 #ifdef SYNC_DEBUG
-  //std::cout << "Imu meas received with stamp " << t_imu_source << std::endl;
+// std::cout << "Imu meas received with stamp " << t_imu_source << std::endl;
 #endif
 }
 
@@ -593,7 +597,7 @@ void MultiSensor<StateType>::runEstimator() {
     }
 
     conFusor_.optimize();
-     conFusor_.verbosePrint();
+    conFusor_.verbosePrint();
 
     // confusion::Pose<double> T_w_lidar;
     // try {

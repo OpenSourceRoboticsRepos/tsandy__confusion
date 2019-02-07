@@ -25,7 +25,7 @@ ai_stddev			0.0157
 bg_stddev			0.0005
 ba_stddev			0.0005
 tag_corner_stddev	2.0
-	
+
 ; Initial state uncertainty
 twi_init_stddev		0.1 ; [m]
 qwi_init_stddev		0.1 ; [rad]
@@ -63,15 +63,16 @@ T_c_i_2 {	; 150218 vi cal from STA
 	qz		0.502791
 }
 
-lidar {
+external_pose_meas {
+	lidar {
 		T_imu_lidar {
-		px      -0.0624284
-		py      -0.0806119
-		pz      0.277212
-		qw      1.0
-		qx      0.0
-		qy      0.0
-		qz      0.0
+			px      -0.0624284
+			py      -0.0806119
+			pz      0.277212
+			qw      1.0
+			qx      0.0
+			qy      0.0
+			qz      0.0
 		}
 		pose_meas_trans_stddev         0.01 ; [m]
 		pose_meas_rot_stddev           0.005 ; [rad]
@@ -81,17 +82,17 @@ lidar {
 		optimize_q_imu                     true
 		use_loss_function                  false
 		loss_coefficient                   0.2
-}
+	}
 
-vio {
+	vio {
 		T_imu_vio {
-		px      0.0
-		py      0.0
-		pz      0.0
-		qw      1.0
-		qx      0.0
-		qy      0.0
-		qz      0.0
+			px      0.0
+			py      0.0
+			pz      0.0
+			qw      1.0
+			qx      0.0
+			qy      0.0
+			qz      0.0
 		}
 		pose_meas_trans_stddev         0.1 ; [m]
 		pose_meas_rot_stddev           0.1 ; [rad]
@@ -101,4 +102,6 @@ vio {
 		optimize_q_imu                     true
 		use_loss_function                  false
 		loss_coefficient                   0.2
+	}
 }
+
