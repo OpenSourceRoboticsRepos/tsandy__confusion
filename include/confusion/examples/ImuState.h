@@ -61,8 +61,8 @@ class ImuState : public confusion::State {
                                       linVel_(stateIn->linVel_),
                                       accelBias_(stateIn->accelBias_),
                                       gyroBias_(stateIn->gyroBias_),
-                                      referenceFrameOffsets_(stateIn->referenceFrameOffsets_) {
-
+                                      referenceFrameOffsets_(stateIn->referenceFrameOffsets_),
+                                      tLastLidarUpdate_(stateIn->tLastLidarUpdate_) {
 #ifdef OPT_GRAVITY
     processChains_[IMU] = std::make_shared<confusion::ImuChain>();
 #else
@@ -191,9 +191,12 @@ std::cout << "trying to initialize first state" << std::endl;
     }
 
     //Initialize from the posemeas
-    //Note that we assume that reference frame offsets from pose measurements are not known a priori!
-    if (!updateMeasBuffer[POSEMEAS].empty() && processMeasBuffer[IMU].back()->t() >= updateMeasBuffer[POSEMEAS].front()->t()) {
+    //Note that we assume that reference frame offsets from pose measurements are not known before initialization!
+    //todo Temp Only considering the lidar updates for initialization for now
+    if (!updateMeasBuffer[POSEMEAS].empty()
+        && processMeasBuffer[IMU].back()->t() >= updateMeasBuffer[POSEMEAS].front()->t()) {
       if (!referenceFrameOffsets_.empty()) {
+        //If the reference frame is already defined, we can initialize from the pose measurement directly
         bool ready = false;
         auto poseMeasPtr = std::dynamic_pointer_cast<confusion::PoseMeas>(updateMeasBuffer[POSEMEAS].front());
         std::shared_ptr<confusion::Pose<double>> T_w_ref;
@@ -201,7 +204,7 @@ std::cout << "trying to initialize first state" << std::endl;
           T_w_ref = referenceFrameOffsets_.at(poseMeasPtr->referenceFrameName());
           ready = true;
         }
-        catch (const std::out_of_range &oor) { }
+        catch (const std::out_of_range &oor) {}
 
         if (ready) {
           t_ = poseMeasPtr->t();
@@ -212,8 +215,8 @@ std::cout << "trying to initialize first state" << std::endl;
           linVel_.setZero();
           return true;
         }
-      }
-      else {
+      } else {
+        //In itialize the reference frame offset and the IMU pose by aligning the accelerometer measurement with gravity (assuming no sensor acceleration)
         //Get the IMU measurement closest to the first state instance
         int index = 0;
         while (index < processMeasBuffer[IMU].size() - 1
@@ -264,6 +267,8 @@ std::cout << "trying to initialize first state" << std::endl;
       }
     }
 
+    tLastLidarUpdate_ = t_;
+
     return false;
   }
 
@@ -272,7 +277,10 @@ std::cout << "trying to initialize first state" << std::endl;
 
   //Step through the process measurements to get the predicted new state. Can also add the appropriate prediction measurements here as well.
   //There is risk that this will process the update measurements in a different order than the StateVector. Is that a problem?
-  //todo TEMP Made this virtual to support creating the shared_ptr of the derived class
+  //todo TEMP Made this virtual to support creating a shared_ptr of a derived ImuState class
+  //todo TEMP Giving the first POSEMEAS priority to create states first (assuming that it is the highest latency sensor)
+  //otherwise states will only be spawned for the higher rate measurements. Should instead allow for state creation in
+  //between two existing states
   virtual std::shared_ptr<State> createNextState(
       const std::vector<std::deque<std::shared_ptr<confusion::ProcessMeasurement>>> &processMeasBuffer,
       const std::vector<std::deque<std::shared_ptr<confusion::UpdateMeasurement>>> &updateMeasBuffer,
@@ -281,15 +289,33 @@ std::cout << "trying to initialize first state" << std::endl;
     std::cout << "In creatNextState " << __LINE__ << __FILE__ << std::endl;
     bool foundGoodUpdate = false;
     double t_des;
-    size_t measType = 0;
+
+    //todo Temp Specific logic for lidar+rovio test case----------------------------------------------------------------
+    //Only create states once the next lidar update has arrived (we assume these are the highest latency updates)
+    if (updateMeasBuffer[POSEMEAS].empty())
+      return nullptr;
+
+    double tLidarUpdate = updateMeasBuffer[POSEMEAS].front()->t();
+
+    //Spawn new states for other update measurements (e.g. rovio) before the lidar update first
+    size_t measType = 1;
     while (measType < NUM_UPDATE_SENSORS) {
-      if (!updateMeasBuffer[measType].empty() && processMeasBuffer[IMU].back()->t() >= updateMeasBuffer[measType].front()->t()) {
+      if (!updateMeasBuffer[measType].empty() &&
+          processMeasBuffer[IMU].back()->t() >= updateMeasBuffer[measType].front()->t() &&
+          updateMeasBuffer[measType].front()->t() < tLidarUpdate) {
         t_des = updateMeasBuffer[measType].front()->t();
         foundGoodUpdate = true;
         break;
       }
       ++measType;
     }
+
+    //Spawn a state for the lidar update once there are no others earlier updates in the buffers
+    if (!foundGoodUpdate) {
+      t_des = tLidarUpdate;
+      foundGoodUpdate = true;
+    }
+    //todo Temp end-----------------------------------------------------------------------------------------------------
 
     if (!foundGoodUpdate) {
       std::cout << "[ImuState::createNextState] Didn't receive a process measurement to initialize the next state. Will wait and try again." << std::endl;
@@ -319,64 +345,56 @@ std::cout << "trying to initialize first state" << std::endl;
 
   bool addUpdateMeasDerived(std::shared_ptr<confusion::UpdateMeasurement> measPtr,
                             confusion::StaticParameterVector &staticParameters) {
-    switch (measPtr->measType()) {
-      case TAG : {
-        //Initialize the tag pose if a new tag was observed
-        auto tagMeasPtr = std::dynamic_pointer_cast<confusion::TagMeas>(measPtr);
-        if (tagMeasPtr->T_w_ref_ptr_)
-          std::cout << "addUpdateMeas: tagMeas already has a reference frame assigned!?" << std::endl;
+    if (measPtr->measType() == TAG) {
+      //Initialize the tag pose if a new tag was observed
+      auto tagMeasPtr = std::dynamic_pointer_cast<confusion::TagMeas>(measPtr);
+      if (tagMeasPtr->T_w_ref_ptr_)
+        std::cout << "addUpdateMeas: tagMeas already has a reference frame assigned!?" << std::endl;
 
-        std::shared_ptr<confusion::Pose<double>> T_w_ref;
-        try {
-          T_w_ref = referenceFrameOffsets_.at(tagMeasPtr->referenceFrameName_);
-        }
-        catch (const std::out_of_range &oor) {
-          confusion::Pose<double> T_c_t_init = tagMeasPtr->getTct();
-          T_w_ref = std::make_shared<confusion::Pose<double>>(T_w_i_ * tagMeasPtr->T_c_i().inverse() * T_c_t_init);
-          referenceFrameOffsets_[tagMeasPtr->referenceFrameName_] = T_w_ref;
-
-          //Add the tag pose to the static parameters
-          staticParameters.addParameter(confusion::Parameter(T_w_ref->trans.data(), 3, "T_w_t"));
-          staticParameters.addParameter(confusion::Parameter(T_w_ref->rot.coeffs().data(),
-                                                             4,
-                                                             "q_w_t",
-                                                             std::make_shared<confusion::QuatParam>()));
-          std::cout << "Added external reference frame with name " << tagMeasPtr->referenceFrameName_ << std::endl;
-          T_w_ref->print("tag pose init");
-        }
-
-        tagMeasPtr->assignExternalReferenceFrame(T_w_ref);
-
-        break;
+      std::shared_ptr<confusion::Pose<double>> T_w_ref;
+      try {
+        T_w_ref = referenceFrameOffsets_.at(tagMeasPtr->referenceFrameName_);
       }
-      case POSEMEAS : {
-        //Initialize the pose meas reference frame offset if it hasn't been initialized yet
-        auto poseMeasPtr = std::dynamic_pointer_cast<confusion::PoseMeas>(measPtr);
+      catch (const std::out_of_range &oor) {
+        confusion::Pose<double> T_c_t_init = tagMeasPtr->getTct();
+        T_w_ref = std::make_shared<confusion::Pose<double>>(T_w_i_ * tagMeasPtr->T_c_i().inverse() * T_c_t_init);
+        referenceFrameOffsets_[tagMeasPtr->referenceFrameName_] = T_w_ref;
 
-        std::shared_ptr<confusion::Pose<double>> T_w_ref;
-        try {
-          T_w_ref = referenceFrameOffsets_.at(poseMeasPtr->referenceFrameName());
-        }
-        catch (const std::out_of_range &oor) {
-          T_w_ref = std::make_shared<confusion::Pose<double>>(T_w_i_ * poseMeasPtr->T_imu_sensor() * poseMeasPtr->T_wa_ba().inverse());
-          referenceFrameOffsets_[poseMeasPtr->referenceFrameName()] = T_w_ref;
-
-          //Add the tag pose to the static parameters
-          staticParameters.addParameter(confusion::Parameter(T_w_ref->trans.data(), 3, "T_w_ref"));
-          staticParameters.addParameter(confusion::Parameter(T_w_ref->rot.coeffs().data(),
-                                                             4,
-                                                             "q_w_ref",
-                                                             std::make_shared<confusion::QuatParam>()));
-          std::cout << "Added external reference frame with name " << poseMeasPtr->referenceFrameName() << std::endl;
-          T_w_ref->print("ref pose init");
-        }
-
-        poseMeasPtr->assignExternalReferenceFrame(T_w_ref);
-
-        break;
+        //Add the tag pose to the static parameters
+        staticParameters.addParameter(confusion::Parameter(T_w_ref->trans.data(), 3, "T_w_t"));
+        staticParameters.addParameter(confusion::Parameter(T_w_ref->rot.coeffs().data(),
+                                                           4,
+                                                           "q_w_t",
+                                                           std::make_shared<confusion::QuatParam>()));
+        std::cout << "Added external reference frame with name " << tagMeasPtr->referenceFrameName_ << std::endl;
+        T_w_ref->print("tag pose init");
       }
-      default :
-        std::cout << "[ImuState::createNextState] Unknown update measurement type received!?" << std::endl;
+
+      tagMeasPtr->assignExternalReferenceFrame(T_w_ref);
+    }
+    else {
+      //Initialize the pose meas reference frame offset if it hasn't been initialized yet
+      auto poseMeasPtr = std::dynamic_pointer_cast<confusion::PoseMeas>(measPtr);
+
+      std::shared_ptr<confusion::Pose<double>> T_w_ref;
+      try {
+        T_w_ref = referenceFrameOffsets_.at(poseMeasPtr->referenceFrameName());
+      }
+      catch (const std::out_of_range &oor) {
+        T_w_ref = std::make_shared<confusion::Pose<double>>(T_w_i_ * poseMeasPtr->T_imu_sensor() * poseMeasPtr->T_wa_ba().inverse());
+        referenceFrameOffsets_[poseMeasPtr->referenceFrameName()] = T_w_ref;
+
+        //Add the tag pose to the static parameters
+        staticParameters.addParameter(confusion::Parameter(T_w_ref->trans.data(), 3, "T_w_ref"));
+        staticParameters.addParameter(confusion::Parameter(T_w_ref->rot.coeffs().data(),
+                                                           4,
+                                                           "q_w_ref",
+                                                           std::make_shared<confusion::QuatParam>()));
+        std::cout << "Added external reference frame with name " << poseMeasPtr->referenceFrameName() << std::endl;
+        T_w_ref->print("ref pose init");
+      }
+
+      poseMeasPtr->assignExternalReferenceFrame(T_w_ref);
     }
 
     //Assign the measurement to the state
@@ -421,6 +439,9 @@ std::cout << "trying to initialize first state" << std::endl;
   Eigen::Vector3d gyroBias_;
 
   std::map<std::string, std::shared_ptr<confusion::Pose<double>>> &referenceFrameOffsets_;
+
+  //todo Temp hack for lidar/rovio testing
+  double tLastLidarUpdate_;
 };
 
 #endif /* INCLUDE_CONFUSION_EXAMPLES_IMUSTATE_H_ */

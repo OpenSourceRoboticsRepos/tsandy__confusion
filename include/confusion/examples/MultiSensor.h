@@ -137,13 +137,6 @@ class MultiSensor {
   std::map<std::string, std::shared_ptr<confusion::Pose<double>>> sensorFrameOffsets_;
   std::map<std::string, std::shared_ptr<confusion::PoseMeasConfig>> sensorPoseMeasConfigs_;
 
-  // Offsets to an external tracking system
-  // todo Currently only supports one external tracker and assume there is a
-  // prior for this provided in the config. Make this general to support
-  // multiple external trackers.
-  confusion::Pose<double> T_w_wa_;
-  //  confusion::Pose<double> T_imu_lidar_;
-
   // todo Make a vector of these and load them dynamically
   confusion::PoseMeasConfig lidarPoseMeasConfig_;
   confusion::PoseMeasConfig vioPoseMeasConfig_;

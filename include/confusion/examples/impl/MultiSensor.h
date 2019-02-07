@@ -528,10 +528,10 @@ void MultiSensor<StateType>::externalPoseMeasCallback(
         t, msg->header.frame_id, *sensorOffsetPtr, T_wa_ba_meas, *poseMeasConfigPtr, POSEMEAS));
   else if (msg->child_frame_id == "hal")
     conFusor_.addUpdateMeasurement(std::make_shared<confusion::PoseMeas>(
-        t, msg->header.frame_id, *sensorOffsetPtr, T_wa_ba_meas, *poseMeasConfigPtr, POSEMEAS));
+        t, msg->header.frame_id, *sensorOffsetPtr, T_wa_ba_meas, *poseMeasConfigPtr, POSEMEAS1));
   else if (msg->child_frame_id == "vio")
     conFusor_.addUpdateMeasurement(std::make_shared<confusion::PoseMeas>(
-        t, msg->header.frame_id, *sensorOffsetPtr, T_wa_ba_meas, *poseMeasConfigPtr, POSEMEAS));
+        t, msg->header.frame_id, *sensorOffsetPtr, T_wa_ba_meas, *poseMeasConfigPtr, POSEMEAS2));
 
   // todo Temp for debugging
   pubLidarPose_.publish(getMsg(T_wa_ba_meas, "/world"));
@@ -651,20 +651,20 @@ void MultiSensor<StateType>::runEstimator() {
       //  std::cout << "Update residual: " << res.transpose() << "\n";
       // std::cout << std::endl;
 
-      // todo Temp Additionally log the lidar update
-      if (!conFusor_.stateVector_.back()->updateMeasurements_[POSEMEAS].empty()) {
-        auto lidarMeas = std::dynamic_pointer_cast<PoseMeas>(
-            conFusor_.stateVector_.back()->updateMeasurements_[POSEMEAS].front());
-
-        if (lidarMeas) {
-          confusion::Pose<double> T_w_i_meas = lidarMeas->getMeasuredImuPose();
-          Eigen::VectorXd lidarMeasData(8);
-          lidarMeasData << lidarMeas->t(), T_w_i_meas.trans(0), T_w_i_meas.trans(1),
-              T_w_i_meas.trans(2), T_w_i_meas.rot.x(), T_w_i_meas.rot.y(), T_w_i_meas.rot.z(),
-              T_w_i_meas.rot.w();
-          logger_->writeUserDataVector(lidarMeasData);
-        }
-      }
+//      // todo Temp Additionally log the lidar update
+//      if (!conFusor_.stateVector_.back()->updateMeasurements_[POSEMEAS0].empty()) {
+//        auto lidarMeas = std::dynamic_pointer_cast<PoseMeas>(
+//            conFusor_.stateVector_.back()->updateMeasurements_[POSEMEAS0].front());
+//
+//        if (lidarMeas) {
+//          confusion::Pose<double> T_w_i_meas = lidarMeas->getMeasuredImuPose();
+//          Eigen::VectorXd lidarMeasData(8);
+//          lidarMeasData << lidarMeas->t(), T_w_i_meas.trans(0), T_w_i_meas.trans(1),
+//              T_w_i_meas.trans(2), T_w_i_meas.rot.x(), T_w_i_meas.rot.y(), T_w_i_meas.rot.z(),
+//              T_w_i_meas.rot.w();
+//          logger_->writeUserDataVector(lidarMeasData);
+//        }
+//      }
     }
 
     loop_rate.sleep();

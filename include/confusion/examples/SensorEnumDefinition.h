@@ -10,6 +10,7 @@ enum PROCESS_TYPE {
   NUM_PROCESS_SENSORS
 };
 
+//todo Dynamic number of sensors?
 enum UPDATE_TYPE {
   TAG = 0,
   POSEMEAS,

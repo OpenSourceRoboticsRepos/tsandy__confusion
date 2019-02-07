@@ -3,7 +3,7 @@
 //
 
 // has to go first because of NUM_PROCESS_SENSORS definition
-#include "confusion/examples/SensorEnumDefinition.h"
+#include "confusion/examples/MultiSensorEnumDefinition.h"
 
 #include "confusion/examples/ImuState.h"
 #include "confusion/examples/MultiSensor.h"

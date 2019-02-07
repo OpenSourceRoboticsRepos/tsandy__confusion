@@ -303,7 +303,7 @@ private:
 					++stateVector.updateMeasStateIndex[i];
 				}
 
-				//Add the measurement if the timestamps agree
+				//Add the measurement if the timestamps agree, otherwise drop the measurement
 				if (stateVector.states_[stateVector.updateMeasStateIndex[i]]->t() == updateMeasBuffer_[i].front()->t()) {
 					if (stateVector.states_[stateVector.updateMeasStateIndex[i]]->addUpdateMeas(updateMeasBuffer_[i].front(), staticParameters)) {
 #ifdef DEBUG_MEAS_MAN
@@ -314,6 +314,14 @@ private:
 					}
 					updateMeasBuffer_[i].pop_front();
 
+					continue;
+				}
+				//todo Instead, create an intermediate state here
+				else if (stateVector.states_[stateVector.updateMeasStateIndex[i]]->t() > updateMeasBuffer_[i].front()->t()) {
+					std::cout << "WARNING: Update measurement type " << i << " received which is not aligned in time with already created "
+				  		"states. Dropping the measurement. t_state_after=" << stateVector.states_[stateVector.updateMeasStateIndex[i]]->t() <<
+				  		"; t_meas=" << updateMeasBuffer_[i].front()->t() << std::endl;
+					updateMeasBuffer_[i].pop_front();
 					continue;
 				}
 
