@@ -127,7 +127,8 @@ bool importDataFromBag(std::string bag_in,
 				corners[1][1] = tagMsg->tags[i].corners[3].y;
 
 //				TagMeas tagMeas(tagMsg->header.stamp.toSec(), td, T_c_i, tagMeasCalibration, 0);
-				tagMeasVec.push_back(std::make_shared<confusion::TagMeas>(tagMsg->header.stamp.toSec(), (int)tagMsg->tags[i].id, corners, T_c_i, tagMeasCalibration, TAG));
+                std::string referenceFrameName = "tag" + std::to_string(tagMsg->tags[i].id);
+				tagMeasVec.push_back(std::make_shared<confusion::TagMeas>(tagMsg->header.stamp.toSec(), referenceFrameName, T_c_i, corners, tagMeasCalibration, TAG));
 			}
 
 			continue;
