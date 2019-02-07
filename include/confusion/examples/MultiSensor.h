@@ -67,15 +67,7 @@ class MultiSensor {
 
   ~MultiSensor();
 
-  void camCalCallback(const sensor_msgs::CameraInfo::ConstPtr &msg);
-
   void imuCallback(const sensor_msgs::Imu::ConstPtr &msg);
-
-  void processTagDetections(double t, std::vector<TagDetection> &tagDetections);
-
-  void tagArrayCallback(const confusion::TagArray::ConstPtr &msg);
-
-  void imageCallback(const sensor_msgs::ImageConstPtr &msg);
 
   void initializeSensorframeOffset(std::string sensorname);
 
@@ -91,53 +83,37 @@ class MultiSensor {
 
   virtual void runEstimator();
 
-  void stopTracking(const std_msgs::Bool &msg);
-
-  void startTracking(const std_msgs::Bool &msg);
-
-  void stopTracking();
-
-  void startTracking();
-
   void publish(std::shared_ptr<confusion::State> statePtr,
                const confusion::StateVector *stateVector);
   virtual void publishDerived(std::shared_ptr<confusion::State> statePtr,
                               const confusion::StateVector *stateVector) {}
 
+  void stopTracking(const std_msgs::Bool &msg);
+  void stopTracking();
+
+  void startTracking(const std_msgs::Bool &msg);
+  void startTracking();
+
   ros::NodeHandle &node_;
-  image_transport::ImageTransport imageTransport_;
   ros::Subscriber subImu_;
-  image_transport::Subscriber subImage_;
-  ros::Subscriber subTagArray_;
-  ros::Subscriber subCameraCalibration_;
-  ros::Subscriber subTriggerBatch_;
   ros::Subscriber subExternalPoseMeas_;
+  ros::Subscriber subTriggerBatch_;
 
-
-  image_transport::Publisher imagePub_;
-  image_transport::Publisher tagImagePub_;
   ros::Publisher pubState_;
   ros::Publisher pubRtState_;
   ros::Publisher pubStates_;
-  ros::Publisher pubTagMarkers_;
   ros::Publisher pubPose_;
   ros::Publisher pubRtPose_;
-  ros::Publisher pubTagArray_;
   ros::Publisher pubLidarPose_;
   ros::Publisher pubRawImuPose_;
   tf::TransformBroadcaster tfBroadcaster_;
 
   std::thread estimatorThread_;
 
-  AprilTagDetector tagDetector_;
-
   confusion::ConFusor conFusor_;
   MultiSensorParameters multiSensorParameters_;
 
   Eigen::Vector2d gravity_rot_;
-  //  confusion::Pose<double> T_c_i_;
-  //  std::vector<std::shared_ptr<confusion::Tag>> tagVector_;
-  //  std::map<int, int> tagIdMap_; //<tagId,tagVector index>
 
   // Vector of offsets from external reference frames to the estimator world frame
   std::map<std::string, std::shared_ptr<confusion::Pose<double>>> referenceFrameOffsets_;
@@ -150,17 +126,10 @@ class MultiSensor {
   // prior for this provided in the config. Make this general to support
   // multiple external trackers.
   confusion::Pose<double> T_w_wa_;
-  //  confusion::Pose<double> T_imu_lidar_;
-
-  // todo Make a vector of these and load them dynamically
-  confusion::PoseMeasConfig lidarPoseMeasConfig_;
-  confusion::PoseMeasConfig vioPoseMeasConfig_;
-  confusion::PoseMeasConfig halPoseMeasConfig_;
 
   bool firstMeasurement_ = true;
   double t_epoch_;
   int batchSize_;
-  bool newTagMeasReady_ = false;
 
   bool logData_;
 
