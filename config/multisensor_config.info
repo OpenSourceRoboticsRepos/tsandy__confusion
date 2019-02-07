@@ -31,7 +31,7 @@ qwt_prior_stddev		0.0001
 ; Low-level params
 gravityMagnitude	-9.80665
 
-external_pose_meas {
+external_pose_meas {; the name of the meas input has to correspond the child_frame_id of the message
 	lidar {
 		T_imu_lidar {
 			px      -0.0624284
