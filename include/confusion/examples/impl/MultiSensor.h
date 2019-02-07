@@ -88,9 +88,30 @@ MultiSensor<StateType>::MultiSensor(ros::NodeHandle &node)
       confusion::Parameter(gravity_rot_.data(), 2, "g_r"));  //, gravityRotInitialWeighting);
 #endif
 
-  // Initialize external posemeas sources
+  // Initialize external posemeas sources and subscribers.
   for (auto &child : pt.get_child("external_pose_meas")) {
     initializeSensorframeOffset(child.first.data());
+
+    // Check for msg types and initialize subscribers.
+    std::string msg_type = child.second.get<std::string>("msg_type");
+    if (msg_type == "geometry_msgs::TransformStamped") {
+      subsExternalPoseMeas_.push_back(
+          node_.subscribe(child.second.get<std::string>("ros_topic"), 10,
+                          &MultiSensor<StateType>::externalPoseMeasTFStampedCallback, this,
+                          ros::TransportHints().tcpNoDelay()));
+    } else if (msg_type == "nav_msgs::Odometry") {
+      subsExternalPoseMeas_.push_back(
+          node_.subscribe(child.second.get<std::string>("ros_topic"), 10,
+                          &MultiSensor<StateType>::externalPoseMeasOdomCallback, this,
+                          ros::TransportHints().tcpNoDelay()));
+    } else if (msg_type == "OdomWithState") {
+      subsExternalPoseMeas_.push_back(
+          node_.subscribe(child.second.get<std::string>("ros_topic"), 10,
+                          &MultiSensor<StateType>::externalPoseMeasOdomWithStateCallback, this,
+                          ros::TransportHints().tcpNoDelay()));
+    } else {
+      std::cerr << " unknown message type: " << msg_type;
+    }
   }
 
   // TODO (Hermann) Do we need this callback with external measurements?
@@ -116,9 +137,6 @@ MultiSensor<StateType>::MultiSensor(ros::NodeHandle &node)
   subImu_ =
       node_.subscribe(pt.get<std::string>("imu_topic"), 1000, &MultiSensor<StateType>::imuCallback,
                       this, ros::TransportHints().tcpNoDelay());
-  subExternalPoseMeas_ = node_.subscribe(pt.get<std::string>("external_pose_meas_topic"), 10,
-                                         &MultiSensor<StateType>::externalPoseMeasCallback, this,
-                                         ros::TransportHints().tcpNoDelay());
 
   // Start the estimator
   estimatorThread_ = std::thread(&MultiSensor<StateType>::runEstimator, this);
@@ -271,17 +289,23 @@ void MultiSensor<StateType>::imuCallback(const sensor_msgs::Imu::ConstPtr &imuMs
 
 template <typename StateType>
 void MultiSensor<StateType>::externalPoseMeasTFStampedCallback(
-    const geometry_msgs::TransformStampedPtr &msg) {}
-
-template <typename StateType>
-void MultiSensor<StateType>::externalPoseMeasOdomCallback(const nav_msgs::OdometryPtr &msg) {}
-
-template <typename StateType>
-void MultiSensor<StateType>::externalPoseMeasOdomWithStateCallback(const OdomWithState &msg) {}
-
-template <typename StateType>
-void MultiSensor<StateType>::externalPoseMeasCallback(
     const geometry_msgs::TransformStampedPtr &msg) {
+  externalPoseMeasCallback(msg);
+}
+
+template <typename StateType>
+void MultiSensor<StateType>::externalPoseMeasOdomCallback(const nav_msgs::OdometryPtr &msg) {
+  externalPoseMeasCallback(msg);
+}
+
+template <typename StateType>
+void MultiSensor<StateType>::externalPoseMeasOdomWithStateCallback(const OdomWithStatePtr &msg) {
+  externalPoseMeasCallback(msg);
+}
+
+template <typename StateType>
+template <typename MsgType>
+void MultiSensor<StateType>::externalPoseMeasCallback(const MsgType &msg) {
   if (firstMeasurement_) {
     t_epoch_ = msg->header.stamp.toSec();
     firstMeasurement_ = false;
@@ -305,7 +329,7 @@ void MultiSensor<StateType>::externalPoseMeasCallback(
 
   // todo Temp for debugging
   confusion::Pose<double> T_w_wa;
-  confusion::Pose<double> T_wa_ba_meas = confusion::getPoseFromMsg(msg->transform);
+  confusion::Pose<double> T_wa_ba_meas = confusion::getPoseFromMsg(msg);
   try {
     T_w_wa = *referenceFrameOffsets_.at("/map");
 
@@ -315,15 +339,8 @@ void MultiSensor<StateType>::externalPoseMeasCallback(
     std::cerr << "ERROR: Could not find a referenceFrameOffset for '/map'" << std::endl;
   }
 
-  if (msg->child_frame_id == "lidar")
-    conFusor_.addUpdateMeasurement(std::make_shared<confusion::PoseMeas>(
-        t, msg->header.frame_id, *sensorOffsetPtr, T_wa_ba_meas, *poseMeasConfigPtr, POSEMEAS));
-  else if (msg->child_frame_id == "hal")
-    conFusor_.addUpdateMeasurement(std::make_shared<confusion::PoseMeas>(
-        t, msg->header.frame_id, *sensorOffsetPtr, T_wa_ba_meas, *poseMeasConfigPtr, POSEMEAS));
-  else if (msg->child_frame_id == "vio")
-    conFusor_.addUpdateMeasurement(std::make_shared<confusion::PoseMeas>(
-        t, msg->header.frame_id, *sensorOffsetPtr, T_wa_ba_meas, *poseMeasConfigPtr, POSEMEAS));
+  conFusor_.addUpdateMeasurement(std::make_shared<confusion::PoseMeas>(
+      t, msg->header.frame_id, *sensorOffsetPtr, T_wa_ba_meas, *poseMeasConfigPtr, POSEMEAS));
 
   // todo Temp for debugging
   pubLidarPose_.publish(getMsg(T_wa_ba_meas, "/world"));
