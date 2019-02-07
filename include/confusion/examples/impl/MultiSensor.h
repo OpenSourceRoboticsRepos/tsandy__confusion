@@ -239,7 +239,7 @@ MultiSensor<StateType>::~MultiSensor() {
 template <typename StateType>
 void MultiSensor<StateType>::initializeSensorframeOffset(std::string sensorname) {
   // get the configuration subtree of this sensorframe
-  ptree config = pt.get_child("external_pose_meas." + sensorname);
+  boost::property_tree::ptree config = pt.get_child("external_pose_meas." + sensorname);
 
   // create pose for initial offset
   std::string settings_key = "T_imu_" + sensorname;
