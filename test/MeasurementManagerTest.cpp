@@ -93,7 +93,7 @@ class TestState : public State {
 
       t_ = updateMeasBuffer[i].front()->t();
       res = true;
-      std::cout << "Created first state at t=" << t_ << std::endl;
+//      std::cout << "Created first state at t=" << t_ << std::endl;
       break;
     }
 
@@ -120,7 +120,7 @@ class TestState : public State {
 
     auto stateOut = std::make_shared<TestState>(this);
     stateOut->t_ = t_out;
-    std::cout << "Created next state at t=" << stateOut->t_ << std::endl;
+//    std::cout << "Created next state at t=" << stateOut->t_ << std::endl;
 
     return stateOut;
   }
