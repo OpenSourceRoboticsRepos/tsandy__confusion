@@ -69,7 +69,7 @@ class MultiSensor {
 
   void imuCallback(const sensor_msgs::Imu::ConstPtr &msg);
 
-  void initializeSensorframeOffset(std::string sensorname);
+  void initializeSensorframeOffset(std::string sensorname, std::string frame);
 
   template <typename MsgType>
   void externalPoseMeasCallback(const MsgType &msg);
