@@ -32,7 +32,7 @@ if (Ceres_FOUND)
 
     catkin_package(
         INCLUDE_DIRS include extern
-        LIBRARIES ConFusor BatchFusor Diagram ImuPropagator april_tag_detector Logger
+        LIBRARIES ConFusor BatchFusor  MeasurementManager Diagram ImuPropagator april_tag_detector Logger
         CATKIN_DEPENDS roscpp image_transport cv_bridge
         DEPENDS CERES OpenCV
     )
@@ -44,7 +44,7 @@ if (Ceres_FOUND)
     message(WARNING "OpenCV not found. Will not be able to use the MHE Diagram drawing functionality or the TagTracker example.")
     catkin_package(
         INCLUDE_DIRS include extern
-        LIBRARIES ConFusor BatchFusor Diagram ImuPropagator Logger
+        LIBRARIES ConFusor BatchFusor  MeasurementManager Diagram ImuPropagator Logger
         CATKIN_DEPENDS roscpp
         DEPENDS CERES
     )
@@ -65,6 +65,7 @@ if (Ceres_FOUND)
   add_library(BatchFusor src/BatchFusor.cpp)
   target_link_libraries(BatchFusor ${CERES_LIBRARIES})
 
+  add_library(MeasurementManager src/MeasurementManager.cpp)
   add_library(ImuPropagator src/ImuPropagator.cpp)
   add_library(Logger src/Logger.cpp)
 
@@ -72,13 +73,13 @@ if (Ceres_FOUND)
   target_link_libraries(parameterizationTest ${catkin_LIBRARIES} ${CERES_LIBRARIES})
 
   catkin_add_gtest(measurementManagerTest test/MeasurementManagerTest.cpp)
-  target_link_libraries(measurementManagerTest ConFusor ${catkin_LIBRARIES} ${CERES_LIBRARIES})
+  target_link_libraries(measurementManagerTest ConFusor MeasurementManager ${catkin_LIBRARIES} ${CERES_LIBRARIES})
 
   catkin_add_gtest(ImuChainTest test/ImuChainTest.cpp)
-  target_link_libraries(ImuChainTest ConFusor ${catkin_LIBRARIES} ${CERES_LIBRARIES})
+  target_link_libraries(ImuChainTest ConFusor MeasurementManager ${catkin_LIBRARIES} ${CERES_LIBRARIES})
 
   catkin_add_gtest(ConFusorTest test/ConFusorTest.cpp)
-  target_link_libraries(ConFusorTest BatchFusor ConFusor Diagram Logger ${catkin_LIBRARIES} ${OpenCV_LIBRARIES} ${CERES_LIBRARIES})
+  target_link_libraries(ConFusorTest BatchFusor ConFusor MeasurementManager Diagram Logger ${catkin_LIBRARIES} ${OpenCV_LIBRARIES} ${CERES_LIBRARIES})
   add_dependencies(ConFusorTest ${confusion_EXPORTED_TARGETS})
 
   catkin_add_gtest(PriorCostTest test/PriorCostTest.cpp)
@@ -133,7 +134,7 @@ if (Ceres_FOUND)
     add_dependencies(april_tag_detector ${confusion_EXPORTED_TARGETS})
 
     add_executable(tag_tracker_node src/examples/tag_tracker_node.cpp)
-    target_link_libraries(tag_tracker_node april_tag_detector ConFusor Diagram BatchFusor ImuPropagator Logger ${catkin_LIBRARIES} ${CERES_LIBRARIES} ${OpenCV_LIBRARIES})
+    target_link_libraries(tag_tracker_node april_tag_detector ConFusor MeasurementManager Diagram BatchFusor ImuPropagator Logger ${catkin_LIBRARIES} ${CERES_LIBRARIES} ${OpenCV_LIBRARIES})
     add_dependencies(tag_tracker_node ${confusion_EXPORTED_TARGETS})
   endif ()
 
