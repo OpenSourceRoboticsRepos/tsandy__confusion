@@ -254,6 +254,8 @@ public:
 
 	Eigen::MatrixXd stateInitialWeighting_; //Store this so that tracking can be stopped and restarted
 
+    ceres::Solver::Options solverOptions_;
+
 private:
 //	void setMarginalizedParams();
 
@@ -264,10 +266,9 @@ private:
 
 	ceres::Problem* problem_ = nullptr;
 	ceres::Problem::Options problemOptions_;
-	ceres::Solver::Options solverOptions_;
+
 	std::shared_ptr<ceres::IterationCallback> callback_;
 	ceres::Solver::Summary summary_;
-
 	std::vector<FixedParameter> marginalizedParams_;
 
 	MeasurementManager measurementManager_;

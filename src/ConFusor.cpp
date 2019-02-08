@@ -262,7 +262,7 @@ void ConFusor::verbosePrint() {
 }
 
 void ConFusor::briefPrint() {
-//	std::cout << summary_.BriefReport() << "\n";
+	std::cout << summary_.BriefReport() << "\n";
 	std::cout << "ConFusor took " << summary_.num_successful_steps << " of " <<
 			summary_.num_unsuccessful_steps+summary_.num_successful_steps <<
 			" successful steps. Final cost: " << summary_.final_cost << std::endl;
