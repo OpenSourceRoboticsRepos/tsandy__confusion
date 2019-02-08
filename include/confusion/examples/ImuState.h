@@ -234,10 +234,11 @@ class ImuState : public confusion::State {
         confusion::Pose<double> T_w_wa;
         T_w_wa.trans.setZero();
         T_w_wa.rot = q_w_i_init * poseMeasPtr->T_imu_sensor().rot * T_wa_ba.rot.conjugate();
-        T_w_wa.print("T_w_wa initialized to");
+        T_w_wa.print("Ref frame offset initialized to");
 
         std::shared_ptr<confusion::Pose<double>> T_w_ref = std::make_shared<confusion::Pose<double>>(T_w_wa);
         referenceFrameOffsets_[poseMeasPtr->referenceFrameName()] = T_w_ref;
+        std::cout << "Created reference frame offset for frame " << poseMeasPtr->referenceFrameName() << std::endl;
 
         //Add the pose measurement reference frame to the static parameters
 #ifdef OPT_GRAVITY

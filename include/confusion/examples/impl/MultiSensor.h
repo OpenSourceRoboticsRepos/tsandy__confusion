@@ -155,17 +155,45 @@ void MultiSensor<StateType>::initializeSensorframeOffset(std::string sensor_name
   boost::property_tree::ptree config = pt.get_child("external_pose_meas." + sensor_name);
   std::string frame = config.get<std::string>("frame");
 
-  // create pose for initial offset
-  std::string settings_key = "T_imu_" + frame;
+  // create pose for initial offset. The user can specify T_imu_sensor or T_sensor_imu
   auto T_imu_sensor = std::make_shared<confusion::Pose<double>>();
-  T_imu_sensor->trans(0) = config.get<double>(settings_key + ".px");
-  T_imu_sensor->trans(1) = config.get<double>(settings_key + ".py");
-  T_imu_sensor->trans(2) = config.get<double>(settings_key + ".pz");
-  T_imu_sensor->rot.w() = config.get<double>(settings_key + ".qw");
-  T_imu_sensor->rot.x() = config.get<double>(settings_key + ".qx");
-  T_imu_sensor->rot.y() = config.get<double>(settings_key + ".qy");
-  T_imu_sensor->rot.z() = config.get<double>(settings_key + ".qz");
-  T_imu_sensor->rot.normalize();
+  std::string settings_key = "T_imu_" + frame;
+  boost::optional<double> tx_imu_sensor = config.get_optional<double>(settings_key + ".px");
+  if (tx_imu_sensor) {
+    std::cout << "Found " << settings_key << std::endl;
+    T_imu_sensor->trans(0) = config.get<double>(settings_key + ".px");
+    T_imu_sensor->trans(1) = config.get<double>(settings_key + ".py");
+    T_imu_sensor->trans(2) = config.get<double>(settings_key + ".pz");
+    T_imu_sensor->rot.w() = config.get<double>(settings_key + ".qw");
+    T_imu_sensor->rot.x() = config.get<double>(settings_key + ".qx");
+    T_imu_sensor->rot.y() = config.get<double>(settings_key + ".qy");
+    T_imu_sensor->rot.z() = config.get<double>(settings_key + ".qz");
+    T_imu_sensor->rot.normalize();
+  }
+  else {
+    std::string settings_key_inv = "T_" + frame + "_imu";
+    boost::optional<double> tx_sensor_imu = config.get_optional<double>(settings_key_inv + ".px");
+    if (tx_sensor_imu) {
+      std::cout << "Found " << settings_key_inv << std::endl;
+      confusion::Pose<double> T_sensor_imu;
+      T_sensor_imu.trans(0) = config.get<double>(settings_key_inv + ".px");
+      T_sensor_imu.trans(1) = config.get<double>(settings_key_inv + ".py");
+      T_sensor_imu.trans(2) = config.get<double>(settings_key_inv + ".pz");
+      T_sensor_imu.rot.w() = config.get<double>(settings_key_inv + ".qw");
+      T_sensor_imu.rot.x() = config.get<double>(settings_key_inv + ".qx");
+      T_sensor_imu.rot.y() = config.get<double>(settings_key_inv + ".qy");
+      T_sensor_imu.rot.z() = config.get<double>(settings_key_inv + ".qz");
+      T_sensor_imu.rot.normalize();
+
+      *T_imu_sensor = T_sensor_imu.inverse();
+    }
+    else {
+      std::cout << "ERROR: Neither " << settings_key << " nor " << settings_key_inv <<
+          " are specified in the config file for sensor " << frame << std::endl;
+      abort();
+    }
+  }
+  T_imu_sensor->print(settings_key);
   sensorFrameOffsets_[frame] = T_imu_sensor;
 
   // scale defaults to 1
