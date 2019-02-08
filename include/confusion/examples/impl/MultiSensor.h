@@ -90,30 +90,25 @@ MultiSensor<StateType>::MultiSensor(ros::NodeHandle &node)
 
   // Initialize external posemeas sources and subscribers.
   for (auto &child : pt.get_child("external_pose_meas")) {
-    std::string sensor_frame = child.second.get<std::string>("frame");
     std::string sensor_name = child.first.data();
-    std::cout << "frame " << sensor_frame << std::endl;
-    initializeSensorframeOffset(sensor_name, sensor_frame);
+    initializeSensorframeOffset(sensor_name);
 
     // Check for msg types and initialize subscribers.
     std::string msg_type = child.second.get<std::string>("msg_type");
     if (msg_type == "geometry_msgs::TransformStamped") {
       subsExternalPoseMeas_.push_back(
-          node_.subscribe(child.second.get<std::string>("ros_topic"),
-                                      10, &MultiSensor < StateType
-                                          > ::externalPoseMeasTFStampedCallback,
-                                      this,ros::TransportHints().tcpNoDelay()));
+          node_.subscribe(child.second.get<std::string>("ros_topic"), 10,
+                          &MultiSensor<StateType>::externalPoseMeasTFStampedCallback, this,
+                          ros::TransportHints().tcpNoDelay()));
     } else if (msg_type == "nav_msgs::Odometry") {
       subsExternalPoseMeas_.push_back(
           node_.subscribe(child.second.get<std::string>("ros_topic"), 10,
-                          &MultiSensor < StateType
-                              > ::externalPoseMeasOdomCallback, this,
+                          &MultiSensor<StateType>::externalPoseMeasOdomCallback, this,
                           ros::TransportHints().tcpNoDelay()));
     } else if (msg_type == "OdomWithState") {
       subsExternalPoseMeas_.push_back(
           node_.subscribe(child.second.get<std::string>("ros_topic"), 10,
-                          &MultiSensor < StateType
-                              > ::externalPoseMeasOdomWithStateCallback, this,
+                          &MultiSensor<StateType>::externalPoseMeasOdomWithStateCallback, this,
                           ros::TransportHints().tcpNoDelay()));
     } else {
       std::cerr << " unknown message type: " << msg_type;
@@ -155,9 +150,10 @@ template <typename StateType>
 MultiSensor<StateType>::~MultiSensor() {}
 
 template <typename StateType>
-void MultiSensor<StateType>::initializeSensorframeOffset(std::string sensor_name, std::string frame) {
+void MultiSensor<StateType>::initializeSensorframeOffset(std::string sensor_name) {
   // get the configuration subtree of this sensorframe
   boost::property_tree::ptree config = pt.get_child("external_pose_meas." + sensor_name);
+  std::string frame = config.get<std::string>("frame");
 
   // create pose for initial offset
   std::string settings_key = "T_imu_" + frame;
@@ -174,7 +170,7 @@ void MultiSensor<StateType>::initializeSensorframeOffset(std::string sensor_name
 
   // scale defaults to 1
   auto scale = std::make_shared<double>(config.get<double>("scale", 1.0));
-  sensorPoseMeasScales_[sensorname] = scale;
+  sensorPoseMeasScales_[frame] = scale;
 
   auto pose_meas_config = std::make_shared<confusion::PoseMeasConfig>();
   pose_meas_config->w_trans = 1.0 / config.get<double>("pose_meas_trans_stddev");
@@ -217,9 +213,10 @@ void MultiSensor<StateType>::initializeSensorframeOffset(std::string sensor_name
   // Optimisation of Scale
   if (config.get<bool>("optimize_scale", false)) {
     conFusor_.addStaticParameter(
-        confusion::Parameter(scale.get(), 1, "scale_" + sensorname, false));
+        confusion::Parameter(scale.get(), 1, "scale_" + sensor_name, false));
   } else {
-    conFusor_.addStaticParameter(confusion::Parameter(scale.get(), 1, "scale_" + sensorname, true));
+    conFusor_.addStaticParameter(
+        confusion::Parameter(scale.get(), 1, "scale_" + sensor_name, true));
   }
 };
 
@@ -305,24 +302,24 @@ void MultiSensor<StateType>::imuCallback(const sensor_msgs::Imu::ConstPtr &imuMs
 #endif
 }
 
-template<typename StateType>
+template <typename StateType>
 void MultiSensor<StateType>::externalPoseMeasTFStampedCallback(
     const geometry_msgs::TransformStampedPtr &msg) {
   externalPoseMeasCallback(msg);
 }
 
-template<typename StateType>
+template <typename StateType>
 void MultiSensor<StateType>::externalPoseMeasOdomCallback(const nav_msgs::OdometryPtr &msg) {
   externalPoseMeasCallback(msg);
 }
 
-template<typename StateType>
+template <typename StateType>
 void MultiSensor<StateType>::externalPoseMeasOdomWithStateCallback(const OdomWithStatePtr &msg) {
   externalPoseMeasCallback(msg);
 }
 
-template<typename StateType>
-template<typename MsgType>
+template <typename StateType>
+template <typename MsgType>
 void MultiSensor<StateType>::externalPoseMeasCallback(const MsgType &msg) {
   if (firstMeasurement_) {
     t_epoch_ = msg->header.stamp.toSec();
