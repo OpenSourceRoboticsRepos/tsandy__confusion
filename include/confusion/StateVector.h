@@ -63,8 +63,8 @@ public:
 	 * @param index Position at which the new state should be added (e.g. to add a state between the states at indices 2 and 3, set this to 3)
 	 */
 	void insertState(const std::shared_ptr<State>& newState, size_t index) {
-	  if (index == 0 || index == states_.size()-1) {
-	    std::cout << "WARNING: StateVector::insertState requested for a position not indise of the current batch. Will not insert the state." << std::endl;
+	  if (index == 0 || index >= states_.size()) {
+	    std::cout << "WARNING: StateVector::insertState requested for a position not inside of the current batch. Will not insert the state." << std::endl;
 	    return;
 	  }
 
