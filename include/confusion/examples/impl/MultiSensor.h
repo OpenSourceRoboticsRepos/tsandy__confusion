@@ -117,8 +117,8 @@ MultiSensor<StateType>::MultiSensor(ros::NodeHandle &node)
 
   // TODO (Hermann) Do we need this callback with external measurements?
   // TODO (Hermann) Why does this take a bool previous newTagMeasReady_?
-  // auto callbackPtr = std::make_shared<confusion::SolverOverrunCallback>(false);
-  // conFusor_.setIterationCallback(callbackPtr);
+   auto callbackPtr = std::make_shared<confusion::SolverOverrunCallback>(newUpdateMeasReady_);
+   conFusor_.setIterationCallback(callbackPtr);
 
   // Set up publishers and subscribers
   pubStates_ = node_.advertise<geometry_msgs::PoseArray>("/states", 10);
@@ -342,21 +342,12 @@ void MultiSensor<StateType>::externalPoseMeasCallback(const MsgType &msg) {
     return;
   }
 
-  // todo Temp for debugging
-  confusion::Pose<double> T_w_wa;
   confusion::Pose<double> T_wa_ba_meas = confusion::getPoseFromMsg(msg);
-  try {
-    T_w_wa = *referenceFrameOffsets_.at("/map");
-
-    confusion::Pose<double> T_w_i_meas = T_w_wa * T_wa_ba_meas * (*sensorOffsetPtr).inverse();
-    pubRawImuPose_.publish(getMsg(T_w_i_meas, "/world"));
-  } catch (...) {
-    std::cerr << "ERROR: Could not find a referenceFrameOffset for '/map'" << std::endl;
-  }
 
   conFusor_.addUpdateMeasurement(
       std::make_shared<confusion::PoseMeas>(t, msg->header.frame_id, *sensorOffsetPtr, T_wa_ba_meas,
                                             *poseMeasConfigPtr, scalePtr.get(), POSEMEAS));
+  newUpdateMeasReady_ = true;
 
   // todo Temp for debugging
   pubLidarPose_.publish(getMsg(T_wa_ba_meas, "/world"));
@@ -386,8 +377,7 @@ void MultiSensor<StateType>::runEstimator() {
       continue;  // No new states or measurements added, so wait for more
                  // measurements
     }
-
-    std::cout << __LINE__ << __FILE__ << std::endl;
+    newUpdateMeasReady_ = false;
 
     if (conFusor_.numStates() > batchSize_) {
       if (conFusor_.numStates() - batchSize_ > 1)
@@ -417,7 +407,7 @@ void MultiSensor<StateType>::runEstimator() {
     }
 
     conFusor_.optimize();
-    conFusor_.verbosePrint();
+    conFusor_.briefPrint();
 
     // confusion::Pose<double> T_w_lidar;
     // try {
@@ -448,8 +438,7 @@ void MultiSensor<StateType>::runEstimator() {
     // std::cout << "Estimate delayed from latest IMU measurement by " <<
     // t_imu_latest_-conFusor_.stateVector_.back()->t() << " sec. Solver time: "
     // << t_iter << " sec" << std::endl;
-    //    std::cout << "MultiSensor run took " << t_iter << " sec\n" <<
-    //    std::endl;
+    std::cout << "MultiSensor run took " << t_iter << " sec\n" << std::endl;
 
     if (t_iter > 0.15)
       std::cout << "Long estimator iteration. It took " << t_iter << " sec" << std::endl;

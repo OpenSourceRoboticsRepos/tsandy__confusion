@@ -150,6 +150,7 @@ class MultiSensor {
   bool run_ = true;
   bool runEstimatorLoopDone_ = false;
   int stateToDropIndex_ = -1;  //-1 means that we shouldn't drop a state
+  bool newUpdateMeasReady_ = false;
 
   confusion::ImuPropagator imuPropagator_;
   double t_imu_latest_ = 0.0;
