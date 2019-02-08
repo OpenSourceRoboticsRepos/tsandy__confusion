@@ -120,6 +120,7 @@ class MultiSensor {
   std::map<std::string, std::shared_ptr<confusion::Pose<double>>> referenceFrameOffsets_;
   // Vector of offsets from the IMU to other sensor frames
   std::map<std::string, std::shared_ptr<confusion::Pose<double>>> sensorFrameOffsets_;
+  std::map<std::string, std::shared_ptr<double>> sensorPoseMeasScales_;
   std::map<std::string, std::shared_ptr<confusion::PoseMeasConfig>> sensorPoseMeasConfigs_;
 
   // Offsets to an external tracking system

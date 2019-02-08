@@ -166,6 +166,10 @@ void MultiSensor<StateType>::initializeSensorframeOffset(std::string sensorname)
   T_imu_sensor->rot.normalize();
   sensorFrameOffsets_[sensorname] = T_imu_sensor;
 
+  // scale defaults to 1
+  auto scale = std::make_shared<double>(config.get<double>("scale", 1.0));
+  sensorPoseMeasScales_[sensorname] = scale;
+
   auto pose_meas_config = std::make_shared<confusion::PoseMeasConfig>();
   pose_meas_config->w_trans = 1.0 / config.get<double>("pose_meas_trans_stddev");
   pose_meas_config->w_rot = 1.0 / config.get<double>("pose_meas_rot_stddev");
@@ -202,6 +206,14 @@ void MultiSensor<StateType>::initializeSensorframeOffset(std::string sensorname)
     conFusor_.addStaticParameter(confusion::Parameter(T_imu_sensor->rot.coeffs().data(), 4,
                                                       "q_imu_" + sensorname, true,
                                                       std::make_shared<confusion::QuatParam>()));
+  }
+
+  // Optimisation of Scale
+  if (config.get<bool>("optimize_scale", false)) {
+    conFusor_.addStaticParameter(
+        confusion::Parameter(scale.get(), 1, "scale_" + sensorname, false));
+  } else {
+    conFusor_.addStaticParameter(confusion::Parameter(scale.get(), 1, "scale_" + sensorname, true));
   }
 };
 
@@ -316,9 +328,11 @@ void MultiSensor<StateType>::externalPoseMeasCallback(const MsgType &msg) {
   // Get the sensor configuration
   std::shared_ptr<confusion::Pose<double>> sensorOffsetPtr;
   std::shared_ptr<confusion::PoseMeasConfig> poseMeasConfigPtr;
+  std::shared_ptr<double> scalePtr;
   try {
     sensorOffsetPtr = sensorFrameOffsets_[msg->child_frame_id];
     poseMeasConfigPtr = sensorPoseMeasConfigs_[msg->child_frame_id];
+    scalePtr = sensorPoseMeasScales_[msg->child_frame_id];
   } catch (const std::out_of_range &oor) {
     // todo Add new sensor offsets here dynamically?
     std::cerr << "ERROR: PoseMeas received with uninitialized sensor frame "
@@ -339,8 +353,9 @@ void MultiSensor<StateType>::externalPoseMeasCallback(const MsgType &msg) {
     std::cerr << "ERROR: Could not find a referenceFrameOffset for '/map'" << std::endl;
   }
 
-  conFusor_.addUpdateMeasurement(std::make_shared<confusion::PoseMeas>(
-      t, msg->header.frame_id, *sensorOffsetPtr, T_wa_ba_meas, *poseMeasConfigPtr, POSEMEAS));
+  conFusor_.addUpdateMeasurement(
+      std::make_shared<confusion::PoseMeas>(t, msg->header.frame_id, *sensorOffsetPtr, T_wa_ba_meas,
+                                            *poseMeasConfigPtr, scalePtr.get(), POSEMEAS));
 
   // todo Temp for debugging
   pubLidarPose_.publish(getMsg(T_wa_ba_meas, "/world"));
