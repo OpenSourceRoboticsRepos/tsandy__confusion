@@ -213,7 +213,7 @@ class ImuState : public confusion::State {
         }
       }
       else {
-        //Get the IMU measurement closest to the first state instance
+        //Get the IMU mesetInitialConstraintWeightingasurement closest to the first state instance
         int index = 0;
         while (index < processMeasBuffer[IMU].size() - 1
             && processMeasBuffer[IMU][index + 1]->t() <= updateMeasBuffer[POSEMEAS].front()->t())

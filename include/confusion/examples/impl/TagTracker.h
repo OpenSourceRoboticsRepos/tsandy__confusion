@@ -570,7 +570,7 @@ void TagTracker<StateType>::runEstimator() {
     }
 
     conFusor_.optimize();
-    //conFusor_.briefPrint();
+    conFusor_.briefPrint();
 
     //confusion::Pose<double> T_w_lidar;
     //try {
