@@ -372,14 +372,17 @@ void TagTracker<StateType>::imuCallback(const sensor_msgs::Imu::ConstPtr &imuMsg
     }
   }
 
-  //Publish tfs here to keep them up to date
+  //Publish tfs here to keep them up to date for ICP
   //todo Is this really needed?
   confusion::Pose<double> T_imu_lidar;
+  confusion::Pose<double> T_world_map;
   {
     std::lock_guard<std::mutex> lg(estimateMutex_);
     T_imu_lidar = _T_imu_lidar_;
+    T_world_map = _T_world_map_;
   }
   tfBroadcaster_.sendTransform(tf::StampedTransform(getTfMsg(T_imu_lidar), ros::Time::now(), "imu", "lidar"));
+  tfBroadcaster_.sendTransform(tf::StampedTransform(getTfMsg(T_world_map), ros::Time::now(), "world", "/map"));
 
 #ifdef SYNC_DEBUG
 	std::cout << "Imu meas received with stamp " << t_imu_source << std::endl;
@@ -863,17 +866,38 @@ void TagTracker<StateType>::publish(std::shared_ptr<confusion::State> statePtr, 
   //Publish tfs for all active sensor and reference frames
   //todo Only supports one sensor offset for now
   ros::Time t_tf = ros::Time::now();
-  auto &T_imu_lidar_ptr = sensorFrameOffsets_["lidar"];
-  tfBroadcaster_.sendTransform(tf::StampedTransform(getTfMsg(*T_imu_lidar_ptr), t_tf, "imu", "lidar"));
   for (auto &externalReferenceFrame: referenceFrameOffsets_) {
     tfBroadcaster_.sendTransform(tf::StampedTransform(getTfMsg(*externalReferenceFrame.second), t_tf,
                                                       "world", externalReferenceFrame.first));
   }
 
-  //Copy stuff over for publishing from the callbacks
-  {
+  //Copy lidar offsets over for publishing at high rate from the callbacks
+  bool foundOffset = true;
+  std::shared_ptr<confusion::Pose<double>> T_imu_lidar_ptr;
+  try {
+    T_imu_lidar_ptr = sensorFrameOffsets_.at("lidar");
+  }
+  catch(...) {
+    foundOffset = false;
+  }
+  if (foundOffset) {
+    tfBroadcaster_.sendTransform(tf::StampedTransform(getTfMsg(*T_imu_lidar_ptr), t_tf, "imu", "lidar"));
+
     std::lock_guard<std::mutex> lg(estimateMutex_);
     _T_imu_lidar_ = *T_imu_lidar_ptr;
+  }
+
+  foundOffset = true;
+  std::shared_ptr<confusion::Pose<double>> T_world_map_ptr;
+  try {
+    T_world_map_ptr = referenceFrameOffsets_.at("/map");
+  }
+  catch(...) {
+    foundOffset = false;
+  }
+  if (foundOffset) {
+    std::lock_guard<std::mutex> lg(estimateMutex_);
+    _T_world_map_ = *T_world_map_ptr;
   }
 
   publishDerived(statePtr, stateVector);

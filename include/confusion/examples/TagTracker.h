@@ -173,6 +173,7 @@ class TagTracker {
   //For publishing estimate information from the callbacks
   std::mutex estimateMutex_;
   confusion::Pose<double> _T_imu_lidar_;
+  confusion::Pose<double> _T_world_map_;
 };
 
 } //namespace confusion
