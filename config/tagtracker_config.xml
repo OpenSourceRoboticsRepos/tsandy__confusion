@@ -67,17 +67,17 @@ T_imu_lidar {
     px      0.37
     py      0.21
     pz      -0.4
-    qw      0.739833
-    qx      0.672571
-    qy      -0.014870
-    qz      0.008578
+    qw      0.7071
+    qx      0.7071
+    qy      0.0
+    qz      0.0
 }
 
 external_pose_meas_trans_stddev         0.01 ; [m]
 external_pose_meas_rot_stddev           0.005 ; [rad]
 t_imu_lidar_init_stddev                  0.1 ; [m]
-q_imu_lidar_init_stddev                  1.0 ; [rad]
+q_imu_lidar_init_stddev                  0.001 ; [rad]
 optimize_t_imu_lidar                     false
 optimize_q_imu_lidar                     true
-lidar_use_loss_function                  true
+lidar_use_loss_function                  false
 lidar_loss_coefficient                   0.2
