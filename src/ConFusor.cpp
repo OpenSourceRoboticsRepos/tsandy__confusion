@@ -466,6 +466,9 @@ int ConFusor::buildPriorProblem(size_t numStatesToMarginalize, std::vector<doubl
 
 
 void ConFusor::marginalizeFrontStates(int numStatesToMarginalize, StateVector* statesOut) {
+  if (numStatesToMarginalize <= 0)
+    return;
+
 	if (!problem_) {
 		std::cout << "ERROR: There no previous problem available for marginalization. You must optimize before marginalizing." << std::endl;
 		return;
