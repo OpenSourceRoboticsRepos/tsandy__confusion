@@ -31,9 +31,7 @@ Logger::Logger(const std::string &fName, const State &firstState) : file_(fName)
 }
 
 Logger::~Logger() {
-  std::cout << "<<<<<<<<<<<<<<<<<<<<closing logger file" << std::endl;
   file_.close();
-  std::cout << "<<<<<<<<<<<<<<<<<<<<closed logger file" << std::endl;
 }
 
 void Logger::writeBatch(StateVector stateVector) {

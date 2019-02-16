@@ -262,7 +262,7 @@ void ConFusor::verbosePrint() {
 }
 
 void ConFusor::briefPrint() {
-	std::cout << summary_.BriefReport() << "\n";
+//	std::cout << summary_.BriefReport() << "\n";
 	std::cout << "ConFusor took " << summary_.num_successful_steps << " of " <<
 			summary_.num_unsuccessful_steps+summary_.num_successful_steps <<
 			" successful steps. Final cost: " << summary_.final_cost << std::endl;
@@ -296,7 +296,7 @@ void ConFusor::getResiduals(Eigen::VectorXd& priorResidual,
 	for (int i=0; i<stateVector_.size(); ++i) {
 		for (int j=0; j<stateVector_[i]->numUpdateSensors_; ++j) {
 			for (int k=0; k<stateVector_[i]->updateMeasurements_[j].size(); ++k) {
-			  if (stateVector_[i]->updateMeasurements_[j][k]->initialized()) {
+			  if (stateVector_[i]->updateMeasurements_[j][k]->initialized() && stateVector_[i]->updateMeasurements_[j][k]->isEnabled()) {
                 Eigen::VectorXd updateResidual(stateVector_[i]->updateMeasurements_[j][k]->residualDimension() + 2);
                 updateResidual(0) = stateVector_[i]->t_;
                 updateResidual(1) = (double) j;
@@ -311,7 +311,7 @@ void ConFusor::getResiduals(Eigen::VectorXd& priorResidual,
 
 		if (i < stateVector_.size()-1) {
 			for (int j=0; j<stateVector_[i]->numProcessSensors_; ++j) {
-				if (stateVector_[i]->processChains_[j]->initialized()) {
+				if (stateVector_[i]->processChains_[j]->initialized() && stateVector_[i]->processChains_[j]->isEnabled()) {
 					Eigen::VectorXd processResidual(stateVector_[i]->processChains_[j]->residualDimension()+2);
 					processResidual(0) = stateVector_[i]->t_;
 					processResidual(1) = (double)j;
