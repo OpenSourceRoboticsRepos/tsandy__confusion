@@ -291,7 +291,7 @@ private:
 				//Move the state index at or before the update measurement. Drop the measurement if it is too old.
 				if (stateVector.states_[stateVector.updateMeasStateIndex[i]]->t() > updateMeasBuffer_[i].front()->t()) {
 					if (stateVector.states_.front()->t() > updateMeasBuffer_[i].front()->t()) {
-						std::cout << "Update measurement is older than the oldest state. Throwing it out. "
+						std::cout << "Update measurement of type " << i << " is older than the oldest state. Throwing it out. "
 								    "t_state=" << stateVector.states_.front()->t() <<
 									"; t_meas=" << updateMeasBuffer_[i].front()->t() << std::endl;
 						removeFrontUpdateMeasurement(i);
