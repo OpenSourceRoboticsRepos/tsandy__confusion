@@ -71,9 +71,9 @@ TagTracker<StateType>::TagTracker(ros::NodeHandle &node) : node_(node),
     //Initialize the first tag, which is either completely fixed or has two rotational degrees of freedom
 #ifdef OPT_GRAVITY
     conFusor_.staticParameters_.addParameter(confusion::Parameter(
-            referenceFrameOffsets_.begin()->second.trans.data(), 3, "t_w_t" + std::to_string(tagVector_.front()->tagId_), true));
+            referenceFrameOffsets_.begin()->second->trans.data(), 3, referenceFrameOffsets_.begin()->first + "_trans", true));
     conFusor_.staticParameters_.addParameter(confusion::Parameter(
-            referenceFrameOffsets_.begin()->second.rot.coeffs().data(), 4, "q_w_t" + std::to_string(tagVector_.front()->tagId_), true,
+            referenceFrameOffsets_.begin()->second->rot.coeffs().data(), 4, referenceFrameOffsets_.begin()->first + "_rot", true,
             std::make_shared<confusion::QuatParam>()));
 #else
     conFusor_.staticParameters_.addParameter(confusion::Parameter(
