@@ -45,11 +45,7 @@ public:
 
 	State(double t, int numProcessSensors, int numUpdateSensors):
 		t_(t), numProcessSensors_(numProcessSensors), numUpdateSensors_(numUpdateSensors),
-		updateMeasurements_(numUpdateSensors), processChains_(numProcessSensors) {
-//	  for (int i=0; i<numUpdateSensors; ++i) {
-//        updateMeasurements_.push_back(std::deque<std::shared_ptr<UpdateMeasurement>>());
-//	  }
-	}
+		updateMeasurements_(numUpdateSensors), processChains_(numProcessSensors) { }
 
 	virtual ~State() { }
 
@@ -201,6 +197,29 @@ protected:
 			const std::vector<std::deque<std::shared_ptr<ProcessMeasurement>>>& processMeasBuffer,
 			const std::vector<std::deque<std::shared_ptr<UpdateMeasurement>>>& updateMeasBuffer,
 			StaticParameterVector& staticParameters) = 0;
+
+	/**
+	 * Create a new state from a single update measurement. This is called in attempt to create new state between two
+	 * existing states when an asynchonous update measurement is receive back in time (e.g. when there are two update
+	 * sensors with different latencies). The process measurements already assigned to the state are used for
+	 * initialization as well.
+	 * @return Return a pointer to the new state. If a new state could not be created,
+	 * return a null pointer.
+	 */
+  std::shared_ptr<State> createNextState(
+      const std::shared_ptr<UpdateMeasurement>& updateMeas,
+      StaticParameterVector& staticParameters) {
+    //Create dummy measurement buffers
+    std::vector<std::deque<std::shared_ptr<UpdateMeasurement>>> updateMeasBuffer(numUpdateSensors_);
+      updateMeasBuffer[updateMeas->measType_].push_back(updateMeas);
+    std::vector<std::deque<std::shared_ptr<ProcessMeasurement>>> processMeasBuffer;
+    for (int i=0; i<numProcessSensors_; ++i) {
+      processMeasBuffer.push_back(processChains_[i]->measurements_);
+    }
+
+    return createNextState(processMeasBuffer, updateMeasBuffer, staticParameters);
+  }
+
 
 
 	const size_t numProcessSensors_; ///< The number of process measurement sensors/models in the sensor fusion problem.
