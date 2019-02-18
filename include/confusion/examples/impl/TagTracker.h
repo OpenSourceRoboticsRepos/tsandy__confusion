@@ -49,7 +49,6 @@ TagTracker<StateType>::TagTracker(ros::NodeHandle &node) : node_(node),
   tagTrackerParameters_.t_c_i_init_stddev = pt.get<double>("tci_init_stddev");
   tagTrackerParameters_.q_c_i_init_stddev = pt.get<double>("qci_init_stddev");
 
-
   //Read the tag map from the text file if desired
   if (pt.get<bool>("getTagMapFromFile")) {
     confusion::Pose<double> T_b_ib;
@@ -183,51 +182,6 @@ TagTracker<StateType>::TagTracker(ros::NodeHandle &node) : node_(node),
                                                       std::make_shared<confusion::QuatParam>()));
   }
 
-  //Initialize lidar/imu offset
-  auto T_imu_lidar_ptr = std::make_shared<confusion::Pose<double>>();
-  T_imu_lidar_ptr->trans(0) = pt.get<double>("T_imu_lidar.px");
-  T_imu_lidar_ptr->trans(1) = pt.get<double>("T_imu_lidar.py");
-  T_imu_lidar_ptr->trans(2) = pt.get<double>("T_imu_lidar.pz");
-  T_imu_lidar_ptr->rot.w() = pt.get<double>("T_imu_lidar.qw");
-  T_imu_lidar_ptr->rot.x() = pt.get<double>("T_imu_lidar.qx");
-  T_imu_lidar_ptr->rot.y() = pt.get<double>("T_imu_lidar.qy");
-  T_imu_lidar_ptr->rot.z() = pt.get<double>("T_imu_lidar.qz");
-  sensorFrameOffsets_["lidar"] = T_imu_lidar_ptr;
-
-  lidarPoseMeasConfig_.w_trans = 1.0 / pt.get<double>("external_pose_meas_trans_stddev");
-  lidarPoseMeasConfig_.w_rot = 1.0 / pt.get<double>("external_pose_meas_rot_stddev");
-  lidarPoseMeasConfig_.sensorOffset_trans_init_stddev = pt.get<double>("t_imu_lidar_init_stddev");
-  lidarPoseMeasConfig_.sensorOffset_rot_init_stddev = pt.get<double>("q_imu_lidar_init_stddev");
-  lidarPoseMeasConfig_.useLossFunction = pt.get<bool>("lidar_use_loss_function");
-  lidarPoseMeasConfig_.lossCoefficient = pt.get<double>("lidar_loss_coefficient");
-
-  if (pt.get<bool>("optimize_t_imu_lidar")) {
-    Eigen::MatrixXd t_imu_lidar_initialWeighting(3, 3);
-    t_imu_lidar_initialWeighting.setIdentity();
-    t_imu_lidar_initialWeighting /= lidarPoseMeasConfig_.sensorOffset_trans_init_stddev;
-    confusion::Parameter tParam(T_imu_lidar_ptr->trans.data(), 3, "t_imu_lidar");
-    tParam.setInitialConstraintWeighting(t_imu_lidar_initialWeighting);
-    conFusor_.addStaticParameter(tParam);
-  } else {
-    conFusor_.addStaticParameter(confusion::Parameter(T_imu_lidar_ptr->trans.data(), 3, "T_imu_lidar", true));
-  }
-
-  if (pt.get<bool>("optimize_q_imu_lidar")) {
-    Eigen::MatrixXd q_imu_lidar_initialWeighting(3, 3);
-    q_imu_lidar_initialWeighting.setIdentity();
-    q_imu_lidar_initialWeighting /= lidarPoseMeasConfig_.sensorOffset_rot_init_stddev;
-    confusion::Parameter
-        qParam(T_imu_lidar_ptr->rot.coeffs().data(), 4, "q_imu_lidar", std::make_shared<confusion::QuatParam>());
-    qParam.setInitialConstraintWeighting(q_imu_lidar_initialWeighting);
-    conFusor_.addStaticParameter(qParam);
-  } else {
-    conFusor_.addStaticParameter(confusion::Parameter(T_imu_lidar_ptr->rot.coeffs().data(),
-                                                      4,
-                                                      "q_imu_lidar",
-                                                      true,
-                                                      std::make_shared<confusion::QuatParam>()));
-  }
-
   //Set up publishers and subscribers
   auto callbackPtr = std::make_shared<confusion::SolverOverrunCallback>(newTagMeasReady_);
   conFusor_.setIterationCallback(callbackPtr);
@@ -241,10 +195,6 @@ TagTracker<StateType>::TagTracker(ros::NodeHandle &node) : node_(node),
   pubRtPose_ = node_.advertise<geometry_msgs::PoseStamped>("/T_w_ie_rt", 10);
   pubTagArray_ = node_.advertise<confusion::TagArray>("/tags", 10);
 
-  //todo Temp for debugging
-  pubLidarPose_ = node_.advertise<geometry_msgs::PoseStamped>("/lidarPoseRaw", 10);
-  pubRawImuPose_ = node_.advertise<geometry_msgs::PoseStamped>("/imuPoseRaw", 10);
-
   //Start listening for the camera info message
   subCameraCalibration_ = node_.subscribe(pt.get<std::string>("camera_calibration_topic"), 10,
                                           &TagTracker<StateType>::camCalCallback, this);
@@ -254,11 +204,6 @@ TagTracker<StateType>::TagTracker(ros::NodeHandle &node) : node_(node),
   //Start listening for measurements
   subImu_ = node_.subscribe(pt.get<std::string>("imu_topic"), 1000, &TagTracker<StateType>::imuCallback,
                             this, ros::TransportHints().tcpNoDelay());
-  subExternalPoseMeas_ = node_.subscribe(pt.get<std::string>("external_pose_meas_topic"),
-                                         10,
-                                         &TagTracker<StateType>::externalPoseMeasCallback,
-                                         this,
-                                         ros::TransportHints().tcpNoDelay());
 
   //Start the estimator
   estimatorThread_ = std::thread(&TagTracker<StateType>::runEstimator, this);
@@ -372,18 +317,6 @@ void TagTracker<StateType>::imuCallback(const sensor_msgs::Imu::ConstPtr &imuMsg
     }
   }
 
-  //Publish tfs here to keep them up to date for ICP
-  //todo Is this really needed?
-  confusion::Pose<double> T_imu_lidar;
-  confusion::Pose<double> T_world_map;
-  {
-    std::lock_guard<std::mutex> lg(estimateMutex_);
-    T_imu_lidar = _T_imu_lidar_;
-    T_world_map = _T_world_map_;
-  }
-  tfBroadcaster_.sendTransform(tf::StampedTransform(getTfMsg(T_imu_lidar), ros::Time::now(), "imu", "lidar"));
-  tfBroadcaster_.sendTransform(tf::StampedTransform(getTfMsg(T_world_map), ros::Time::now(), "world", "/map"));
-
 #ifdef SYNC_DEBUG
 	std::cout << "Imu meas received with stamp " << t_imu_source << std::endl;
 #endif
@@ -474,60 +407,6 @@ void TagTracker<StateType>::imageCallback(const sensor_msgs::ImageConstPtr &msg)
     //Process the tag detections
     processTagDetections(msg->header.stamp.toSec(), tagDetections);
   }
-}
-
-template <typename StateType>
-void TagTracker<StateType>::externalPoseMeasCallback(const geometry_msgs::TransformStampedPtr &msg) {
-
-  if (firstMeasurement_) {
-    t_epoch_ = msg->header.stamp.toSec();
-    firstMeasurement_ = false;
-  }
-
-  double t = msg->header.stamp.toSec() - t_epoch_;
-
-  //Get the sensor frame offset pose
-  std::shared_ptr<confusion::Pose<double>> sensorOffsetPtr;
-  try {
-    sensorOffsetPtr = sensorFrameOffsets_[msg->child_frame_id];
-  }
-  catch (const std::out_of_range &oor) {
-    //todo Add new sensor offsets here dynamically?
-    std::cerr << "ERROR: PoseMeas received with uninitialized sensor frame offset. Throwing out the tag measurements."
-              << std::endl;
-    return;
-  }
-
-  //todo Temp for debugging
-  confusion::Pose<double> T_w_wa;
-  confusion::Pose<double> T_wa_ba_meas = confusion::getPoseFromMsg(msg->transform);
-  try {
-    T_w_wa = *referenceFrameOffsets_.at("/map");
-
-    confusion::Pose<double> T_w_i_meas = T_w_wa * T_wa_ba_meas * (*sensorOffsetPtr).inverse();
-    pubRawImuPose_.publish(getMsg(T_w_i_meas,"/world"));
-  }
-  catch (...) { }
-
-  if (msg->child_frame_id == "lidar")
-    conFusor_.addUpdateMeasurement(std::make_shared<confusion::PoseMeas>(
-        t, msg->header.frame_id, *sensorOffsetPtr,
-        T_wa_ba_meas,
-        lidarPoseMeasConfig_, POSEMEAS));
-  else if (msg->child_frame_id == "hal")
-    conFusor_.addUpdateMeasurement(std::make_shared<confusion::PoseMeas>(
-        t, msg->header.frame_id, *sensorOffsetPtr,
-        T_wa_ba_meas,
-        halPoseMeasConfig_, POSEMEAS));
-
-  //todo Temp for debugging
-  pubLidarPose_.publish(getMsg(T_wa_ba_meas,"/world"));
-
-
-#ifdef SYNC_DEBUG
-  std::cout << "PoesMeas received with stamp " << t <<
-    " from frame " << msg->header.frame_id << " to frame " << msg->child_frame_id  << ". delayed vs IMU measurements by " << t_imu_latest_ - t << " sec" << std::endl;
-#endif
 }
 
 template <typename StateType>
@@ -626,18 +505,18 @@ void TagTracker<StateType>::runEstimator() {
       //std::cout << std::endl;
 
       //todo Temp Additionally log the lidar update
-      if (!conFusor_.stateVector_.back()->updateMeasurements_[POSEMEAS].empty()) {
-        auto lidarMeas =
-            std::dynamic_pointer_cast<PoseMeas>(conFusor_.stateVector_.back()->updateMeasurements_[POSEMEAS].front());
-
-        if (lidarMeas) {
-          confusion::Pose<double> T_w_i_meas = lidarMeas->getMeasuredImuPose();
-          Eigen::VectorXd lidarMeasData(8);
-          lidarMeasData << lidarMeas->t(), T_w_i_meas.trans(0), T_w_i_meas.trans(1),T_w_i_meas.trans(2),
-              T_w_i_meas.rot.x(), T_w_i_meas.rot.y(), T_w_i_meas.rot.z(), T_w_i_meas.rot.w();
-          logger_->writeUserDataVector(lidarMeasData);
-        }
-      }
+//      if (!conFusor_.stateVector_.back()->updateMeasurements_[POSEMEAS].empty()) {
+//        auto lidarMeas =
+//            std::dynamic_pointer_cast<PoseMeas>(conFusor_.stateVector_.back()->updateMeasurements_[POSEMEAS].front());
+//
+//        if (lidarMeas) {
+//          confusion::Pose<double> T_w_i_meas = lidarMeas->getMeasuredImuPose();
+//          Eigen::VectorXd lidarMeasData(8);
+//          lidarMeasData << lidarMeas->t(), T_w_i_meas.trans(0), T_w_i_meas.trans(1),T_w_i_meas.trans(2),
+//              T_w_i_meas.rot.x(), T_w_i_meas.rot.y(), T_w_i_meas.rot.z(), T_w_i_meas.rot.w();
+//          logger_->writeUserDataVector(lidarMeasData);
+//        }
+//      }
     }
 
     loop_rate.sleep();
@@ -869,35 +748,6 @@ void TagTracker<StateType>::publish(std::shared_ptr<confusion::State> statePtr, 
   for (auto &externalReferenceFrame: referenceFrameOffsets_) {
     tfBroadcaster_.sendTransform(tf::StampedTransform(getTfMsg(*externalReferenceFrame.second), t_tf,
                                                       "world", externalReferenceFrame.first));
-  }
-
-  //Copy lidar offsets over for publishing at high rate from the callbacks
-  bool foundOffset = true;
-  std::shared_ptr<confusion::Pose<double>> T_imu_lidar_ptr;
-  try {
-    T_imu_lidar_ptr = sensorFrameOffsets_.at("lidar");
-  }
-  catch(...) {
-    foundOffset = false;
-  }
-  if (foundOffset) {
-    tfBroadcaster_.sendTransform(tf::StampedTransform(getTfMsg(*T_imu_lidar_ptr), t_tf, "imu", "lidar"));
-
-    std::lock_guard<std::mutex> lg(estimateMutex_);
-    _T_imu_lidar_ = *T_imu_lidar_ptr;
-  }
-
-  foundOffset = true;
-  std::shared_ptr<confusion::Pose<double>> T_world_map_ptr;
-  try {
-    T_world_map_ptr = referenceFrameOffsets_.at("/map");
-  }
-  catch(...) {
-    foundOffset = false;
-  }
-  if (foundOffset) {
-    std::lock_guard<std::mutex> lg(estimateMutex_);
-    _T_world_map_ = *T_world_map_ptr;
   }
 
   publishDerived(statePtr, stateVector);

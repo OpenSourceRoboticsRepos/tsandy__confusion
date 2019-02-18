@@ -76,8 +76,6 @@ class TagTracker {
 
   void imageCallback(const sensor_msgs::ImageConstPtr &msg);
 
-  void externalPoseMeasCallback(const geometry_msgs::TransformStampedPtr &msg);
-
   void triggerBatchCalCallback(const std_msgs::Bool &msg);
 
   virtual void runEstimator();
@@ -100,7 +98,6 @@ class TagTracker {
   ros::Subscriber subTagArray_;
   ros::Subscriber subCameraCalibration_;
   ros::Subscriber subTriggerBatch_;
-  ros::Subscriber subExternalPoseMeas_;
 
   image_transport::Publisher imagePub_;
   image_transport::Publisher tagImagePub_;
@@ -111,8 +108,6 @@ class TagTracker {
   ros::Publisher pubPose_;
   ros::Publisher pubRtPose_;
   ros::Publisher pubTagArray_;
-  ros::Publisher pubLidarPose_;
-  ros::Publisher pubRawImuPose_;
   tf::TransformBroadcaster tfBroadcaster_;
 
   std::thread estimatorThread_;
@@ -123,23 +118,11 @@ class TagTracker {
   TagTrackerParameters tagTrackerParameters_;
 
   Eigen::Vector2d gravity_rot_;
-//  confusion::Pose<double> T_c_i_;
-//  std::vector<std::shared_ptr<confusion::Tag>> tagVector_;
-//  std::map<int, int> tagIdMap_; //<tagId,tagVector index>
 
   std::map<std::string, std::shared_ptr<confusion::Pose<double>>>
       referenceFrameOffsets_; //Vector of offsets from external reference frames to the estimator world frame
   std::map<std::string, std::shared_ptr<confusion::Pose<double>>>
       sensorFrameOffsets_;    //Vector of offsets from the IMU to other sensor frames
-
-  //Offsets to an external tracking system
-  //todo Currently only supports one external tracker and assume there is a prior for this provided in the config. Make this general to support multiple external trackers.
-  confusion::Pose<double> T_w_wa_;
-//  confusion::Pose<double> T_imu_lidar_;
-
-  //todo Make a vector of these and load them dynamically
-  confusion::PoseMeasConfig lidarPoseMeasConfig_;
-  confusion::PoseMeasConfig halPoseMeasConfig_;
 
   bool firstMeasurement_ = true;
   double t_epoch_;
@@ -169,11 +152,6 @@ class TagTracker {
 
   std::string configFile = "/config/tagtracker_config.xml";
   double loop_freq = 100; // [Hz]
-
-  //For publishing estimate information from the callbacks
-  std::mutex estimateMutex_;
-  confusion::Pose<double> _T_imu_lidar_;
-  confusion::Pose<double> _T_world_map_;
 };
 
 } //namespace confusion
