@@ -8,7 +8,6 @@ tagSize				0.231 ; [m]
 camera_topic				/cam/image_rect
 imu_topic					/imu0
 camera_calibration_topic	/cam/camera_info
-external_pose_meas_topic	/icp_pose
 
 ; MHE params
 batchSize 				5
