@@ -57,6 +57,30 @@ public:
 //std::cout << "Created new state at " << newState->t() << std::endl;
 	}
 
+	/**
+	 * Insert a new state in the middle of the current active batch
+	 * @param newState Pointer to the new state
+	 * @param index Position at which the new state should be added (e.g. to add a state between the states at indices 2 and 3, set this to 3)
+	 */
+	void insertState(const std::shared_ptr<State>& newState, size_t index) {
+	  if (index == 0 || index >= states_.size()) {
+	    std::cout << "WARNING: StateVector::insertState requested for a position not inside of the current batch. Will not insert the state." << std::endl;
+	    return;
+	  }
+
+	  states_.insert(states_.begin()+index, newState);
+
+      //We additionally need to shift the measurement assignment indices
+      for (auto& binIndex: updateMeasStateIndex) {
+        if (binIndex > index)
+          ++binIndex;
+      }
+      for (auto& binIndex: processMeasStateIndex) {
+        if (binIndex > index)
+          ++binIndex;
+      }
+	}
+
 	void popState() {
 //std::cout << "Removed state at " << states_.front()->t() << std::endl;
 		states_.pop_front();

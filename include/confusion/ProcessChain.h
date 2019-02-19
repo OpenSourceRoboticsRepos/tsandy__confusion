@@ -164,7 +164,8 @@ public:
 	}
     const bool isEnabled() const { return enable_;}
 
-protected:
+//todo Making this public for WacoPropagator testing
+//protected:
 	/**
 	 * @brief Add the associated cost function to the optimization problem. This
 	 * is called every time the MHE problem is built and solved.
@@ -280,6 +281,8 @@ protected:
 
 		return true;
 	}
+
+ protected:
 
 	/**
 	 * @brief Reset the process chain. This is used when a state is reset after stopping tracking.

@@ -37,13 +37,6 @@ struct TagMeasCalibration {
 	double ftr_init_stddev_;
 };
 
-class Tag {
-public:
-	Tag(int tagId, Pose<double> T_w_t): tagId_(tagId), T_w_t_(T_w_t) { }
-	const int tagId_;
-	Pose<double> T_w_t_;
-	bool initialized_ = false;
-};
 
 class TagMeas;
 
@@ -62,17 +55,20 @@ public:
 
 class TagMeas : public UpdateMeasurement {
 public:
-	TagMeas(double t, const int id, const std::array<std::array<double,2>,4> corners, Pose<double>& T_c_i,
+	TagMeas(double t, const std::string referenceFrameName, confusion::Pose<double> &T_c_i,
+	        const std::array<std::array<double,2>,4> corners,
 			const TagMeasCalibration& tagMeasCalibration, int measurementType = 0, int startingStateParamIndex = 0):
-		UpdateMeasurement(measurementType, t, "Tag", false), tag_(nullptr), id_(id), corners_(corners),
-		T_c_i_(T_c_i), tagMeasCalibration_(tagMeasCalibration), startingStateParamIndex_(startingStateParamIndex) { }
+		UpdateMeasurement(measurementType, t, "Tag", false),
+		referenceFrameName_(referenceFrameName), T_c_i_(T_c_i), corners_(corners),
+		tagMeasCalibration_(tagMeasCalibration),  T_w_ref_ptr_(nullptr),
+		startingStateParamIndex_(startingStateParamIndex) { }
 
-	void assignTag(std::shared_ptr<Tag> tag) {
-		if (tag_) {
-			std::cout << "ERROR: Trying to assign a tag to a TagMeas that already has a tag assigned to it!" << std::endl;
+	void assignExternalReferenceFrame(std::shared_ptr<confusion::Pose<double>> &T_w_tag) {
+		if (T_w_ref_ptr_) {
+			std::cout << "ERROR: Trying to assign an externalReferenceFrame to a TagMeas that already has one assigned to it!" << std::endl;
 			return;
 		}
-		tag_ = tag;
+      T_w_ref_ptr_ = T_w_tag;
 	}
 
 	~TagMeas() { }
@@ -99,12 +95,12 @@ public:
 
 		linkedStaticParameters.push_back(staticParameterVector.getParameter(T_c_i_.trans.data()));
 		linkedStaticParameters.push_back(staticParameterVector.getParameter(T_c_i_.rot.coeffs().data()));
-		linkedStaticParameters.push_back(staticParameterVector.getParameter(tag_->T_w_t_.trans.data()));
-		linkedStaticParameters.push_back(staticParameterVector.getParameter(tag_->T_w_t_.rot.coeffs().data()));
+		linkedStaticParameters.push_back(staticParameterVector.getParameter(T_w_ref_ptr_->trans.data()));
+		linkedStaticParameters.push_back(staticParameterVector.getParameter(T_w_ref_ptr_->rot.coeffs().data()));
 		parameterDataVector.push_back(T_c_i_.trans.data());
 		parameterDataVector.push_back(T_c_i_.rot.coeffs().data());
-		parameterDataVector.push_back(tag_->T_w_t_.trans.data());
-		parameterDataVector.push_back(tag_->T_w_t_.rot.coeffs().data());
+		parameterDataVector.push_back(T_w_ref_ptr_->trans.data());
+		parameterDataVector.push_back(T_w_ref_ptr_->rot.coeffs().data());
 
 		std::unique_ptr<ceres::CostFunction> constFunctionPtr_(new ceres::AutoDiffCostFunction<TagCost, 8, 3, 4, 3, 4, 3, 4>(new TagCost(this)));
 		costFunctionPtr = std::move(constFunctionPtr_);
@@ -124,25 +120,23 @@ public:
 
 	bool checkDerived() {
 		bool res = true;
-		if (!tag_) {
-			std::cout << "ERROR: TagMeas at " << t() << " of type " << measType() << " doesn't have a Tag assigned to it!" << std::endl;
-			res = false;
-		}
-		if (id_ != tag_->tagId_) {
-			std::cout << "Update meas at t=" << t() << " had tag detection id " <<
-					id_ << " but tag id " << tag_->tagId_ << std::endl;
-			res = false;
+		if (!T_w_ref_ptr_) {
+          std::cout << "ERROR: TagMeas at " << t() << " of type " << measType() << " doesn't have an externalReferenceFrame assigned to it!" << std::endl;
+          res = false;
 		}
 		return res;
 	}
 
-	const int id_;
+    const confusion::Pose<double>& T_c_i() const {return T_c_i_;}
+
+
+	const std::string referenceFrameName_;
+    confusion::Pose<double> &T_c_i_;
 	const std::array<std::array<double,2>,4> corners_; //4x2 array of [x,y] image coordinates ordered BOTTOM_LEFT, BOTTOM_RIGHT, TOP_RIGHT, TOP_LEFT
 	const TagMeasCalibration& tagMeasCalibration_;
 //	ceres::CostFunction* pose_cf = nullptr;
 
-	std::shared_ptr<Tag> tag_;
-	Pose<double>& T_c_i_;
+	std::shared_ptr<confusion::Pose<double>> T_w_ref_ptr_;
 
 	const int startingStateParamIndex_; ///< Indicates the index of the state parameters which contains the position of the measured body pose. It is assumed that the orientation is then the next parameter.
 };

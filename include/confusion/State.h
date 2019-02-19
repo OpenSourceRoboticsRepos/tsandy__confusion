@@ -90,6 +90,9 @@ public:
 	const double t() const { return t_; }
 	double t_; ///< Timestamp assigned to the state. todo Should be private but sometimes its nice to update this, e.g. after ImuPropagation
 
+    const size_t numProcessSensors() const { return numProcessSensors_; }
+    const size_t numUpdateSensors() const { return numUpdateSensors_; }
+
 	std::vector<Parameter> parameters_; ///< Holds all of the parameter blocks in the state
 
 	//todo Provide const getters so that these can be protected
@@ -195,6 +198,29 @@ protected:
 			const std::vector<std::deque<std::shared_ptr<UpdateMeasurement>>>& updateMeasBuffer,
 			StaticParameterVector& staticParameters) = 0;
 
+	/**
+	 * Create a new state from a single update measurement. This is called in attempt to create new state between two
+	 * existing states when an asynchonous update measurement is receive back in time (e.g. when there are two update
+	 * sensors with different latencies). The process measurements already assigned to the state are used for
+	 * initialization as well.
+	 * @return Return a pointer to the new state. If a new state could not be created,
+	 * return a null pointer.
+	 */
+  std::shared_ptr<State> createNextState(
+      const std::shared_ptr<UpdateMeasurement>& updateMeas,
+      StaticParameterVector& staticParameters) {
+    //Create dummy measurement buffers
+    std::vector<std::deque<std::shared_ptr<UpdateMeasurement>>> updateMeasBuffer(numUpdateSensors_);
+      updateMeasBuffer[updateMeas->measType_].push_back(updateMeas);
+    std::vector<std::deque<std::shared_ptr<ProcessMeasurement>>> processMeasBuffer;
+    for (int i=0; i<numProcessSensors_; ++i) {
+      processMeasBuffer.push_back(processChains_[i]->measurements_);
+    }
+
+    return createNextState(processMeasBuffer, updateMeasBuffer, staticParameters);
+  }
+
+
 
 	const size_t numProcessSensors_; ///< The number of process measurement sensors/models in the sensor fusion problem.
 	const size_t numUpdateSensors_; ///< The number of update measurement sensors/models in the sensor fusion problem.
@@ -280,7 +306,7 @@ private:
 	 * @param staticParameters The static parameters being optimized.
 	 * 		These are passed so that new static parameters can be added from the
 	 * 		new update measurement (e.g. if a new feature is observed in the latest image).
-	 * @return Return true if the measurement was accepted and added to the state, false otherwise.
+	 * @return Return true if the measurement was accepted and added to the state, false otherwise. If the measurement is not accepted, it will be dropped.
 	 */
 	bool addUpdateMeas(std::shared_ptr<UpdateMeasurement> measPtr,
 			StaticParameterVector& staticParameters) {
