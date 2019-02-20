@@ -256,6 +256,9 @@ public:
 
     ceres::Solver::Options solverOptions_;
 
+    //todo Temp for testing instantaneously setting all prior parameters constant
+  	PriorConstraint priorConstraint_;
+
 private:
 //	void setMarginalizedParams();
 
@@ -272,8 +275,6 @@ private:
 	std::vector<FixedParameter> marginalizedParams_;
 
 	MeasurementManager measurementManager_;
-
-	PriorConstraint priorConstraint_;
 
 	ceres::ResidualBlockId priorResidualId_;
 	Eigen::VectorXd lastPriorError_;

@@ -102,6 +102,8 @@ public:
 	}
 
 	void clearStateParameters() {
+		for (auto& param: statePriorParameters_)
+			param->priorConstraintActive_ = false;
 		statePriorParameters_.clear();
 		statePortionLocalSize_ = 0;
 		priorParameterLocalSize_ = staticPortionLocalSize_;
