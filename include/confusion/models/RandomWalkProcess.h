@@ -17,117 +17,105 @@
 #ifndef INCLUDE_CONFUSION_MODELS_RANDOMWALKPROCESS_H_
 #define INCLUDE_CONFUSION_MODELS_RANDOMWALKPROCESS_H_
 
-#include <vector>
-#include <memory>
+#include <Eigen/Core>
+#include <ceres/ceres.h>
 #include "confusion/ProcessChain.h"
 
 namespace confusion {
 
-
 class RandomWalkProcess;
 
-class RandomWalkProcessCost {
-public:
-	RandomWalkProcessCost(RandomWalkProcess* randomWalkProcess):
-		randomWalkProcess_(randomWalkProcess) { }
+template<size_t GLOBAL_SIZE, size_t LOCAL_SIZE>
+ class RandomWalkProcessCost : public ceres::CostFunction {
+ public:
+  RandomWalkProcessCost(RandomWalkProcess<GLOBAL_SIZE, LOCAL_SIZE> *randomWalkProcess) :
+      randomWalkProcess_(randomWalkProcess) {
+    mutable_parameter_block_sizes()->push_back(GLOBAL_SIZE);
+    set_num_residuals(LOCAL_SIZE);
+  }
 
-	template <typename T>
-	bool operator()(T const* const* parameters, T* residual) const;
+  bool Evaluate(double const* const* x, double* residuals, double** jacobians) const;
 
-	RandomWalkProcess* randomWalkProcess_;
+ private:
+  RandomWalkProcess<GLOBAL_SIZE, LOCAL_SIZE> *randomWalkProcess_;
 };
 
+//todo Could make another version for N many state/static parameters with dynamic cost function size
 
+/**
+ * Random walk process chain, to apply to a single static parameter
+ * @tparam GLOBAL_SIZE Global size of the parameter
+ * @tparam LOCAL_SIZE Local size of the parameter
+ */
+template<size_t GLOBAL_SIZE, size_t LOCAL_SIZE>
 class RandomWalkProcess : public confusion::ProcessChain {
-public:
-	//todo Using dynamic parameter allocation for now because need to use a dynamic cost function type. Need to remove that limitation in confusion.
-	RandomWalkProcess(std::vector<double*> parameterAddresses):
-			confusion::ProcessChain("RWP",true),
-			parameterAddresses_(parameterAddresses) {
-//		for (auto& param: parameterAddresses_)
-//			residualDimension_ += param.localSize();
-	}
+ public:
+  RandomWalkProcess(confusion::Parameter *parameterPtr,const FixedParameter &fixedParameter,
+        const double &processNoise, const double& dt) :
+      confusion::ProcessChain("RWP", false),
+      parameterPtr_(parameterPtr),
+      fixedParameter_(fixedParameter) {
+    w_ = 1.0 / processNoise / sqrt(dt);
+  }
 
-	~RandomWalkProcess() {}
+  ~RandomWalkProcess() {}
 
-	bool createCostFunction(std::vector<confusion::Parameter>& stateParameters,
-			confusion::StaticParameterVector& staticParameterVector,
-			std::unique_ptr<ceres::CostFunction>& costFunctionPtr,
-			std::unique_ptr<ceres::LossFunction>& lossFunctionPtr,
-			std::vector<double*>& parameterDataVector,
-			std::vector<confusion::Parameter*>& linkedStateParameters,
-			std::vector<confusion::Parameter*>& linkedStaticParameters) {
-		std::unique_ptr<ceres::DynamicAutoDiffCostFunction<RandomWalkProcessCost, 10>> constFunctionPtr_(
-				new ceres::DynamicAutoDiffCostFunction<RandomWalkProcessCost, 10>(
-						new RandomWalkProcessCost(this)));
-		constFunctionPtr_->SetNumResiduals(residualDimension_);
+  bool createCostFunction(std::vector<confusion::Parameter> &stateParameters,
+                          confusion::StaticParameterVector &staticParameterVector,
+                          std::unique_ptr<ceres::CostFunction> &costFunctionPtr,
+                          std::unique_ptr<ceres::LossFunction> &lossFunctionPtr,
+                          std::vector<double *> &parameterDataVector,
+                          std::vector<confusion::Parameter *> &linkedStateParameters,
+                          std::vector<confusion::Parameter *> &linkedStaticParameters) {
+    parameterDataVector.push_back(parameterPtr_->data_);
+    linkedStaticParameters.push_back(parameterPtr_);
 
-		//todo Make an easy way to search for the matching
-		linkedStateParameters.push_back(&stateParameters[0]);
-		linkedStateParameters.push_back(&stateParameters[1]);
-		parameterDataVector.push_back(stateParameters[0].data_);
-		parameterDataVector.push_back(stateParameters[1].data_);
-		constFunctionPtr_->AddParameterBlock(3);
-		constFunctionPtr_->AddParameterBlock(4);
+    std::unique_ptr<ceres::CostFunction> costFunctionPtr_(
+        new ceres::AutoDiffCostFunction<RandomWalkProcessCost, GLOBAL_SIZE, LOCAL_SIZE>(
+            new RandomWalkProcessCost<GLOBAL_SIZE, LOCAL_SIZE>(this)));
+    costFunctionPtr = std::move(costFunctionPtr_);
 
-		residualDimension_ = 0;
-		for (int i=0; i<parameterAddresses_.size(); ++i) {
-			//Check if the parameter is a static parameter
-			confusion::Parameter* parameterPtr = staticParameterVector.getParameter(parameterAddresses_[i]);
-			if (parameterPtr) {
-				linkedStaticParameters.push_back(parameterPtr);
-			}
-			else {
-				//It is a state parameter. We need to find it.
-				//todo Make an easy way to locate state parameters like is done with the StaticParametereVector?
-				bool stateParameterFound = false;
-				for (auto& stateParam: stateParameters) {
-					if (stateParam.data_ == parameterAddresses_[i]) {
-						parameterPtr = &stateParam;
-						linkedStateParameters.push_back(&stateParam);
-						stateParameterFound = true;
-					}
-				}
+    lossFunctionPtr.reset();
 
-				if (!stateParameterFound) {
-					std::cout << "ERROR: One of the parameters were not found while building the RandomWalkProcess cost function!" << std::endl;
-					return false;
-				}
-			}
+    return true;
+  }
 
-			residualDimension_ += parameterPtr->localSize();
-			constFunctionPtr_->AddParameterBlock(parameterPtr->globalSize());
-		}
+  int residualDimension() { return (int)LOCAL_SIZE; }
 
-		costFunctionPtr = std::move(constFunctionPtr_);
-
-		lossFunctionPtr.reset();
-
-		return true;
-	}
-
-	int residualDimension() { return residualDimension_; }
-
-
-protected:
-	std::vector<double*> parameterAddresses_;
-	int residualDimension_ = 0;
+ protected:
+  confusion::Parameter *parameterPtr_;
+  const FixedParameter &fixedParameter_;
+  const double &w_; ///< Process noise variance inverse-square-root w=1/sigma_x/sqrt(dt). Units [1 / unit of parameter/ sqrt(sec)].
 };
 
-
-template <typename T>
-bool RandomWalkProcessCost::operator()(T const* const* parameters, T* residual) const {
+template<size_t GLOBAL_SIZE, size_t LOCAL_SIZE>
+bool RandomWalkProcessCost<GLOBAL_SIZE, LOCAL_SIZE>::Evaluate(double const* const* x, double* residuals, double** jacobians) const {
 #ifdef COST_DEBUG
-	std::cout << "Starting RandomWalkProcessCost" << std::endl;
+  std::cout << "Starting RandomWalkProcessCost" << std::endl;
 #endif
+  randomWalkProcess_->parameterPtr_->parameterization_->boxMinus(
+      randomWalkProcess_->fixedParameter_.data().data(), x[0], residuals[0]);
+  for (int i=0; i<LOCAL_SIZE; ++i)
+    residuals[i] *= randomWalkProcess_->w_;
 
+  if (jacobians[0]) {
+    Eigen::MatrixXd dd_dx =
+        randomWalkProcess_->parameterPtr_->parameterization_->boxMinusJacobian(
+            randomWalkProcess_->fixedParameter_.data().data(), x[0]);
+    for (int i=0; i<LOCAL_SIZE * GLOBAL_SIZE; ++i)
+      residuals[i] *= w_;
+//std::cout << "dd_dxi: " << dd_dxi << std::endl;
+    Eigen::Map<Eigen::Matrix<double,Eigen::Dynamic,Eigen::Dynamic,Eigen::RowMajor> > de_dxi(
+        jacobians[i], LOCAL_SIZE, GLOBAL_SIZE);
+
+//std::cout << "W portion: " << W.block(0, residualIndex, errorSize, marginalizedParams_[i].localSize()) << std::endl;
+    de_dxi = randomWalkProcess_->w_ * dd_dxi;
+  }
 
 #ifdef COST_DEBUG
-	std::cout << "RandomWalkProcessCost done" << std::endl;
+  std::cout << "RandomWalkProcessCost done" << std::endl;
 #endif
 }
-
-
 
 } //namespace confusion
 
