@@ -23,10 +23,11 @@
 
 namespace confusion {
 
+template<size_t GLOBAL_SIZE=0, size_t LOCAL_SIZE=0>
 class RandomWalkProcess;
 
 template<size_t GLOBAL_SIZE, size_t LOCAL_SIZE>
- class RandomWalkProcessCost : public ceres::CostFunction {
+class RandomWalkProcessCost : public ceres::CostFunction {
  public:
   RandomWalkProcessCost(RandomWalkProcess<GLOBAL_SIZE, LOCAL_SIZE> *randomWalkProcess) :
       randomWalkProcess_(randomWalkProcess) {
@@ -34,7 +35,33 @@ template<size_t GLOBAL_SIZE, size_t LOCAL_SIZE>
     set_num_residuals(LOCAL_SIZE);
   }
 
-  bool Evaluate(double const* const* x, double* residuals, double** jacobians) const;
+  bool Evaluate(double const* const* x, double* residuals, double** jacobians) const {
+#ifdef COST_DEBUG
+    std::cout << "Starting RandomWalkProcessCost" << std::endl;
+#endif
+    randomWalkProcess_->parameterPtr_->parameterization_->boxMinus(
+        randomWalkProcess_->fixedParameter_.data().data(), x[0], residuals[0]);
+    for (int i=0; i<LOCAL_SIZE; ++i)
+      residuals[i] *= randomWalkProcess_->w_;
+
+    if (jacobians[0]) {
+      Eigen::MatrixXd dd_dx =
+          randomWalkProcess_->parameterPtr_->parameterization_->boxMinusJacobian(
+              randomWalkProcess_->fixedParameter_.data().data(), x[0]);
+//std::cout << "dd_dxi: " << dd_dxi << std::endl;
+      Eigen::Map<Eigen::Matrix<double,Eigen::Dynamic,Eigen::Dynamic,Eigen::RowMajor> > de_dxi(
+          jacobians[0], LOCAL_SIZE, GLOBAL_SIZE);
+
+//std::cout << "W portion: " << W.block(0, residualIndex, errorSize, marginalizedParams_[i].localSize()) << std::endl;
+      de_dxi = randomWalkProcess_->w_ * dd_dx;
+    }
+
+#ifdef COST_DEBUG
+    std::cout << "RandomWalkProcessCost done" << std::endl;
+#endif
+
+    return true;
+  }
 
  private:
   RandomWalkProcess<GLOBAL_SIZE, LOCAL_SIZE> *randomWalkProcess_;
@@ -88,34 +115,36 @@ class RandomWalkProcess : public confusion::ProcessChain {
   const double &w_; ///< Process noise variance inverse-square-root w=1/sigma_x/sqrt(dt). Units [1 / unit of parameter/ sqrt(sec)].
 };
 
-template<size_t GLOBAL_SIZE, size_t LOCAL_SIZE>
-bool RandomWalkProcessCost<GLOBAL_SIZE, LOCAL_SIZE>::Evaluate(double const* const* x, double* residuals, double** jacobians) const {
-#ifdef COST_DEBUG
-  std::cout << "Starting RandomWalkProcessCost" << std::endl;
-#endif
-  randomWalkProcess_->parameterPtr_->parameterization_->boxMinus(
-      randomWalkProcess_->fixedParameter_.data().data(), x[0], residuals[0]);
-  for (int i=0; i<LOCAL_SIZE; ++i)
-    residuals[i] *= randomWalkProcess_->w_;
-
-  if (jacobians[0]) {
-    Eigen::MatrixXd dd_dx =
-        randomWalkProcess_->parameterPtr_->parameterization_->boxMinusJacobian(
-            randomWalkProcess_->fixedParameter_.data().data(), x[0]);
-    for (int i=0; i<LOCAL_SIZE * GLOBAL_SIZE; ++i)
-      residuals[i] *= w_;
-//std::cout << "dd_dxi: " << dd_dxi << std::endl;
-    Eigen::Map<Eigen::Matrix<double,Eigen::Dynamic,Eigen::Dynamic,Eigen::RowMajor> > de_dxi(
-        jacobians[i], LOCAL_SIZE, GLOBAL_SIZE);
-
-//std::cout << "W portion: " << W.block(0, residualIndex, errorSize, marginalizedParams_[i].localSize()) << std::endl;
-    de_dxi = randomWalkProcess_->w_ * dd_dxi;
-  }
-
-#ifdef COST_DEBUG
-  std::cout << "RandomWalkProcessCost done" << std::endl;
-#endif
-}
+//template<size_t GLOBAL_SIZE, size_t LOCAL_SIZE>
+//bool RandomWalkProcessCost<GLOBAL_SIZE, LOCAL_SIZE>::Evaluate(double const* const* x, double* residuals, double** jacobians) const {
+//#ifdef COST_DEBUG
+//  std::cout << "Starting RandomWalkProcessCost" << std::endl;
+//#endif
+//  randomWalkProcess_->parameterPtr_->parameterization_->boxMinus(
+//      randomWalkProcess_->fixedParameter_.data().data(), x[0], residuals[0]);
+//  for (int i=0; i<LOCAL_SIZE; ++i)
+//    residuals[i] *= randomWalkProcess_->w_;
+//
+//  if (jacobians[0]) {
+//    Eigen::MatrixXd dd_dx =
+//        randomWalkProcess_->parameterPtr_->parameterization_->boxMinusJacobian(
+//            randomWalkProcess_->fixedParameter_.data().data(), x[0]);
+//    for (int i=0; i<LOCAL_SIZE * GLOBAL_SIZE; ++i)
+//      residuals[i] *= w_;
+////std::cout << "dd_dxi: " << dd_dxi << std::endl;
+//    Eigen::Map<Eigen::Matrix<double,Eigen::Dynamic,Eigen::Dynamic,Eigen::RowMajor> > de_dxi(
+//        jacobians[i], LOCAL_SIZE, GLOBAL_SIZE);
+//
+////std::cout << "W portion: " << W.block(0, residualIndex, errorSize, marginalizedParams_[i].localSize()) << std::endl;
+//    de_dxi = randomWalkProcess_->w_ * dd_dxi;
+//  }
+//
+//#ifdef COST_DEBUG
+//  std::cout << "RandomWalkProcessCost done" << std::endl;
+//#endif
+//
+//  return true;
+//}
 
 } //namespace confusion
 

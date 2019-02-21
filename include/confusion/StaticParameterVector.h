@@ -20,7 +20,6 @@
 #include <map>
 #include <list>
 #include "confusion/Parameter.h"
-#include "confusion/models/RandomWalkProcess.h"
 
 namespace confusion {
 
