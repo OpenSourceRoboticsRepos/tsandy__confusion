@@ -23,7 +23,6 @@
 
 namespace confusion {
 
-template<size_t GLOBAL_SIZE=0, size_t LOCAL_SIZE=0>
 class StaticParameterRandomWalkProcess;
 
 template<size_t GLOBAL_SIZE, size_t LOCAL_SIZE>
@@ -41,14 +40,11 @@ class StaticParameterRandomWalkProcessCost : public ceres::CostFunction {
   StaticParameterRandomWalkProcess<GLOBAL_SIZE, LOCAL_SIZE> *randomWalkProcess_;
 };
 
-//todo Could make another version for N many state/static parameters with dynamic cost function size
+//todo Should make another version for N many state/static parameters with dynamic cost function size and inheriting from ProcessChain for general usage
 
 /**
  * Random walk process chain, to apply to a single static parameter
- * @tparam GLOBAL_SIZE Global size of the parameter
- * @tparam LOCAL_SIZE Local size of the parameter
  */
-template<size_t GLOBAL_SIZE, size_t LOCAL_SIZE>
 class StaticParameterRandomWalkProcess {
  public:
   RandomWalkProcess(confusion::Parameter *parameterPtr,const FixedParameter &fixedParameter,
@@ -81,7 +77,7 @@ class StaticParameterRandomWalkProcess {
     return true;
   }
 
-  int residualDimension() { return (int)LOCAL_SIZE; }
+  int residualDimension() { return (int)parameterPtr_->localSize(); }
 
  protected:
   confusion::Parameter *parameterPtr_;

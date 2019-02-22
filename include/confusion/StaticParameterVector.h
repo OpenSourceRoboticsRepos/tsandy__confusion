@@ -133,6 +133,7 @@ public:
 
 private:
 	std::map<double*, confusion::Parameter> parameterMap_;
+    std::map<double*, confusion::Parameter> randomWalkProcesses_;
 	size_t globalSize_ = 0;
 };
 
