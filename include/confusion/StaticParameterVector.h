@@ -20,6 +20,7 @@
 #include <map>
 #include <list>
 #include "confusion/Parameter.h"
+#include "confusion/utilities/StaticParameterRandomWalkProcess.h"
 
 namespace confusion {
 
@@ -88,6 +89,18 @@ public:
 		}
 	}
 
+	void addRandomWalkProcessToProblem(ceres::Problem* problem) {
+	  for (auto &rwp: randomWalkProcesses_) {
+        rwp.second.addCostFunctionToProblem(problem);
+	  }
+	}
+
+  void updateRwpDt(const double &dt) {
+    for (auto &rwp: randomWalkProcesses_) {
+      rwp.second.updateDt(problem);
+    }
+  }
+
 	//todo Const?
 	//todo How to fail gracefully?
 	//Returns -1 if the parameter is not yet in the prior problem
@@ -133,7 +146,7 @@ public:
 
 private:
 	std::map<double*, confusion::Parameter> parameterMap_;
-    std::map<double*, confusion::Parameter> randomWalkProcesses_;
+    std::map<double*, StaticParameterRandomWalkProcess> randomWalkProcesses_;
 	size_t globalSize_ = 0;
 };
 
