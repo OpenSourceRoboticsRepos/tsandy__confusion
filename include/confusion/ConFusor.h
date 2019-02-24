@@ -133,6 +133,19 @@ public:
 	void addStaticParameter(Parameter param);
 
 	/**
+	 * @brief Attach a random walk process to the Parameter at the specified address. This random walk process comes
+	 * between the PriorConstraint and the optimized parameter to model changes in it over time.
+	 * @param data
+	 */
+	void setStaticParameterRandomWalkProcess(double* data, const double &processNoise);
+
+	/**
+	 * @brief Remove the random walk process from the Parameter with the specified data address.
+	 * @param data Pointer to the first element of the desired parameter data
+	 */
+	void unsetStaticParameterRandomWalkProcess(double* data);
+
+	/**
 	 * @brief Solve the MHE problem. ConFusor::assignMeasurements should be called
 	 * between calls to ConFusor::optimize to incorporate new measurements and add
 	 * new states.

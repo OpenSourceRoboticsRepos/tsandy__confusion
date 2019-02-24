@@ -84,6 +84,14 @@ void ConFusor::addStaticParameter(Parameter param) {
 	staticParameters_.addParameter(param);
 }
 
+void ConFusor::setStaticParameterRandomWalkProcess(double* data, const double &processNoise) {
+	staticParameters_.setStaticParameterRandomWalkProcess(data, processNoise);
+}
+
+void ConFusor::unsetStaticParameterRandomWalkProcess(double* data) {
+
+}
+
 
 bool ConFusor::checkProblemSetup() {
 	bool res = true;

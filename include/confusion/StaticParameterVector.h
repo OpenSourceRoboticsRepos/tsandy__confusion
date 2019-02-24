@@ -89,6 +89,16 @@ public:
 		}
 	}
 
+    void setStaticParameterRandomWalkProcess(double* data, const double &processNoise) {
+	  confusion::Parameter* parameter = getParameter(data);
+	  if (!parameter) {
+	  	std::cout << "ERROR: Could not find desired parameter for StaticParameterVector::setStaticParameterRandomWalkProcess." << std::endl;
+	  	return;
+	  }
+
+
+	}
+
 	void addRandomWalkProcessToProblem(ceres::Problem* problem) {
 	  for (auto &rwp: randomWalkProcesses_) {
         rwp.second.addCostFunctionToProblem(problem);
@@ -97,7 +107,7 @@ public:
 
   void updateRwpDt(const double &dt) {
     for (auto &rwp: randomWalkProcesses_) {
-      rwp.second.updateDt(problem);
+      rwp.second.updateDt(dt);
     }
   }
 

@@ -22,6 +22,7 @@
 #include <Eigen/Core>
 #include <ceres/ceres.h>
 #include "confusion/LocalParameterization.h"
+#include "confusion/utilities/StaticParameterRandomWalkProcess.h"
 
 namespace confusion {
 /**
@@ -127,6 +128,12 @@ public:
 		return param;
 	}
 
+	std::shared_ptr<StaticParameterRandomWalkProcess> attachRandomWalkProcess() {
+		randomWalkProcess_ = std::make_shared<StaticParameterRandomWalkProcess>(double* priorParameterData, double* optParameterData,
+		const LocalParameterizationBase &parameterization, const double &processNoise);
+		return randomWalkProcess_;
+	}
+
 	/**
 	 * Convenience function to print the current data values
 	 */
@@ -188,6 +195,9 @@ protected:
 	Eigen::MatrixXd initialConstraintWeighting_; ///< The inverse standard deviation for the prior confidence in the parameter values
 	bool priorConstraintActive_ = false; ///< Indicates if this parameter is linked to the prior constraint of the current problem
 	int priorConstraintLocalPosition_; ///< Indicates where the parameter sits among the static parameters (NOT including the state parameters!) in the prior constraint.
+
+    std::shared_ptr<StaticParameterRandomWalkProcess> randomWalkProcess_ = nullptr;
+
 };
 
 //This class copies and fixes the values of a parameter for use in marginalization

@@ -19,91 +19,69 @@
 
 #include <Eigen/Core>
 #include <ceres/ceres.h>
-#include "confusion/Parameter.h"
+#include "confusion/LocalParameterization.h"
 
 namespace confusion {
-
-class StaticParameterRandomWalkProcess;
-
-class StaticParameterRandomWalkProcessCost : public ceres::CostFunction {
- public:
-  StaticParameterRandomWalkProcessCost(StaticParameterRandomWalkProcess *randomWalkProcess) :
-      randomWalkProcess_(randomWalkProcess) {
-    mutable_parameter_block_sizes()->push_back(randomWalkProcess_->parameterPtr_->globalSize());
-    set_num_residuals(randomWalkProcess_->parameterPtr_->localSize());
-  }
-
-  bool Evaluate(double const* const* x, double* residuals, double** jacobians) const;
-
- private:
-  StaticParameterRandomWalkProcess *randomWalkProcess_;
-};
 
 //todo Should make another version for N many state/static parameters with dynamic cost function size and inheriting from ProcessChain for general usage
 
 /**
  * Random walk process chain, to apply to a single static parameter
  */
-class StaticParameterRandomWalkProcess {
-  friend StaticParameterRandomWalkProcessCost;
+class StaticParameterRandomWalkProcess : protected ceres::CostFunction {
  public:
-  StaticParameterRandomWalkProcess(confusion::Parameter *parameterPtr,const FixedParameter &fixedParameter,
-        const double &processNoise, const double& dt) :
-      parameterPtr_(parameterPtr),
-      fixedParameter_(fixedParameter),
-      processNoise_(processNoise) { }
+  StaticParameterRandomWalkProcess(double* priorParameterData, double* optParameterData,
+      const LocalParameterizationBase &parameterization, const double &processNoise) :
+      parameterization_(parameterization),
+      processNoise_(processNoise) {
+    mutable_parameter_block_sizes()->push_back(parameterization_.GlobalSize());
+    mutable_parameter_block_sizes()->push_back(parameterization_.GlobalSize());
+    set_num_residuals(parameterization_.LocalSize());
+
+    parameterBlocks_.push_back(priorParameterData);
+    parameterBlocks_.push_back(optParameterData);
+  }
 
   ~StaticParameterRandomWalkProcess() {}
 
   void addCostFunctionToProblem(ceres::Problem* problem) {
-    if (!costFunction_) {
-      costFunction_ = std::unique_ptr<ceres::CostFunction>(new StaticParameterRandomWalkProcessCost(this));
-      parameterBlocks_.push_back(parameterPtr_->data_);
-    }
-
-    residualBlockId_ = problem->AddResidualBlock(costFunction_.get(), NULL, parameterBlocks_);
+    residualBlockId_ = problem->AddResidualBlock(this, NULL, parameterBlocks_);
   }
 
   void updateDt(const double &dt) {
     w_ = 1.0 / processNoise_ / sqrt(dt);
   }
 
-  int residualDimension() { return (int)parameterPtr_->localSize(); }
-  size_t parameterLocalSize() const { return parameterPtr_->localSize(); }
-  size_t parameterGlobalSize() const { return parameterPtr_->size(); }
+  //Parameter order is x_prior, x_opt
+  bool Evaluate(double const* const* x, double* residuals, double** jacobians) const;
 
  protected:
-  confusion::Parameter *parameterPtr_;
-  const FixedParameter &fixedParameter_;
+  const LocalParameterizationBase &parameterization_;
   const double processNoise_;
   double w_; ///< Process noise variance inverse-square-root w=1/sigma_x/sqrt(dt). Units [1 / unit of parameter/ sqrt(sec)].
 
-  std::unique_ptr<ceres::CostFunction> costFunction_ = nullptr;
   std::vector<double*> parameterBlocks_;
-
   ceres::ResidualBlockId residualBlockId_; ///< The address of the residual block tied to this measurement. This is used to marginalize states without rebuilding the problem.
 };
 
-bool StaticParameterRandomWalkProcessCost::Evaluate(double const* const* x, double* residuals, double** jacobians) const {
+bool StaticParameterRandomWalkProcess::Evaluate(double const* const* x, double* residuals, double** jacobians) const {
 #ifdef COST_DEBUG
   std::cout << "Starting StaticParameterRandomWalkProcessCost" << std::endl;
 #endif
-  randomWalkProcess_->parameterPtr_->parameterization_->boxMinus(
-      randomWalkProcess_->fixedParameter_.data().data(), x[0], residuals);
-  for (int i=0; i<randomWalkProcess_->parameterLocalSize(); ++i)
-    residuals[i] *= randomWalkProcess_->w_;
+  parameterization_.boxMinus(x[0], x[1], residuals);
+  for (int i=0; i<parameterization_.LocalSize(); ++i)
+    residuals[i] *= w_;
 
   if (jacobians[0]) {
     Eigen::MatrixXd dd_dx =
-        randomWalkProcess_->parameterPtr_->parameterization_->boxMinusJacobian(
-            randomWalkProcess_->fixedParameter_.data().data(), x[0]);
+        parameterization_.boxMinusJacobian(x[0], x[1]);
 //std::cout << "dd_dxi: " << dd_dxi << std::endl;
 
     Eigen::Map<Eigen::Matrix<double,Eigen::Dynamic,Eigen::Dynamic,Eigen::RowMajor> > de_dxi(
-        jacobians[0], randomWalkProcess_->parameterLocalSize(), randomWalkProcess_->parameterGlobalSize());
+        jacobians[0], parameterization_.LocalSize(), parameterization_.GlobalSize());
 
 //std::cout << "W portion: " << W.block(0, residualIndex, errorSize, marginalizedParams_[i].localSize()) << std::endl;
-    de_dxi = randomWalkProcess_->w_ * dd_dx;
+    de_dxi = w_ * dd_dx;
   }
 
 #ifdef COST_DEBUG
