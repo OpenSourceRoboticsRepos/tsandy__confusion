@@ -59,6 +59,7 @@ class StaticParameterRandomWalkProcess : protected ceres::CostFunction {
   const LocalParameterizationBase &parameterization_;
   const double processNoise_;
   double w_; ///< Process noise variance inverse-square-root w=1/sigma_x/sqrt(dt). Units [1 / unit of parameter/ sqrt(sec)].
+  Eigen::VectorXd priorParameterVector_; ///< This holds the value of the linked parameter on the prior side of the RWP
 
   std::vector<double*> parameterBlocks_;
   ceres::ResidualBlockId residualBlockId_; ///< The address of the residual block tied to this measurement. This is used to marginalize states without rebuilding the problem.
