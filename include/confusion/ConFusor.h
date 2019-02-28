@@ -246,6 +246,12 @@ public:
 		return summary_.termination_type;
 	}
 
+	/**
+	 * [FOR DEVEL ONLY] Set all parameters of the first state and the static parameters constant. This is intended
+	 * to be used in the a high-rate tracking thread, alongside a lower rate mapping thread, similar to in ORB_SLAM.
+	 */
+	void fixFirstStateAndStaticParameters();
+
 	size_t priorConstraintSize() const { return priorConstraint_.priorCostWeighting_.rows(); }
 
 
@@ -255,9 +261,6 @@ public:
 	Eigen::MatrixXd stateInitialWeighting_; //Store this so that tracking can be stopped and restarted
 
     ceres::Solver::Options solverOptions_;
-
-    //todo Temp for testing instantaneously setting all prior parameters constant
-  	PriorConstraint priorConstraint_;
 
 private:
 //	void setMarginalizedParams();
@@ -275,6 +278,8 @@ private:
 	std::vector<FixedParameter> marginalizedParams_;
 
 	MeasurementManager measurementManager_;
+
+    PriorConstraint priorConstraint_;
 
 	ceres::ResidualBlockId priorResidualId_;
 	Eigen::VectorXd lastPriorError_;

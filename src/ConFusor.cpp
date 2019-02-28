@@ -414,14 +414,13 @@ int ConFusor::buildPriorProblem(size_t numStatesToMarginalize, std::vector<doubl
   int margParamLocalSize = 0;
   int stayParamLocalSize = 0;
   priorConstraint_.clearStateParameters();
-  std::cout << "priorstatesize: " << priorConstraint_.statePortionLocalSize_ << std::endl;
   priorParameterBlocks.clear();
   for(int i=0; i<=numStatesToMarginalize; ++i) {
     int numParameters = 0;
     for (int j=0; j<stateVector_[i]->parameters_.size(); ++j) {
       if (stateVector_[i]->parameters_[j].isActive() &&
 			  !stateVector_[i]->parameters_[j].isConstant()) {
-std::cout << "Adding state parameter. i=" << i << "; j=" << j << std::endl;
+//std::cout << "Adding state parameter. i=" << i << "; j=" << j << std::endl;
         stateVector_[i]->parameters_[j].addToProblem(problem_);
 
         if (i < numStatesToMarginalize)
@@ -442,7 +441,7 @@ std::cout << "Adding state parameter. i=" << i << "; j=" << j << std::endl;
 				" parameters for the state at " << stateVector_[i]->t_ << std::endl;
 #endif
   }
-	std::cout << "priorstatesize after: " << priorConstraint_.statePortionLocalSize_ << std::endl;
+
   //Add any new active static parameters to the prior constraint
   for (auto& iter: staticParameters_) {
     if (iter.second.isActive()) {
@@ -462,7 +461,7 @@ std::cout << "Adding state parameter. i=" << i << "; j=" << j << std::endl;
   //Add all static parameters in the prior problem at the end of the parameter vector
   for (const auto& p: priorConstraint_.staticPriorParameters_)
     priorParameterBlocks.push_back(p->data_);
-	std::cout << "priorstatesize end: " << priorConstraint_.statePortionLocalSize_ << std::endl;
+
   return margParamLocalSize;
 }
 
@@ -676,6 +675,28 @@ void ConFusor::removeStaticParameters(std::vector<double*> parameterAddresses) {
 
 	for (auto& parameter: parameterAddresses)
 		staticParameters_.removeParameter(parameter);
+}
+
+void ConFusor::fixFirstStateAndStaticParameters() {
+	std::cout << "Fixing the prior optimized parameters in the ConFusor" << std::endl;
+
+	//Clear the prior constraint
+	priorConstraint_.completeReset();
+
+	//Set all static parameters constant
+	for (auto &staticParam: staticParameters_) {
+		staticParam.second.setConstant();
+	}
+
+	//Set the leading state parameters constant
+	for (auto &stateParam: stateVector_.front()->parameters_)
+		stateParam.setConstant();
+
+	//Deactivate the update measurements on the fixed state
+	for (int i=0; i<stateVector_.front()->numUpdateSensors(); ++i) {
+		for (auto &updateMeas: stateVector_.front()->updateMeasurements_[i])
+			updateMeas->disable();
+	}
 }
 
 
