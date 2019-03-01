@@ -128,10 +128,44 @@ public:
 		return param;
 	}
 
-	std::shared_ptr<StaticParameterRandomWalkProcess> attachRandomWalkProcess() {
-		randomWalkProcess_ = std::make_shared<StaticParameterRandomWalkProcess>(double* priorParameterData, double* optParameterData,
-		const LocalParameterizationBase &parameterization, const double &processNoise);
+	/**
+	 * Attach a random walk process to this static parameter. It will add a process constraint between the prior
+	 * constraint and the static parameter. That means that two parameters will then be optimized for this static
+	 * parameter; one between the prior and the process, and one between the process and the other residuals in the MHE.
+	 * @param processNoise  Process white noise. Units [unit of parameter * sqrt(sec)].
+	 * @return Shared pointer to the random walk process cost function.
+	 */
+	std::shared_ptr<StaticParameterRandomWalkProcess> attachRandomWalkProcess(const double &processNoise) {
+		if (randomWalkProcess_) {
+			std::cout << "WARNING: User requested to attach a random walk process to a static parameter with one "
+						 "already attached. Ignoring the request." << std::endl;
+			return nullptr;
+		}
+
+		//Copy the parameter value over for the prior side parameter
+		rwpPriorSideParameterValue_.resize(size());
+		for (size_t i=0; i<size(); ++i)
+			rwpPriorSideParameterValue_(i) = data_[i];
+
+		//Create the RWP
+		randomWalkProcess_ = std::make_shared<StaticParameterRandomWalkProcess>(
+				rwpPriorSideParameterValue_.data(), data_, parameterization_, processNoise);
+
 		return randomWalkProcess_;
+	}
+
+	/**
+	 * Detach the random walk process from this static parameter. Note that the rwp cost function will be destroyed, but
+	 * may stay active in the MHE problem last built. It will not be included in the next problem built.
+	 */
+	void detachRandomWalkProcess() {
+		if (!randomWalkProcess_) {
+			std::cout << "WARNING: User requested to detach a random walk process from a static parameter without one "
+						 "attached. Ignoring the request." << std::endl;
+			return;
+		}
+
+		randomWalkProcess_ = nullptr;
 	}
 
 	/**
@@ -197,7 +231,7 @@ protected:
 	int priorConstraintLocalPosition_; ///< Indicates where the parameter sits among the static parameters (NOT including the state parameters!) in the prior constraint.
 
     std::shared_ptr<StaticParameterRandomWalkProcess> randomWalkProcess_ = nullptr;
-
+	Eigen::VectorXd rwpPriorSideParameterValue_; ///< When a RWP is attached to this parameter, this copy of it is constrained by the prior and the rwp.
 };
 
 //This class copies and fixes the values of a parameter for use in marginalization
