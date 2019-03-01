@@ -41,7 +41,7 @@ public:
 	 * @param constant If true, the parameter value will not be optimized
 	 * @param parameterization Pointer to an associated local parameterization. Set to nullptr when no local parameterization is used.
 	 */
-	Parameter(double* data, size_t size, std::string name, bool constant = false,
+	Parameter(double* data, size_t size, const std::string &name, bool constant = false,
 			std::shared_ptr<LocalParameterizationBase> parameterization = nullptr):
 				data_(data), size_(size), name_(name), constant_(constant),
 				parameterization_(parameterization) {
@@ -58,7 +58,7 @@ public:
 	 * @param name Name of the parameter (just used for diagnostics and in the Diagram class)
 	 * @param parameterization Pointer to an associated local parameterization. Set to nullptr when no local parameterization is used.
 	 */
-	Parameter(double* data, size_t size, std::string name,
+	Parameter(double* data, size_t size, const std::string &name,
 			std::shared_ptr<LocalParameterizationBase> parameterization):
 				data_(data), size_(size), name_(name), constant_(false),
 				parameterization_(parameterization) {
@@ -135,11 +135,11 @@ public:
 	 * @param processNoise  Process white noise. Units [unit of parameter * sqrt(sec)].
 	 * @return Shared pointer to the random walk process cost function.
 	 */
-	std::shared_ptr<StaticParameterRandomWalkProcess> attachRandomWalkProcess(const double &processNoise) {
+	void attachRandomWalkProcess(const double &processNoise) {
 		if (randomWalkProcess_) {
 			std::cout << "WARNING: User requested to attach a random walk process to a static parameter with one "
 						 "already attached. Ignoring the request." << std::endl;
-			return nullptr;
+			return;
 		}
 
 		//Copy the parameter value over for the prior side parameter
@@ -149,9 +149,7 @@ public:
 
 		//Create the RWP
 		randomWalkProcess_ = std::make_shared<StaticParameterRandomWalkProcess>(
-				rwpPriorSideParameterValue_.data(), data_, parameterization_, processNoise);
-
-		return randomWalkProcess_;
+		    rwpPriorSideParameterValue_.data(), data_, *parameterization_, processNoise);
 	}
 
 	/**
@@ -166,6 +164,7 @@ public:
 		}
 
 		randomWalkProcess_ = nullptr;
+      randomWalkProcessActive_ = false;
 	}
 
 	/**
@@ -198,6 +197,7 @@ public:
 			return;
 		}
 		constant_ = true;
+        randomWalkProcessActive_ = false;
 	}
 	/**
 	 * Set the parameter to be optimized, starting from the creation of the next
@@ -214,12 +214,44 @@ public:
 	const int priorConstraintLocalPosition() const { return priorConstraintLocalPosition_; }
 	const std::string name() const { return name_; }
 
+	const bool isRandomWalkProcessAttached() const { return randomWalkProcess_.get(); }
+    const bool isRandomWalkProcessActive() const { return randomWalkProcessActive_; }
+
 	double* data_; ///< Address of the associated parameter data. The Parameter does not take ownership of the data.
-	std::shared_ptr<LocalParameterizationBase> parameterization_; ///< Pointer to the parameter's local parameterization. Set to nullptr when no local parameterization is active.
+	std::shared_ptr<LocalParameterizationBase> parameterization_ = nullptr; ///< Pointer to the parameter's local parameterization. Set to nullptr when no local parameterization is active.
 	bool active_ = false; ///< This flag indicates if the parameter is linked to any of the cost functions in the current optimization problem.
 							//todo It needs to be set by many different classes, so it is left public for now
 
 protected:
+    /**
+	 * Update the RWP, copying the new value of the optimized paraemeter to the prior side parameter and setting the
+	 * new dt. This is called after one or more states are marginalized in the MHE. Called by ConFusion::PriorConstraint.
+	 * @param dt The delta time from the time of the last marginalized state to that of the new marginalized state.
+	 */
+    void updateRandomWalkProcess(const double &dt) {
+      //Update the value of the prior side parameter
+      for (size_t i=0; i<size(); ++i)
+        rwpPriorSideParameterValue_(i) = data_[i];
+  
+      //Update the dt in the cost function
+      randomWalkProcess_->updateDt(dt);
+  
+      randomWalkProcessActive_ = true;
+    }
+
+    /**
+     * Add the random walk process to the MHE problem. Called by ConFusion::PriorConstraint.
+     * @param problem Pointer to the current MHE problem
+     */
+    void addRandomWalkProcessToProblem(ceres::Problem* problem) {
+      if (!randomWalkProcess_) {
+        std::cout << "ERROR: No RWP attached when Parameter::addRandomWalkProcessesToProblem was called??" << std::endl;
+        abort();
+      }
+
+      randomWalkProcess_->addCostFunctionToProblem(problem);
+    }
+
 	size_t size_; ///< Global size of the parameter (e.g. 4 for a quaternion)
 	size_t localSize_; ///< Local size of the parameter (e.g. 3 for a quaternion)
 	bool constant_ = false; ///< When true, the parameter will not be optimized
@@ -231,6 +263,7 @@ protected:
 	int priorConstraintLocalPosition_; ///< Indicates where the parameter sits among the static parameters (NOT including the state parameters!) in the prior constraint.
 
     std::shared_ptr<StaticParameterRandomWalkProcess> randomWalkProcess_ = nullptr;
+    bool randomWalkProcessActive_ = false;
 	Eigen::VectorXd rwpPriorSideParameterValue_; ///< When a RWP is attached to this parameter, this copy of it is constrained by the prior and the rwp.
 };
 
@@ -242,8 +275,13 @@ public:
 			localSize_(paramIn.localSize_),	parameterization_(paramIn.parameterization_),
 			constant_(paramIn.constant_), name_(paramIn.name_) {
 		copyOfData_.resize(paramIn.size_);
-		for (int i=0; i<paramIn.size_; ++i)
-			copyOfData_(i) = paramIn.data_[i];
+		for (int i=0; i<paramIn.size_; ++i) {
+		  //If a RWP is active, we want to copy the value of the prior side parameter
+          if (paramIn.isRandomWalkProcessActive())
+            copyOfData_(i) = paramIn.rwpPriorSideParameterValue_(i);
+          else
+            copyOfData_(i) = paramIn.data_[i];
+        }
 	}
 
 	const size_t size() const { return size_; }

@@ -137,13 +137,13 @@ public:
 	 * between the PriorConstraint and the optimized parameter to model changes in it over time.
 	 * @param data
 	 */
-	void setStaticParameterRandomWalkProcess(double* data, const double &processNoise);
+	void attachStaticParameterRandomWalkProcess(double* data, const double &processNoise);
 
 	/**
 	 * @brief Remove the random walk process from the Parameter with the specified data address.
 	 * @param data Pointer to the first element of the desired parameter data
 	 */
-	void unsetStaticParameterRandomWalkProcess(double* data);
+	void detachStaticParameterRandomWalkProcess(double* data);
 
 	/**
 	 * @brief Solve the MHE problem. ConFusor::assignMeasurements should be called
@@ -294,7 +294,6 @@ private:
 
     PriorConstraint priorConstraint_;
 
-	ceres::ResidualBlockId priorResidualId_;
 	Eigen::VectorXd lastPriorError_;
 
 	int numThreads_ = 4;

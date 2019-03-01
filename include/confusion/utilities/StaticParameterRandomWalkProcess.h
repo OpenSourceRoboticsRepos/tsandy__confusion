@@ -45,7 +45,7 @@ class StaticParameterRandomWalkProcess : protected ceres::CostFunction {
   ~StaticParameterRandomWalkProcess() {}
 
   void addCostFunctionToProblem(ceres::Problem* problem) {
-    residualBlockId_ = problem->AddResidualBlock(this, NULL, parameterBlocks_);
+    problem->AddResidualBlock(this, NULL, parameterBlocks_);
   }
 
   void updateDt(const double &dt) {
@@ -62,7 +62,6 @@ class StaticParameterRandomWalkProcess : protected ceres::CostFunction {
   Eigen::VectorXd priorParameterVector_; ///< This holds the value of the linked parameter on the prior side of the RWP
 
   std::vector<double*> parameterBlocks_;
-  ceres::ResidualBlockId residualBlockId_; ///< The address of the residual block tied to this measurement. This is used to marginalize states without rebuilding the problem.
 };
 
 bool StaticParameterRandomWalkProcess::Evaluate(double const* const* x, double* residuals, double** jacobians) const {

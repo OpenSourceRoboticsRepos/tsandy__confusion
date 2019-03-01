@@ -275,16 +275,28 @@ public:
 		return true;
 	}
 
-	confusion::PriorCost* createPriorCost() {
-		priorCostPtr = std::make_shared<confusion::PriorCost>(marginalizedParams_, priorCostWeighting_, priorErrorOffset_);
+	void addPriorCostToProblem(ceres::Problem* problem, double* dtFirstState = nullptr) {
+      priorCostPtr = std::make_shared<confusion::PriorCost>(marginalizedParams_, priorCostWeighting_, priorErrorOffset_);
+      problem->AddResidualBlock(priorCostPtr.get(), NULL, priorParams_);
 
-		//Activate the parameters linked to the prior constraint
-		for (auto& p: statePriorParameters_)
-			p->active_ = true;
-		for (auto& p: staticPriorParameters_)
-			p->active_ = true;
+      //Activate the parameters linked to the prior constraint
+      //Also process the random walk processes for the linked static parameters
+      for (auto& p: statePriorParameters_)
+          p->active_ = true;
+      for (auto& p: staticPriorParameters_) {
+        p->active_ = true;
 
-		return priorCostPtr.get();
+        if (p->isRandomWalkProcessAttached()) {
+          if (dtFirstState) {
+            //Update the RWP. This will also activate it if it hasn't yet been activated.
+            p->updateRandomWalkProcess(*dtFirstState);
+          }
+
+          if (p->isRandomWalkProcessActive()) {
+            p->addRandomWalkProcessToProblem(problem);
+          }
+        }
+      }
 	}
 
 	void print() {

@@ -20,7 +20,6 @@
 #include <map>
 #include <list>
 #include "confusion/Parameter.h"
-#include "confusion/utilities/StaticParameterRandomWalkProcess.h"
 
 namespace confusion {
 
@@ -89,44 +88,25 @@ public:
 		}
 	}
 
-    void setStaticParameterRandomWalkProcess(double* data, const double &processNoise) {
+    void attachStaticParameterRandomWalkProcess(double* data, const double &processNoise) {
 	  confusion::Parameter* parameter = getParameter(data);
 	  if (!parameter) {
 	  	std::cout << "ERROR: Could not find desired parameter for StaticParameterVector::setStaticParameterRandomWalkProcess." << std::endl;
 	  	return;
 	  }
 
-
+      parameter->attachRandomWalkProcess(processNoise);
 	}
 
-	void addRandomWalkProcessToProblem(ceres::Problem* problem) {
-	  for (auto &rwp: randomWalkProcesses_) {
-        rwp.second.addCostFunctionToProblem(problem);
-	  }
+	void detachStaticParameterRandomWalkProcess(double* data) {
+      confusion::Parameter* parameter = getParameter(data);
+      if (!parameter) {
+        std::cout << "ERROR: Could not find desired parameter for StaticParameterVector::deactivateStaticParameterRandomWalkProcess." << std::endl;
+        return;
+      }
+
+      parameter->detachRandomWalkProcess();
 	}
-
-  void updateRwpDt(const double &dt) {
-    for (auto &rwp: randomWalkProcesses_) {
-      rwp.second.updateDt(dt);
-    }
-  }
-
-	//todo Const?
-	//todo How to fail gracefully?
-	//Returns -1 if the parameter is not yet in the prior problem
-//	int getLocalPosition(double* dataPtr) {
-//		int priorPosition = -1;
-//		try {
-//			priorPosition = priorPositionMap_.at(dataPtr);
-//		}
-//		catch (const std::out_of_range& oor) {
-////			std::cerr << "ERROR: Didn't find the element at " << dataPtr << " in the prior parameter map!" << std::endl;
-//		}
-//		return priorPosition;
-//	}
-
-//	void removeParameter() { } todo
-//	void makeParameterConstant() { } todo?
 
     void print() {
       for (auto& p: parameterMap_) {
@@ -156,7 +136,6 @@ public:
 
 private:
 	std::map<double*, confusion::Parameter> parameterMap_;
-    std::map<double*, StaticParameterRandomWalkProcess> randomWalkProcesses_;
 	size_t globalSize_ = 0;
 };
 

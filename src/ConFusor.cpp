@@ -84,12 +84,12 @@ void ConFusor::addStaticParameter(Parameter param) {
 	staticParameters_.addParameter(param);
 }
 
-void ConFusor::setStaticParameterRandomWalkProcess(double* data, const double &processNoise) {
-	staticParameters_.setStaticParameterRandomWalkProcess(data, processNoise);
+void ConFusor::attachStaticParameterRandomWalkProcess(double* data, const double &processNoise) {
+	staticParameters_.attachStaticParameterRandomWalkProcess(data, processNoise);
 }
 
-void ConFusor::unsetStaticParameterRandomWalkProcess(double* data) {
-
+void ConFusor::detachStaticParameterRandomWalkProcess(double* data) {
+  staticParameters_.detachStaticParameterRandomWalkProcess(data);
 }
 
 
@@ -190,6 +190,7 @@ void ConFusor::buildProblem() {
   }
 
   //Check if there are static parameters that need to be immediately added to the prior constraint
+  //Add any random walk processes linked to the static parameters to the problem
   for (auto& iter: staticParameters_) {
     if (iter.second.isActive() &&
         iter.second.immediatelyAddToPrior() &&
@@ -207,8 +208,7 @@ void ConFusor::buildProblem() {
 
   //Create and add the prior cost
   //todo Not handling deletion of the prior cost!
-  PriorCost* priorCostPtr = priorConstraint_.createPriorCost();
-  priorResidualId_ = problem_->AddResidualBlock(priorCostPtr, NULL, priorConstraint_.priorParams_);
+  priorConstraint_.addPriorCostToProblem(problem_);
 
   //Add the active state parameters to the problem
   for(int i=0; i<stateVector_.size(); ++i) {
@@ -371,8 +371,10 @@ int ConFusor::buildPriorProblem(size_t numStatesToMarginalize, std::vector<doubl
     std::cout << "ERROR: Marginalization cannot be performed before the PriorConstraint has been initialized!" << std::endl;
     abort();
   }
-  PriorCost* priorCostPtr = priorConstraint_.createPriorCost();
-  problem_->AddResidualBlock(priorCostPtr, NULL, priorConstraint_.priorParams_);
+  //Get the difference in time between the current and next front state. This is used to update the static parameter RWPs.
+  double dtFrontState = stateVector_[numStatesToMarginalize]->t() - stateVector_.front()->t();
+
+  priorConstraint_.addPriorCostToProblem(problem_, &dtFrontState);
 
   //Add costs connected to the states to be marginalized
   for(int i=0; i<numStatesToMarginalize; ++i) {
@@ -636,6 +638,7 @@ void ConFusor::setStaticParamsConstant(std::vector<double*> parameterAddresses) 
 
 		//We can directly set the parameter constant if it isn't yet in the prior constraint
 		if (!parameter->priorConstraintActive()) {
+            parameter->setConstant();
 			continue;
 		}
 
@@ -670,6 +673,7 @@ void ConFusor::setStaticParamsConstant(std::vector<double*> parameterAddresses) 
 		//Remove the parameter from the prior constraint
 //std::cout << "Removing static parameter of size " << parameter->localSize() << " in position " << parameter->priorConstraintLocalPosition() << std::endl;
 		priorConstraint_.removeStaticParameter(*parameter);
+        parameter->setConstant();
 	}
 
 	priorConstraint_.fixMarginalizedParams();
