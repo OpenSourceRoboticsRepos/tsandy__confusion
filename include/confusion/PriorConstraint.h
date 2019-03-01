@@ -102,6 +102,8 @@ public:
 	}
 
 	void clearStateParameters() {
+		for (auto& param: statePriorParameters_)
+			param->priorConstraintActive_ = false;
 		statePriorParameters_.clear();
 		statePortionLocalSize_ = 0;
 		priorParameterLocalSize_ = staticPortionLocalSize_;
@@ -249,6 +251,7 @@ public:
 		if (priorErrorOffset_.size() != priorParameterLocalSize_) {
 			std::cout << "ERROR: PriorConstraint priorErrorOffset has incorrect size! size=" << priorErrorOffset_.size() <<
 					", expected=" << priorParameterLocalSize_ << std::endl;
+			std::cout << "Static portion size: " << staticPortionLocalSize_ << ", state portion size: " << statePortionLocalSize_ << std::endl;
 			return false;
 		}
 

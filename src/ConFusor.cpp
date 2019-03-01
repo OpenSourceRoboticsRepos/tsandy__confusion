@@ -369,7 +369,7 @@ int ConFusor::buildPriorProblem(size_t numStatesToMarginalize, std::vector<doubl
   //Add the prior constraint from the previous problem first, since we will rebuild the prior constraint here as well
   if (!priorConstraint_.initialized()) {
     std::cout << "ERROR: Marginalization cannot be performed before the PriorConstraint has been initialized!" << std::endl;
-    assert(priorConstraint_.initialized());
+    abort();
   }
   PriorCost* priorCostPtr = priorConstraint_.createPriorCost();
   problem_->AddResidualBlock(priorCostPtr, NULL, priorConstraint_.priorParams_);
@@ -426,7 +426,8 @@ int ConFusor::buildPriorProblem(size_t numStatesToMarginalize, std::vector<doubl
   for(int i=0; i<=numStatesToMarginalize; ++i) {
     int numParameters = 0;
     for (int j=0; j<stateVector_[i]->parameters_.size(); ++j) {
-      if (stateVector_[i]->parameters_[j].isActive()) {
+      if (stateVector_[i]->parameters_[j].isActive() &&
+			  !stateVector_[i]->parameters_[j].isConstant()) {
 //std::cout << "Adding state parameter. i=" << i << "; j=" << j << std::endl;
         stateVector_[i]->parameters_[j].addToProblem(problem_);
 
@@ -494,38 +495,45 @@ void ConFusor::marginalizeFrontStates(int numStatesToMarginalize, StateVector* s
 	std::vector<double*> priorParameterBlocks;
 	int margParamLocalSize = buildPriorProblem(numStatesToMarginalize, priorParameterBlocks);
 
-	ceres::Problem::EvaluateOptions evalOptions;
-	evalOptions.num_threads = numThreads_;
-    evalOptions.parameter_blocks = priorParameterBlocks;
+	if (margParamLocalSize > 0) {
+		ceres::Problem::EvaluateOptions evalOptions;
+		evalOptions.num_threads = numThreads_;
+		evalOptions.parameter_blocks = priorParameterBlocks;
 
-	double cost;
-	std::vector<double> residuals;
-	ceres::CRSMatrix priorJacobian_crs;
-	problem_->Evaluate(evalOptions, &cost, &residuals, nullptr, &priorJacobian_crs);
+		double cost;
+		std::vector<double> residuals;
+		ceres::CRSMatrix priorJacobian_crs;
+		problem_->Evaluate(evalOptions, &cost, &residuals, nullptr, &priorJacobian_crs);
 
 #ifdef DEBUG_PRIOR
-	std::cout << "Evaluting the previous problem generated " << residuals.size() <<
-			" residuals, and jacobian of size " << priorJacobian_crs.num_rows << "," <<
-			priorJacobian_crs.num_cols << ". Will factor out the top-left portion of size " << margParamLocalSize << std::endl;
+        std::cout << "Evaluting the previous problem generated " << residuals.size() <<
+                " residuals, and jacobian of size " << priorJacobian_crs.num_rows << "," <<
+                priorJacobian_crs.num_cols << ". Will factor out the top-left portion of size " << margParamLocalSize << std::endl;
 #endif
 
-	Eigen::VectorXd priorResidual(residuals.size());
-	for (int i=0; i<residuals.size(); ++i)
-		priorResidual(i) = residuals[i];
+		Eigen::VectorXd priorResidual(residuals.size());
+		for (int i = 0; i < residuals.size(); ++i)
+			priorResidual(i) = residuals[i];
 
-	Eigen::MatrixXd priorJacobian;
-	buildDenseMatrix(priorJacobian_crs, priorJacobian);
+		Eigen::MatrixXd priorJacobian;
+		buildDenseMatrix(priorJacobian_crs, priorJacobian);
 //std::cout << "priorJacobian for factoring:\n" << priorJacobian.topLeftCorner(margParamLocalSize,margParamLocalSize) << std::endl;
-	Eigen::MatrixXd H = priorJacobian.transpose() * priorJacobian;
-	Eigen::VectorXd b = priorJacobian.transpose() * priorResidual;
+		Eigen::MatrixXd H = priorJacobian.transpose() * priorJacobian;
+		Eigen::VectorXd b = priorJacobian.transpose() * priorResidual;
 
-	schurMarginalize(H, b, margParamLocalSize,
-			priorConstraint_.priorCostWeighting_, priorConstraint_.priorErrorOffset_,
-			&priorConstraint_.Hstar_, &priorConstraint_.bstar_);
+		schurMarginalize(H, b, margParamLocalSize,
+						 priorConstraint_.priorCostWeighting_, priorConstraint_.priorErrorOffset_,
+						 &priorConstraint_.Hstar_, &priorConstraint_.bstar_);
 //std::cout << "priorJ is: " << priorJacobian.rows() << "'" << priorJacobian.cols() << "; H: "  << H.rows() << "'" << H.cols() << "; Hstar_lastStateMarg_: "   << priorConstraint_.Hstar_.rows() << "'" << priorConstraint_.Hstar_.cols() << std::endl;
 //std::cout << "J_prior:\n" << priorJacobian << std::endl;
 //std::cout << "priorCostWeighting_:\n" << priorCostWeighting_ << std::endl;
 //std::cout << "priorErrorOffset_:\n" << priorErrorOffset_.transpose() << std::endl;
+	}
+	else {
+		//No parameters to marginalize
+		std::cout << "WARNING: No state paramters to add to the prior constraint? Skipping marginalization, but something is probably wrong." << std::endl;
+		priorConstraint_.clearStateParameters(); //To clear the
+	}
 
 	//Remove the states
 	for (int i=0; i<numStatesToMarginalize; ++i)
@@ -675,6 +683,28 @@ void ConFusor::removeStaticParameters(std::vector<double*> parameterAddresses) {
 
 	for (auto& parameter: parameterAddresses)
 		staticParameters_.removeParameter(parameter);
+}
+
+void ConFusor::fixFirstStateAndStaticParameters() {
+	std::cout << "Fixing the prior optimized parameters in the ConFusor" << std::endl;
+
+	//Clear the prior constraint
+	priorConstraint_.completeReset();
+
+	//Set all static parameters constant
+	for (auto &staticParam: staticParameters_) {
+		staticParam.second.setConstant();
+	}
+
+	//Set the leading state parameters constant
+	for (auto &stateParam: stateVector_.front()->parameters_)
+		stateParam.setConstant();
+
+	//Deactivate the update measurements on the fixed state
+	for (int i=0; i<stateVector_.front()->numUpdateSensors(); ++i) {
+		for (auto &updateMeas: stateVector_.front()->updateMeasurements_[i])
+			updateMeas->disable();
+	}
 }
 
 

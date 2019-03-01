@@ -259,6 +259,12 @@ public:
 		return summary_.termination_type;
 	}
 
+	/**
+	 * [FOR DEVEL ONLY] Set all parameters of the first state and the static parameters constant. This is intended
+	 * to be used in the a high-rate tracking thread, alongside a lower rate mapping thread, similar to in ORB_SLAM.
+	 */
+	void fixFirstStateAndStaticParameters();
+
 	size_t priorConstraintSize() const { return priorConstraint_.priorCostWeighting_.rows(); }
 
 
@@ -286,7 +292,7 @@ private:
 
 	MeasurementManager measurementManager_;
 
-	PriorConstraint priorConstraint_;
+    PriorConstraint priorConstraint_;
 
 	ceres::ResidualBlockId priorResidualId_;
 	Eigen::VectorXd lastPriorError_;
