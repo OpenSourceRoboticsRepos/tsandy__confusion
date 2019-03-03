@@ -148,7 +148,6 @@ public:
 	}
     const bool isEnabled() const { return enable_;}
 
-protected:
 	 /**
 	 * @brief Add the associated cost function to the optimization problem. This
 	 * is called every time the MHE problem is built and solved.
@@ -254,6 +253,8 @@ protected:
 		return true;
 	}
 
+ protected:
+
 	std::vector<Parameter*> linkedStateParameters_; ///< The parameters of the associated state which are linked to this measurement
 	std::vector<Parameter*> linkedStaticParameters_; ///< The static parameters which are linked to this measurement
 
@@ -261,13 +262,14 @@ protected:
 	std::unique_ptr<ceres::LossFunction> lossFunctionPtr_; ///< Pointer to the associated loss function. The measurement classes hold ownership to the cost function so that it can be reused over multiple sensor fusion problems. When no loss function is used, set to null.
 	std::vector<double*> parameterDataVector_; ///< The vector of all parameter block addresses linked to the cost function. This is what is sent to ceres when the cost function is added to the ceres optimization problem.
 
+  bool initialized_ = false; ///< Indicates if the associated cost function is active in the current optimization problem.
+  bool enable_ = true; ///< If false, this measurement will be ignored and not considered when building the sensor fusion problems.
+
 private:
 	int measType_; ///< Measurement index identifier
 	double t_; ///< Timestamp
 	std::string name_; ///< Name assigned to the measurement type. This is only used for printing and for the automatically generated MHE diagrams
 	bool dynamicParameters_; ///< If true, the parameters assigned to the class can be changed after the cost function is build the first time.
-	bool initialized_ = false; ///< Indicates if the associated cost function is active in the current optimization problem.
-    bool enable_ = true; ///< If false, this measurement will be ignored and not considered when building the sensor fusion problems.
     ceres::ResidualBlockId residualBlockId_; ///< The address of the residual block tied to this measurement. This is used to marginalize states without rebuilding the problem.
 };
 

@@ -33,6 +33,7 @@
 #include "confusion/StaticParameterVector.h"
 #include "confusion/PriorConstraint.h"
 #include "confusion/utilities/utilities.h"
+#include "confusion/utilities/buildMHEProblem.h"
 
 namespace confusion {
 
@@ -266,15 +267,15 @@ public:
 private:
 //	void setMarginalizedParams();
 
-	void buildProblem();
+//	void buildProblem();
 
     //Return the local size of the parameters to be marginalized
-    int buildPriorProblem(size_t numStatesToMarginalize, std::vector<double*> &priorParameterBlocks);
+//    int buildPriorProblem(size_t numStatesToMarginalize, std::vector<double*> &priorParameterBlocks);
 
     /**
      * Check if the oldest state in the tracker should be copied over to the smoothing problem
      */
-    void createSmoothingState();
+//    void createSmoothingState();
 
 	ceres::Problem* problem_ = nullptr;
 	ceres::Problem::Options problemOptions_;

@@ -114,127 +114,127 @@ bool ConFusor::checkCovariance(const double* param1, const size_t param1_size,
 	return false;
 }
 
-void ConFusor::buildProblem() {
-  //Remove the old problem and set up the new one
-  //todo Use the same problem all of the time? How much can be retained?
-  if(problem_)
-    delete problem_;
-  problem_ = new ceres::Problem(problemOptions_);
-
-	//Start with all static parameters deactivated and activate them as they appear linked to measurements
-	stateVector_.deactivateParameters();
-	staticParameters_.deactivateParameters();
-
-	for(int i=0; i<stateVector_.size(); ++i) {
-		int numUpdateCosts = 0;
-		int numProcessCosts = 0;
-
-		//Add update residual blocks
-        for (int j=0; j<stateVector_[i]->numUpdateSensors_; ++j) {
-			for (int k=0; k<stateVector_[i]->updateMeasurements_[j].size(); ++k) {
-#ifdef OPT_DEBUG
-				std::cout << "State at " << stateVector_[i]->t_ << ". Adding update cost type " << j << " at index " << k << std::endl;
-#endif
-				//todo Check nullptr even though it should never be null?
-				if (stateVector_[i]->updateMeasurements_[j][k]->addCostToProblem(problem_,
-						stateVector_[i]->parameters_, staticParameters_)) {
-					++numUpdateCosts;
-				}
-			}
-		}
-
-		//Add process update residual blocks
-		if (i < stateVector_.size()-1) { //The most recent state does not have any process measurements active
-			for (int j=0; j<stateVector_[i]->numProcessSensors_; ++j) {
-				if (stateVector_[i]->processChains_[j]->ready()) {
-#ifdef OPT_DEBUG
-					std::cout << "State at " << stateVector_[i]->t_ << ". Adding process cost type " << j << std::endl;
-#endif
-					if (stateVector_[i]->processChains_[j]->addCostToProblem(problem_,
-							stateVector_[i]->parameters_, stateVector_[i+1]->parameters_,
-							staticParameters_)) {
-						++numProcessCosts;
-					}
-				}
-			}
-		}
-
-#ifdef OPT_DEBUG
-		std::cout << "Added " << numUpdateCosts << " update costs and " <<
-				numProcessCosts << " process costs for the state at " << stateVector_[i]->t_ << std::endl;
-#endif
-	}
-
-  //Initialize the prior constraint if this is the first problem
-  if (!priorConstraint_.initialized()) {
-    //Set up the prior constraint for the first problem
-    for (int i=0; i<stateVector_.front()->parameters_.size(); ++i) {
-      if (stateVector_.front()->parameters_[i].isActive() &&
-          stateVector_.front()->parameters_[i].immediatelyAddToPrior() &&
-          !stateVector_.front()->parameters_[i].priorConstraintActive()) {
-//std::cout << "initializing state parameter prior constraint. i=" << i << std::endl;
-        priorConstraint_.addStateParameterAndActivate(stateVector_.front()->parameters_[i]);
-      }
-//			else {
-//std::cout << "no prior constraint active for state parameter" << std::endl;
+//void ConFusor::buildProblem() {
+//  //Remove the old problem and set up the new one
+//  //todo Use the same problem all of the time? How much can be retained?
+//  if(problem_)
+//    delete problem_;
+//  problem_ = new ceres::Problem(problemOptions_);
+//
+//	//Start with all static parameters deactivated and activate them as they appear linked to measurements
+//	stateVector_.deactivateParameters();
+//	staticParameters_.deactivateParameters();
+//
+//	for(int i=0; i<stateVector_.size(); ++i) {
+//		int numUpdateCosts = 0;
+//		int numProcessCosts = 0;
+//
+//		//Add update residual blocks
+//        for (int j=0; j<stateVector_[i]->numUpdateSensors_; ++j) {
+//			for (int k=0; k<stateVector_[i]->updateMeasurements_[j].size(); ++k) {
+//#ifdef OPT_DEBUG
+//				std::cout << "State at " << stateVector_[i]->t_ << ". Adding update cost type " << j << " at index " << k << std::endl;
+//#endif
+//				//todo Check nullptr even though it should never be null?
+//				if (stateVector_[i]->updateMeasurements_[j][k]->addCostToProblem(problem_,
+//						stateVector_[i]->parameters_, staticParameters_)) {
+//					++numUpdateCosts;
+//				}
 //			}
-    }
-
-    priorConstraint_.fixMarginalizedParams();
-    priorConstraint_.initialize();
-  }
-
-  //Check if there are static parameters that need to be immediately added to the prior constraint
-  for (auto& iter: staticParameters_) {
-    if (iter.second.isActive() &&
-        iter.second.immediatelyAddToPrior() &&
-        !iter.second.priorConstraintActive() &&
-        !iter.second.isConstant()) {
-      //Add the parameter to the prior constraint the first time it goes active
-      //todo Make this a separate function in the prior constraint?
-      priorConstraint_.addStaticParameter(iter.second);
-#ifdef OPT_DEBUG
-      std::cout << "Added static parameter with size " << iter.second.size() <<
-					" to the problem and immediately activated it." << std::endl;
-#endif
-    }
-  }
-
-  //Create and add the prior cost
-  //todo Not handling deletion of the prior cost!
-  PriorCost* priorCostPtr = priorConstraint_.createPriorCost();
-  priorResidualId_ = problem_->AddResidualBlock(priorCostPtr, NULL, priorConstraint_.priorParams_);
-
-  //Add the active state parameters to the problem
-  for(int i=0; i<stateVector_.size(); ++i) {
-    int numParameters = 0;
-    for (int j=0; j<stateVector_[i]->parameters_.size(); ++j) {
-      if (stateVector_[i]->parameters_[j].isActive()) {
-//std::cout << "Adding state parameter. i=" << i << "; j=" << j << std::endl;
-        stateVector_[i]->parameters_[j].addToProblem(problem_);
-        ++numParameters;
-      }
-    }
-#ifdef OPT_DEBUG
-    std::cout << "Added " << numParameters << " of " << stateVector_[i]->parameters_.size() <<
-				" parameters for the state at " << stateVector_[i]->t_ << std::endl;
-#endif
-  }
-
-  //Add the active static parameters to the problem
-  for (auto& iter: staticParameters_) {
-//	for (int i=0; i<staticParameters_.numParameters(); ++i) {
-    if (iter.second.isActive()) {
-      iter.second.addToProblem(problem_);
-
-#ifdef OPT_DEBUG
-      std::cout << "Added static parameter with size " <<
-					iter.second.size() << " to the problem. priorConstraintActive=" <<
-					iter.second.priorConstraintActive() << std::endl;
-#endif
-    }
-  }
-}
+//		}
+//
+//		//Add process update residual blocks
+//		if (i < stateVector_.size()-1) { //The most recent state does not have any process measurements active
+//			for (int j=0; j<stateVector_[i]->numProcessSensors_; ++j) {
+//				if (stateVector_[i]->processChains_[j]->ready()) {
+//#ifdef OPT_DEBUG
+//					std::cout << "State at " << stateVector_[i]->t_ << ". Adding process cost type " << j << std::endl;
+//#endif
+//					if (stateVector_[i]->processChains_[j]->addCostToProblem(problem_,
+//							stateVector_[i]->parameters_, stateVector_[i+1]->parameters_,
+//							staticParameters_)) {
+//						++numProcessCosts;
+//					}
+//				}
+//			}
+//		}
+//
+//#ifdef OPT_DEBUG
+//		std::cout << "Added " << numUpdateCosts << " update costs and " <<
+//				numProcessCosts << " process costs for the state at " << stateVector_[i]->t_ << std::endl;
+//#endif
+//	}
+//
+//  //Initialize the prior constraint if this is the first problem
+//  if (!priorConstraint_.initialized()) {
+//    //Set up the prior constraint for the first problem
+//    for (int i=0; i<stateVector_.front()->parameters_.size(); ++i) {
+//      if (stateVector_.front()->parameters_[i].isActive() &&
+//          stateVector_.front()->parameters_[i].immediatelyAddToPrior() &&
+//          !stateVector_.front()->parameters_[i].priorConstraintActive()) {
+////std::cout << "initializing state parameter prior constraint. i=" << i << std::endl;
+//        priorConstraint_.addStateParameterAndActivate(stateVector_.front()->parameters_[i]);
+//      }
+////			else {
+////std::cout << "no prior constraint active for state parameter" << std::endl;
+////			}
+//    }
+//
+//    priorConstraint_.fixMarginalizedParams();
+//    priorConstraint_.initialize();
+//  }
+//
+//  //Check if there are static parameters that need to be immediately added to the prior constraint
+//  for (auto& iter: staticParameters_) {
+//    if (iter.second.isActive() &&
+//        iter.second.immediatelyAddToPrior() &&
+//        !iter.second.priorConstraintActive() &&
+//        !iter.second.isConstant()) {
+//      //Add the parameter to the prior constraint the first time it goes active
+//      //todo Make this a separate function in the prior constraint?
+//      priorConstraint_.addStaticParameter(iter.second);
+//#ifdef OPT_DEBUG
+//      std::cout << "Added static parameter with size " << iter.second.size() <<
+//					" to the problem and immediately activated it." << std::endl;
+//#endif
+//    }
+//  }
+//
+//  //Create and add the prior cost
+//  //todo Not handling deletion of the prior cost!
+//  PriorCost* priorCostPtr = priorConstraint_.createPriorCost();
+//  priorResidualId_ = problem_->AddResidualBlock(priorCostPtr, NULL, priorConstraint_.priorParams_);
+//
+//  //Add the active state parameters to the problem
+//  for(int i=0; i<stateVector_.size(); ++i) {
+//    int numParameters = 0;
+//    for (int j=0; j<stateVector_[i]->parameters_.size(); ++j) {
+//      if (stateVector_[i]->parameters_[j].isActive()) {
+////std::cout << "Adding state parameter. i=" << i << "; j=" << j << std::endl;
+//        stateVector_[i]->parameters_[j].addToProblem(problem_);
+//        ++numParameters;
+//      }
+//    }
+//#ifdef OPT_DEBUG
+//    std::cout << "Added " << numParameters << " of " << stateVector_[i]->parameters_.size() <<
+//				" parameters for the state at " << stateVector_[i]->t_ << std::endl;
+//#endif
+//  }
+//
+//  //Add the active static parameters to the problem
+//  for (auto& iter: staticParameters_) {
+////	for (int i=0; i<staticParameters_.numParameters(); ++i) {
+//    if (iter.second.isActive()) {
+//      iter.second.addToProblem(problem_);
+//
+//#ifdef OPT_DEBUG
+//      std::cout << "Added static parameter with size " <<
+//					iter.second.size() << " to the problem. priorConstraintActive=" <<
+//					iter.second.priorConstraintActive() << std::endl;
+//#endif
+//    }
+//  }
+//}
 
 void ConFusor::optimize() {
 	//Check the problem setup
@@ -244,7 +244,7 @@ void ConFusor::optimize() {
 	}
 
 	//Add all measurement cost functions
-	buildProblem();
+	buildMHEProblem(problem_, problemOptions_, stateVector_, staticParameters_, priorConstraint_);
 
 #ifdef OPT_DEBUG
 	std::cout << "Optimizing " << stateVector_.size() << " states, over a " << stateVector_.back()->t_ - stateVector_.front()->t_ <<
@@ -340,133 +340,133 @@ void ConFusor::getResiduals(Eigen::VectorXd& priorResidual,
 			" but residual size is " << residuals_.size() << std::endl;
 }
 
-int ConFusor::buildPriorProblem(size_t numStatesToMarginalize, std::vector<double*> &priorParameterBlocks) {
-  //Remove the old problem and set up the new one
-  if(problem_)
-    delete problem_;
-  problem_ = new ceres::Problem(problemOptions_);
-
-  if (numStatesToMarginalize >= stateVector_.size()) {
-    std::cout << "ERROR: ConFusor::buildPriorProblem requested for too many states!" << std::endl;
-    numStatesToMarginalize = stateVector_.size() - 1;
-  }
-
-  //For maginalization, we build the prior problem from scratch, but keep the prior constraint from the previous marginalization.
-
-#ifdef OPT_DEBUG
-  std::cout << "---Building the prior problem to marginalize " << numStatesToMarginalize << " states---" << std::endl;
-#endif
-
-  //Start with all static parameters deactivated and activate them as they appear linked to measurements
-  stateVector_.deactivateParameters();
-  staticParameters_.deactivateParameters();
-
-  //Add the prior constraint from the previous problem first, since we will rebuild the prior constraint here as well
-  if (!priorConstraint_.initialized()) {
-    std::cout << "ERROR: Marginalization cannot be performed before the PriorConstraint has been initialized!" << std::endl;
-    abort();
-  }
-  PriorCost* priorCostPtr = priorConstraint_.createPriorCost();
-  problem_->AddResidualBlock(priorCostPtr, NULL, priorConstraint_.priorParams_);
-
-  //Add costs connected to the states to be marginalized
-  for(int i=0; i<numStatesToMarginalize; ++i) {
-    int numUpdateCosts = 0;
-    int numProcessCosts = 0;
-
-    //Add update residual blocks
-    for (int j=0; j<stateVector_[i]->numUpdateSensors_; ++j) {
-      for (int k=0; k<stateVector_[i]->updateMeasurements_[j].size(); ++k) {
-#ifdef OPT_DEBUG
-        std::cout << "State at " << stateVector_[i]->t_ << ". Adding update cost type " << j << " at index " << k << std::endl;
-#endif
-        //todo Check nullptr even though it should never be null?
-        ceres::ResidualBlockId residualBlockId;
-        if (stateVector_[i]->updateMeasurements_[j][k]->addCostToProblem(problem_,
-                                                                         stateVector_[i]->parameters_, staticParameters_)) {
-          ++numUpdateCosts;
-        }
-      }
-    }
-
-    //Add process update residual blocks
-    for (int j=0; j<stateVector_[i]->numProcessSensors_; ++j) {
-      if (stateVector_[i]->processChains_[j]->ready()) {
-#ifdef OPT_DEBUG
-        std::cout << "State at " << stateVector_[i]->t_ << ". Adding process cost type " << j << std::endl;
-#endif
-        if (stateVector_[i]->processChains_[j]->addCostToProblem(problem_,
-                                                                 stateVector_[i]->parameters_, stateVector_[i+1]->parameters_,
-                                                                 staticParameters_)) {
-          ++numProcessCosts;
-        }
-      }
-    }
-
-#ifdef OPT_DEBUG
-    std::cout << "Added " << numUpdateCosts << " update costs and " <<
-				numProcessCosts << " process costs for the state at " << stateVector_[i]->t_ << std::endl;
-#endif
-  }
-
-  // Add the state parameters for the states to be marginalized, plus the next state
-  // Keep track of the parameter sizes
-  // Add the active parameters of the new leading state to the next priorConstraint
-  //We also need to explicitly specify the parameter ordering to make sure it is correct for marginalizing the first states only.
-  //Ordering for e.g. marginalizing two states is: [x0, x1, x2, s_marg, s_new]
-  int margParamLocalSize = 0;
-  int stayParamLocalSize = 0;
-  priorConstraint_.clearStateParameters();
-  priorParameterBlocks.clear();
-  for(int i=0; i<=numStatesToMarginalize; ++i) {
-    int numParameters = 0;
-    for (int j=0; j<stateVector_[i]->parameters_.size(); ++j) {
-      if (stateVector_[i]->parameters_[j].isActive() &&
-			  !stateVector_[i]->parameters_[j].isConstant()) {
-//std::cout << "Adding state parameter. i=" << i << "; j=" << j << std::endl;
-        stateVector_[i]->parameters_[j].addToProblem(problem_);
-
-        if (i < numStatesToMarginalize)
-          margParamLocalSize += stateVector_[i]->parameters_[j].localSize();
-        else {
-          stayParamLocalSize += stateVector_[i]->parameters_[j].localSize();
-          priorConstraint_.addStateParameter(stateVector_[i]->parameters_[j]);
-        }
-
-        if (!stateVector_[i]->parameters_[j].isConstant()) {
-          priorParameterBlocks.push_back(stateVector_[i]->parameters_[j].data_);
-        }
-        ++numParameters;
-      }
-    }
-#ifdef OPT_DEBUG
-    std::cout << "Added " << numParameters << " of " << stateVector_[i]->parameters_.size() <<
-				" parameters for the state at " << stateVector_[i]->t_ << std::endl;
-#endif
-  }
-
-  //Add any new active static parameters to the prior constraint
-  for (auto& iter: staticParameters_) {
-    if (iter.second.isActive()) {
-      iter.second.addToProblem(problem_);
-      bool addToPriorConstraint = false;
-      if (!iter.second.isConstant() && !iter.second.priorConstraintActive()) {
-        priorConstraint_.addStaticParameter(iter.second);
-        addToPriorConstraint = true;
-      }
-#ifdef OPT_DEBUG
-      std::cout << "Added static parameter with size " <<
-                iter.second.size() << ". addToPriorConstraint=" << addToPriorConstraint << std::endl;
-#endif
-    }
-  }
-
-  //Add all static parameters in the prior problem at the end of the parameter vector
-  for (const auto& p: priorConstraint_.staticPriorParameters_)
-    priorParameterBlocks.push_back(p->data_);
-
-  return margParamLocalSize;
-}
+//int ConFusor::buildPriorProblem(size_t numStatesToMarginalize, std::vector<double*> &priorParameterBlocks) {
+//  //Remove the old problem and set up the new one
+//  if(problem_)
+//    delete problem_;
+//  problem_ = new ceres::Problem(problemOptions_);
+//
+//  if (numStatesToMarginalize >= stateVector_.size()) {
+//    std::cout << "ERROR: ConFusor::buildPriorProblem requested for too many states!" << std::endl;
+//    numStatesToMarginalize = stateVector_.size() - 1;
+//  }
+//
+//  //For maginalization, we build the prior problem from scratch, but keep the prior constraint from the previous marginalization.
+//
+//#ifdef OPT_DEBUG
+//  std::cout << "---Building the prior problem to marginalize " << numStatesToMarginalize << " states---" << std::endl;
+//#endif
+//
+//  //Start with all static parameters deactivated and activate them as they appear linked to measurements
+//  stateVector_.deactivateParameters();
+//  staticParameters_.deactivateParameters();
+//
+//  //Add the prior constraint from the previous problem first, since we will rebuild the prior constraint here as well
+//  if (!priorConstraint_.initialized()) {
+//    std::cout << "ERROR: Marginalization cannot be performed before the PriorConstraint has been initialized!" << std::endl;
+//    abort();
+//  }
+//  PriorCost* priorCostPtr = priorConstraint_.createPriorCost();
+//  problem_->AddResidualBlock(priorCostPtr, NULL, priorConstraint_.priorParams_);
+//
+//  //Add costs connected to the states to be marginalized
+//  for(int i=0; i<numStatesToMarginalize; ++i) {
+//    int numUpdateCosts = 0;
+//    int numProcessCosts = 0;
+//
+//    //Add update residual blocks
+//    for (int j=0; j<stateVector_[i]->numUpdateSensors_; ++j) {
+//      for (int k=0; k<stateVector_[i]->updateMeasurements_[j].size(); ++k) {
+//#ifdef OPT_DEBUG
+//        std::cout << "State at " << stateVector_[i]->t_ << ". Adding update cost type " << j << " at index " << k << std::endl;
+//#endif
+//        //todo Check nullptr even though it should never be null?
+//        ceres::ResidualBlockId residualBlockId;
+//        if (stateVector_[i]->updateMeasurements_[j][k]->addCostToProblem(problem_,
+//                                                                         stateVector_[i]->parameters_, staticParameters_)) {
+//          ++numUpdateCosts;
+//        }
+//      }
+//    }
+//
+//    //Add process update residual blocks
+//    for (int j=0; j<stateVector_[i]->numProcessSensors_; ++j) {
+//      if (stateVector_[i]->processChains_[j]->ready()) {
+//#ifdef OPT_DEBUG
+//        std::cout << "State at " << stateVector_[i]->t_ << ". Adding process cost type " << j << std::endl;
+//#endif
+//        if (stateVector_[i]->processChains_[j]->addCostToProblem(problem_,
+//                                                                 stateVector_[i]->parameters_, stateVector_[i+1]->parameters_,
+//                                                                 staticParameters_)) {
+//          ++numProcessCosts;
+//        }
+//      }
+//    }
+//
+//#ifdef OPT_DEBUG
+//    std::cout << "Added " << numUpdateCosts << " update costs and " <<
+//				numProcessCosts << " process costs for the state at " << stateVector_[i]->t_ << std::endl;
+//#endif
+//  }
+//
+//  // Add the state parameters for the states to be marginalized, plus the next state
+//  // Keep track of the parameter sizes
+//  // Add the active parameters of the new leading state to the next priorConstraint
+//  //We also need to explicitly specify the parameter ordering to make sure it is correct for marginalizing the first states only.
+//  //Ordering for e.g. marginalizing two states is: [x0, x1, x2, s_marg, s_new]
+//  int margParamLocalSize = 0;
+//  int stayParamLocalSize = 0;
+//  priorConstraint_.clearStateParameters();
+//  priorParameterBlocks.clear();
+//  for(int i=0; i<=numStatesToMarginalize; ++i) {
+//    int numParameters = 0;
+//    for (int j=0; j<stateVector_[i]->parameters_.size(); ++j) {
+//      if (stateVector_[i]->parameters_[j].isActive() &&
+//			  !stateVector_[i]->parameters_[j].isConstant()) {
+////std::cout << "Adding state parameter. i=" << i << "; j=" << j << std::endl;
+//        stateVector_[i]->parameters_[j].addToProblem(problem_);
+//
+//        if (i < numStatesToMarginalize)
+//          margParamLocalSize += stateVector_[i]->parameters_[j].localSize();
+//        else {
+//          stayParamLocalSize += stateVector_[i]->parameters_[j].localSize();
+//          priorConstraint_.addStateParameter(stateVector_[i]->parameters_[j]);
+//        }
+//
+//        if (!stateVector_[i]->parameters_[j].isConstant()) {
+//          priorParameterBlocks.push_back(stateVector_[i]->parameters_[j].data_);
+//        }
+//        ++numParameters;
+//      }
+//    }
+//#ifdef OPT_DEBUG
+//    std::cout << "Added " << numParameters << " of " << stateVector_[i]->parameters_.size() <<
+//				" parameters for the state at " << stateVector_[i]->t_ << std::endl;
+//#endif
+//  }
+//
+//  //Add any new active static parameters to the prior constraint
+//  for (auto& iter: staticParameters_) {
+//    if (iter.second.isActive()) {
+//      iter.second.addToProblem(problem_);
+//      bool addToPriorConstraint = false;
+//      if (!iter.second.isConstant() && !iter.second.priorConstraintActive()) {
+//        priorConstraint_.addStaticParameter(iter.second);
+//        addToPriorConstraint = true;
+//      }
+//#ifdef OPT_DEBUG
+//      std::cout << "Added static parameter with size " <<
+//                iter.second.size() << ". addToPriorConstraint=" << addToPriorConstraint << std::endl;
+//#endif
+//    }
+//  }
+//
+//  //Add all static parameters in the prior problem at the end of the parameter vector
+//  for (const auto& p: priorConstraint_.staticPriorParameters_)
+//    priorParameterBlocks.push_back(p->data_);
+//
+//  return margParamLocalSize;
+//}
 
 
 void ConFusor::marginalizeFrontStates(int numStatesToMarginalize, StateVector* statesOut) {
@@ -488,7 +488,8 @@ void ConFusor::marginalizeFrontStates(int numStatesToMarginalize, StateVector* s
 
 	//Build the prior problem
 	std::vector<double*> priorParameterBlocks;
-	int margParamLocalSize = buildPriorProblem(numStatesToMarginalize, priorParameterBlocks);
+	int margParamLocalSize = buildPriorProblem(numStatesToMarginalize, problem_, problemOptions_,
+			stateVector_, staticParameters_, priorConstraint_, priorParameterBlocks);
 
 	if (margParamLocalSize > 0) {
 		ceres::Problem::EvaluateOptions evalOptions;
@@ -702,45 +703,45 @@ void ConFusor::fixFirstStateAndStaticParameters() {
 	}
 }
 
-void ConFusor::createSmoothingState() {
-  if (smoothingOptimizationRunning_)
-    return;
-
-  if (smoothingStateVector_.empty()) {
-	  if (stateVector_.front()->checkUseForSmoothing()) {
-		  //Add the state to the smoothing problem, without its process chains
-        std::shared_ptr<State> state = stateVector_.front();
-		state->processChains_.clear();
-
-		smoothingStateVector_.pushState(state);
-
-		//Copy the prior constraint over for use in the smoothing problem
-		smoothingPriorConstraint_.copyTrackerPriorConstraint(priorConstraint_);
-
-		//Set up the static parameters for use in the smoothing problem. Their values are copied for optimization in parallel.
-		//First process any static params in the prior constraint. Then need to identify any static params that are linked to the state but aren't yet in the prior constraint.
-		todo!
-	  }
-  }
-  else {
-	  if (stateVector_.front()->checkUseForSmoothing(smoothingStateVector_.back())) {
-		  //Add the state to the smoothing problem, without its process chains
-		  std::shared_ptr<State> state = stateVector_.front();
-		  state->processChains_.clear();
-
-		  smoothingStateVector_.pushState(state);
-
-		  //Create the process chains linking to the new state
-		  smoothingMeasurementManager_.assignMeasurements(smoothingStateVector_, staticParameters_);
-
-		  //Check if a state should be marginalized from the smoother
-		  if (smoothingStateVector_.size() > maxNumSmoothingStates_) {
-		  	todo!
-		  }
-
-
-	  }
-  }
-}
+//void ConFusor::createSmoothingState() {
+//  if (smoothingOptimizationRunning_)
+//    return;
+//
+//  if (smoothingStateVector_.empty()) {
+//	  if (stateVector_.front()->checkUseForSmoothing()) {
+//		  //Add the state to the smoothing problem, without its process chains
+//        std::shared_ptr<State> state = stateVector_.front();
+//		state->processChains_.clear();
+//
+//		smoothingStateVector_.pushState(state);
+//
+//		//Copy the prior constraint over for use in the smoothing problem
+//		smoothingPriorConstraint_.copyTrackerPriorConstraint(priorConstraint_);
+//
+//		//Set up the static parameters for use in the smoothing problem. Their values are copied for optimization in parallel.
+//		//First process any static params in the prior constraint. Then need to identify any static params that are linked to the state but aren't yet in the prior constraint.
+//		todo!
+//	  }
+//  }
+//  else {
+//	  if (stateVector_.front()->checkUseForSmoothing(smoothingStateVector_.back())) {
+//		  //Add the state to the smoothing problem, without its process chains
+//		  std::shared_ptr<State> state = stateVector_.front();
+//		  state->processChains_.clear();
+//
+//		  smoothingStateVector_.pushState(state);
+//
+//		  //Create the process chains linking to the new state
+//		  smoothingMeasurementManager_.assignMeasurements(smoothingStateVector_, staticParameters_);
+//
+//		  //Check if a state should be marginalized from the smoother
+//		  if (smoothingStateVector_.size() > maxNumSmoothingStates_) {
+//		  	todo!
+//		  }
+//
+//
+//	  }
+//  }
+//}
 
 } // namespace confusion

@@ -300,7 +300,7 @@ public:
 		initialized_ = true;
 	}
 
-	bool initialized() {
+	bool initialized() const {
 		return initialized_;
 	}
 
