@@ -331,6 +331,31 @@ public:
 		priorParams_.clear();
 	}
 
+	/**
+	 * Copy the state of the tracker's prior constraint over for use in the smoother. Called when the first state is
+	 * copied over for smoothing.
+	 * @param trackerPriorConstraint Prior constraint for the tracking problem when the state being copied over was the
+	 * leading state
+	 */
+	void copyTrackerPriorConstraint(const PriorConstraint &trackerPriorConstraint) {
+		priorErrorOffset_ = trackerPriorConstraint.priorErrorOffset_;
+		priorCostWeighting_ = trackerPriorConstraint.priorCostWeighting_;
+		Hstar_ = trackerPriorConstraint.Hstar_;
+		bstar_ = trackerPriorConstraint.bstar_;
+
+		statePriorParameters_ = trackerPriorConstraint.statePriorParameters_;
+		staticPriorParameters_ = trackerPriorConstraint.staticPriorParameters_;
+
+		statePortionLocalSize_ = trackerPriorConstraint.statePortionLocalSize_;
+		staticPortionLocalSize_ = trackerPriorConstraint.staticPortionLocalSize_;
+		priorParameterLocalSize_ = trackerPriorConstraint.priorParameterLocalSize_;
+
+		marginalizedParams_ = trackerPriorConstraint.marginalizedParams_;
+		priorParams_ = trackerPriorConstraint.priorParams_;
+
+		initialized_ = trackerPriorConstraint.initialized();
+	}
+
 	//Members governing the prior cost. These are set during state marginalization and manipulated when tracking is stopped and static parameters are added/removed from the prior constraint.
 	Eigen::VectorXd priorErrorOffset_; ///< (J_p^T)^dagger bstar
 	Eigen::MatrixXd priorCostWeighting_; ///< J_p

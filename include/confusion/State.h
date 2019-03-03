@@ -49,6 +49,13 @@ public:
 
 	virtual ~State() { }
 
+	//todo Is there another way to copy the derived object from the base class?
+	/**
+	 * Get a pointer to a copy of the derived state
+	 * @return Pointer to a copy of the state
+	 */
+	virtual std::shared_ptr<State> copy() = 0;
+
 	/**
 	 * \brief Set the confidence in the initial values of the first state parameters.
 	 *
@@ -220,6 +227,18 @@ protected:
     return createNextState(processMeasBuffer, updateMeasBuffer, staticParameters);
   }
 
+  /**
+   * Check if the state should be copied over to the Smoothing problem
+   * @param lastSmoothingState Pointer to the most recent state in the Smoothing problem
+   * @return Return true if the state should be used in the Smoothing problem
+   */
+  virtual bool checkUseForSmoothing(const std::shared_ptr<State> &lastSmoothingState = nullptr) { return false; }
+
+  std::shared_ptr<State> getCopyForSmoothing() {
+	  auto statePtr = copy();
+
+	  //Add the update measurements
+  }
 
 
 	const size_t numProcessSensors_; ///< The number of process measurement sensors/models in the sensor fusion problem.

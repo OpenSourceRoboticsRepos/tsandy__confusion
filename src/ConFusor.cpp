@@ -20,7 +20,9 @@ namespace confusion {
 
 ConFusor::ConFusor(std::shared_ptr<State> firstStatePtr):
 		measurementManager_(firstStatePtr->numProcessSensors_, firstStatePtr->numUpdateSensors_),
-		stateVector_(firstStatePtr)	{
+		smoothingMeasurementManager_(firstStatePtr->numProcessSensors_, firstStatePtr->numUpdateSensors_),
+		stateVector_(firstStatePtr),
+        smoothingStateVector_(firstStatePtr->numProcessSensors_, firstStatePtr->numUpdateSensors_) {
 	//Configure the ceres problem now to take ownership of these things because they are reused as long as a state remains in the batch
 	problemOptions_.cost_function_ownership = ceres::DO_NOT_TAKE_OWNERSHIP;
 	problemOptions_.local_parameterization_ownership = ceres::DO_NOT_TAKE_OWNERSHIP;
@@ -54,6 +56,7 @@ ConFusor::~ConFusor() {
 
 void ConFusor::addProcessMeasurement(std::shared_ptr<ProcessMeasurement> processMeasurement) {
 	measurementManager_.addProcessMeasurement(processMeasurement);
+	smoothingMeasurementManager_.addProcessMeasurement(processMeasurement);
 }
 
 
@@ -64,7 +67,7 @@ void ConFusor::addUpdateMeasurement(std::shared_ptr<UpdateMeasurement> updateMea
 
 void ConFusor::addProcessMeasurements(std::vector<std::shared_ptr<ProcessMeasurement>> processMeasurements) {
 	for (const auto& processMeas: processMeasurements)
-		measurementManager_.addProcessMeasurement(processMeas);
+		addProcessMeasurement(processMeas);
 }
 
 
@@ -699,5 +702,45 @@ void ConFusor::fixFirstStateAndStaticParameters() {
 	}
 }
 
+void ConFusor::createSmoothingState() {
+  if (smoothingOptimizationRunning_)
+    return;
+
+  if (smoothingStateVector_.empty()) {
+	  if (stateVector_.front()->checkUseForSmoothing()) {
+		  //Add the state to the smoothing problem, without its process chains
+        std::shared_ptr<State> state = stateVector_.front();
+		state->processChains_.clear();
+
+		smoothingStateVector_.pushState(state);
+
+		//Copy the prior constraint over for use in the smoothing problem
+		smoothingPriorConstraint_.copyTrackerPriorConstraint(priorConstraint_);
+
+		//Set up the static parameters for use in the smoothing problem. Their values are copied for optimization in parallel.
+		//First process any static params in the prior constraint. Then need to identify any static params that are linked to the state but aren't yet in the prior constraint.
+		todo!
+	  }
+  }
+  else {
+	  if (stateVector_.front()->checkUseForSmoothing(smoothingStateVector_.back())) {
+		  //Add the state to the smoothing problem, without its process chains
+		  std::shared_ptr<State> state = stateVector_.front();
+		  state->processChains_.clear();
+
+		  smoothingStateVector_.pushState(state);
+
+		  //Create the process chains linking to the new state
+		  smoothingMeasurementManager_.assignMeasurements(smoothingStateVector_, staticParameters_);
+
+		  //Check if a state should be marginalized from the smoother
+		  if (smoothingStateVector_.size() > maxNumSmoothingStates_) {
+		  	todo!
+		  }
+
+
+	  }
+  }
+}
 
 } // namespace confusion

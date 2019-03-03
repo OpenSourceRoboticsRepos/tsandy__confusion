@@ -21,6 +21,7 @@
 //#define DEBUG_PRIOR
 //#define PRINT_PRIOR_COST
 
+#include <thread>
 #include <ceres/ceres.h>
 #include <ros/ros.h>
 #include "confusion/StateVector.h"
@@ -270,6 +271,11 @@ private:
     //Return the local size of the parameters to be marginalized
     int buildPriorProblem(size_t numStatesToMarginalize, std::vector<double*> &priorParameterBlocks);
 
+    /**
+     * Check if the oldest state in the tracker should be copied over to the smoothing problem
+     */
+    void createSmoothingState();
+
 	ceres::Problem* problem_ = nullptr;
 	ceres::Problem::Options problemOptions_;
 
@@ -286,6 +292,17 @@ private:
 
 	int numThreads_ = 4;
 	int maxIterations_ = 20;
+
+	//Objects shared between the tracker and smoother
+	std::mutex trackSmoothMtx_;
+
+    bool smoothingOptimizationRunning_ = false;
+
+    std::thread smoothingThread_;
+    StateVector smoothingStateVector_;
+  	PriorConstraint smoothingPriorConstraint_;
+    MeasurementManager smoothingMeasurementManager_; //Only process measurements are fed into this, since update measurements get copied in with the states
+    size_t maxNumSmoothingStates_ = 5; //todo Set this externally
 };
 
 } // namespace confusion
