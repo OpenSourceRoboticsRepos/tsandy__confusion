@@ -98,8 +98,9 @@ bool schurMarginalize(const Eigen::MatrixXd& H, const Eigen::VectorXd& b, const 
 
 	Eigen::SelfAdjointEigenSolver<Eigen::MatrixXd> saes(0.5  * p_inv.asDiagonal() * (Hstar + Hstar.transpose())  * p_inv.asDiagonal());
 	if (saes.info() != Eigen::Success) {
-		std::cout << "\n-----Eigendecomposition of Hstar was not successful?-----\n" << std::endl;
-		res = false;
+		std::cout << "\n-----Eigendecomposition of Hstar was not successful while computing Schur complement! Aborting-----\n" << std::endl;
+		std::cout << "Hstar:\n" << Hstar << std::endl;
+		abort();
 	}
 
 	//Pre-conditioned SVD matrix inversion

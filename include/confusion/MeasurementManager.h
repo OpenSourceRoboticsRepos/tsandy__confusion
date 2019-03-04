@@ -66,6 +66,8 @@ class MeasurementManager {
   //States can only be created progressing in time
   //Return true if a new state or measurements were added
   void assignMeasurementsInternal(StateVector &stateVector, StaticParameterVector &staticParameters, bool &res);
+
+  void removeFrontUpdateMeasurement(size_t updateMeasIndex);
 };
 
 } // namespace confusion
