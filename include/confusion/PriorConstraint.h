@@ -29,7 +29,7 @@ public:
 //std::cout << "Adding state parameter of size " << param.size_ << " to the prior problem."
 //			" priorConstraintActive_=" << param.priorConstraintActive_ << std::endl;
 		if (param.priorConstraintActive()) {
-			std::cout << "ERROR: Trying to add a state parameter that is already in the prior problem to the prior problem!" << std::endl;
+			std::cout << "ERROR: Trying to add state parameter " << param.name() << ", which is already in the prior problem, to the prior problem!" << std::endl;
 			return;
 		}
 
@@ -44,7 +44,7 @@ public:
 	//fixMarginalizedParams needs to be called after the parameters on the first state have been activated
 	void addStateParameterAndActivate(confusion::Parameter& param) {
 		if (param.priorConstraintActive()) {
-			std::cout << "ERROR: Trying to add a state parameter that is already in the prior problem to the prior problem!" << std::endl;
+            std::cout << "ERROR: Trying to add state parameter " << param.name() << ", which is already in the prior problem, to the prior problem!" << std::endl;
 			return;
 		}
 
@@ -53,7 +53,7 @@ public:
 		//parameters active that are newer than those within the prior problem.
 		if (initialized_) {
 			std::cout << "ERROR: PriorConstraint::addStateParameterAndActivate was "
-					"called even though the PriorConstraint is already active!" << std::endl;
+                "called for parameter " << param.name() << " even though the PriorConstraint is already active!" << std::endl;
 		}
 
 #ifdef DEBUG_PRIOR

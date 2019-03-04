@@ -136,17 +136,25 @@ public:
 	virtual bool checkDerived() { return true; }
 
 	const int measType() const { return measType_; }
-	const double t() const { return t_; }
+	const double &t() const { return t_; }
 	const bool initialized() const { return initialized_; }
 	const std::string name() const { return name_; }
     ceres::ResidualBlockId residualBlockId() { return residualBlockId_; }
 
 	void enable() { enable_ = true; }
-    void disable() {
+
+    virtual void disable() {
 		enable_ = false;
 		initialized_ = false;
 	}
-    const bool isEnabled() const { return enable_;}
+    const bool &isEnabled() const { return enable_;}
+
+    /**
+     * Tells the ConFusion::MeasurementManager that the measurement should not be used and assigned to a ConFusion::State.
+     * Intended to be called from State::initFirstState or State::createNextState.
+     */
+    void dropMeasurement() { dropMeasurement_ = true; }
+    const bool &shouldBeDropped() const { return dropMeasurement_; }
 
 protected:
 	 /**
@@ -261,13 +269,17 @@ protected:
 	std::unique_ptr<ceres::LossFunction> lossFunctionPtr_; ///< Pointer to the associated loss function. The measurement classes hold ownership to the cost function so that it can be reused over multiple sensor fusion problems. When no loss function is used, set to null.
 	std::vector<double*> parameterDataVector_; ///< The vector of all parameter block addresses linked to the cost function. This is what is sent to ceres when the cost function is added to the ceres optimization problem.
 
+protected:
+  bool enable_ = true; ///< If false, this measurement will be ignored and not considered when building the sensor fusion problems.
+  bool initialized_ = false; ///< Indicates if the associated cost function is active in the current optimization problem.
+  bool dropMeasurement_ = false; ///< The user can set this to true in State::initFirstState or State::createNextState to tell ConFusion to drop the measurement before assigning it to a state. Has no effect once the measurement is assigned to a state.
+
 private:
 	int measType_; ///< Measurement index identifier
 	double t_; ///< Timestamp
 	std::string name_; ///< Name assigned to the measurement type. This is only used for printing and for the automatically generated MHE diagrams
 	bool dynamicParameters_; ///< If true, the parameters assigned to the class can be changed after the cost function is build the first time.
-	bool initialized_ = false; ///< Indicates if the associated cost function is active in the current optimization problem.
-    bool enable_ = true; ///< If false, this measurement will be ignored and not considered when building the sensor fusion problems.
+
     ceres::ResidualBlockId residualBlockId_; ///< The address of the residual block tied to this measurement. This is used to marginalize states without rebuilding the problem.
 };
 

@@ -68,9 +68,12 @@ void MeasurementManager::assignMeasurementsInternal(StateVector &stateVector,
     for (int i = 0; i < numUpdateSensors_; ++i) {
       if (updateMeasBuffer_[i].empty())
         continue;
+      else if (updateMeasBuffer_[i].front()->shouldBeDropped())
+        removeFrontUpdateMeasurement(i);
+
       while (updateMeasBuffer_[i].front()->t() < tProcessFront) {
         if (updateMeasBuffer_[i].size() > 1)
-          updateMeasBuffer_[i].pop_front();
+          removeFrontUpdateMeasurement(i);
         else
           break;
       }
@@ -214,14 +217,18 @@ void MeasurementManager::assignMeasurementsInternal(StateVector &stateVector,
 
   //Assign update measurements to the states
   for (int i = 0; i < numUpdateSensors_; ++i) {
+    if (!updateMeasBuffer_[i].empty() && updateMeasBuffer_[i].front()->shouldBeDropped()) {
+      removeFrontUpdateMeasurement(i);
+    }
+
     while (!updateMeasBuffer_[i].empty()) {
       //Move the state index at or before the update measurement. Drop the measurement if it is too old.
       if (stateVector.states_[stateVector.updateMeasStateIndex[i]]->t() > updateMeasBuffer_[i].front()->t()) {
         if (stateVector.states_.front()->t() > updateMeasBuffer_[i].front()->t()) {
-          std::cout << "Update measurement is older than the oldest state. Throwing it out. "
+          std::cout << "Update measurement of type " << i << " is older than the oldest state. Throwing it out. "
                        "t_state=" << stateVector.states_.front()->t() <<
                     "; t_meas=" << updateMeasBuffer_[i].front()->t() << std::endl;
-          updateMeasBuffer_[i].pop_front();
+          removeFrontUpdateMeasurement(i);
           continue;
         }
 
@@ -245,7 +252,7 @@ void MeasurementManager::assignMeasurementsInternal(StateVector &stateVector,
                                 stateVector.states_[stateVector.updateMeasStateIndex[i]]->t() << std::endl;
 #endif
         }
-        updateMeasBuffer_[i].pop_front();
+        removeFrontUpdateMeasurement(i);
 
         continue;
       }
@@ -403,6 +410,17 @@ void MeasurementManager::reset() {
 #ifdef DEBUG_MEAS_MAN
   std::cout << "Reset the MeasurementManager" << std::endl;
 #endif
+}
+
+void MeasurementManager::removeFrontUpdateMeasurement(size_t updateMeasIndex) {
+  updateMeasBuffer_[updateMeasIndex].pop_front();
+
+  //Always check if the front meas should be dropped before doing anything else with it
+  while (!updateMeasBuffer_[updateMeasIndex].empty() && updateMeasBuffer_[updateMeasIndex].front()->shouldBeDropped()) {
+    std::cout << "MeasurementManager dropping dropped measurement at t=" << updateMeasBuffer_[updateMeasIndex].front()->t() <<
+              "!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!" << std::endl;
+    updateMeasBuffer_[updateMeasIndex].pop_front();
+  }
 }
 
 } // namespace confusion
