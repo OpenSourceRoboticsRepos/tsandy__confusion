@@ -77,8 +77,8 @@ bool getCovariance(ceres::Problem& problem, const double* param1, const size_t p
 
 	if(covariance.Compute(covariance_blocks, &problem)) {
 		double cov_array[param1_size * param2_size];
-//		covariance.GetCovarianceBlockInTangentSpace(param1, param2, cov_array); //todo Okvis requires an older version of ceres which doesn't have this function. This is a quick hack for additional testing. Fix this later! Either consider the local parameterization manually or move ahead the ceres version again once I dont need okvis
-		covariance.GetCovarianceBlock(param1, param2, cov_array);
+		covariance.GetCovarianceBlockInTangentSpace(param1, param2, cov_array); //todo Okvis requires an older version of ceres which doesn't have this function. This is a quick hack for additional testing. Fix this later! Either consider the local parameterization manually or move ahead the ceres version again once I dont need okvis
+//		covariance.GetCovarianceBlock(param1, param2, cov_array);
 		Eigen::Map<Eigen::MatrixXd> cov(cov_array, param1_size, param2_size);
 //		std::cout << ss << " cov:\n" << cov << std::endl;
 

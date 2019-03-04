@@ -135,7 +135,8 @@ public:
 	/**
 	 * @brief Attach a random walk process to the Parameter at the specified address. This random walk process comes
 	 * between the PriorConstraint and the optimized parameter to model changes in it over time.
-	 * @param data
+	 * @param data Pointer to the first element of the underlying parameter data vector
+	 * @param processNoise The desired process white noise. Has units [unit of parameter / sqrt(sec)].
 	 */
 	void attachStaticParameterRandomWalkProcess(double* data, const double &processNoise);
 

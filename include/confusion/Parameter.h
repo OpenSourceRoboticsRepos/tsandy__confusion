@@ -146,10 +146,11 @@ public:
 		rwpPriorSideParameterValue_.resize(size());
 		for (size_t i=0; i<size(); ++i)
 			rwpPriorSideParameterValue_(i) = data_[i];
-
+std::cout << "here5" << std::endl;
 		//Create the RWP
 		randomWalkProcess_ = std::make_shared<StaticParameterRandomWalkProcess>(
 		    rwpPriorSideParameterValue_.data(), data_, *parameterization_, processNoise);
+std::cout << "here6" << std::endl;
 	}
 
 	/**

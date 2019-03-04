@@ -85,6 +85,7 @@ void ConFusor::addStaticParameter(Parameter param) {
 }
 
 void ConFusor::attachStaticParameterRandomWalkProcess(double* data, const double &processNoise) {
+  std::cout << "here2" << std::endl;
 	staticParameters_.attachStaticParameterRandomWalkProcess(data, processNoise);
 }
 

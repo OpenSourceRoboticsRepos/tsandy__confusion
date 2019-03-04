@@ -156,6 +156,7 @@ public:
 			//are always added first
 			marginalizedParams_.push_back(confusion::FixedParameter(param));
 			priorParams_.push_back(param.data_);
+std::cout << "Added parameter " << param.name() << " to prior constraint and immediately activated it. W=\n" << param.initialConstraintWeighting_ << std::endl;
 		}
 
 		staticPortionLocalSize_ = staticPortionLocalSize_ + param.localSize();
