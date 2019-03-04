@@ -12,15 +12,16 @@
 
 namespace confusion {
 
-void buildMHEProblem(ceres::Problem *problem, const ceres::Problem::Options &problemOptions,
+void buildMHEProblem(ceres::Problem* &problem, const ceres::Problem::Options &problemOptions,
                      StateVector &stateVector, StaticParameterVector &staticParameters,
                      PriorConstraint &priorConstraint) {
   //Remove the old problem and set up the new one
   //todo Use the same problem all of the time? How much can be retained?
+std::cout << "here0 " << (bool)problem << std::endl;
   if(problem)
     delete problem;
   problem = new ceres::Problem(problemOptions);
-
+std::cout << "here1 " << (bool)problem << std::endl;
   //Start with all static parameters deactivated and activate them as they appear linked to measurements
   stateVector.deactivateParameters();
   staticParameters.deactivateParameters();
@@ -148,7 +149,7 @@ void buildMHEProblem(ceres::Problem *problem, const ceres::Problem::Options &pro
  * @return The local size of the parameters to be marginalized
  */
 int buildPriorProblem(size_t numStatesToMarginalize,
-                      ceres::Problem *problem, const ceres::Problem::Options &problemOptions,
+                      ceres::Problem* &problem, const ceres::Problem::Options &problemOptions,
                       StateVector &stateVector, StaticParameterVector &staticParameters,
                       PriorConstraint &priorConstraint,
                       std::vector<double*> &priorParameterBlocks) {
