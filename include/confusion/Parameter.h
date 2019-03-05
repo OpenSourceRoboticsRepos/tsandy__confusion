@@ -234,6 +234,7 @@ protected:
 	 * @param dt The delta time from the time of the last marginalized state to that of the new marginalized state.
 	 */
     void updateRandomWalkProcess(const double &dt) {
+      std::cout << "Updating parameter " << name() << " random walk process with dt=" << dt << std::endl;
       //Update the value of the prior side parameter
       for (size_t i=0; i<size(); ++i)
         rwpPriorSideParameterValue_(i) = data_[i];
@@ -249,6 +250,8 @@ protected:
      * @param problem Pointer to the current MHE problem
      */
     void addRandomWalkProcessToProblem(ceres::Problem* problem) {
+      std::cout << "Adding rwp cost for parameter " << name() << " with data address " << data_ << std::endl;
+
       if (!randomWalkProcess_) {
         std::cout << "ERROR: No RWP attached when Parameter::addRandomWalkProcessesToProblem was called??" << std::endl;
         abort();

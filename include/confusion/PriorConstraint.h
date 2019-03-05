@@ -295,6 +295,7 @@ std::cout << "Added parameter " << param.name() << " to prior constraint and imm
 
           if (p->isRandomWalkProcessActive()) {
             p->addRandomWalkProcessToProblem(problem);
+            //todo Add prior side parameter (with local parameterization!)
           }
         }
       }

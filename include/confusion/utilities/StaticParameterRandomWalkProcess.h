@@ -36,9 +36,9 @@ class StaticParameterRandomWalkProcess : protected ceres::CostFunction {
       localSize_(parameterization->LocalSize()),
       globalSize_(parameterization->GlobalSize()),
       processNoise_(processNoise) {
-    mutable_parameter_block_sizes()->push_back(parameterization_->GlobalSize());
-    mutable_parameter_block_sizes()->push_back(parameterization_->GlobalSize());
-    set_num_residuals(parameterization_->LocalSize());
+    mutable_parameter_block_sizes()->push_back(globalSize_);
+    mutable_parameter_block_sizes()->push_back(globalSize_);
+    set_num_residuals(localSize_);
 
     parameterBlocks_.push_back(priorParameterData);
     parameterBlocks_.push_back(optParameterData);
@@ -47,20 +47,20 @@ class StaticParameterRandomWalkProcess : protected ceres::CostFunction {
   StaticParameterRandomWalkProcess(double* priorParameterData, double* optParameterData,
                                    const size_t &globalSize, const double &processNoise) :
       parameterization_(nullptr),
-      localSize_(globalSize_),
-      globalSize_(globalSize_),
+      localSize_(globalSize),
+      globalSize_(globalSize),
       processNoise_(processNoise) {
     mutable_parameter_block_sizes()->push_back(globalSize_);
     mutable_parameter_block_sizes()->push_back(globalSize_);
+    std::cout << "Constructed rwp with " << mutable_parameter_block_sizes()->size() << " parameter blocks" << std::endl;
     set_num_residuals(globalSize_);
 
     parameterBlocks_.push_back(priorParameterData);
     parameterBlocks_.push_back(optParameterData);
   }
 
-  ~StaticParameterRandomWalkProcess() {}
-
   void addCostFunctionToProblem(ceres::Problem* problem) {
+    std::cout << "rwp parameter blocks: " << parameterBlocks_[0] << ", " << parameterBlocks_[1] << std::endl;
     problem->AddResidualBlock(this, nullptr, parameterBlocks_);
   }
 
@@ -76,7 +76,7 @@ class StaticParameterRandomWalkProcess : protected ceres::CostFunction {
   const size_t localSize_; ///< Parameter local size
   const size_t globalSize_; ///< Parameter global size
   const double processNoise_;
-  double w_; ///< Process noise variance inverse-square-root w=1/sigma_x/sqrt(dt). Units [1 / unit of parameter/ sqrt(sec)].
+  double w_ = 0.0; ///< Process noise variance inverse-square-root w=1/sigma_x/sqrt(dt). Units [1 / unit of parameter/ sqrt(sec)].
   Eigen::VectorXd priorParameterVector_; ///< This holds the value of the linked parameter on the prior side of the RWP
 
   std::vector<double*> parameterBlocks_;
@@ -93,31 +93,37 @@ bool StaticParameterRandomWalkProcess::Evaluate(double const* const* x, double* 
       residuals[i] *= w_;
   } else {
     for (int i=0; i<globalSize_; ++i)
-      residuals[i] = w_ * (x[0] - x[1]);
+      residuals[i] = w_ * (x[0][i] - x[1][i]);
   }
 
-  if (jacobians[0]) {
-    Eigen::MatrixXd dd_dx =
-        parameterization_->boxMinusJacobianLeft(x[0], x[1]);
-//std::cout << "dd_dxi: " << dd_dxi << std::endl;
+  if (jacobians) {
+    if (jacobians[0]) {
+      Eigen::MatrixXd dd_dx;
+      if (parameterization_)
+        dd_dx = parameterization_->boxMinusJacobianLeft(x[0], x[1]);
+      else
+        dd_dx.setIdentity(globalSize_, globalSize_);
 
-    Eigen::Map<Eigen::Matrix<double,Eigen::Dynamic,Eigen::Dynamic,Eigen::RowMajor> > de_dx0(
-        jacobians[0], parameterization_->LocalSize(), parameterization_->GlobalSize());
+      Eigen::Map<Eigen::Matrix<double, Eigen::Dynamic, Eigen::Dynamic, Eigen::RowMajor> > de_dx0(
+          jacobians[0], localSize_, globalSize_);
 
-//std::cout << "W portion: " << W.block(0, residualIndex, errorSize, marginalizedParams_[i].localSize()) << std::endl;
-    de_dx0 = w_ * dd_dx;
-  }
+      de_dx0 = w_ * dd_dx;
+    }
 
-  if (jacobians[1]) {
-    Eigen::MatrixXd dd_dx =
-        parameterization_->boxMinusJacobianRight(x[0], x[1]);
-//std::cout << "dd_dxi: " << dd_dxi << std::endl;
+    if (jacobians[1]) {
+      Eigen::MatrixXd dd_dx;
+      if (parameterization_)
+        dd_dx = parameterization_->boxMinusJacobianRight(x[0], x[1]);
+      else {
+        dd_dx.setIdentity(globalSize_, globalSize_);
+        dd_dx *= -1.0;
+      }
 
-    Eigen::Map<Eigen::Matrix<double,Eigen::Dynamic,Eigen::Dynamic,Eigen::RowMajor> > de_dx1(
-        jacobians[1], parameterization_->LocalSize(), parameterization_->GlobalSize());
+      Eigen::Map<Eigen::Matrix<double, Eigen::Dynamic, Eigen::Dynamic, Eigen::RowMajor> > de_dx1(
+          jacobians[1], localSize_, globalSize_);
 
-//std::cout << "W portion: " << W.block(0, residualIndex, errorSize, marginalizedParams_[i].localSize()) << std::endl;
-    de_dx1 = w_ * dd_dx;
+      de_dx1 = w_ * dd_dx;
+    }
   }
 
 #ifdef COST_DEBUG

@@ -417,11 +417,12 @@ int ConFusor::buildPriorProblem(size_t numStatesToMarginalize, std::vector<doubl
 #endif
   }
 
+  // We need to explicitly specify the parameter ordering to make sure it is correct for marginalizing the first states' parameters
+  // Ordering for e.g. marginalizing two states is: [x0, x1, x2, s_marg, s_nonmarg]
+
   // Add the state parameters for the states to be marginalized, plus the next state
   // Keep track of the parameter sizes
   // Add the active parameters of the new leading state to the next priorConstraint
-  //We also need to explicitly specify the parameter ordering to make sure it is correct for marginalizing the first states only.
-  //Ordering for e.g. marginalizing two states is: [x0, x1, x2, s_marg, s_new]
   int margParamLocalSize = 0;
   int stayParamLocalSize = 0;
   priorConstraint_.clearStateParameters();
