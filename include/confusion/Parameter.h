@@ -221,6 +221,7 @@ std::cout << "here6" << std::endl;
 
 	const bool isRandomWalkProcessAttached() const { return randomWalkProcess_.get(); }
     const bool isRandomWalkProcessActive() const { return randomWalkProcessActive_; }
+    double* rwpPriorSideParameterAddress() { return rwpPriorSideParameterValue_.data(); }
 
 	double* data_; ///< Address of the associated parameter data. The Parameter does not take ownership of the data.
 	std::shared_ptr<LocalParameterizationBase> parameterization_ = nullptr; ///< Pointer to the parameter's local parameterization. Set to nullptr when no local parameterization is active.

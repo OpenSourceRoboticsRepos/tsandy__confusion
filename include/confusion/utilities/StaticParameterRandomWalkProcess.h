@@ -31,11 +31,11 @@ namespace confusion {
 class StaticParameterRandomWalkProcess : protected ceres::CostFunction {
  public:
   StaticParameterRandomWalkProcess(double* priorParameterData, double* optParameterData,
-      const LocalParameterizationBase *parameterization, const double &processNoise) :
-      parameterization_(parameterization),
-      localSize_(parameterization->LocalSize()),
-      globalSize_(parameterization->GlobalSize()),
-      processNoise_(processNoise) {
+                                   LocalParameterizationBase *parameterization, const double &processNoise) :
+          parameterization_(parameterization),
+          localSize_(parameterization->LocalSize()),
+          globalSize_(parameterization->GlobalSize()),
+          processNoise_(processNoise) {
     mutable_parameter_block_sizes()->push_back(globalSize_);
     mutable_parameter_block_sizes()->push_back(globalSize_);
     set_num_residuals(localSize_);
@@ -60,8 +60,11 @@ class StaticParameterRandomWalkProcess : protected ceres::CostFunction {
   }
 
   void addCostFunctionToProblem(ceres::Problem* problem) {
-    std::cout << "rwp parameter blocks: " << parameterBlocks_[0] << ", " << parameterBlocks_[1] << std::endl;
     problem->AddResidualBlock(this, nullptr, parameterBlocks_);
+
+    //Add the prior side local parameter as well. The parameterization for the other parameter is added externally.
+    if (parameterization_)
+      problem->SetParameterization(parameterBlocks_[0], parameterization_);
   }
 
   void updateDt(const double &dt) {
@@ -72,12 +75,11 @@ class StaticParameterRandomWalkProcess : protected ceres::CostFunction {
   bool Evaluate(double const* const* x, double* residuals, double** jacobians) const;
 
  protected:
-  const LocalParameterizationBase *parameterization_;
+  LocalParameterizationBase *parameterization_;
   const size_t localSize_; ///< Parameter local size
   const size_t globalSize_; ///< Parameter global size
   const double processNoise_;
   double w_ = 0.0; ///< Process noise variance inverse-square-root w=1/sigma_x/sqrt(dt). Units [1 / unit of parameter/ sqrt(sec)].
-  Eigen::VectorXd priorParameterVector_; ///< This holds the value of the linked parameter on the prior side of the RWP
 
   std::vector<double*> parameterBlocks_;
 };

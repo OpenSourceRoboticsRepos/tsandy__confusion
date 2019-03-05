@@ -191,7 +191,6 @@ void ConFusor::buildProblem() {
   }
 
   //Check if there are static parameters that need to be immediately added to the prior constraint
-  //Add any random walk processes linked to the static parameters to the problem
   for (auto& iter: staticParameters_) {
     if (iter.second.isActive() &&
         iter.second.immediatelyAddToPrior() &&
@@ -208,7 +207,7 @@ void ConFusor::buildProblem() {
   }
 
   //Create and add the prior cost
-  //todo Not handling deletion of the prior cost!
+  //This also adds any random walk processes linked to the static parameters to the problem
   priorConstraint_.addPriorCostToProblem(problem_);
 
   //Add the active state parameters to the problem
@@ -375,6 +374,7 @@ int ConFusor::buildPriorProblem(size_t numStatesToMarginalize, std::vector<doubl
   //Get the difference in time between the current and next front state. This is used to update the static parameter RWPs.
   double dtFrontState = stateVector_[numStatesToMarginalize]->t() - stateVector_.front()->t();
 
+  //todo Want to update the rwps after new prior static parameters have been added!
   priorConstraint_.addPriorCostToProblem(problem_, &dtFrontState);
 
   //Add costs connected to the states to be marginalized
@@ -418,16 +418,16 @@ int ConFusor::buildPriorProblem(size_t numStatesToMarginalize, std::vector<doubl
   }
 
   // We need to explicitly specify the parameter ordering to make sure it is correct for marginalizing the first states' parameters
-  // Ordering for e.g. marginalizing two states is: [x0, x1, x2, s_marg, s_nonmarg]
+  // Ordering for e.g. marginalizing two states is: [x0, x1, s_rwp, x2, s_marg, s_nonmarg]
+  priorParameterBlocks.clear();
 
-  // Add the state parameters for the states to be marginalized, plus the next state
+  // Add the state parameters for the states to be marginalized
   // Keep track of the parameter sizes
   // Add the active parameters of the new leading state to the next priorConstraint
   int margParamLocalSize = 0;
   int stayParamLocalSize = 0;
   priorConstraint_.clearStateParameters();
-  priorParameterBlocks.clear();
-  for(int i=0; i<=numStatesToMarginalize; ++i) {
+  for(int i=0; i<numStatesToMarginalize; ++i) {
     int numParameters = 0;
     for (int j=0; j<stateVector_[i]->parameters_.size(); ++j) {
       if (stateVector_[i]->parameters_[j].isActive() &&
@@ -435,16 +435,9 @@ int ConFusor::buildPriorProblem(size_t numStatesToMarginalize, std::vector<doubl
 //std::cout << "Adding state parameter. i=" << i << "; j=" << j << std::endl;
         stateVector_[i]->parameters_[j].addToProblem(problem_);
 
-        if (i < numStatesToMarginalize)
-          margParamLocalSize += stateVector_[i]->parameters_[j].localSize();
-        else {
-          stayParamLocalSize += stateVector_[i]->parameters_[j].localSize();
-          priorConstraint_.addStateParameter(stateVector_[i]->parameters_[j]);
-        }
+        margParamLocalSize += stateVector_[i]->parameters_[j].localSize();
 
-        if (!stateVector_[i]->parameters_[j].isConstant()) {
-          priorParameterBlocks.push_back(stateVector_[i]->parameters_[j].data_);
-        }
+        priorParameterBlocks.push_back(stateVector_[i]->parameters_[j].data_);
         ++numParameters;
       }
     }
@@ -454,7 +447,43 @@ int ConFusor::buildPriorProblem(size_t numStatesToMarginalize, std::vector<doubl
 #endif
   }
 
-  //Add any new active static parameters to the prior constraint
+  //todo Left off here! When do rwps go active and when do the paraemeters need to be added!?
+
+  // Add prior-side static parameters
+  int numRwpParameters = 0;
+  for (const auto& p: priorConstraint_.staticPriorParameters_) {
+    if (p->isRandomWalkProcessActive()) {
+      priorParameterBlocks.push_back(p->rwpPriorSideParameterAddress());
+      margParamLocalSize += p->localSize();
+      ++numRwpParameters;
+    }
+  }
+#ifdef OPT_DEBUG
+  std::cout << "Added " << numRwpParameters << " rwp prior-side parameters to the prior problem" << std::endl;
+#endif
+
+  // Add the parameters of the next leading state and also add them to the new priorConstraint
+  int numParameters = 0;
+  for (int j=0; j<stateVector_[numStatesToMarginalize]->parameters_.size(); ++j) {
+    if (stateVector_[numStatesToMarginalize]->parameters_[j].isActive() &&
+        !stateVector_[numStatesToMarginalize]->parameters_[j].isConstant()) {
+//std::cout << "Adding state parameter. i=" << i << "; j=" << j << std::endl;
+      stateVector_[numStatesToMarginalize]->parameters_[j].addToProblem(problem_);
+
+      stayParamLocalSize += stateVector_[numStatesToMarginalize]->parameters_[j].localSize();
+      priorConstraint_.addStateParameter(stateVector_[numStatesToMarginalize]->parameters_[j]);
+
+      priorParameterBlocks.push_back(stateVector_[numStatesToMarginalize]->parameters_[j].data_);
+      ++numParameters;
+    }
+  }
+#ifdef OPT_DEBUG
+  std::cout << "Added " << numParameters << " of " << stateVector_[numStatesToMarginalize]->parameters_.size() <<
+				" parameters for the new leading state at " << stateVector_[numStatesToMarginalize]->t_ << std::endl;
+#endif
+
+  //Add any new active static parameters to the prior constraint (not yet to the parameter block vector though)
+  //The prior constraint maintains the static parameter ordering from the order in which the params were added to it
   for (auto& iter: staticParameters_) {
     if (iter.second.isActive()) {
       iter.second.addToProblem(problem_);
