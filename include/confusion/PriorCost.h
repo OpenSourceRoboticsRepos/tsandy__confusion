@@ -90,7 +90,7 @@ public:
 					if (jacobians && jacobians[i]) {
 //std::cout << "getting local jacobian for param " << i << " of size " << marginalizedParams_[i].size() << " and local size " << marginalizedParams_[i].localSize() << std::endl;
 						Eigen::MatrixXd dd_dxi =
-								marginalizedParams_[i].parameterization_->boxMinusJacobian(
+								marginalizedParams_[i].parameterization_->boxMinusJacobianRight(
 								marginalizedParams_[i].copyOfData_.data(), x[i]);
 //std::cout << "dd_dxi: " << dd_dxi << std::endl;
 						Eigen::Map<Eigen::Matrix<double,Eigen::Dynamic,Eigen::Dynamic,Eigen::RowMajor> > de_dxi(
