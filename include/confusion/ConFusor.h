@@ -262,6 +262,9 @@ public:
 
     ceres::Solver::Options solverOptions_;
 
+    //todo Temp making this public for tracking and smoothing test
+    PriorConstraint priorConstraint_;
+
 private:
 //	void setMarginalizedParams();
 
@@ -278,8 +281,6 @@ private:
 	std::vector<FixedParameter> marginalizedParams_;
 
 	MeasurementManager measurementManager_;
-
-    PriorConstraint priorConstraint_;
 
 	ceres::ResidualBlockId priorResidualId_;
 	Eigen::VectorXd lastPriorError_;
