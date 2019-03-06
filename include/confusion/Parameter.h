@@ -32,6 +32,7 @@ namespace confusion {
 class Parameter {
 	friend class FixedParameter;
 	friend class PriorConstraint;
+	friend class ConFusor;
 public:
 	/**
 	 * Create a new Parameter. Parameters are set with constant_ = false by default.
@@ -146,7 +147,7 @@ public:
 		rwpPriorSideParameterValue_.resize(size());
 		for (size_t i=0; i<size(); ++i)
 			rwpPriorSideParameterValue_(i) = data_[i];
-std::cout << "here5" << std::endl;
+
 		//Create the RWP
 		if (parameterization_)
           randomWalkProcess_ = std::make_shared<StaticParameterRandomWalkProcess>(
@@ -154,7 +155,6 @@ std::cout << "here5" << std::endl;
         else
           randomWalkProcess_ = std::make_shared<StaticParameterRandomWalkProcess>(
               rwpPriorSideParameterValue_.data(), data_, size(), processNoise);
-std::cout << "here6" << std::endl;
 	}
 
 	/**
@@ -235,7 +235,11 @@ protected:
 	 * @param dt The delta time from the time of the last marginalized state to that of the new marginalized state.
 	 */
     void updateRandomWalkProcess(const double &dt) {
-      std::cout << "Updating parameter " << name() << " random walk process with dt=" << dt << std::endl;
+      if (!randomWalkProcess_) {
+        std::cout << "ERROR: Parameter::updateRandomWalkProcess called with no RWP attached!" << std::endl;
+        abort();
+      }
+
       //Update the value of the prior side parameter
       for (size_t i=0; i<size(); ++i)
         rwpPriorSideParameterValue_(i) = data_[i];
@@ -251,7 +255,10 @@ protected:
      * @param problem Pointer to the current MHE problem
      */
     void addRandomWalkProcessToProblem(ceres::Problem* problem) {
-      std::cout << "Adding rwp cost for parameter " << name() << " with data address " << data_ << std::endl;
+      if (!randomWalkProcess_) {
+        std::cout << "ERROR: Parameter::addRandomWalkProcessToProblem called with no RWP attached!" << std::endl;
+        abort();
+      }
 
       if (!randomWalkProcess_) {
         std::cout << "ERROR: No RWP attached when Parameter::addRandomWalkProcessesToProblem was called??" << std::endl;

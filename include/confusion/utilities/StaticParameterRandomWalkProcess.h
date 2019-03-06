@@ -52,7 +52,6 @@ class StaticParameterRandomWalkProcess : protected ceres::CostFunction {
       processNoise_(processNoise) {
     mutable_parameter_block_sizes()->push_back(globalSize_);
     mutable_parameter_block_sizes()->push_back(globalSize_);
-    std::cout << "Constructed rwp with " << mutable_parameter_block_sizes()->size() << " parameter blocks" << std::endl;
     set_num_residuals(globalSize_);
 
     parameterBlocks_.push_back(priorParameterData);

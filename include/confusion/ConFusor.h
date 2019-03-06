@@ -161,10 +161,15 @@ public:
 	 * @param priorResidual Computed prior residual vector returned here
 	 * @param processResiduals Computed process residuals returned here
 	 * @param updateResiduals Computed update residuals returned here
+	 * @param randomWalkProcessResiduals (optional) Computed residuals for the random walk processes attached to static parameters
 	 */
 	void getResiduals(Eigen::VectorXd& priorResidual,
 			std::vector<Eigen::VectorXd>& processResiduals,
 			std::vector<Eigen::VectorXd>& updateResiduals);
+    void getResiduals(Eigen::VectorXd& priorResidual,
+            std::vector<Eigen::VectorXd>& processResiduals,
+            std::vector<Eigen::VectorXd>& updateResiduals,
+            std::vector<Eigen::VectorXd>& randomWalkProcessResiduals);
 
 	/**
 	 * @brief Marginalize the desired number of state from the front of the active

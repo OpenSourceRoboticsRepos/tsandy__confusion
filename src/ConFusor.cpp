@@ -85,7 +85,6 @@ void ConFusor::addStaticParameter(Parameter param) {
 }
 
 void ConFusor::attachStaticParameterRandomWalkProcess(double* data, const double &processNoise) {
-  std::cout << "here2" << std::endl;
 	staticParameters_.attachStaticParameterRandomWalkProcess(data, processNoise);
 }
 
@@ -277,8 +276,16 @@ void ConFusor::briefPrint() {
 }
 
 void ConFusor::getResiduals(Eigen::VectorXd& priorResidual,
-		std::vector<Eigen::VectorXd>& processResiduals,
-		std::vector<Eigen::VectorXd>& updateResiduals) {
+                            std::vector<Eigen::VectorXd>& processResiduals,
+                            std::vector<Eigen::VectorXd>& updateResiduals) {
+  std::vector<Eigen::VectorXd> randomWalkProcessResiduals;
+  getResiduals(priorResidual, processResiduals, updateResiduals, randomWalkProcessResiduals);
+}
+
+void ConFusor::getResiduals(Eigen::VectorXd& priorResidual,
+                  std::vector<Eigen::VectorXd>& processResiduals,
+                  std::vector<Eigen::VectorXd>& updateResiduals,
+                  std::vector<Eigen::VectorXd>& randomWalkProcessResiduals) {
 	if (!problem_) {
 		std::cerr << "ERROR: There no previous problem available for residual computation! You need to optimize before calling getResiduals." << std::endl;
 		return;
@@ -298,8 +305,7 @@ void ConFusor::getResiduals(Eigen::VectorXd& priorResidual,
 	Eigen::Map<Eigen::VectorXd> residuals_(residuals.data(), residuals.size());
 //std::cout << "residuals: " << residuals_.transpose() << std::endl;
 
-	//todo Be careful. Here the order of the residual blocks is assumed to be
-	//consistent with how they are added to the problem in State::addCostsToProblem
+	//Be careful. Here the order of the residual blocks is assumed to be consistent with how they are added to the problem in State::addCostsToProblem
 	int residual_index = 0;
 	for (int i=0; i<stateVector_.size(); ++i) {
 		for (int j=0; j<stateVector_[i]->numUpdateSensors_; ++j) {
@@ -333,12 +339,25 @@ void ConFusor::getResiduals(Eigen::VectorXd& priorResidual,
 		}
 	}
 
+	// Add the prior residual
 	priorResidual.resize(priorConstraint_.priorErrorOffset_.size()+1);
 	priorResidual(0) = stateVector_.front()->t_;
 	for (int i=0; i<priorConstraint_.priorErrorOffset_.size(); ++i) {
 		priorResidual(i+1) = residuals_[residual_index];
 		++residual_index;
 	}
+
+	// Add the static parameter random walk processes
+    for (const auto& p: priorConstraint_.staticPriorParameters_) {
+      if (p->isRandomWalkProcessActive()) {
+        Eigen::VectorXd rwpResidual(p->localSize());
+        for (int i=0; i<p->localSize(); ++i) {
+          rwpResidual(i) = residuals_[residual_index];
+          ++residual_index;
+        }
+        randomWalkProcessResiduals.push_back(rwpResidual);
+      }
+    }
 
 	if (residual_index != residuals_.size())
 		std::cout << "ERROR in ConFusor::getResiduals. residual_index=" << residual_index <<
@@ -374,7 +393,7 @@ int ConFusor::buildPriorProblem(size_t numStatesToMarginalize, std::vector<doubl
   //Get the difference in time between the current and next front state. This is used to update the static parameter RWPs.
   double dtFrontState = stateVector_[numStatesToMarginalize]->t() - stateVector_.front()->t();
 
-  //todo Want to update the rwps after new prior static parameters have been added!
+  //Add the last prior
   priorConstraint_.addPriorCostToProblem(problem_, &dtFrontState);
 
   //Add costs connected to the states to be marginalized
@@ -447,9 +466,7 @@ int ConFusor::buildPriorProblem(size_t numStatesToMarginalize, std::vector<doubl
 #endif
   }
 
-  //todo Left off here! When do rwps go active and when do the paraemeters need to be added!?
-
-  // Add prior-side static parameters
+  // Add prior-side rwp-contrained static parameters (cost functions were already added along with the prior constraint)
   int numRwpParameters = 0;
   for (const auto& p: priorConstraint_.staticPriorParameters_) {
     if (p->isRandomWalkProcessActive()) {
@@ -459,7 +476,8 @@ int ConFusor::buildPriorProblem(size_t numStatesToMarginalize, std::vector<doubl
     }
   }
 #ifdef OPT_DEBUG
-  std::cout << "Added " << numRwpParameters << " rwp prior-side parameters to the prior problem" << std::endl;
+  if (numRwpParameters > 0)
+    std::cout << "Added " << numRwpParameters << " rwp prior-side parameters to the prior problem" << std::endl;
 #endif
 
   // Add the parameters of the next leading state and also add them to the new priorConstraint
@@ -499,9 +517,12 @@ int ConFusor::buildPriorProblem(size_t numStatesToMarginalize, std::vector<doubl
     }
   }
 
-  //Add all static parameters in the prior problem at the end of the parameter vector
-  for (const auto& p: priorConstraint_.staticPriorParameters_)
-    priorParameterBlocks.push_back(p->data_);
+  //Add all static parameters in the prior problem without rwps attached at the end of the parameter vector
+  for (const auto& p: priorConstraint_.staticPriorParameters_) {
+//    if (!p->isRandomWalkProcessActive()) {
+      priorParameterBlocks.push_back(p->data_);
+//    }
+  }
 
   return margParamLocalSize;
 }

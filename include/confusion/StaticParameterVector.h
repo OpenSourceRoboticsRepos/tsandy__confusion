@@ -94,9 +94,7 @@ public:
 	  	std::cout << "ERROR: Could not find desired parameter for StaticParameterVector::setStaticParameterRandomWalkProcess." << std::endl;
 	  	return;
 	  }
-std::cout << "here3" << std::endl;
       parameter->attachRandomWalkProcess(processNoise);
-std::cout << "here4" << std::endl;
 	}
 
 	void detachStaticParameterRandomWalkProcess(double* data) {
