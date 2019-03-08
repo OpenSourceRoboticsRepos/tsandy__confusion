@@ -48,15 +48,10 @@ class TestProcessChain : public ProcessChain {
  public:
   TestProcessChain() : ProcessChain("test", false) {}
 
-  bool createCostFunction(std::vector<confusion::Parameter> &startStateParameters,
-                          std::vector<confusion::Parameter> &endStateParameters,
-                          StaticParameterVector &staticParameterVector,
-                          std::unique_ptr<ceres::CostFunction> &costFunctionPtr,
+  bool createCostFunction(std::unique_ptr<ceres::CostFunction> &costFunctionPtr,
                           std::unique_ptr<ceres::LossFunction> &lossFunctionPtr,
-                          std::vector<double *> &parameterDataVector,
-                          std::vector<confusion::Parameter *> &linkedStartStateParameters,
-                          std::vector<confusion::Parameter *> &linkedEndStateParameters,
-                          std::vector<confusion::Parameter *> &linkedStaticParameters) {
+                          std::vector<size_t> &stateParameterIndexVector,
+                          std::vector<double *> &staticParameterDataVector) {
     return true;
   }
 

@@ -188,7 +188,7 @@ class UpdateMeasurement {
 
       if (stateParameterIndexVector.empty() && staticParameterDataVector.empty()) {
         std::cout << "ERROR: createCostFunction returned true but there"
-                     " are no state or static parameters linked to the cost function!" << std::endl;
+                     " are no state or static parameters linked to the UpdateMeasurment cost function type " << measType_ << "!" << std::endl;
         return false;
       }
 
