@@ -131,22 +131,12 @@ public:
 	std::map<double*, confusion::Parameter>::const_iterator end() const { return parameterMap_.end(); }
 	std::size_t size() const { return parameterMap_.size(); }
 
+	const std::map<double*, confusion::Parameter>& getParameterMap() const { return parameterMap_; }
+
 private:
 	std::map<double*, confusion::Parameter> parameterMap_;
 	size_t globalSize_ = 0;
 };
-
-class StaticParameterVectorValues {
- public:
-  void setValues(StaticParameterVector &staticParameterVector) {
-    parameterValues_.clear();
-    for (const auto &mapEntry: staticParameterVector) {
-      parameterValues_.emplace_back(std::make_pair(mapEntry.first, FixedParameter(mapEntry.second)));
-    }
-  }
-
-  std::vector<std::pair<double*, FixedParameter>> parameterValues_;
-}
 
 }; // namespace confusion
 

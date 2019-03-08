@@ -70,6 +70,10 @@ public:
 			localSize_ = size_;
 	}
 
+	/**
+	 * Create a Parameter from a FixedParameter. This will initialize the parameter as constant
+	 * @param fixedParameter
+	 */
 	Parameter(FixedParameter fixedParameter): {
 
 	}
@@ -171,6 +175,16 @@ public:
 	 */
 	void unsetConstant() { constant_ = false; }
 
+    void copyPrimaryValueToSecondary() {
+      for (int i=0; i<size_; ++i)
+        secondaryValue_(i) = data_[i];
+    }
+
+    void copySecondaryValueToPrimary() {
+	  for (int i=0; i<size_; ++i)
+	    data_[i] = secondaryValue_(i);
+	}
+
 	const size_t size() const { return size_; }
 	const size_t localSize() const { return localSize_; }
 	const bool isConstant() const { return constant_; }
@@ -204,12 +218,16 @@ protected:
 class FixedParameter {
 	friend class PriorCost;
 public:
-	FixedParameter(Parameter paramIn): size_(paramIn.size_),
+	FixedParameter(Parameter paramIn, bool useSecondaryValue = false): size_(paramIn.size_),
 			localSize_(paramIn.localSize_),	parameterization_(paramIn.parameterization_),
 			constant_(paramIn.constant_), name_(paramIn.name_) {
 		copyOfData_.resize(paramIn.size_);
-		for (int i=0; i<paramIn.size_; ++i)
-			copyOfData_(i) = paramIn.data_[i];
+		for (int i=0; i<paramIn.size_; ++i) {
+		  if (useSecondaryValue)
+            copyOfData_(i) = paramIn.secondaryValue_(i);
+          else
+            copyOfData_(i) = paramIn.data_[i];
+        }
 	}
 
 	const size_t size() const { return size_; }
