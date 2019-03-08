@@ -136,6 +136,18 @@ private:
 	size_t globalSize_ = 0;
 };
 
-} // namespace confusion
+class StaticParameterVectorValues {
+ public:
+  void setValues(StaticParameterVector &staticParameterVector) {
+    parameterValues_.clear();
+    for (const auto &mapEntry: staticParameterVector) {
+      parameterValues_.emplace_back(std::make_pair(mapEntry.first, FixedParameter(mapEntry.second)));
+    }
+  }
+
+  std::vector<std::pair<double*, FixedParameter>> parameterValues_;
+}
+
+}; // namespace confusion
 
 #endif /* INCLUDE_CONFUSION_STATICPARAMETERVECTOR_H_ */
