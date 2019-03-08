@@ -90,28 +90,17 @@ class PoseMeas : public confusion::UpdateMeasurement
 
   ~PoseMeas() {}
 
-  bool createCostFunction(std::vector<confusion::Parameter>& stateParameters,
-                          confusion::StaticParameterVector& staticParameterVector,
-                          std::unique_ptr<ceres::CostFunction>& costFunctionPtr,
-                          std::unique_ptr<ceres::LossFunction>& lossFunctionPtr,
-                          std::vector<double*>& parameterDataVector,
-                          std::vector<confusion::Parameter*>& linkedStateParameters,
-                          std::vector<confusion::Parameter*>& linkedStaticParameters)
-  {
-    linkedStateParameters.push_back(&stateParameters[starting_state_param_index_]);       //IMU position
-    linkedStateParameters.push_back(&stateParameters[starting_state_param_index_+1]);    //IMU orientation
-    parameterDataVector.push_back(stateParameters[starting_state_param_index_].data_);
-    parameterDataVector.push_back(stateParameters[starting_state_param_index_+1].data_);
+  bool createCostFunction(std::unique_ptr<ceres::CostFunction> &costFunctionPtr,
+                          std::unique_ptr<ceres::LossFunction> &lossFunctionPtr,
+                          std::vector<size_t> &stateParameterIndexVector,
+                          std::vector<double *> &staticParameterDataVector) {
+    stateParameterIndexVector.push_back(0);
+    stateParameterIndexVector.push_back(1);
 
-    linkedStaticParameters.push_back(staticParameterVector.getParameter(T_w_ref_ptr_->trans.data()));
-    linkedStaticParameters.push_back(staticParameterVector.getParameter(T_w_ref_ptr_->rot.coeffs().data()));
-    parameterDataVector.push_back(T_w_ref_ptr_->trans.data());
-    parameterDataVector.push_back(T_w_ref_ptr_->rot.coeffs().data());
-
-    linkedStaticParameters.push_back(staticParameterVector.getParameter(T_imu_sensor_.trans.data()));
-    linkedStaticParameters.push_back(staticParameterVector.getParameter(T_imu_sensor_.rot.coeffs().data()));
-    parameterDataVector.push_back(T_imu_sensor_.trans.data());
-    parameterDataVector.push_back(T_imu_sensor_.rot.coeffs().data());
+    staticParameterDataVector.push_back(T_w_ref_ptr_->trans.data());
+    staticParameterDataVector.push_back(T_w_ref_ptr_->rot.coeffs().data());
+    staticParameterDataVector.push_back(T_imu_sensor_.trans.data());
+    staticParameterDataVector.push_back(T_imu_sensor_.rot.coeffs().data());
 
     std::unique_ptr<ceres::CostFunction> costFunctionPtr_(
         new ceres::AutoDiffCostFunction<PoseCost, 6, 3, 4, 3, 4, 3, 4>(new PoseCost(this)));

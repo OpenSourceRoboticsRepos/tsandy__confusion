@@ -36,72 +36,72 @@ namespace confusion {
 
 class ImuChain;
 
-bool evaluateImuChainCost(ImuChain* imuChain, double const* const* x,
-		double* residuals, double** jacobians);
+bool evaluateImuChainCost(ImuChain *imuChain, double const *const *x,
+                          double *residuals, double **jacobians);
 
-class ImuChainCostFuntion : public ceres::SizedCostFunction<15,3,4,3,3,3,3,4,3,3,3> {
-public:
-	ImuChainCostFuntion(ImuChain* imuChain): imuChain_(imuChain) { }
+class ImuChainCostFuntion : public ceres::SizedCostFunction<15, 3, 4, 3, 3, 3, 3, 4, 3, 3, 3> {
+ public:
+  ImuChainCostFuntion(ImuChain *imuChain) : imuChain_(imuChain) {}
 
-	/**
-	 * Compute the error. This also computes the analytical Jacobians. See the Ceres
-	 * documentation for AnalyticalCostFunction for implementation details. NOTE:
-	 * The cost function assumes that the cost weighting (i.e. the stiffness matrix)
-	 * is constant. This seems to be a sufficiently good approximation.
-	 * @param parameters
-	 * @param residuals
-	 * @param jacobians
-	 * @return
-	 */
-	bool Evaluate(double const* const* parameters,
-            double* residuals,
-            double** jacobians) const {
-		return evaluateImuChainCost(imuChain_, parameters, residuals, jacobians);
-	}
+  /**
+   * Compute the error. This also computes the analytical Jacobians. See the Ceres
+   * documentation for AnalyticalCostFunction for implementation details. NOTE:
+   * The cost function assumes that the cost weighting (i.e. the stiffness matrix)
+   * is constant. This seems to be a sufficiently good approximation.
+   * @param parameters
+   * @param residuals
+   * @param jacobians
+   * @return
+   */
+  bool Evaluate(double const *const *parameters,
+                double *residuals,
+                double **jacobians) const {
+    return evaluateImuChainCost(imuChain_, parameters, residuals, jacobians);
+  }
 
-	ImuChain* imuChain_;
+  ImuChain *imuChain_;
 };
 
 class ImuChainCostFuntionOptGravity : public ceres::CostFunction {
-public:
-	ImuChainCostFuntionOptGravity(ImuChain* imuChain): imuChain_(imuChain) {
-		//We have to use a dynamically sized cost function here because we require 11 parameters
-		//Set the parameter block sizes
-		//[p0,q0,v0,p1,q1,v1,ba,bg,gr]
-		std::vector<int>* param_sizes = mutable_parameter_block_sizes();
-		param_sizes->push_back(3); //p0
-		param_sizes->push_back(4); //q0
-		param_sizes->push_back(3); //v0
-		param_sizes->push_back(3); //ba0
-		param_sizes->push_back(3); //bg0
-		param_sizes->push_back(3); //p1
-		param_sizes->push_back(4); //q1
-		param_sizes->push_back(3); //v1
-		param_sizes->push_back(3); //ba1
-		param_sizes->push_back(3); //bg1
-		param_sizes->push_back(2); //gravity_roll_pitch
+ public:
+  ImuChainCostFuntionOptGravity(ImuChain *imuChain) : imuChain_(imuChain) {
+    //We have to use a dynamically sized cost function here because we require 11 parameters
+    //Set the parameter block sizes
+    //[p0,q0,v0,p1,q1,v1,ba,bg,gr]
+    std::vector<int> *param_sizes = mutable_parameter_block_sizes();
+    param_sizes->push_back(3); //p0
+    param_sizes->push_back(4); //q0
+    param_sizes->push_back(3); //v0
+    param_sizes->push_back(3); //ba0
+    param_sizes->push_back(3); //bg0
+    param_sizes->push_back(3); //p1
+    param_sizes->push_back(4); //q1
+    param_sizes->push_back(3); //v1
+    param_sizes->push_back(3); //ba1
+    param_sizes->push_back(3); //bg1
+    param_sizes->push_back(2); //gravity_roll_pitch
 
-		//Set the number of residuals
-		set_num_residuals(15);
-	}
+    //Set the number of residuals
+    set_num_residuals(15);
+  }
 
-	/**
-	 * Compute the error. This also computes the analytical Jacobians. See the Ceres
-	 * documentation for AnalyticalCostFunction for implementation details. NOTE:
-	 * The cost function assumes that the cost weighting (i.e. the stiffness matrix)
-	 * is constant. This seems to be a sufficiently good approximation.
-	 * @param parameters
-	 * @param residuals
-	 * @param jacobians
-	 * @return
-	 */
-	bool Evaluate(double const* const* parameters,
-            double* residuals,
-            double** jacobians) const {
-		return evaluateImuChainCost(imuChain_, parameters, residuals, jacobians);
-	}
+  /**
+   * Compute the error. This also computes the analytical Jacobians. See the Ceres
+   * documentation for AnalyticalCostFunction for implementation details. NOTE:
+   * The cost function assumes that the cost weighting (i.e. the stiffness matrix)
+   * is constant. This seems to be a sufficiently good approximation.
+   * @param parameters
+   * @param residuals
+   * @param jacobians
+   * @return
+   */
+  bool Evaluate(double const *const *parameters,
+                double *residuals,
+                double **jacobians) const {
+    return evaluateImuChainCost(imuChain_, parameters, residuals, jacobians);
+  }
 
-	ImuChain* imuChain_;
+  ImuChain *imuChain_;
 };
 
 /**
@@ -112,92 +112,63 @@ public:
  * can be created with a derived initialize() function.
  */
 class ImuChain : public ProcessChain {
-public:
-	/**
-	 * Constructor
-	 * @param optGravity Set true when the roll and pitch of the gravity vector are used as optimized parameters.
-	 * 		When false, the world reference frame must be aligned with gravity.
-	 * @param startingStateParamIndex The state parameter indices linked to this
-	 * 		measurement model start at the specified index. It is then assumed that
-	 * 		the IMU translation, rotation, linear velocity, accel bias, and gyro
-	 * 		bias are ordered sequentially in this order starting from that index.
-	 */
-	ImuChain(bool optGravity = true, int startingStateParamIndex = 0):
-		ProcessChain("IMU",false), optGravity_(optGravity),
-		startingStateParamIndex_(startingStateParamIndex) { }
+ public:
+  /**
+   * Constructor
+   * @param optGravity Set true when the roll and pitch of the gravity vector are used as optimized parameters.
+   * 		When false, the world reference frame must be aligned with gravity.
+   * @param startingStateParamIndex The state parameter indices linked to this
+   * 		measurement model start at the specified index. It is then assumed that
+   * 		the IMU translation, rotation, linear velocity, accel bias, and gyro
+   * 		bias are ordered sequentially in this order starting from that index.
+   */
+  ImuChain(bool optGravity = true, int startingStateParamIndex = 0) :
+      ProcessChain("IMU", false), optGravity_(optGravity),
+      startingStateParamIndex_(startingStateParamIndex) {}
 
-	~ImuChain() {}
+  ~ImuChain() {}
 
-	bool createCostFunction(std::vector<Parameter>& startStateParameters,
-			std::vector<Parameter>& endStateParameters,
-			StaticParameterVector& staticParameterVector,
-			std::unique_ptr<ceres::CostFunction>& costFunctionPtr,
-			std::unique_ptr<ceres::LossFunction>& lossFunctionPtr,
-			std::vector<double*>& parameterDataVector,
-			std::vector<Parameter*>& linkedStartStateParameters,
-			std::vector<Parameter*>& linkedEndStateParameters,
-			std::vector<Parameter*>& linkedStaticParameters) {
-//		std::cout << "Creating ImuChain cost from " << tStart() << " to " << tEnd() << std::endl;
+  bool createCostFunction(std::unique_ptr<ceres::CostFunction> &costFunctionPtr,
+                          std::unique_ptr<ceres::LossFunction> &lossFunctionPtr,
+                          std::vector<size_t> &stateParameterIndexVector,
+                          std::vector<double *> &staticParameterDataVector) {
+    auto firstMeasPtr = std::dynamic_pointer_cast<ImuMeas>(measurements_.front());
 
-		auto firstMeasPtr = std::dynamic_pointer_cast<ImuMeas>(measurements_.front());
+    stateParameterIndexVector.push_back(0);
+    stateParameterIndexVector.push_back(1);
+    stateParameterIndexVector.push_back(2);
+    stateParameterIndexVector.push_back(3);
+    stateParameterIndexVector.push_back(4);
 
-		linkedStartStateParameters.push_back(&startStateParameters[startingStateParamIndex_]);
-		linkedStartStateParameters.push_back(&startStateParameters[startingStateParamIndex_+1]);
-		linkedStartStateParameters.push_back(&startStateParameters[startingStateParamIndex_+2]);
-		linkedStartStateParameters.push_back(&startStateParameters[startingStateParamIndex_+3]);
-		linkedStartStateParameters.push_back(&startStateParameters[startingStateParamIndex_+4]);
+    if (optGravity_)
+      staticParameterDataVector.push_back(firstMeasPtr->gravity_rot_->data());
 
-		linkedEndStateParameters.push_back(&endStateParameters[startingStateParamIndex_]);
-		linkedEndStateParameters.push_back(&endStateParameters[startingStateParamIndex_+1]);
-		linkedEndStateParameters.push_back(&endStateParameters[startingStateParamIndex_+2]);
-		linkedEndStateParameters.push_back(&endStateParameters[startingStateParamIndex_+3]);
-		linkedEndStateParameters.push_back(&endStateParameters[startingStateParamIndex_+4]);
+    if (firstMeasPtr->imuCalibration_->imu_use_loss_func) {
+      std::unique_ptr<ceres::LossFunction>
+          lossFunctionPtr_(new ceres::CauchyLoss(firstMeasPtr->imuCalibration_->imu_loss_coeff));
+      lossFunctionPtr = std::move(lossFunctionPtr_);
+    } else
+      lossFunctionPtr.reset();
 
-		parameterDataVector.push_back(startStateParameters[startingStateParamIndex_].data_);
-		parameterDataVector.push_back(startStateParameters[startingStateParamIndex_+1].data_);
-		parameterDataVector.push_back(startStateParameters[startingStateParamIndex_+2].data_);
-		parameterDataVector.push_back(startStateParameters[startingStateParamIndex_+3].data_);
-		parameterDataVector.push_back(startStateParameters[startingStateParamIndex_+4].data_);
-		parameterDataVector.push_back(endStateParameters[startingStateParamIndex_].data_);
-		parameterDataVector.push_back(endStateParameters[startingStateParamIndex_+1].data_);
-		parameterDataVector.push_back(endStateParameters[startingStateParamIndex_+2].data_);
-		parameterDataVector.push_back(endStateParameters[startingStateParamIndex_+3].data_);
-		parameterDataVector.push_back(endStateParameters[startingStateParamIndex_+4].data_);
+    if (optGravity_) {
+      std::unique_ptr<ceres::CostFunction> constFunctionPtr_(new ImuChainCostFuntionOptGravity(this));
+      costFunctionPtr = std::move(constFunctionPtr_);
+    } else {
+      std::unique_ptr<ceres::CostFunction> constFunctionPtr_(new ImuChainCostFuntion(this));
+      costFunctionPtr = std::move(constFunctionPtr_);
+    }
 
-		if (optGravity_) {
-			linkedStaticParameters.push_back(
-					staticParameterVector.getParameter(firstMeasPtr->gravity_rot_->data()));
-			parameterDataVector.push_back(firstMeasPtr->gravity_rot_->data());
-		}
+    return true;
+  }
 
-		if (firstMeasPtr->imuCalibration_->imu_use_loss_func) {
-			std::unique_ptr<ceres::LossFunction> lossFunctionPtr_(new ceres::CauchyLoss(firstMeasPtr->imuCalibration_->imu_loss_coeff));
-			lossFunctionPtr = std::move(lossFunctionPtr_);
-		}
-		else
-			lossFunctionPtr.reset();
-
-		if (optGravity_) {
-			std::unique_ptr<ceres::CostFunction> constFunctionPtr_(new ImuChainCostFuntionOptGravity(this));
-			costFunctionPtr = std::move(constFunctionPtr_);
-		}
-		else {
-			std::unique_ptr<ceres::CostFunction> constFunctionPtr_(new ImuChainCostFuntion(this));
-			costFunctionPtr = std::move(constFunctionPtr_);
-		}
-
-		return true;
-	}
-
-	int residualDimension() { return 15; }
+  int residualDimension() { return 15; }
 
 //protected:
-	const bool optGravity_;
-	const int startingStateParamIndex_;
+  const bool optGravity_;
+  const int startingStateParamIndex_;
 };
 
 #include "confusion/models/impl/ImuChain.h"
-
 
 } // namespace confusion
 

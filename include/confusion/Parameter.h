@@ -195,6 +195,9 @@ protected:
 	Eigen::MatrixXd initialConstraintWeighting_; ///< The inverse standard deviation for the prior confidence in the parameter values
 	bool priorConstraintActive_ = false; ///< Indicates if this parameter is linked to the prior constraint of the current problem
 	int priorConstraintLocalPosition_; ///< Indicates where the parameter sits among the static parameters (NOT including the state parameters!) in the prior constraint.
+
+	Eigen::VectorXd secondaryValue_; ///< A second value for this parameter that can be optmized in paralled by a second ConFusor.
+
 };
 
 //This class copies and fixes the values of a parameter for use in marginalization

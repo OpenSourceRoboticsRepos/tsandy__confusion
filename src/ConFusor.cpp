@@ -134,7 +134,7 @@ void ConFusor::buildProblem() {
 #endif
 				//todo Check nullptr even though it should never be null?
 				if (stateVector_[i]->updateMeasurements_[j][k]->addCostToProblem(problem_,
-						stateVector_[i]->parameters_, staticParameters_)) {
+						stateVector_[i]->parameters_, staticParameters_, useStaticParameterCopies_)) {
 					++numUpdateCosts;
 				}
 			}
@@ -149,7 +149,7 @@ void ConFusor::buildProblem() {
 #endif
 					if (stateVector_[i]->processChains_[j]->addCostToProblem(problem_,
 							stateVector_[i]->parameters_, stateVector_[i+1]->parameters_,
-							staticParameters_)) {
+							staticParameters_, useStaticParameterCopies_)) {
 						++numProcessCosts;
 					}
 				}
@@ -380,7 +380,7 @@ int ConFusor::buildPriorProblem(size_t numStatesToMarginalize, std::vector<doubl
         //todo Check nullptr even though it should never be null?
         ceres::ResidualBlockId residualBlockId;
         if (stateVector_[i]->updateMeasurements_[j][k]->addCostToProblem(problem_,
-                                                                         stateVector_[i]->parameters_, staticParameters_)) {
+                                                                         stateVector_[i]->parameters_, staticParameters_, useStaticParameterCopies_)) {
           ++numUpdateCosts;
         }
       }
@@ -394,7 +394,7 @@ int ConFusor::buildPriorProblem(size_t numStatesToMarginalize, std::vector<doubl
 #endif
         if (stateVector_[i]->processChains_[j]->addCostToProblem(problem_,
                                                                  stateVector_[i]->parameters_, stateVector_[i+1]->parameters_,
-                                                                 staticParameters_)) {
+                                                                 staticParameters_, useStaticParameterCopies_)) {
           ++numProcessCosts;
         }
       }
