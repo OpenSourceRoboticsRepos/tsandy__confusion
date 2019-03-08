@@ -177,7 +177,8 @@ class ProcessChain {
   bool addCostToProblem(ceres::Problem *problem,
                         std::vector<Parameter> &startStateParameters,
                         std::vector<Parameter> &endStateParameters,
-                        StaticParameterVector &staticParameterVector) {
+                        StaticParameterVector &staticParameterVector,
+                        bool useParameterCopy = false) {
     if (!enable_)
       return false;
     else if (dynamicParameters_ || !initialized_) {

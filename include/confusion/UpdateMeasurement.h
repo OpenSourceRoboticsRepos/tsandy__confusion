@@ -165,7 +165,8 @@ class UpdateMeasurement {
   */
   bool addCostToProblem(ceres::Problem *problem,
                         std::vector<Parameter> &stateParameters,
-                        StaticParameterVector &staticParameterVector) {
+                        StaticParameterVector &staticParameterVector,
+                        bool useParameterCopy = false) {
     if (!enable_)
       return false;
     else if (dynamicParameters_ || !initialized_) {
@@ -212,7 +213,11 @@ class UpdateMeasurement {
           abort();
         }
         linkedStaticParameters_.push_back(parameter);
-        parameterDataVector_.push_back(dataPtr);
+
+        if (useParameterCopy)
+          parameterDataVector_.push_back(dataPtr);
+        else
+          parameterDataVector_.push_back(dataPtr);
       }
 
       if (parameterDataVector_.empty()) {

@@ -252,6 +252,13 @@ public:
 	 */
 	void fixFirstStateAndStaticParameters();
 
+	/**
+	 * Tells the ConFusor to use copies of the static parameters for optimization. This is being used in the Smoother for
+	 * testing parallel Tracking and Smoothing. Should be called before sensor fusion starts.
+	 */
+	void setUseStaticParameterCopies() { useStaticParameterCopies_ = true; }
+	
+
 	size_t priorConstraintSize() const { return priorConstraint_.priorCostWeighting_.rows(); }
 
 
@@ -286,6 +293,8 @@ private:
 
 	int numThreads_ = 4;
 	int maxIterations_ = 20;
+
+	bool useStaticParameterCopies_ = false; ///< Temp for testing in tracking and smoothing. Tells the ConFusor to always use copies of the static parameters to avoid collisions when multiple ConFusors are running in parallel.
 };
 
 } // namespace confusion
