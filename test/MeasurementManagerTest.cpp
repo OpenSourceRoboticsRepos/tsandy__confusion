@@ -34,13 +34,10 @@ class TestUpdateMeas : public UpdateMeasurement {
 
   ~TestUpdateMeas() {}
 
-  bool createCostFunction(std::vector<confusion::Parameter> &stateParameters,
-                          StaticParameterVector &staticParameterVector,
-                          std::unique_ptr<ceres::CostFunction> &costFunctionPtr,
+  bool createCostFunction(std::unique_ptr<ceres::CostFunction> &costFunctionPtr,
                           std::unique_ptr<ceres::LossFunction> &lossFunctionPtr,
-                          std::vector<double *> &parameterDataVector,
-                          std::vector<confusion::Parameter *> &linkedStateParameters,
-                          std::vector<confusion::Parameter *> &linkedStaticParameters) {
+                          std::vector<size_t> &stateParameterIndexVector,
+                          std::vector<double *> &staticParameterDataVector) {
     return true;
   }
 
