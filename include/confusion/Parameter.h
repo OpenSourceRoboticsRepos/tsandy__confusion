@@ -165,14 +165,26 @@ public:
 	 */
 	void unsetConstant() { constant_ = false; }
 
-    void copyPrimaryValueToSecondary() {
-      for (int i=0; i<size_; ++i)
-        secondaryValue_(i) = data_[i];
-    }
+	void copyPrimaryValueToSecondary() {
+		secondaryValue_.resize(());
+		for (int i=0; i<size_; ++i)
+			secondaryValue_(i) = data_[i];
+	}
 
-    void copySecondaryValueToPrimary() {
-	  for (int i=0; i<size_; ++i)
-	    data_[i] = secondaryValue_(i);
+	void copySecondaryValueToPrimary() {
+	for (int i=0; i<size_; ++i)
+		data_[i] = secondaryValue_(i);
+	}
+
+	void setValue(const Eigen::VectorXd &value) {
+		if (value.rows() != size()) {
+			std::cout << "ERROR: Trying to set the value of Parameter " << name()
+								<< " with a data vector of the wrong size!" << std::endl;
+			abort();
+		}
+
+		for (size_t i=0; i<size(); ++i)
+			data_[i] = value(i);
 	}
 
 	const size_t size() const { return size_; }
@@ -183,6 +195,7 @@ public:
 	const bool priorConstraintActive() const { return priorConstraintActive_; }
 	const int priorConstraintLocalPosition() const { return priorConstraintLocalPosition_; }
 	const std::string name() const { return name_; }
+	const Eigen::VectorXd& secondaryValue() const { return secondaryValue_; }
 
 	double* data_; ///< Address of the associated parameter data. The Parameter does not take ownership of the data.
 	std::shared_ptr<LocalParameterizationBase> parameterization_; ///< Pointer to the parameter's local parameterization. Set to nullptr when no local parameterization is active.
