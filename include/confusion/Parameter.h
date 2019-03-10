@@ -25,14 +25,12 @@
 
 namespace confusion {
 
-class FixedParameter;
-
 /**
  * Class containing all of the internal status information of estimated parameters (either
  * as part of a state or static parameter).
  */
 class Parameter {
-	friend class FixedParameter;
+  friend class FixedParameter;
 	friend class PriorConstraint;
 public:
 	/**
@@ -68,14 +66,6 @@ public:
 			localSize_ = parameterization_->LocalSize();
 		else
 			localSize_ = size_;
-	}
-
-	/**
-	 * Create a Parameter from a FixedParameter. This will initialize the parameter as constant
-	 * @param fixedParameter
-	 */
-	Parameter(FixedParameter fixedParameter): {
-
 	}
 
 	/**

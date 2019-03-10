@@ -257,6 +257,9 @@ public:
 	 * testing parallel Tracking and Smoothing. Should be called before sensor fusion starts.
 	 */
 	void setUseStaticParameterCopies() { useStaticParameterCopies_ = true; }
+
+  void assignProcessChainsBetweenStates(std::shared_ptr<confusion::State> state,
+                                        const double &tFollowingState);
 	
 
 	size_t priorConstraintSize() const { return priorConstraint_.priorCostWeighting_.rows(); }
