@@ -166,7 +166,7 @@ public:
 	void unsetConstant() { constant_ = false; }
 
 	void copyPrimaryValueToSecondary() {
-		secondaryValue_.resize(());
+		secondaryValue_.resize(size());
 		for (int i=0; i<size_; ++i)
 			secondaryValue_(i) = data_[i];
 	}
@@ -179,7 +179,8 @@ public:
 	void setValue(const Eigen::VectorXd &value) {
 		if (value.rows() != size()) {
 			std::cout << "ERROR: Trying to set the value of Parameter " << name()
-								<< " with a data vector of the wrong size!" << std::endl;
+								<< " with a data vector of the wrong size! size=" << size()
+								<< ", vec size=" << value.rows() << std::endl;
 			abort();
 		}
 

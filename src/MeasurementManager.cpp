@@ -137,9 +137,8 @@ void MeasurementManager::assignMeasurementsInternal(StateVector &stateVector,
 //						if (stateVector.states_.size() > 1) //Don't print the warning for the first state because it is normal to throw out the old process measurements then
         std::cout << "Process measurement is behind the current state. processMeasStateIndex="
                   << stateVector.processMeasStateIndex[i] <<
-                  ". Throwing it out. t_state-t_meas="
-                  << stateVector.states_[stateVector.processMeasStateIndex[i]]->t() - processMeasBuffer_[i].front()->t()
-                  << std::endl;
+                  ". Throwing it out. t_state=" << stateVector.states_[stateVector.processMeasStateIndex[i]]->t()
+                  << "; t_meas=" << processMeasBuffer_[i].front()->t() << std::endl;
         processMeasBuffer_[i].pop_front();
       }
 
