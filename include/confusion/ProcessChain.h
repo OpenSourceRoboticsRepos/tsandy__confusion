@@ -349,6 +349,7 @@ class ProcessChain {
   void reset() {
     measurements_.clear();
     initialized_ = false;
+    ready_ = false;
     linkedStartStateParameters_.clear();
     linkedEndStateParameters_.clear();
     linkedStaticParameters_.clear();
