@@ -127,11 +127,10 @@ void ConFusor::buildProblem() {
 		int numProcessCosts = 0;
 
 		//Add update residual blocks
-        for (int j=0; j<stateVector_[i]->numUpdateSensors_; ++j) {
+		for (int j=0; j<stateVector_[i]->numUpdateSensors_; ++j) {
 			for (int k=0; k<stateVector_[i]->updateMeasurements_[j].size(); ++k) {
-#ifdef OPT_DEBUG
-				std::cout << "State at " << stateVector_[i]->t_ << ". Adding update cost type " << j << " at index " << k << std::endl;
-#endif
+				if (verboseSolve_)
+					std::cout << "State at " << stateVector_[i]->t_ << ". Adding update cost type " << j << " at index " << k << std::endl;
 				//todo Check nullptr even though it should never be null?
 				if (stateVector_[i]->updateMeasurements_[j][k]->addCostToProblem(problem_,
 						stateVector_[i]->parameters_, staticParameters_, useStaticParameterCopies_)) {
@@ -144,9 +143,8 @@ void ConFusor::buildProblem() {
 		if (i < stateVector_.size()-1) { //The most recent state does not have any process measurements active
 			for (int j=0; j<stateVector_[i]->numProcessSensors_; ++j) {
 				if (stateVector_[i]->processChains_[j]->ready()) {
-#ifdef OPT_DEBUG
-					std::cout << "State at " << stateVector_[i]->t_ << ". Adding process cost type " << j << std::endl;
-#endif
+					if (verboseSolve_)
+						std::cout << "State at " << stateVector_[i]->t_ << ". Adding process cost type " << j << std::endl;
 					if (stateVector_[i]->processChains_[j]->addCostToProblem(problem_,
 							stateVector_[i]->parameters_, stateVector_[i+1]->parameters_,
 							staticParameters_, useStaticParameterCopies_)) {
@@ -156,10 +154,9 @@ void ConFusor::buildProblem() {
 			}
 		}
 
-#ifdef OPT_DEBUG
-		std::cout << "Added " << numUpdateCosts << " update costs and " <<
+		if (verboseSolve_)
+			std::cout << "Added " << numUpdateCosts << " update costs and " <<
 				numProcessCosts << " process costs for the state at " << stateVector_[i]->t_ << std::endl;
-#endif
 	}
 
   //Initialize the prior constraint if this is the first problem
@@ -177,7 +174,7 @@ void ConFusor::buildProblem() {
 //			}
     }
 
-    priorConstraint_.fixMarginalizedParams();
+    priorConstraint_.fixMarginalizedParams(useStaticParameterCopies_);
     priorConstraint_.initialize();
   }
 
@@ -189,13 +186,15 @@ void ConFusor::buildProblem() {
         !iter.second.isConstant()) {
       //Add the parameter to the prior constraint the first time it goes active
       //todo Make this a separate function in the prior constraint?
-      priorConstraint_.addStaticParameter(iter.second);
-#ifdef OPT_DEBUG
-      std::cout << "Added static parameter with size " << iter.second.size() <<
+      priorConstraint_.addStaticParameter(iter.second, useStaticParameterCopies_);
+			if (verboseSolve_)
+				std::cout << "Added static parameter with size " << iter.second.size() <<
 					" to the problem and immediately activated it." << std::endl;
-#endif
     }
   }
+
+  if (verboseSolve_)
+    priorConstraint_.print();
 
   //Create and add the prior cost
   //todo Not handling deletion of the prior cost!
@@ -212,10 +211,9 @@ void ConFusor::buildProblem() {
         ++numParameters;
       }
     }
-#ifdef OPT_DEBUG
-    std::cout << "Added " << numParameters << " of " << stateVector_[i]->parameters_.size() <<
+		if (verboseSolve_)
+			std::cout << "Added " << numParameters << " of " << stateVector_[i]->parameters_.size() <<
 				" parameters for the state at " << stateVector_[i]->t_ << std::endl;
-#endif
   }
 
   //Add the active static parameters to the problem
@@ -224,11 +222,10 @@ void ConFusor::buildProblem() {
     if (iter.second.isActive()) {
       iter.second.addToProblem(problem_);
 
-#ifdef OPT_DEBUG
-      std::cout << "Added static parameter with size " <<
+			if (verboseSolve_)
+				std::cout << "Added static parameter with size " <<
 					iter.second.size() << " to the problem. priorConstraintActive=" <<
 					iter.second.priorConstraintActive() << std::endl;
-#endif
     }
   }
 }
@@ -237,16 +234,15 @@ void ConFusor::optimize() {
 	//Check the problem setup
 	//todo Fail gracefully if this fails?
 	if (!checkProblemSetup()) {
-      std::cout << "ERROR: ConFusor::checkProblemSetup failed!" << std::endl;
+    std::cout << "ERROR: ConFusor::checkProblemSetup failed!" << std::endl;
 	}
 
 	//Add all measurement cost functions
 	buildProblem();
 
-#ifdef OPT_DEBUG
-	std::cout << "Optimizing " << stateVector_.size() << " states, over a " << stateVector_.back()->t_ - stateVector_.front()->t_ <<
+	if (verboseSolve_)
+		std::cout << "Optimizing " << stateVector_.size() << " states, over a " << stateVector_.back()->t_ - stateVector_.front()->t_ <<
 			" time horizon, and " << staticParameters_.numParameters() << " static parameters" << std::endl;
-#endif
 
 	//Solve
 	Solve(solverOptions_, problem_, &summary_);
@@ -448,7 +444,7 @@ int ConFusor::buildPriorProblem(size_t numStatesToMarginalize, std::vector<doubl
       iter.second.addToProblem(problem_);
       bool addToPriorConstraint = false;
       if (!iter.second.isConstant() && !iter.second.priorConstraintActive()) {
-        priorConstraint_.addStaticParameter(iter.second);
+        priorConstraint_.addStaticParameter(iter.second, useStaticParameterCopies_);
         addToPriorConstraint = true;
       }
 #ifdef OPT_DEBUG

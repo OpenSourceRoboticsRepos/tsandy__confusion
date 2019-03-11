@@ -197,11 +197,15 @@ public:
 	const int priorConstraintLocalPosition() const { return priorConstraintLocalPosition_; }
 	const std::string name() const { return name_; }
 	const Eigen::VectorXd& secondaryValue() const { return secondaryValue_; }
+	double* secondaryValueData() { return secondaryValue_.data(); }
 
 	double* data_; ///< Address of the associated parameter data. The Parameter does not take ownership of the data.
 	std::shared_ptr<LocalParameterizationBase> parameterization_; ///< Pointer to the parameter's local parameterization. Set to nullptr when no local parameterization is active.
 	bool active_ = false; ///< This flag indicates if the parameter is linked to any of the cost functions in the current optimization problem.
 							//todo It needs to be set by many different classes, so it is left public for now
+
+  //todo Made theis public temporarily for testing in Smoother
+	bool priorConstraintActive_ = false; ///< Indicates if this parameter is linked to the prior constraint of the current problem
 
 protected:
 	size_t size_; ///< Global size of the parameter (e.g. 4 for a quaternion)
@@ -211,7 +215,6 @@ protected:
 
 	bool immediatelyAddToPrior_ = false; ///< When true, a prior distribution on this parameter is specified, and the parameter will be immediately added to the prior constraint when it first goes active
 	Eigen::MatrixXd initialConstraintWeighting_; ///< The inverse standard deviation for the prior confidence in the parameter values
-	bool priorConstraintActive_ = false; ///< Indicates if this parameter is linked to the prior constraint of the current problem
 	int priorConstraintLocalPosition_; ///< Indicates where the parameter sits among the static parameters (NOT including the state parameters!) in the prior constraint.
 
 	Eigen::VectorXd secondaryValue_; ///< A second value for this parameter that can be optmized in paralled by a second ConFusor.

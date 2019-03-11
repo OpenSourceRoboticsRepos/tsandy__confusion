@@ -342,8 +342,7 @@ class ProcessChain {
     return true;
   }
 
- protected:
-
+  //todo Made public for testing within the Smoother
   /**
    * @brief Reset the process chain. This is used when a state is reset after stopping tracking.
    */
@@ -359,6 +358,8 @@ class ProcessChain {
 
     derivedReset();
   }
+
+protected:
 
   /**
    * This should reset any internal memory in the derived ProcessChain when reset() is called.

@@ -224,6 +224,9 @@ public:
 	 */
 	void briefPrint();
 
+	void setVerboseSolve() { verboseSolve_ = true; }
+	void unsetVerboseSolve() { verboseSolve_ = false; }
+
 	/**
 	 * @brief Remove all states from the MHE problem, essentially stopping tracking
 	 * while maintaining the current confidence in the set of static parameters.
@@ -299,6 +302,8 @@ private:
 	int maxIterations_ = 20;
 
 	bool useStaticParameterCopies_ = false; ///< Temp for testing in tracking and smoothing. Tells the ConFusor to always use copies of the static parameters to avoid collisions when multiple ConFusors are running in parallel.
+
+	bool verboseSolve_ = false;
 };
 
 } // namespace confusion

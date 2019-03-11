@@ -109,7 +109,7 @@ public:
 		priorParameterLocalSize_ = staticPortionLocalSize_;
 	}
 
-	void addStaticParameter(confusion::Parameter& param) {
+	void addStaticParameter(confusion::Parameter& param, bool useStaticParameterCopies = false) {
 		if (param.constant_ || param.priorConstraintActive()) {
 			return;
 		}
@@ -154,8 +154,11 @@ public:
 			//Note that this step is not there for adding state parameters
 			//because we only support that the initially constrained state parameters
 			//are always added first
-			marginalizedParams_.push_back(confusion::FixedParameter(param));
-			priorParams_.push_back(param.data_);
+			marginalizedParams_.emplace_back(confusion::FixedParameter(param, useStaticParameterCopies));
+      if (useStaticParameterCopies)
+        priorParams_.push_back(param.secondaryValueData());
+      else
+        priorParams_.push_back(param.data_);
 		}
 
 		staticPortionLocalSize_ = staticPortionLocalSize_ + param.localSize();
@@ -203,16 +206,19 @@ public:
 
 	//Fix the value of the parameters in the prior cost for the next problem
 	//Build the vector of prior parameter blocks for problem computation
-	void fixMarginalizedParams() {
+	void fixMarginalizedParams(bool useStaticParameterCopies = false) {
 		marginalizedParams_.clear();
 		priorParams_.clear();
 		for (const auto& p: statePriorParameters_) {
-			marginalizedParams_.push_back(confusion::FixedParameter(*p));
+			marginalizedParams_.emplace_back(confusion::FixedParameter(*p, useStaticParameterCopies));
 			priorParams_.push_back(p->data_);
 		}
 		for (const auto& p: staticPriorParameters_) {
-			marginalizedParams_.push_back(confusion::FixedParameter(*p));
-			priorParams_.push_back(p->data_);
+			marginalizedParams_.emplace_back(confusion::FixedParameter(*p, useStaticParameterCopies));
+			if (useStaticParameterCopies)
+				priorParams_.push_back(p->secondaryValueData());
+			else
+				priorParams_.push_back(p->data_);
 		}
 
 #ifdef DEBUG_PRIOR
