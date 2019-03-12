@@ -346,9 +346,8 @@ int ConFusor::buildPriorProblem(size_t numStatesToMarginalize, std::vector<doubl
 
   //For maginalization, we build the prior problem from scratch, but keep the prior constraint from the previous marginalization.
 
-#ifdef OPT_DEBUG
-  std::cout << "---Building the prior problem to marginalize " << numStatesToMarginalize << " states---" << std::endl;
-#endif
+	if (verboseMarginalize_)
+		std::cout << "---Building the prior problem to marginalize " << numStatesToMarginalize << " states---" << std::endl;
 
   //Start with all static parameters deactivated and activate them as they appear linked to measurements
   stateVector_.deactivateParameters();
@@ -362,6 +361,9 @@ int ConFusor::buildPriorProblem(size_t numStatesToMarginalize, std::vector<doubl
   PriorCost* priorCostPtr = priorConstraint_.createPriorCost();
   problem_->AddResidualBlock(priorCostPtr, NULL, priorConstraint_.priorParams_);
 
+	if (verboseMarginalize_)
+		priorConstraint_.print();
+
   //Add costs connected to the states to be marginalized
   for(int i=0; i<numStatesToMarginalize; ++i) {
     int numUpdateCosts = 0;
@@ -370,9 +372,8 @@ int ConFusor::buildPriorProblem(size_t numStatesToMarginalize, std::vector<doubl
     //Add update residual blocks
     for (int j=0; j<stateVector_[i]->numUpdateSensors_; ++j) {
       for (int k=0; k<stateVector_[i]->updateMeasurements_[j].size(); ++k) {
-#ifdef OPT_DEBUG
-        std::cout << "State at " << stateVector_[i]->t_ << ". Adding update cost type " << j << " at index " << k << std::endl;
-#endif
+				if (verboseMarginalize_)
+        	std::cout << "State at " << stateVector_[i]->t_ << ". Adding update cost type " << j << " at index " << k << std::endl;
         //todo Check nullptr even though it should never be null?
         ceres::ResidualBlockId residualBlockId;
         if (stateVector_[i]->updateMeasurements_[j][k]->addCostToProblem(problem_,
@@ -385,9 +386,8 @@ int ConFusor::buildPriorProblem(size_t numStatesToMarginalize, std::vector<doubl
     //Add process update residual blocks
     for (int j=0; j<stateVector_[i]->numProcessSensors_; ++j) {
       if (stateVector_[i]->processChains_[j]->ready()) {
-#ifdef OPT_DEBUG
-        std::cout << "State at " << stateVector_[i]->t_ << ". Adding process cost type " << j << std::endl;
-#endif
+				if (verboseMarginalize_)
+        	std::cout << "State at " << stateVector_[i]->t_ << ". Adding process cost type " << j << std::endl;
         if (stateVector_[i]->processChains_[j]->addCostToProblem(problem_,
                                                                  stateVector_[i]->parameters_, stateVector_[i+1]->parameters_,
                                                                  staticParameters_, useStaticParameterCopies_)) {
@@ -396,10 +396,9 @@ int ConFusor::buildPriorProblem(size_t numStatesToMarginalize, std::vector<doubl
       }
     }
 
-#ifdef OPT_DEBUG
-    std::cout << "Added " << numUpdateCosts << " update costs and " <<
-				numProcessCosts << " process costs for the state at " << stateVector_[i]->t_ << std::endl;
-#endif
+		if (verboseMarginalize_)
+			std::cout << "Added " << numUpdateCosts << " update costs and " <<
+					numProcessCosts << " process costs for the state at " << stateVector_[i]->t_ << std::endl;
   }
 
   // Add the state parameters for the states to be marginalized, plus the next state
@@ -432,10 +431,9 @@ int ConFusor::buildPriorProblem(size_t numStatesToMarginalize, std::vector<doubl
         ++numParameters;
       }
     }
-#ifdef OPT_DEBUG
-    std::cout << "Added " << numParameters << " of " << stateVector_[i]->parameters_.size() <<
-				" parameters for the state at " << stateVector_[i]->t_ << std::endl;
-#endif
+		if (verboseMarginalize_)
+			std::cout << "Added " << numParameters << " of " << stateVector_[i]->parameters_.size() <<
+					" parameters for the state at " << stateVector_[i]->t_ << std::endl;
   }
 
   //Add any new active static parameters to the prior constraint
@@ -447,16 +445,19 @@ int ConFusor::buildPriorProblem(size_t numStatesToMarginalize, std::vector<doubl
         priorConstraint_.addStaticParameter(iter.second, useStaticParameterCopies_);
         addToPriorConstraint = true;
       }
-#ifdef OPT_DEBUG
-      std::cout << "Added static parameter with size " <<
-                iter.second.size() << ". addToPriorConstraint=" << addToPriorConstraint << std::endl;
-#endif
+			if (verboseMarginalize_)
+				std::cout << "Added static parameter with size " <<
+									iter.second.size() << ". addToPriorConstraint=" << addToPriorConstraint << std::endl;
     }
   }
 
   //Add all static parameters in the prior problem at the end of the parameter vector
-  for (const auto& p: priorConstraint_.staticPriorParameters_)
-    priorParameterBlocks.push_back(p->data_);
+  for (const auto& param: priorConstraint_.staticPriorParameters_) {
+    if (useStaticParameterCopies_)
+      priorParameterBlocks.push_back(param->secondaryValueData());
+    else
+      priorParameterBlocks.push_back(param->data_);
+  }
 
   return margParamLocalSize;
 }
@@ -496,11 +497,10 @@ void ConFusor::marginalizeFrontStates(int numStatesToMarginalize, StateVector* s
 		ceres::CRSMatrix priorJacobian_crs;
 		problem_->Evaluate(evalOptions, &cost, &residuals, nullptr, &priorJacobian_crs);
 
-#ifdef DEBUG_PRIOR
-        std::cout << "Evaluting the previous problem generated " << residuals.size() <<
-                " residuals, and jacobian of size " << priorJacobian_crs.num_rows << "," <<
-                priorJacobian_crs.num_cols << ". Will factor out the top-left portion of size " << margParamLocalSize << std::endl;
-#endif
+		if (verboseMarginalize_)
+			std::cout << "Evaluting the previous problem generated " << residuals.size() <<
+							" residuals, and jacobian of size " << priorJacobian_crs.num_rows << "," <<
+							priorJacobian_crs.num_cols << ". Will factor out the top-left portion of size " << margParamLocalSize << std::endl;
 
 		Eigen::VectorXd priorResidual(residuals.size());
 		for (int i = 0; i < residuals.size(); ++i)

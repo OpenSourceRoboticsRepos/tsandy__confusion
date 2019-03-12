@@ -62,25 +62,25 @@ public:
 
 //std::cout << "W:\n" << W << "\n priorErrorOffset: " << priorErrorOffset.transpose() << std::endl;
 
-#ifdef DEBUG_PRIOR
+//#ifdef DEBUG_PRIOR
 		std::cout << "PriorCost created with " << marginalizedParams_.size() <<
 				" marginalized parameters of " << errorSize << " local size " << std::endl;
-#endif
+//#endif
 	}
 
 	~PriorCost() {}
 
 	bool Evaluate(double const* const* x, double* residuals, double** jacobians) const {
-#ifdef COST_DEBUG
+//#ifdef COST_DEBUG
 		std::cout << "Starting PriorCost" << std::endl;
-#endif
+//#endif
 		size_t residualIndex = 0;
 
 		Eigen::Map<Eigen::VectorXd> e(residuals, errorSize);
 
 		//Evaluate for the static parameters
 		for (int i=0; i<marginalizedParams_.size(); ++i) {
-//std::cout << "i=" << i << "; errorSize: " << errorSize << std::endl;
+std::cout << "i=" << i << "; errorSize: " << errorSize << std::endl;
 			if (!marginalizedParams_[i].isConstant()) {
 				if (marginalizedParams_[i].parameterization_) {
 //std::cout << "i=" << i << "; p0_check=" << marginalizedParams_[i].copyOfData_[0] << "; p0=" << x[0][0] << std::endl;
@@ -130,14 +130,14 @@ public:
 #ifdef PRINT_PRIOR_COST
 		std::cout << "PriorCost: " << e.transpose() << std::endl;
 #endif
-#ifdef COST_DEBUG
+//#ifdef COST_DEBUG
 		std::cout << "Done PriorCost" << std::endl;
 //		std::cout << "PriorCost: " << e.transpose() << std::endl;
-#endif
+//#endif
 		return true;
 	}
 
-	const std::vector<FixedParameter>& marginalizedParams_; //These are copied in here so that they maintain their values during optimization
+	std::vector<FixedParameter> marginalizedParams_; //These are copied in here so that they maintain their values during optimization
 	const Eigen::MatrixXd& W;
 	const Eigen::VectorXd& priorErrorOffset; //The prior error from the previous MHE problem
 	size_t errorSize;
