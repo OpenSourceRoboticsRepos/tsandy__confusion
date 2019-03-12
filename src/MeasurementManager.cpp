@@ -481,4 +481,15 @@ void MeasurementManager::assignProcessChainsBetweenStates(
             numProcessSensors_ << " process chains to the state" << std::endl;
 }
 
+void MeasurementManager::dropMeasurementsBeforeTime(const double &t) {
+  for (int i = 0; i < numProcessSensors_; ++i) {
+    while (processMeasBuffer_[i].size() > 1 && processMeasBuffer_[i][1]->t() <= t)
+      processMeasBuffer_[i].pop_front();
+  }
+  for (int i = 0; i < numUpdateSensors_; ++i) {
+    while (!updateMeasBuffer_[i].empty() && updateMeasBuffer_[i].front()->t() < t)
+      updateMeasBuffer_[i].pop_front();
+  }
+}
+
 } // namespace confusion

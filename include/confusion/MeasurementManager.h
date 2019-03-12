@@ -62,6 +62,14 @@ class MeasurementManager {
   void assignProcessChainsBetweenStates(std::shared_ptr<confusion::State> state,
                                         const double &tFollowingState);
 
+  /**
+   * Drop all measurements before the specified time. This is used in the Smoother
+   * to avoid warnings after the first state in manually initialized from the
+   * tracker
+   * @param t Timestamp of the first state in the batch
+   */
+  void dropMeasurementsBeforeTime(const double &t);
+
   //Empty the measurement buffers
   void reset();
 
