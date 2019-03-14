@@ -210,7 +210,7 @@ public:
 		marginalizedParams_.clear();
 		priorParams_.clear();
 		for (const auto& p: statePriorParameters_) {
-			marginalizedParams_.emplace_back(confusion::FixedParameter(*p, useStaticParameterCopies));
+			marginalizedParams_.emplace_back(confusion::FixedParameter(*p));
 			priorParams_.push_back(p->data_);
 		}
 		for (const auto& p: staticPriorParameters_) {

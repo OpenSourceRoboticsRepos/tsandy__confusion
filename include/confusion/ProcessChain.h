@@ -236,7 +236,11 @@ class ProcessChain {
           abort();
         }
         linkedStaticParameters_.push_back(parameter);
-        parameterDataVector_.push_back(dataPtr);
+
+        if (useParameterCopy)
+          parameterDataVector_.push_back(parameter->secondaryValueData());
+        else
+          parameterDataVector_.push_back(dataPtr);
       }
 
       initialized_ = true;

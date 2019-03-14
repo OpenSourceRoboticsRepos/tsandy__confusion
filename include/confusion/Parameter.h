@@ -92,17 +92,23 @@ public:
 	 * Add the parameter to the current optimization problem being built
 	 * @param problem Pointer to the ceres optimization problem
 	 */
-	void addToProblem(ceres::Problem* problem) const {
+	void addToProblem(ceres::Problem* problem, bool useStaticParameterCopies = false) {
+	  double *dataPtr;
+	  if (useStaticParameterCopies)
+	    dataPtr = secondaryValueData();
+    else
+      dataPtr = data_;
+
 		if (constant_) {
 			//todo Remove this check once I am sure that its not needed
-			if (problem->HasParameterBlock(data_))
-				problem->SetParameterBlockConstant(data_);
+			if (problem->HasParameterBlock(dataPtr))
+				problem->SetParameterBlockConstant(dataPtr);
 			else
 				std::cout << "Trying to set a parameter const that isn't in the ceres problem???" << std::endl;
 		}
 		else if (parameterization_) {
 //			std::cout << "Setting local parameterization for variable of size " << size_ << std::endl;
-			problem->SetParameterization(data_, parameterization_.get());
+			problem->SetParameterization(dataPtr, parameterization_.get());
 		}
 	}
 

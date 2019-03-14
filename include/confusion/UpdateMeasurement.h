@@ -215,7 +215,7 @@ class UpdateMeasurement {
         linkedStaticParameters_.push_back(parameter);
 
         if (useParameterCopy)
-          parameterDataVector_.push_back(dataPtr);
+          parameterDataVector_.push_back(parameter->secondaryValueData());
         else
           parameterDataVector_.push_back(dataPtr);
       }

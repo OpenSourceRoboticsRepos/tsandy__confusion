@@ -220,7 +220,7 @@ void ConFusor::buildProblem() {
   for (auto& iter: staticParameters_) {
 //	for (int i=0; i<staticParameters_.numParameters(); ++i) {
     if (iter.second.isActive()) {
-      iter.second.addToProblem(problem_);
+      iter.second.addToProblem(problem_, useStaticParameterCopies_);
 
 			if (verboseSolve_)
 				std::cout << "Added static parameter with size " <<
@@ -439,7 +439,7 @@ int ConFusor::buildPriorProblem(size_t numStatesToMarginalize, std::vector<doubl
   //Add any new active static parameters to the prior constraint
   for (auto& iter: staticParameters_) {
     if (iter.second.isActive()) {
-      iter.second.addToProblem(problem_);
+      iter.second.addToProblem(problem_, useStaticParameterCopies_);
       bool addToPriorConstraint = false;
       if (!iter.second.isConstant() && !iter.second.priorConstraintActive()) {
         priorConstraint_.addStaticParameter(iter.second, useStaticParameterCopies_);
@@ -454,7 +454,7 @@ int ConFusor::buildPriorProblem(size_t numStatesToMarginalize, std::vector<doubl
   //Add all static parameters in the prior problem at the end of the parameter vector
   for (const auto& param: priorConstraint_.staticPriorParameters_) {
     if (useStaticParameterCopies_)
-      priorParameterBlocks.push_back(param->secondaryValueData());
+			priorParameterBlocks.push_back(param->secondaryValueData());
     else
       priorParameterBlocks.push_back(param->data_);
   }
@@ -530,7 +530,7 @@ void ConFusor::marginalizeFrontStates(int numStatesToMarginalize, StateVector* s
 	for (int i=0; i<numStatesToMarginalize; ++i)
 		stateVector_.popState();
 
-	priorConstraint_.fixMarginalizedParams();
+	priorConstraint_.fixMarginalizedParams(useStaticParameterCopies_);
 
     if (!priorConstraint_.check()) {
       std::cout << "ERROR: PriorConstraint::check failed after building the prior problem" << std::endl;
@@ -663,7 +663,7 @@ void ConFusor::setStaticParamsConstant(std::vector<double*> parameterAddresses) 
 		priorConstraint_.removeStaticParameter(*parameter);
 	}
 
-	priorConstraint_.fixMarginalizedParams();
+	priorConstraint_.fixMarginalizedParams(useStaticParameterCopies_);
 	priorConstraint_.check();
 }
 
