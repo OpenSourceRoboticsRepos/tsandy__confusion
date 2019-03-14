@@ -208,8 +208,8 @@ class UpdateMeasurement {
       for (auto &dataPtr: staticParameterDataVector) {
         Parameter *parameter = staticParameterVector.getParameter(dataPtr);
         if (!parameter) {
-          std::cout << "ERROR: Couldn't find a linked static parameter in UpdateMeasurement::addCostToProblem "
-                       "for measurement type " << measType_ << std::endl;
+          std::cout << "ERROR: Couldn't find a static parameter for data address " << dataPtr << " in UpdateMeasurement::addCostToProblem "
+                       "for measurement type " << measType_ << " at t=" << t() << "; useParameterCopy=" << useParameterCopy << std::endl;
           abort();
         }
         linkedStaticParameters_.push_back(parameter);

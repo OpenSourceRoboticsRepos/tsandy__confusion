@@ -58,7 +58,8 @@ public:
 			parameter = &(parameterMap_.at(dataPtr));
 		}
 		catch (const std::out_of_range& oor) {
-			std::cerr << "ERROR: Didn't find parameter at " << dataPtr << " in the StaticParameterVector!" << std::endl;
+//todo Temp commenting this out because it is happening in the Smoother before new static params are added to the tracker
+//			std::cerr << "ERROR: Didn't find parameter at " << dataPtr << " in the StaticParameterVector!" << std::endl;
 			return nullptr;
 		}
 		return parameter;
