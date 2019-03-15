@@ -429,16 +429,22 @@ void MeasurementManager::assignProcessChainsBetweenStates(
 
   int numProcessChainsBuilt = 0;
   for (int i = 0; i < numProcessSensors_; ++i) {
-    if (processMeasBuffer_[i].front()->t() > state->t()) {
-      std::cout << "WARNING: No leading process measurement of type " << i
+    if (processMeasBuffer_[i].empty()) {
+      std::cout << "\n\n\nWARNING: No process measurement of type " << i
                 << " to create a process chain linking to the "
-                   "new leading tracker state." << std::endl;
+                   "new leading tracker state" << std::endl;
+    } else if (processMeasBuffer_[i].front()->t() > state->t()) {
+      std::cout << "\n\n\nWARNING: No leading process measurement of type " << i
+                << " to create a process chain linking to the "
+                   "new leading tracker state. t_meas_front="
+                << processMeasBuffer_[i].front()->t()
+                << "; t_state=" << state->t() << std::endl;
     } else if (processMeasBuffer_[i].back()->t() < tFollowingState) {
-      std::cout << "WARNING: No trailing process measurement of type " << i
+      std::cout << "\n\n\nWARNING: No trailing process measurement of type " << i
                 << " to create a process chain linking to the "
                    "new leading tracker state." << std::endl;
     } else if (processMeasBuffer_[i].size() < 2) {
-      std::cout << "WARNING: Not enough process measurements of type " << i
+      std::cout << "\n\n\nWARNING: Not enough process measurements of type " << i
                 << " to create a process chain linking to the "
                    "new leading tracker state." << std::endl;
     } else {
