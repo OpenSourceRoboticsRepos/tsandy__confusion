@@ -573,6 +573,24 @@ void ConFusor::removeIntermediateState(int index) {
 	checkProblemSetup();
 }
 
+void ConFusor::reset() {
+	// Remove all states but the most recent one and signal that the first state should be initialized
+	stateVector_.reset();
+
+	// Reset the prior constraint, also updating the status of the static parameters
+	priorConstraint_.completeReset();
+
+	// Clear the measurement buffers
+	measurementManager_.reset();
+
+	// Note that the static parameters are kept
+
+	std::cout << "---------ConFusor completely reset-------\n\n" << std::endl;
+
+	priorConstraint_.check();
+}
+
+
 void ConFusor::stopTracking(StateVector* statesOut) {
 	//Optionally copy the current states over for use later
 	if (statesOut) {

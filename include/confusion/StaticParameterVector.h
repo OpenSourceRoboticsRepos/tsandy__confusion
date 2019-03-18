@@ -88,30 +88,21 @@ public:
 		}
 	}
 
-	//todo Const?
-	//todo How to fail gracefully?
-	//Returns -1 if the parameter is not yet in the prior problem
-//	int getLocalPosition(double* dataPtr) {
-//		int priorPosition = -1;
-//		try {
-//			priorPosition = priorPositionMap_.at(dataPtr);
-//		}
-//		catch (const std::out_of_range& oor) {
-////			std::cerr << "ERROR: Didn't find the element at " << dataPtr << " in the prior parameter map!" << std::endl;
-//		}
-//		return priorPosition;
-//	}
+	/**
+	 * Clear all parameters. Can be called when completely resetting a ConFusor.
+	 */
+	void reset() {
+		parameterMap_.clear();
+		globalSize_ = 0;
+	}
 
-//	void removeParameter() { } todo
-//	void makeParameterConstant() { } todo?
-
-    void print() {
-      for (auto& p: parameterMap_) {
-        std::cout << "Static parameter " << p.second.name() << ": size=" << p.second.size() <<
-                  "; constant=" << p.second.isConstant() <<
-                  "; priorConstr=" << p.second.priorConstraintActive() << std::endl;
-      }
-    }
+	void print() {
+		for (auto& p: parameterMap_) {
+			std::cout << "Static parameter " << p.second.name() << ": size=" << p.second.size() <<
+								"; constant=" << p.second.isConstant() <<
+								"; priorConstr=" << p.second.priorConstraintActive() << std::endl;
+		}
+	}
 
 	//todo Add tests?
 	bool check() {

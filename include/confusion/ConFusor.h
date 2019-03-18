@@ -229,6 +229,12 @@ public:
   void setVerboseMarginalize() { verboseMarginalize_ = true; }
   void unsetVerboseMarginalize() { verboseMarginalize_ = false; }
 
+  /**
+   * Reset the ConFusor, so that sensor fusion can be restarted. States and static parameters are cleared and
+   * the prior constraint is reset.
+   */
+  void reset();
+
 	/**
 	 * @brief Remove all states from the MHE problem, essentially stopping tracking
 	 * while maintaining the current confidence in the set of static parameters.
