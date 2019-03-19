@@ -127,6 +127,7 @@ protected:
 		return true;
 	}
 
+public: //todo temp for usage in Smoother
 	/**
 	 * @brief Add a process measurement to the state.
 	 *
@@ -145,6 +146,7 @@ protected:
 //std::cout << "Added process meas at " << measPtr->t() << " to state at " << t_ << ". There are now " << processChains_[measPtr->measType_]->measurements_.size() << " measurements_." << std::endl;
 	}
 
+protected:
 	/**
 	 * @brief Initialize the first state when sensor fusion starts.
 	 *

@@ -80,7 +80,7 @@ public:
 			return;
 		}
 		if (active_) {
-			std::cout << "ERROR: Trying to set an initial constraint weighting for a parameter that is already active! "
+			std::cout << "ERROR: Trying to set the initial constraint weighting for parameter " << name() << " even though it is already active! "
 					"This should be done before starting fusion" << std::endl;
 			return;
 		}

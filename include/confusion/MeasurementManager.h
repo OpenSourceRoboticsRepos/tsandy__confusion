@@ -49,27 +49,6 @@ class MeasurementManager {
    */
   bool assignMeasurements(StateVector &stateVector, StaticParameterVector &staticParameters);
 
-  /**
-   * Build and assign the ProcessChains linking the passed state to another
-   * at the specified time. This does not delete the process measurements
-   * used. It is meant to be used along side the normal state measurement
-   * assignment for e.g. assigning process chains when a state is copied from
-   * the smoother to the tracker.
-   * @param state Pointer to the state to which the process chains should be
-   * assigned
-   * @param tFollowingState Timestamp of the following state
-   */
-  void assignProcessChainsBetweenStates(std::shared_ptr<confusion::State> state,
-                                        const double &tFollowingState);
-
-  /**
-   * Drop all measurements before the specified time. This is used in the Smoother
-   * to avoid warnings after the first state in manually initialized from the
-   * tracker
-   * @param t Timestamp of the first state in the batch
-   */
-  void dropMeasurementsBeforeTime(const double &t);
-
   //Empty the measurement buffers
   void reset();
 

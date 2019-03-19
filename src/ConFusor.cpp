@@ -716,9 +716,4 @@ void ConFusor::fixFirstStateAndStaticParameters() {
 	}
 }
 
-void ConFusor::assignProcessChainsBetweenStates(
-		std::shared_ptr<confusion::State> state, const double &tFollowingState) {
-	measurementManager_.assignProcessChainsBetweenStates(state, tFollowingState);
-}
-
 } // namespace confusion

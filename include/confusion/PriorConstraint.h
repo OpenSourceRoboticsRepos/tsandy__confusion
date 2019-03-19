@@ -111,6 +111,9 @@ public:
 
 	void addStaticParameter(confusion::Parameter& param, bool useStaticParameterCopies = false) {
 		if (param.constant_ || param.priorConstraintActive()) {
+			std::cout << "WARNING: Adding static parameter to prior constraint that is "
+								"constant=" << param.constant_ << ", priorConstraintActive=" <<
+							  param.priorConstraintActive() << std::endl;
 			return;
 		}
 #ifdef DEBUG_PRIOR
