@@ -47,10 +47,14 @@ public:
 			states_(stateVector.states_), firstStateInitialized(stateVector.firstStateInitialized),
 			numProcessSensors_(stateVector.numProcessSensors_), numUpdateSensors_(stateVector.numUpdateSensors_) { }
 
-	//todo Do I really need this? It is used to store states from a ConFusor for use later.
-	//With this constructor, a lot of the functionality of the class is lost
-	StateVector(const size_t numProcessSensors, const size_t numUpdateSensors):
-		numProcessSensors_(numProcessSensors), numUpdateSensors_(numUpdateSensors) { }
+	//Note that a state must be added before this StateVector can be used by a
+	//ConFusor or MeasurementManager. Should not be used except for in special cases.
+	StateVector(const size_t &numProcessSensors, const size_t &numUpdateSensors):
+				numProcessSensors_(numProcessSensors), numUpdateSensors_(numUpdateSensors),
+				processMeasStateIndex(numProcessSensors_), updateMeasStateIndex(numUpdateSensors_) {
+		for (int i=0; i<numProcessSensors_; ++i) processMeasStateIndex[i] = 0;
+		for (int i=0; i<numUpdateSensors_; ++i) updateMeasStateIndex[i] = 0;
+	}
 
 	void pushState(const std::shared_ptr<State>& newState) {
 		states_.push_back(newState);
@@ -242,6 +246,14 @@ public:
 	void clear() {
 		states_.clear();
 		firstStateInitialized = false;
+	}
+
+	//todo For testing in the Smoother. Not sure if this should be kept
+	//Adds the state and tells the measurement manager that it is already initialized
+	void setFirstStateExternally(const std::shared_ptr<State> &state) {
+		states_.clear();
+		states_.push_back(state);
+		firstStateInitialized = true;
 	}
 
 	//todo Are these necessary? Would be nice to keep states_ private

@@ -50,6 +50,19 @@ public:
 	 * constuction of new states in the ConFusor.
 	 */
 	ConFusor(std::shared_ptr<State> firstStatePtr);
+
+	/**
+	 * Construct a new ConFusor problem. This one starts without a starting state.
+	 * This is used in the Smoother so the first state can be passed ffrom the
+	 * Tracker. This constructor shouldn't be used otherwise.
+	 *
+	 * \param firstStatePtr A pointer to an instance of the derived state is used to seed the
+	 * constuction of new states in the ConFusor.
+	 */
+	ConFusor(const size_t &numProcessSensors, const size_t &numUpdateSensors);
+
+
+
 	~ConFusor();
 
 	/**

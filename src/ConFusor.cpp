@@ -36,6 +36,24 @@ ConFusor::ConFusor(std::shared_ptr<State> firstStatePtr):
 //	solverOptions_.num_threads = numThreads_;
 }
 
+ConFusor::ConFusor(const size_t &numProcessSensors, const size_t &numUpdateSensors):
+		measurementManager_(numProcessSensors, numUpdateSensors),
+		stateVector_(numProcessSensors, numUpdateSensors) {
+	//Configure the ceres problem now to take ownership of these things because they are reused as long as a state remains in the batch
+	problemOptions_.cost_function_ownership = ceres::DO_NOT_TAKE_OWNERSHIP;
+	problemOptions_.local_parameterization_ownership = ceres::DO_NOT_TAKE_OWNERSHIP;
+	problemOptions_.loss_function_ownership = ceres::DO_NOT_TAKE_OWNERSHIP;
+
+	//todo These need to be configurable by the user
+//	solverOptions_.minimizer_progress_to_stdout = true;
+//	options.initial_trust_region_radius = 1e-2;
+//	options.minimizer_type = ceres::LINE_SEARCH;
+//	options.line_search_direction_type = ceres::BFGS;
+//	options.linear_solver_type = ceres::DENSE_QR; //ceres::SPARSE_NORMAL_CHOLESKY;
+//	solverOptions_.max_num_iterations = maxIterations_;
+//	solverOptions_.num_threads = numThreads_;
+}
+
 
 void ConFusor::setSolverOptions(int numThreads, int maxIterations, bool minimizerProgressToStdout) {
 	maxIterations_ = maxIterations;

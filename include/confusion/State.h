@@ -300,6 +300,11 @@ private:
 	}
 
 	/**
+	 * User-defined function to reset elements of the internal state
+	 */
+	virtual void derivedReset() { }
+
+	/**
 	 * @brief Assign a new update measurement to the state.
 	 *
 	 * Assign a new update measurement to the state. This is called by the MeasurementManager.
