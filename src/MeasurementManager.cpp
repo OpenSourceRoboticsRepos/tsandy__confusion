@@ -422,4 +422,80 @@ void MeasurementManager::removeFrontUpdateMeasurement(size_t updateMeasIndex) {
   }
 }
 
+void MeasurementManager::assignProcessChainsBetweenStates(
+    std::shared_ptr<confusion::State> state,
+    const double &tFollowingState) {
+  std::lock_guard<std::mutex> lock(measMtx);
+
+  int numProcessChainsBuilt = 0;
+  for (int i = 0; i < numProcessSensors_; ++i) {
+    if (processMeasBuffer_[i].empty()) {
+      std::cout << "\n\n\nWARNING: No process measurement of type " << i
+                << " to create a process chain linking to the "
+                   "new leading tracker state" << std::endl;
+    } else if (processMeasBuffer_[i].front()->t() > state->t()) {
+      std::cout << "\n\n\nWARNING: No leading process measurement of type " << i
+                << " to create a process chain linking to the "
+                   "new leading tracker state. t_meas_front="
+                << processMeasBuffer_[i].front()->t()
+                << "; t_state=" << state->t() << std::endl;
+    } else if (processMeasBuffer_[i].back()->t() < tFollowingState) {
+      std::cout << "\n\n\nWARNING: No trailing process measurement of type " << i
+                << " to create a process chain linking to the "
+                   "new leading tracker state." << std::endl;
+    } else if (processMeasBuffer_[i].size() < 2) {
+      std::cout << "\n\n\nWARNING: Not enough process measurements of type " << i
+                << " to create a process chain linking to the "
+                   "new leading tracker state." << std::endl;
+    } else {
+      //Find the measurement at or before the state
+      bool processChainOk = true;
+      size_t startIndex = 0;
+      while (processMeasBuffer_[i][startIndex + 1]->t() <= state->t()) {
+        ++startIndex;
+        if (startIndex+1 == processMeasBuffer_[i].size()) {
+          processChainOk = false;
+          break;
+        }
+      }
+
+      if (processChainOk) {
+        //Find the measurement at or after the following state
+        size_t endIndex = startIndex;
+        while (processMeasBuffer_[i][endIndex]->t() < tFollowingState) {
+          ++endIndex;
+          if (endIndex == processMeasBuffer_[i].size()) {
+            processChainOk = false;
+            break;
+          }
+        }
+
+        if (processChainOk) {
+          //Assign the process chain
+          for (size_t j = startIndex; j < endIndex; ++j) {
+            state->addProcessMeas(processMeasBuffer_[i][j]);
+          }
+          state->processChains_[i]->assignTimes(state->t(), tFollowingState);
+
+          ++numProcessChainsBuilt;
+        }
+      }
+    }
+  }
+
+  std::cout << "Added " << numProcessChainsBuilt << " of " <<
+            numProcessSensors_ << " process chains to the state" << std::endl;
+}
+
+void MeasurementManager::dropMeasurementsBeforeTime(const double &t) {
+  for (int i = 0; i < numProcessSensors_; ++i) {
+    while (processMeasBuffer_[i].size() > 1 && processMeasBuffer_[i][1]->t() <= t)
+      processMeasBuffer_[i].pop_front();
+  }
+  for (int i = 0; i < numUpdateSensors_; ++i) {
+    while (!updateMeasBuffer_[i].empty() && updateMeasBuffer_[i].front()->t() < t)
+      updateMeasBuffer_[i].pop_front();
+  }
+}
+
 } // namespace confusion

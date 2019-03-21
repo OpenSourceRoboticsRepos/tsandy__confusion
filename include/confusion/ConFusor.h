@@ -269,6 +269,11 @@ public:
 	 */
 	void setUseStaticParameterCopies() { useStaticParameterCopies_ = true; }
 
+  void assignProcessChainsBetweenStates(std::shared_ptr<confusion::State> state,
+                                        const double &tFollowingState);
+	void dropMeasurementsBeforeTime(const double &t) { measurementManager_.dropMeasurementsBeforeTime(t); }
+
+
 	size_t priorConstraintSize() const { return priorConstraint_.priorCostWeighting_.rows(); }
 
 
