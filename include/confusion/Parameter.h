@@ -103,8 +103,12 @@ public:
 			//todo Remove this check once I am sure that its not needed
 			if (problem->HasParameterBlock(dataPtr))
 				problem->SetParameterBlockConstant(dataPtr);
-			else
-				std::cout << "Trying to set a parameter const that isn't in the ceres problem???" << std::endl;
+			else {
+				std::cout
+						<< "ERROR: Trying to set parameter " << name() << " const when it isn't in the ceres problem???"
+						<< std::endl;
+				abort();
+			}
 		}
 		else if (parameterization_) {
 //			std::cout << "Setting local parameterization for variable of size " << size_ << std::endl;
