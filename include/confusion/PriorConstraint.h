@@ -155,7 +155,10 @@ public:
 			//because we only support that the initially constrained state parameters
 			//are always added first
 			marginalizedParams_.push_back(confusion::FixedParameter(param));
-			priorParams_.push_back(param.data_);
+			if (param.isRandomWalkProcessActive())
+				priorParams_.push_back(param.rwpPriorSideParameterAddress());
+			else
+				priorParams_.push_back(param.data_);
 //std::cout << "Added parameter " << param.name() << " to prior constraint and immediately activated it. W=\n" << param.initialConstraintWeighting_ << std::endl;
 		}
 
@@ -208,12 +211,18 @@ public:
 		marginalizedParams_.clear();
 		priorParams_.clear();
 		for (const auto& p: statePriorParameters_) {
-			marginalizedParams_.push_back(confusion::FixedParameter(*p));
-			priorParams_.push_back(p->data_);
+			marginalizedParams_.emplace_back(confusion::FixedParameter(*p));
+			if (p->isRandomWalkProcessActive())
+				priorParams_.push_back(p->rwpPriorSideParameterAddress());
+			else
+				priorParams_.push_back(p->data_);
 		}
 		for (const auto& p: staticPriorParameters_) {
-			marginalizedParams_.push_back(confusion::FixedParameter(*p));
-			priorParams_.push_back(p->data_);
+			marginalizedParams_.emplace_back(confusion::FixedParameter(*p));
+			if (p->isRandomWalkProcessActive())
+				priorParams_.push_back(p->rwpPriorSideParameterAddress());
+			else
+				priorParams_.push_back(p->data_);
 		}
 
 #ifdef DEBUG_PRIOR

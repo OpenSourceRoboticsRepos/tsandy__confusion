@@ -150,11 +150,11 @@ public:
 
 		//Create the RWP
 		if (parameterization_)
-          randomWalkProcess_ = std::make_shared<StaticParameterRandomWalkProcess>(
-              rwpPriorSideParameterValue_.data(), data_, parameterization_.get(), processNoise);
-        else
-          randomWalkProcess_ = std::make_shared<StaticParameterRandomWalkProcess>(
-              rwpPriorSideParameterValue_.data(), data_, size(), processNoise);
+			randomWalkProcess_ = std::make_shared<StaticParameterRandomWalkProcess>(
+					rwpPriorSideParameterValue_.data(), data_, parameterization_.get(), processNoise);
+		else
+			randomWalkProcess_ = std::make_shared<StaticParameterRandomWalkProcess>(
+					rwpPriorSideParameterValue_.data(), data_, size(), processNoise);
 	}
 
 	/**
@@ -169,7 +169,7 @@ public:
 		}
 
 		randomWalkProcess_ = nullptr;
-      randomWalkProcessActive_ = false;
+		randomWalkProcessActive_ = false;
 	}
 
 	/**
@@ -202,7 +202,7 @@ public:
 			return;
 		}
 		constant_ = true;
-        randomWalkProcessActive_ = false;
+		randomWalkProcessActive_ = false;
 	}
 	/**
 	 * Set the parameter to be optimized, starting from the creation of the next
@@ -229,44 +229,44 @@ public:
 							//todo It needs to be set by many different classes, so it is left public for now
 
 protected:
-    /**
+	/**
 	 * Update the RWP, copying the new value of the optimized paraemeter to the prior side parameter and setting the
 	 * new dt. This is called after one or more states are marginalized in the MHE. Called by ConFusion::PriorConstraint.
 	 * @param dt The delta time from the time of the last marginalized state to that of the new marginalized state.
 	 */
-    void updateRandomWalkProcess(const double &dt) {
-      if (!randomWalkProcess_) {
-        std::cout << "ERROR: Parameter::updateRandomWalkProcess called with no RWP attached!" << std::endl;
-        abort();
-      }
+	void updateRandomWalkProcess(const double &dt) {
+		if (!randomWalkProcess_) {
+			std::cout << "ERROR: Parameter::updateRandomWalkProcess called with no RWP attached!" << std::endl;
+			abort();
+		}
 
-      //Update the value of the prior side parameter
-      for (size_t i=0; i<size(); ++i)
-        rwpPriorSideParameterValue_(i) = data_[i];
-  
-      //Update the dt in the cost function
-      randomWalkProcess_->updateDt(dt);
-  
-      randomWalkProcessActive_ = true;
-    }
+		//Update the value of the prior side parameter
+		for (size_t i=0; i<size(); ++i)
+			rwpPriorSideParameterValue_(i) = data_[i];
 
-    /**
-     * Add the random walk process to the MHE problem. Called by ConFusion::PriorConstraint.
-     * @param problem Pointer to the current MHE problem
-     */
-    void addRandomWalkProcessToProblem(ceres::Problem* problem) {
-      if (!randomWalkProcess_) {
-        std::cout << "ERROR: Parameter::addRandomWalkProcessToProblem called with no RWP attached!" << std::endl;
-        abort();
-      }
+		//Update the dt in the cost function
+		randomWalkProcess_->updateDt(dt);
 
-      if (!randomWalkProcess_) {
-        std::cout << "ERROR: No RWP attached when Parameter::addRandomWalkProcessesToProblem was called??" << std::endl;
-        abort();
-      }
+		randomWalkProcessActive_ = true;
+	}
 
-      randomWalkProcess_->addCostFunctionToProblem(problem);
-    }
+	/**
+	 * Add the random walk process to the MHE problem. Called by ConFusion::PriorConstraint.
+	 * @param problem Pointer to the current MHE problem
+	 */
+	void addRandomWalkProcessToProblem(ceres::Problem* problem) {
+		if (!randomWalkProcess_) {
+			std::cout << "ERROR: Parameter::addRandomWalkProcessToProblem called with no RWP attached!" << std::endl;
+			abort();
+		}
+
+		if (!randomWalkProcess_) {
+			std::cout << "ERROR: No RWP attached when Parameter::addRandomWalkProcessesToProblem was called??" << std::endl;
+			abort();
+		}
+
+		randomWalkProcess_->addCostFunctionToProblem(problem);
+	}
 
 	size_t size_; ///< Global size of the parameter (e.g. 4 for a quaternion)
 	size_t localSize_; ///< Local size of the parameter (e.g. 3 for a quaternion)
@@ -293,11 +293,11 @@ public:
 		copyOfData_.resize(paramIn.size_);
 		for (int i=0; i<paramIn.size_; ++i) {
 		  //If a RWP is active, we want to copy the value of the prior side parameter
-          if (paramIn.isRandomWalkProcessActive())
-            copyOfData_(i) = paramIn.rwpPriorSideParameterValue_(i);
-          else
-            copyOfData_(i) = paramIn.data_[i];
-        }
+			if (paramIn.isRandomWalkProcessActive())
+				copyOfData_(i) = paramIn.rwpPriorSideParameterValue_(i);
+			else
+				copyOfData_(i) = paramIn.data_[i];
+		}
 	}
 
 	const size_t size() const { return size_; }

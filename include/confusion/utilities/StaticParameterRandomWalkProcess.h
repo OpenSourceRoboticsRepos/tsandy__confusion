@@ -68,6 +68,7 @@ class StaticParameterRandomWalkProcess : protected ceres::CostFunction {
 
   void updateDt(const double &dt) {
     w_ = 1.0 / processNoise_ / sqrt(dt);
+    std::cout << "w_rwp=" << w_ << std::endl;
   }
 
   //Parameter order is x_prior, x_opt
@@ -77,7 +78,7 @@ class StaticParameterRandomWalkProcess : protected ceres::CostFunction {
   LocalParameterizationBase *parameterization_;
   const size_t localSize_; ///< Parameter local size
   const size_t globalSize_; ///< Parameter global size
-  const double processNoise_;
+  const double processNoise_; //< Process white noise. Units [unit of parameter / sqrt(sec)]
   double w_ = 0.0; ///< Process noise variance inverse-square-root w=1/sigma_x/sqrt(dt). Units [1 / unit of parameter/ sqrt(sec)].
 
   std::vector<double*> parameterBlocks_;
@@ -96,6 +97,9 @@ bool StaticParameterRandomWalkProcess::Evaluate(double const* const* x, double* 
     for (int i=0; i<globalSize_; ++i)
       residuals[i] = w_ * (x[0][i] - x[1][i]);
   }
+//  Eigen::Map<Eigen::Matrix<double, Eigen::Dynamic, Eigen::Dynamic, Eigen::RowMajor> > e_eigen(
+//      residuals, localSize_, 1);
+//  std::cout << "e_rwp for global size=" << globalSize_ << " : " << e_eigen.transpose() << std::endl;
 
   if (jacobians) {
     if (jacobians[0]) {
