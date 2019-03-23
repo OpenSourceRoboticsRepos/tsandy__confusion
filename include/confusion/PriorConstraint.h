@@ -287,11 +287,15 @@ public:
 	confusion::PriorCost* createPriorCost() {
 		priorCostPtr = std::make_shared<confusion::PriorCost>(marginalizedParams_, priorCostWeighting_, priorErrorOffset_);
 
+		print(); //todo Temp for Smoothing debugging
+
 		//Activate the parameters linked to the prior constraint
 		for (auto& p: statePriorParameters_)
 			p->active_ = true;
-		for (auto& p: staticPriorParameters_)
-			p->active_ = true;
+		for (auto& p: staticPriorParameters_) {
+		  std::cout << "PriorConstraint setting parameter " << p->name() << " active" << std::endl;
+      p->active_ = true;
+    }
 
 		return priorCostPtr.get();
 	}

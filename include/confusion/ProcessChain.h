@@ -340,8 +340,10 @@ class ProcessChain {
       param->active_ = true;
     for (auto &param: linkedEndStateParameters_)
       param->active_ = true;
-    for (auto &param: linkedStaticParameters_)
+    for (auto &param: linkedStaticParameters_) {
       param->active_ = true;
+      std::cout << "Process chain setting parameter " << param->name() <<  " active. useParameterCopy=" << useParameterCopy << std::endl;
+    }
 
     return true;
   }

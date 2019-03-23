@@ -99,14 +99,25 @@ public:
     else
       dataPtr = data_;
 
-		if (constant_) {
+		if (active_ && constant_) {
 			//todo Remove this check once I am sure that its not needed
 			if (problem->HasParameterBlock(dataPtr))
 				problem->SetParameterBlockConstant(dataPtr);
 			else {
 				std::cout
-						<< "ERROR: Trying to set parameter " << name() << " const when it isn't in the ceres problem???"
+						<< "ERROR: Trying to set parameter " << name() << " const when it isn't in the ceres problem??? "
+						<< "priorConstraintActive=" << priorConstraintActive_
+						<< ", useStaticParameterCopies=" << useStaticParameterCopies
+						<< ", active=" << isActive()
 						<< std::endl;
+
+				double *dataPtr2;
+				if (!useStaticParameterCopies)
+					dataPtr2 = secondaryValueData();
+				else
+					dataPtr2 = data_;
+				std::cout << "Problem has the other associated parameter = " << problem->HasParameterBlock(dataPtr2) << std::endl;
+
 				abort();
 			}
 		}

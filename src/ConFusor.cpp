@@ -139,6 +139,8 @@ void ConFusor::buildProblem() {
 	//Start with all static parameters deactivated and activate them as they appear linked to measurements
 	stateVector_.deactivateParameters();
 	staticParameters_.deactivateParameters();
+	std::cout << "build problem start. useStaticParameterCopies=" << useStaticParameterCopies_ << std::endl;
+	staticParameters_.print();
 
 	for(int i=0; i<stateVector_.size(); ++i) {
 		int numUpdateCosts = 0;
@@ -153,6 +155,13 @@ void ConFusor::buildProblem() {
 				if (stateVector_[i]->updateMeasurements_[j][k]->addCostToProblem(problem_,
 						stateVector_[i]->parameters_, staticParameters_, useStaticParameterCopies_)) {
 					++numUpdateCosts;
+					if (!useStaticParameterCopies_) {
+						std::cout << "Update meas at t=" << stateVector_[i]->t_
+											<< " linked to static params: ";
+						for (auto &p: stateVector_[i]->updateMeasurements_[j][k]->linkedStaticParameters_)
+							std::cout << p->name() << ", ";
+						std::cout << std::endl;
+					}
 				}
 			}
 		}
@@ -177,8 +186,14 @@ void ConFusor::buildProblem() {
 				numProcessCosts << " process costs for the state at " << stateVector_[i]->t_ << std::endl;
 	}
 
+	if (!useStaticParameterCopies_) {
+		std::cout << "after processing measurements" << std::endl;
+		staticParameters_.print();
+	}
+
   //Initialize the prior constraint if this is the first problem
   if (!priorConstraint_.initialized()) {
+    std::cout << "Initializing the prior constraint. useStaticParameterCopies=" << useStaticParameterCopies_ << std::endl;
     //Set up the prior constraint for the first problem
     for (int i=0; i<stateVector_.front()->parameters_.size(); ++i) {
       if (stateVector_.front()->parameters_[i].isActive() &&
@@ -205,7 +220,7 @@ void ConFusor::buildProblem() {
       //Add the parameter to the prior constraint the first time it goes active
       //todo Make this a separate function in the prior constraint?
       priorConstraint_.addStaticParameter(iter.second, useStaticParameterCopies_);
-			if (verboseSolve_)
+//			if (verboseSolve_)
 				std::cout << "Added static parameter with size " << iter.second.size() <<
 					" to the problem and immediately activated it." << std::endl;
     }
@@ -216,6 +231,7 @@ void ConFusor::buildProblem() {
 
   //Create and add the prior cost
   //todo Not handling deletion of the prior cost!
+  std::cout << "Creating prior cost for problem. useStaticParameterCopies=" << useStaticParameterCopies_ << std::endl;
   PriorCost* priorCostPtr = priorConstraint_.createPriorCost();
   priorResidualId_ = problem_->AddResidualBlock(priorCostPtr, NULL, priorConstraint_.priorParams_);
 
@@ -234,16 +250,21 @@ void ConFusor::buildProblem() {
 				" parameters for the state at " << stateVector_[i]->t_ << std::endl;
   }
 
+	if (!useStaticParameterCopies_) {
+		std::cout << "before adding static params" << std::endl;
+		staticParameters_.print();
+	}
+
   //Add the active static parameters to the problem
   for (auto& iter: staticParameters_) {
-//	for (int i=0; i<staticParameters_.numParameters(); ++i) {
     if (iter.second.isActive()) {
       iter.second.addToProblem(problem_, useStaticParameterCopies_);
 
-			if (verboseSolve_)
-				std::cout << "Added static parameter with size " <<
+//			if (verboseSolve_)
+				std::cout << "Added static parameter " << iter.second.name() << " with size " <<
 					iter.second.size() << " to the problem. priorConstraintActive=" <<
-					iter.second.priorConstraintActive() << std::endl;
+					iter.second.priorConstraintActive()
+					<< ", useStaticParameterCopies=" << useStaticParameterCopies_ << std::endl;
     }
   }
 }
@@ -376,6 +397,7 @@ int ConFusor::buildPriorProblem(size_t numStatesToMarginalize, std::vector<doubl
     std::cout << "ERROR: Marginalization cannot be performed before the PriorConstraint has been initialized!" << std::endl;
     abort();
   }
+  std::cout << "Creating prior cost for prior problem. useStaticParameterCopies=" << useStaticParameterCopies_ << std::endl;
   PriorCost* priorCostPtr = priorConstraint_.createPriorCost();
   problem_->AddResidualBlock(priorCostPtr, NULL, priorConstraint_.priorParams_);
 
@@ -463,9 +485,10 @@ int ConFusor::buildPriorProblem(size_t numStatesToMarginalize, std::vector<doubl
         priorConstraint_.addStaticParameter(iter.second, useStaticParameterCopies_);
         addToPriorConstraint = true;
       }
-			if (verboseMarginalize_)
-				std::cout << "Added static parameter with size " <<
-									iter.second.size() << ". addToPriorConstraint=" << addToPriorConstraint << std::endl;
+//			if (verboseMarginalize_)
+				std::cout << "Added static parameter " << iter.second.name() << " with size " <<
+									iter.second.size() << " to the prior problem. addToPriorConstraint=" << addToPriorConstraint
+									<< ", useStaticParameterCopies=" << useStaticParameterCopies_ << std::endl;
     }
   }
 

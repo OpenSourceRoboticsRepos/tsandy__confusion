@@ -321,8 +321,10 @@ class UpdateMeasurement {
     //Active the linked state and static parameters
     for (auto &param: linkedStateParameters_)
       param->active_ = true;
-    for (auto &param: linkedStaticParameters_)
+    for (auto &param: linkedStaticParameters_) {
+      std::cout << "Update measurement type " << measType_ << " at t=" << t() << " setting parameter " << param->name() <<  " active. useParameterCopy=" << useParameterCopy << std::endl;
       param->active_ = true;
+    }
 
     return true;
   }

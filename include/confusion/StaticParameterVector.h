@@ -100,6 +100,7 @@ public:
 		for (auto& p: parameterMap_) {
 			std::cout << "Static parameter " << p.second.name() << ": size=" << p.second.size() <<
 								"; constant=" << p.second.isConstant() <<
+							  "; active=" << p.second.active_ <<
 								"; priorConstr=" << p.second.priorConstraintActive() << std::endl;
 		}
 	}
