@@ -107,7 +107,7 @@ public:
 				std::cout
 						<< "ERROR: Trying to set parameter " << name() << " const when it isn't in the ceres problem???"
 						<< std::endl;
-				abort();
+//				abort();
 			}
 		}
 		else if (parameterization_) {
