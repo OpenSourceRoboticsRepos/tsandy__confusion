@@ -68,7 +68,7 @@ class StaticParameterRandomWalkProcess : protected ceres::CostFunction {
 
   void updateDt(const double &dt) {
     w_ = 1.0 / processNoise_ / sqrt(dt);
-    std::cout << "w_rwp=" << w_ << std::endl;
+//    std::cout << "w_rwp=" << w_ << std::endl;
   }
 
   //Parameter order is x_prior, x_opt
