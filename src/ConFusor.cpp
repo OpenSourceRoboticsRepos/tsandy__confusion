@@ -90,6 +90,10 @@ void ConFusor::attachStaticParameterRandomWalkProcess(double* data, const double
 
 void ConFusor::detachStaticParameterRandomWalkProcess(double* data) {
   staticParameters_.detachStaticParameterRandomWalkProcess(data);
+
+	// This is required to make sure the parameter linked to the prior constraint is updated
+	//todd Can this be done in a nicer way?
+  priorConstraint_.fixMarginalizedParams();
 }
 
 
@@ -135,7 +139,7 @@ void ConFusor::buildProblem() {
 		int numProcessCosts = 0;
 
 		//Add update residual blocks
-        for (int j=0; j<stateVector_[i]->numUpdateSensors_; ++j) {
+		for (int j=0; j<stateVector_[i]->numUpdateSensors_; ++j) {
 			for (int k=0; k<stateVector_[i]->updateMeasurements_[j].size(); ++k) {
 #ifdef OPT_DEBUG
 				std::cout << "State at " << stateVector_[i]->t_ << ". Adding update cost type " << j << " at index " << k << std::endl;

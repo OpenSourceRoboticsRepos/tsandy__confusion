@@ -304,7 +304,6 @@ public:
 
           if (p->isRandomWalkProcessActive()) {
             p->addRandomWalkProcessToProblem(problem);
-            //todo Add prior side parameter (with local parameterization!)
           }
         }
       }

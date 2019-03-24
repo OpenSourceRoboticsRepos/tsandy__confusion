@@ -93,7 +93,7 @@ public:
 	 * Add the parameter to the current optimization problem being built
 	 * @param problem Pointer to the ceres optimization problem
 	 */
-	void addToProblem(ceres::Problem* problem) const {
+	void addToProblem(ceres::Problem* problem) {
 		if (constant_) {
 			//todo Remove this check once I am sure that its not needed
 			if (problem->HasParameterBlock(data_))
@@ -104,6 +104,20 @@ public:
 		else if (parameterization_) {
 //			std::cout << "Setting local parameterization for variable of size " << size_ << std::endl;
 			problem->SetParameterization(data_, parameterization_.get());
+		}
+
+		if (randomWalkProcessActive_) {
+			if (constant_) {
+				//todo Remove this check once I am sure that its not needed
+				if (problem->HasParameterBlock(rwpPriorSideParameterValue_.data()))
+					problem->SetParameterBlockConstant(rwpPriorSideParameterValue_.data());
+				else
+					std::cout << "Trying to set a rwp parameter const that isn't in the ceres problem???" << std::endl;
+			}
+			else if (parameterization_) {
+//			std::cout << "Setting local parameterization for variable of size " << size_ << std::endl;
+				problem->SetParameterization(rwpPriorSideParameterValue_.data(), parameterization_.get());
+			}
 		}
 	}
 
@@ -220,8 +234,8 @@ public:
 	const std::string name() const { return name_; }
 
 	const bool isRandomWalkProcessAttached() const { return randomWalkProcess_.get(); }
-    const bool isRandomWalkProcessActive() const { return randomWalkProcessActive_; }
-    double* rwpPriorSideParameterAddress() { return rwpPriorSideParameterValue_.data(); }
+	const bool isRandomWalkProcessActive() const { return randomWalkProcessActive_; }
+	double* rwpPriorSideParameterAddress() { return rwpPriorSideParameterValue_.data(); }
 
 	double* data_; ///< Address of the associated parameter data. The Parameter does not take ownership of the data.
 	std::shared_ptr<LocalParameterizationBase> parameterization_ = nullptr; ///< Pointer to the parameter's local parameterization. Set to nullptr when no local parameterization is active.
@@ -230,7 +244,7 @@ public:
 
 protected:
 	/**
-	 * Update the RWP, copying the new value of the optimized paraemeter to the prior side parameter and setting the
+	 * Update the RWP, copying the new value of the optimized parameter to the prior side parameter and setting the
 	 * new dt. This is called after one or more states are marginalized in the MHE. Called by ConFusion::PriorConstraint.
 	 * @param dt The delta time from the time of the last marginalized state to that of the new marginalized state.
 	 */
