@@ -70,11 +70,44 @@ bool schurMarginalize(const Eigen::MatrixXd& H, const Eigen::VectorXd& b, const 
 	size_t stayDim = H.rows() - margDim;
 
 	//Invert the top-left corner of H. Could use a pre-conditioner here if required, but haven't needed it yet.
+	Eigen::MatrixXd Hmm = 0.5 * (H.topLeftCorner(margDim,margDim) + H.topLeftCorner(margDim,margDim).transpose()).eval();
 	Eigen::LLT<Eigen::MatrixXd> llt(H.topLeftCorner(margDim,margDim));
 	Eigen::MatrixXd ii(margDim,margDim); ii.setIdentity();
 	Eigen::MatrixXd Hmm_inv = llt.solve(ii);
 	if (llt.info() == Eigen::NumericalIssue) {
 		std::cout << "\n-----Numerical issue inverting Hmm!-----\n" << std::endl;
+		std::cout << "Hmm:\n" << H.topLeftCorner(margDim,margDim) << std::endl;
+		std::cout << "Hmm_inv:\n" << Hmm_inv << std::endl;
+
+		//todo Try enforcing symmetry
+		Eigen::MatrixXd Hmm = 0.5 * (H.topLeftCorner(margDim,margDim) + H.topLeftCorner(margDim,margDim).transpose()).eval();
+		Eigen::LLT<Eigen::MatrixXd> llt2(Hmm);
+		Eigen::MatrixXd ii2(margDim,margDim); ii2.setIdentity();
+		Eigen::MatrixXd Hmm_inv = llt2.solve(ii2);
+
+		if (llt2.info() == Eigen::NumericalIssue) {
+			std::cout << "Hmm_inv computation still failed after enforcing symmetry" << std::endl;
+
+			//todo Try SVD inversion when LLT fails?
+			Eigen::SelfAdjointEigenSolver<Eigen::MatrixXd> saes_hmm(Hmm);
+			if (saes_hmm.info() != Eigen::Success) {
+				std::cout << "Hmm_inv computation still failed with saes! Aborting-----\n" << std::endl;
+
+				//todo Try preconditioned SVD?
+
+				abort();
+			}
+			else {
+				std::cout << "SAES fixed Hmm invesion!!!!!!!!" << std::endl;
+				std::cout << "Eigenvalues: " << saes_hmm.eigenvalues().transpose() << std::endl;
+				std::cout << "Hmm_inv:\n" << Hmm_inv << std::endl;
+			}
+		}
+		else {
+			std::cout << "Enforcing symmetry fixed Hmm invesion!!!!!!!!" << std::endl;
+			std::cout << "Hmm_inv:\n" << Hmm_inv << std::endl;
+		}
+
 		res = false;
 	}
 
