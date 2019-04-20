@@ -70,45 +70,46 @@ bool schurMarginalize(const Eigen::MatrixXd& H, const Eigen::VectorXd& b, const 
 	size_t stayDim = H.rows() - margDim;
 
 	//Invert the top-left corner of H. Could use a pre-conditioner here if required, but haven't needed it yet.
-	Eigen::MatrixXd Hmm = 0.5 * (H.topLeftCorner(margDim,margDim) + H.topLeftCorner(margDim,margDim).transpose()).eval();
-	Eigen::LLT<Eigen::MatrixXd> llt(H.topLeftCorner(margDim,margDim));
+	Eigen::MatrixXd Hmm = 0.5 * (H.topLeftCorner(margDim,margDim) + H.topLeftCorner(margDim,margDim).transpose()).eval(); // Enforce symmetry
+	Eigen::LLT<Eigen::MatrixXd> llt(Hmm);
 	Eigen::MatrixXd ii(margDim,margDim); ii.setIdentity();
 	Eigen::MatrixXd Hmm_inv = llt.solve(ii);
 	if (llt.info() == Eigen::NumericalIssue) {
-		std::cout << "\n-----Numerical issue inverting Hmm!-----\n" << std::endl;
-		std::cout << "Hmm:\n" << H.topLeftCorner(margDim,margDim) << std::endl;
-		std::cout << "Hmm_inv:\n" << Hmm_inv << std::endl;
+		std::cout << "\n\n\n\n-----Numerical issue inverting Hmm!-----" << std::endl;
+//		std::cout << "Hmm:\n" << H.topLeftCorner(margDim,margDim) << std::endl;
+//		std::cout << "Hmm_inv:\n" << Hmm_inv << std::endl;
 
-		//todo Try enforcing symmetry
-		Eigen::MatrixXd Hmm = 0.5 * (H.topLeftCorner(margDim,margDim) + H.topLeftCorner(margDim,margDim).transpose()).eval();
-		Eigen::LLT<Eigen::MatrixXd> llt2(Hmm);
-		Eigen::MatrixXd ii2(margDim,margDim); ii2.setIdentity();
-		Eigen::MatrixXd Hmm_inv = llt2.solve(ii2);
-
+		//Try Moore-penrose pseudo-inverse
+		Eigen::MatrixXd Hmm2 = Hmm.transpose() * Hmm;
+		Eigen::LLT<Eigen::MatrixXd> llt2(Hmm2);
+		Eigen::MatrixXd Hmm2_inv = llt2.solve(ii);
 		if (llt2.info() == Eigen::NumericalIssue) {
-			std::cout << "Hmm_inv computation still failed after enforcing symmetry" << std::endl;
-
-			//todo Try SVD inversion when LLT fails?
-			Eigen::SelfAdjointEigenSolver<Eigen::MatrixXd> saes_hmm(Hmm);
-			if (saes_hmm.info() != Eigen::Success) {
-				std::cout << "Hmm_inv computation still failed with saes! Aborting-----\n" << std::endl;
-
-				//todo Try preconditioned SVD?
-
-				abort();
-			}
-			else {
-				std::cout << "SAES fixed Hmm invesion!!!!!!!!" << std::endl;
-				std::cout << "Eigenvalues: " << saes_hmm.eigenvalues().transpose() << std::endl;
-				std::cout << "Hmm_inv:\n" << Hmm_inv << std::endl;
-			}
+			std::cout << "\n-----Numerical issue inverting for pseudo-inverse as well!-----\n" << std::endl;
+			res = false;
+//			abort();
 		}
 		else {
-			std::cout << "Enforcing symmetry fixed Hmm invesion!!!!!!!!" << std::endl;
-			std::cout << "Hmm_inv:\n" << Hmm_inv << std::endl;
+			Hmm_inv = Hmm2_inv * Hmm.transpose();
+			std::cout << "Peudo-inverse resolved numerical issue!-----\n" << std::endl;
 		}
 
-		res = false;
+//			//todo Try SVD inversion when LLT fails? Didn't finish implementing this since pseudo-inverse would be much faster
+//			Eigen::SelfAdjointEigenSolver<Eigen::MatrixXd> saes_hmm(Hmm);
+//			if (saes_hmm.info() != Eigen::Success) {
+//				std::cout << "Hmm_inv computation still failed with saes! Aborting-----\n" << std::endl;
+//
+//				//todo Try preconditioned SVD?
+//
+//				res = false;
+//				abort();
+//			}
+//			else {
+//				Eigen::MatrixXd Hmm_inv_sqrt = saes_hmm.operatorInverseSqrt();
+//				Hmm_inv = Hmm_inv_sqrt * Hmm_inv_sqrt;
+//				std::cout << "SAES fixed Hmm invesion!!!!!!!!" << std::endl;
+//				std::cout << "Eigenvalues: " << saes_hmm.eigenvalues().transpose() << std::endl;
+//				std::cout << "Hmm_inv:\n" << Hmm_inv << std::endl;
+//			}
 	}
 
 	//Compute Hstar
