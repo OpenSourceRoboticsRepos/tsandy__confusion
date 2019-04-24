@@ -150,7 +150,7 @@ class TagTracker {
   confusion::ImuPropagator imuPropagator_;
   double t_imu_latest_ = 0.0;
 
-  std::string configFile = "/example/tagtracker_config.xml";
+  std::string configFile = "/example/tagtracker_config.cfg";
   double loop_freq = 100; // [Hz]
 };
 
