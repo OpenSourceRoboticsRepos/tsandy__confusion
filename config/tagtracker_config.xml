@@ -1,30 +1,31 @@
-getTagMapFromFile			false					; Read the tag poses from a text file at startup to re-use a previously generated tag map
-tagMapFilename				/examples/tagMap.txt 	; Location of the tag map text file within the ConFusion directory
-forwardPropagateState		false					; When true, the latest state estimate will be forward-propagated through the more recent IMU measurements up to the time of the most recent IMU measurement
+getTagMapFromFile				false									; Read the tag poses from a text file at startup to re-use a previously generated tag map
+tagMapFilename					/tag_tracker_map.txt 	; Location of the tag map text file within the ConFusion directory
+forwardPropagateState		true									; When true, the latest state estimate will be forward-propagated through the more recent IMU measurements up to the time of the most recent IMU measurement
 
 tagSize				0.231 ; [m]
 
 ; Subscribed topics
-camera_topic				/cam/image_rect
-imu_topic					/imu0
-camera_calibration_topic	/cam/camera_info
+camera_topic							/camera/image_rect
+imu_topic									/imu
+camera_calibration_topic	/camera/camera_info
+tag_array_topic						/tags
 
 ; MHE params
-batchSize 				5
-numThreads				2
-maxNumIterations			20
-logData					false
-runBatch				false
+batchSize 					5
+numThreads					2
+maxNumIterations		20
+logData							false
+runBatch						false
 
-optimizeTci				false
+optimizeTci					false
 
 ; Sensor noise params
 wi_stddev			0.0035
 ai_stddev			0.0157
 bg_stddev			0.0005
 ba_stddev			0.0005
-tag_corner_stddev	2.0
-	
+tag_corner_stddev	2.0 ; [pixels]
+
 ; Initial state uncertainty
 twi_init_stddev		0.1 ; [m]
 qwi_init_stddev		0.1 ; [rad]
@@ -47,17 +48,8 @@ T_c_i {	; 150218 vi cal from STA
 	px		0.035
 	py		0.005
 	pz		-0.031
-	qw		0.503636 ; new custom VI rig (cam serial # 02)
+	qw		0.503636
 	qx		0.501854
 	qy		-0.495045
 	qz		0.499423
-}
-T_c_i_2 {	; 150218 vi cal from STA
-	px		0.035
-	py		0.005
-	pz		-0.031
-	qw		0.501841 ; new custom VI rig (cam serial # 20)
-	qx		0.499705
-	qy		-0.495632
-	qz		0.502791
 }

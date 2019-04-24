@@ -32,6 +32,9 @@ First install the following dependencies:
  cd catkin_ws/src/confusion
  catkin run_tests --this
  \endverbatim
+
+\section exmaple Tag Tracker Example
+ ConFusion ships with a simple example to show operation tracking the motion of an IMU relative to fidicual markers observed with a monocular camera.
  
 \section ucf Using ConFusion
  To start building your own sensor fusion problem, create a separate package which

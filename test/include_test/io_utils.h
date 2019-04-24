@@ -55,7 +55,7 @@ bool importDataFromBag(std::string bag_in,
 			projMat(0,2) = camInfoMsg->P[2];
 			projMat(1,1) = camInfoMsg->P[5];
 			projMat(1,2) = camInfoMsg->P[6];
-			projMat(2,3) = 1.0;
+			projMat(2,2) = 1.0;
 
 			std::cout << "projMat set while importing data:\n" << projMat << std::endl;
 			break;
@@ -63,13 +63,13 @@ bool importDataFromBag(std::string bag_in,
 	}
 
 	//Import all measurements
-	std::vector<std::string> imu_topic_vec;
-	imu_topic_vec.push_back("/imu");
-	imu_topic_vec.push_back("/tags");
-	imu_topic_vec.push_back("imu");
-	imu_topic_vec.push_back("tags");
+	std::vector<std::string> topic_vec;
+	topic_vec.push_back("/imu");
+	topic_vec.push_back("/tags");
+	topic_vec.push_back("imu");
+	topic_vec.push_back("tags");
 
-	rosbag::View imu_view(bag, rosbag::TopicQuery(imu_topic_vec));
+	rosbag::View imu_view(bag, rosbag::TopicQuery(topic_vec));
 
 	int count = 0;
 	for (rosbag::MessageInstance const m: imu_view) {
