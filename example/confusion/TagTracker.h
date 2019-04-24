@@ -50,7 +50,7 @@
 
 #include "confusion/models/TagMeas.h"
 #include "confusion/models/PoseMeas.h"
-#include "confusion/examples/TagTrackerParameters.h"
+#include "confusion/TagTrackerParameters.h"
 #include "confusion/utilities/ros_conversions.h"
 #include "confusion/utilities/ImuPropagator.h"
 #include "confusion/Diagram.h"
@@ -150,12 +150,12 @@ class TagTracker {
   confusion::ImuPropagator imuPropagator_;
   double t_imu_latest_ = 0.0;
 
-  std::string configFile = "/config/tagtracker_config.xml";
+  std::string configFile = "/example/tagtracker_config.xml";
   double loop_freq = 100; // [Hz]
 };
 
 } //namespace confusion
 
-#include "confusion/examples/impl/TagTracker.h"
+#include "confusion/impl/TagTracker.h"
 
 #endif /* INCLUDE_CONFUSION_EXAMPLES_TAGTRACKER_H_ */
