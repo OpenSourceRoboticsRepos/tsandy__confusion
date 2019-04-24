@@ -2,8 +2,6 @@ getTagMapFromFile				false									; Read the tag poses from a text file at star
 tagMapFilename					/tag_tracker_map.txt 	; Location of the tag map text file within the ConFusion directory
 forwardPropagateState		true									; When true, the latest state estimate will be forward-propagated through the more recent IMU measurements up to the time of the most recent IMU measurement
 
-tagSize				0.231 ; [m]
-
 ; Subscribed topics
 camera_topic							/camera/image_rect
 imu_topic									/imu
@@ -14,36 +12,35 @@ tag_array_topic						/tags
 batchSize 					5
 numThreads					2
 maxNumIterations		20
-logData							false
-runBatch						false
+logData							true    ; Log data using the Logger. A log is written to confusion/data/tagtracker_log.txt, and data can be plotted in MATLAB using confusion/matlab/plotConFusionData.m
+runBatch						true    ; Buffer state data during operation and run a batch problem when a /trigger_batch message is received
 
-optimizeTci					false
+optimizeTci					false   ; Optimize the extrinsic calibration online
+tagSize				      0.231 ; [m]
 
 ; Sensor noise params
-wi_stddev			0.0035
-ai_stddev			0.0157
-bg_stddev			0.0005
-ba_stddev			0.0005
-tag_corner_stddev	2.0 ; [pixels]
+wi_stddev			      0.0035
+ai_stddev			      0.0157
+bg_stddev			      0.0005
+ba_stddev			      0.0005
+tag_corner_stddev	  2.0 ; [pixels]
 
 ; Initial state uncertainty
 twi_init_stddev		0.1 ; [m]
 qwi_init_stddev		0.1 ; [rad]
 vwi_init_stddev		0.5 ; [m/s]
-ba_init_stddev		0.01 ; [m/s2]
-bg_init_stddev		0.01 ; [rad/s]
+ba_init_stddev		0.001 ; [m/s2]
+bg_init_stddev		0.001 ; [rad/s]
 ftr_init_stddev		0.2 ; [rad]
 tci_init_stddev		0.001 ; [m]
 qci_init_stddev		0.05 ; [rad]
-
 ftr_prior_stddev		0.0001 ; These are used when the tag map is read from file at startup
 twt_prior_stddev		0.0001
 qwt_prior_stddev		0.0001
 
-; Low-level params
 gravityMagnitude	-9.80665
 
-; Calibration parameters
+; Extrinsic calibration
 T_c_i {	; 150218 vi cal from STA
 	px		0.035
 	py		0.005
