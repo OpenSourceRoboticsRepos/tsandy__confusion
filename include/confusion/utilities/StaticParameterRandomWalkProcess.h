@@ -94,7 +94,7 @@ bool StaticParameterRandomWalkProcess::Evaluate(double const* const* x, double* 
     for (int i = 0; i < parameterization_->LocalSize(); ++i)
       residuals[i] *= w_;
   } else {
-    for (int i=0; i<globalSize_; ++i)
+    for (size_t i=0; i<globalSize_; ++i)
       residuals[i] = w_ * (x[0][i] - x[1][i]);
   }
 //  Eigen::Map<Eigen::Matrix<double, Eigen::Dynamic, Eigen::Dynamic, Eigen::RowMajor> > e_eigen(

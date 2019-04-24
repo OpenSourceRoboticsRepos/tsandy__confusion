@@ -44,8 +44,8 @@ public:
 	 */
 	Parameter(double* data, size_t size, const std::string &name, bool constant = false,
 			std::shared_ptr<LocalParameterizationBase> parameterization = nullptr):
-				data_(data), size_(size), name_(name), constant_(constant),
-				parameterization_(parameterization) {
+				data_(data), parameterization_(parameterization),
+				size_(size), name_(name), constant_(constant) {
 		if (parameterization_)
 			localSize_ = parameterization_->LocalSize();
 		else
@@ -61,8 +61,8 @@ public:
 	 */
 	Parameter(double* data, size_t size, const std::string &name,
 			std::shared_ptr<LocalParameterizationBase> parameterization):
-				data_(data), size_(size), name_(name), constant_(false),
-				parameterization_(parameterization) {
+				data_(data), parameterization_(parameterization),
+				size_(size), name_(name), constant_(false) {
 		if (parameterization_)
 			localSize_ = parameterization_->LocalSize();
 		else
@@ -75,7 +75,7 @@ public:
 	 * @param w The stiffness matrix (inverse standard deviation) of the prior confidence in the parameter values. Should be a square matrix with size equal to the local size of the parameter.
 	 */
 	void setInitialConstraintWeighting(const Eigen::MatrixXd& w) {
-		if (w.rows() != localSize_ || w.cols() != localSize_) {
+		if (w.rows() != int(localSize_) || w.cols() != int(localSize_)) {
 			//todo Throw an exception
 			std::cout << "ERROR: Trying to set an initial constraint weighting with the wrong size!" << std::endl;
 			return;
@@ -133,7 +133,7 @@ public:
 		Parameter param(data, size_, name_, constant_, parameterization_);
 
 		//Copy over the values of the parameter
-		for (int i=0; i<size_; ++i)
+		for (size_t i=0; i<size_; ++i)
 			data[i] = data_[i];
 
 		//Copy over the internal state
@@ -191,7 +191,7 @@ public:
 	 */
 	void toCout() const {
 		std::cout << "[";
-		for(int i=0; i<size_; ++i) {
+		for(size_t i=0; i<size_; ++i) {
 			std::cout << data_[i];
 			if (i+1 < size_)
 				std::cout << ",";
@@ -284,8 +284,8 @@ protected:
 
 	size_t size_; ///< Global size of the parameter (e.g. 4 for a quaternion)
 	size_t localSize_; ///< Local size of the parameter (e.g. 3 for a quaternion)
-	bool constant_ = false; ///< When true, the parameter will not be optimized
 	std::string name_; ///< Name of the parameter. Just used for diagnostics.
+	bool constant_ = false; ///< When true, the parameter will not be optimized
 
 	bool immediatelyAddToPrior_ = false; ///< When true, a prior distribution on this parameter is specified, and the parameter will be immediately added to the prior constraint when it first goes active
 	Eigen::MatrixXd initialConstraintWeighting_; ///< The inverse standard deviation for the prior confidence in the parameter values
@@ -305,7 +305,7 @@ public:
 			localSize_(paramIn.localSize_),	parameterization_(paramIn.parameterization_),
 			constant_(paramIn.constant_), name_(paramIn.name_) {
 		copyOfData_.resize(paramIn.size_);
-		for (int i=0; i<paramIn.size_; ++i) {
+		for (size_t i=0; i<paramIn.size_; ++i) {
 		  //If a RWP is active, we want to copy the value of the prior side parameter
 			if (paramIn.isRandomWalkProcessActive())
 				copyOfData_(i) = paramIn.rwpPriorSideParameterValue_(i);
