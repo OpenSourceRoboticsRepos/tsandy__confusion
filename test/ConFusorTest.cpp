@@ -42,11 +42,11 @@
 #include "confusion/StaticParameterVector.h"
 
 #include "confusion/utilities/apriltag_utils.h"
-#include "confusion/examples/SensorEnumDefinition.h"
-#include "confusion/examples/ImuState.h"
+#include "confusion/SensorEnumDefinition.h"
+#include "confusion/ImuState.h"
 #include "confusion/models/TagMeas.h"
 #include "include_test/io_utils.h"
-#include "confusion/examples/TagTrackerParameters.h"
+#include "confusion/TagTrackerParameters.h"
 
 using namespace confusion;
 
@@ -308,7 +308,7 @@ TEST(ConFusorTest, ShouldPass) {
   T_c_i.print("T_c_i in");
 
   //MHE solution
-  const std::string bag_in = ros::package::getPath("confusion") + "/test/include_test/vi_test.bag";
+  const std::string bag_in = ros::package::getPath("confusion") + "/example/vi_test.bag";
 //	std::deque<ImuMeas> imuMeasVec;
 //	std::vector<TagMeas> tagMeasVec;
   std::deque<std::shared_ptr<ImuMeas>> imuMeasVec;

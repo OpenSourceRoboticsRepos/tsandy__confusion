@@ -32,6 +32,22 @@ First install the following dependencies:
  cd catkin_ws/src/confusion
  catkin run_tests --this
  \endverbatim
+
+\section example TagTracker Example
+ ConFusion ships with a simple example state estimator and bag file for testing.
+ The example tracks the motion of an IMU relative to fidicual markers observed with a monocular camera.
+ To run the example, first start a roscore. Then in a new terminal and with the workspace which contains ConFusion sourced, run:
+ \verbatim
+ rosrun confusion tag_tracker_node
+ \endverbatim
+ In another terminal, navigate to the confusion/example directory and run:
+ \verbatim
+ rosbag play vi_test.bag
+ \endverbatim
+ You can visualize the example using the rviz config at confusion/example/tag_tracker.rviz. You can also play with configuration parameters, and look into data logging and batch calibration using the config file at confusion/example/tagtracker_config.cfg.
+
+ The confusion::TagTracker class was made as a simple example that can be built upon. You can create a derived implementation where additional measurements are received and used by the ConFusor in user-defined cost functions.
+ confusion::TagTracker is templated on the State class, so you can also create your own confusion::State implementation which expands the minimal ImuState to include additional state parameters or to initialize new static parameters as measurements are received.
  
 \section ucf Using ConFusion
  To start building your own sensor fusion problem, create a separate package which

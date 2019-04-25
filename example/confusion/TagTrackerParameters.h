@@ -67,14 +67,14 @@ struct TagTrackerParameters {
   confusion::ImuCalibration imuCalibration_;
 };
 
-void readTagPoses(const std::string &fname,
+bool readTagPoses(const std::string &fname,
                   std::map<std::string, std::shared_ptr<confusion::Pose<double>>> &externalReferenceFrames) {
   std::cout << "Reading tag map from " << fname << std::endl;
   std::ifstream file(fname, std::ios::in);
 
   if (!file.good()) {
-    std::cout << "ERROR: Unable to open the pamm calibration file to load the calibration!" << std::endl;
-    return;
+    std::cout << "ERROR: Unable to open the tag map file!" << std::endl;
+    return false;
   }
 
   char line[200];
@@ -87,7 +87,7 @@ void readTagPoses(const std::string &fname,
     } else {
       if (token == NULL) {
         std::cout << "Error in readTagPoses. Got a NULL token when expecting a tag pose or donetags" << std::endl;
-        return;
+        return false;
       }
 //			int tagId = atoi(token);
 //			std::string frameName = "tag" + std::to_string(tagId);
@@ -97,9 +97,9 @@ void readTagPoses(const std::string &fname,
       for (int i = 0; i < 7; ++i) {
         token = strtok(NULL, delimiters);
         if (token == NULL) {
-          std::cout << "Error in readPammCalibration. Got a NULL token when reading the " << i
+          std::cout << "Error in readTagPoses. Got a NULL token when reading the " << i
                     << "-th element of a tag pose" << std::endl;
-          return;
+          return false;
         } else
           poseData(i) = atof(token);
       }
@@ -113,6 +113,8 @@ void readTagPoses(const std::string &fname,
     }
   }
   std::cout << "Read " << externalReferenceFrames.size() << " tag poses from the tag map file" << std::endl;
+
+  return true;
 }
 
 //Note that this does not write the gravity vector orientation when OPT_GRAVITY is defined in ImuState.h
