@@ -22,15 +22,15 @@ TagTracker<StateType>::TagTracker(ros::NodeHandle &node) : node_(node),
                                                 conFusor_(std::make_shared<StateType>(referenceFrameOffsets_)),
                                                 statesBatch_(NUM_PROCESS_SENSORS, NUM_UPDATE_SENSORS),
                                                 imuPropagator_(5000) {
-
+  // Load config parameters from the text file
   confusionPath_ = ros::package::getPath("confusion");
   configFile = confusionPath_ + configFile;
+  boost::property_tree::read_info(configFile, pt);
+
+  // Set up the logger
   std::string logFileName = confusionPath_ + "/data/tagtracker_log.txt";
   logger_ = std::unique_ptr<confusion::Logger>(new confusion::Logger(logFileName,
                                                                      *conFusor_.stateVector_.front()));
-
-  boost::property_tree::read_info(configFile, pt);
-
   logData_ = pt.get<bool>("logData");
 
   conFusor_.setSolverOptions(pt.get<int>("numThreads"), pt.get<int>("maxNumIterations"));
@@ -67,7 +67,7 @@ TagTracker<StateType>::TagTracker(ros::NodeHandle &node) : node_(node),
       q_w_t_initialWeighting /= pt.get<double>("qwt_prior_stddev");
 
       //Initialize the first tag, which is either completely fixed or has two rotational degrees of freedom
-#ifdef OPT_GRAVITY
+#ifdef OPT_GRAVITY // *** Optionally defined in the ImuState header file
       conFusor_.staticParameters_.addParameter(confusion::Parameter(
               referenceFrameOffsets_.begin()->second->trans.data(), 3, referenceFrameOffsets_.begin()->first + "_trans", true));
       conFusor_.staticParameters_.addParameter(confusion::Parameter(
@@ -160,7 +160,7 @@ TagTracker<StateType>::TagTracker(ros::NodeHandle &node) : node_(node),
   sensorFrameOffsets_["cam"] = T_c_i_ptr;
 
   if (pt.get<bool>("optimizeTci")) {
-    //Optimize Tct
+    //Optimize Tci
     Eigen::MatrixXd t_c_i_initialWeighting(3, 3);
     t_c_i_initialWeighting.setIdentity();
     t_c_i_initialWeighting /= tagTrackerParameters_.t_c_i_init_stddev;
@@ -174,7 +174,7 @@ TagTracker<StateType>::TagTracker(ros::NodeHandle &node) : node_(node),
     qciParam.setInitialConstraintWeighting(q_c_i_initialWeighting);
     conFusor_.addStaticParameter(qciParam);
   } else {
-    //Don't optimize Tci
+    //Set up Tci parameters as constant
     conFusor_.addStaticParameter(confusion::Parameter(T_c_i_ptr->trans.data(), 3, "T_c_i", true));
     conFusor_.addStaticParameter(confusion::Parameter(T_c_i_ptr->rot.coeffs().data(),
                                                       4,
@@ -200,13 +200,15 @@ TagTracker<StateType>::TagTracker(ros::NodeHandle &node) : node_(node),
   subCameraCalibration_ = node_.subscribe(pt.get<std::string>("camera_calibration_topic"), 10,
                                           &TagTracker<StateType>::camCalCallback, this);
 
+  //Listen for other user triggers
   subTriggerBatch_ = node_.subscribe("/trigger_batch", 1, &TagTracker<StateType>::triggerBatchCalCallback, this);
+  subDrawDiagram_ = node_.subscribe("/draw_confusion_diagram", 1, &TagTracker<StateType>::drawDiagramCallback, this);
 
   //Start listening for measurements
   subImu_ = node_.subscribe(pt.get<std::string>("imu_topic"), 1000, &TagTracker<StateType>::imuCallback,
                             this, ros::TransportHints().tcpNoDelay());
 
-  //Start the estimator
+  //Start the estimator on a separate thread
   estimatorThread_ = std::thread(&TagTracker<StateType>::runEstimator, this);
   estimatorThread_.detach();
 
@@ -354,7 +356,7 @@ void TagTracker<StateType>::processTagDetections(double t, std::vector<TagDetect
     addedTagMeas = true;
   }
 
-  newTagMeasReady_ = true; // To tell the estimator a new measurement is ready
+  newTagMeasReady_ = addedTagMeas; // To tell the estimator a new measurement is ready
 
 #ifdef SYNC_DEBUG
   std::cout << "Added " << tagDetections.size() << " tag measurements with stamp " << t-t_epoch_ << std::endl;
@@ -424,18 +426,21 @@ void TagTracker<StateType>::runEstimator() {
 
     ros::Time t_start = ros::Time::now();
 
+    // This processes any new measurements that have been added to the ConFusor in the callbacks
+    // and either assigns them to existing states or spawns new states if the measurements are
+    // newer than the most recent state.
     if (!conFusor_.assignMeasurements()) {
       loop_rate.sleep();
       continue; //No new states or measurements added, so wait for more measurements
     }
     newTagMeasReady_ = false;
 
+    // Manage the batch size. If there are too many states currently active, remove
+    // the oldest state(s).
     if (conFusor_.numStates() > batchSize_) {
       if (conFusor_.numStates() - batchSize_ > 1)
         std::cout << "WARNING: Had to marginalize " << conFusor_.numStates() - batchSize_ <<
                   " states in one iteration. The estimator is not running fast enough." << std::endl;
-//      std::cout << "marginalizing " << conFusor_.numStates() - batchSize_ << " of " << conFusor_.numStates()
-//                << " states. t_state_front=" << conFusor_.stateVector_.front()->t_ << std::endl;
 
       stateToDropIndex_ -= conFusor_.numStates() - batchSize_;
 
@@ -446,32 +451,23 @@ void TagTracker<StateType>::runEstimator() {
         conFusor_.marginalizeFrontStates(conFusor_.numStates() - batchSize_);
     }
 
-    //Remove the desired intermediate state
-    //This is done here because the last Ceres problem has to be preserved until after marginalization
-    if (stateToDropIndex_ > 0) {
-      conFusor_.removeIntermediateState(stateToDropIndex_);
-    }
-
+    // Solve the MHE problem for the active batch of states
     conFusor_.optimize();
     conFusor_.briefPrint();
 
     tracking_ = true;
 
     // You can optionally draw a diagram of the current MHE problem structure
-//		confusion::Diagram diagram(conFusor_);
-
-#ifdef OPT_GRAVITY
-    std::cout << "gravity_rot: " << gravity_rot_.transpose() << std::endl;
-#endif
+    if (drawDiagramRequest_) {
+      confusion::Diagram diagram(conFusor_);
+      drawDiagramRequest_ = false;
+    }
 
     ros::Time t_end = ros::Time::now();
     double t_iter = (t_end - t_start).toSec();
 
 //    std::cout << "Estimate delayed from latest IMU measurement by " << t_imu_latest_-conFusor_.stateVector_.back()->t() << " sec. Solver time: " << t_iter << " sec" << std::endl;
 //    std::cout << "TagTracker run took " << t_iter << " sec\n" << std::endl;
-
-    if (t_iter > 0.15)
-      std::cout << "Long estimator iteration. It took " << t_iter << " sec" << std::endl;
 
     publish(conFusor_.stateVector_.back(), &(conFusor_.stateVector_));
 
@@ -524,17 +520,23 @@ void TagTracker<StateType>::startTracking() {
 }
 
 template <typename StateType>
-void TagTracker<StateType>::stopTracking(const std_msgs::Bool &msg) {
+void TagTracker<StateType>::stopTracking(const std_msgs::Empty &msg) {
   stopTracking();
 }
 
 template <typename StateType>
-void TagTracker<StateType>::startTracking(const std_msgs::Bool &msg) {
+void TagTracker<StateType>::startTracking(const std_msgs::Empty &msg) {
   startTracking();
 }
 
 template <typename StateType>
-void TagTracker<StateType>::triggerBatchCalCallback(const std_msgs::Bool &msg) {
+void TagTracker<StateType>::drawDiagramCallback(const std_msgs::Empty &msg) {
+  std::cout << "User requested for a MHE diagram to be drawn." << std::endl;
+  drawDiagramRequest_ = true;
+}
+
+template <typename StateType>
+void TagTracker<StateType>::triggerBatchCalCallback(const std_msgs::Empty &msg) {
   if (!runBatch_) {
     std::cout << "WARNING: User requested a batch calibration run even runBatch is not set in "
                  "the config file. Cannot perform the batch calibration." << std::endl;

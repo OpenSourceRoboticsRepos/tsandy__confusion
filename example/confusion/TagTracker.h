@@ -29,7 +29,7 @@
 #include <ros/ros.h>
 #include <ros/package.h>
 
-#include <std_msgs/Bool.h>
+#include <std_msgs/Empty.h>
 #include <visualization_msgs/MarkerArray.h>
 #include <std_msgs/Float64MultiArray.h>
 #include <geometry_msgs/PoseStamped.h>
@@ -76,13 +76,14 @@ class TagTracker {
 
   void imageCallback(const sensor_msgs::ImageConstPtr &msg);
 
-  void triggerBatchCalCallback(const std_msgs::Bool &msg);
+  void triggerBatchCalCallback(const std_msgs::Empty &msg);
+  void drawDiagramCallback(const std_msgs::Empty &msg);
 
   virtual void runEstimator();
 
-  void stopTracking(const std_msgs::Bool &msg);
+  void stopTracking(const std_msgs::Empty &msg);
 
-  void startTracking(const std_msgs::Bool &msg);
+  void startTracking(const std_msgs::Empty &msg);
 
   void stopTracking();
 
@@ -98,6 +99,7 @@ class TagTracker {
   ros::Subscriber subTagArray_;
   ros::Subscriber subCameraCalibration_;
   ros::Subscriber subTriggerBatch_;
+  ros::Subscriber subDrawDiagram_;
 
   image_transport::Publisher imagePub_;
   image_transport::Publisher tagImagePub_;
@@ -120,9 +122,9 @@ class TagTracker {
   Eigen::Vector2d gravity_rot_;
 
   std::map<std::string, std::shared_ptr<confusion::Pose<double>>>
-      referenceFrameOffsets_; //Vector of offsets from external reference frames to the estimator world frame
+      referenceFrameOffsets_; // Vector of offsets from external reference frames to the estimator world frame
   std::map<std::string, std::shared_ptr<confusion::Pose<double>>>
-      sensorFrameOffsets_;    //Vector of offsets from the IMU to other sensor frames
+      sensorFrameOffsets_;    // Vector of offsets from the IMU to other sensor frames
 
   bool firstMeasurement_ = true;
   double t_epoch_;
@@ -146,6 +148,7 @@ class TagTracker {
   bool run_ = true;
   bool runEstimatorLoopDone_ = false;
   int stateToDropIndex_ = -1; //-1 means that we shouldn't drop a state
+  bool drawDiagramRequest_ = false;
 
   confusion::ImuPropagator imuPropagator_;
   double t_imu_latest_ = 0.0;
