@@ -12,7 +12,9 @@ To create a new state class deriving from confusion::State, define the following
 		and confusion::State::processChains_ where the measurements are put. [#PROCESS_TYPE, #UPDATE_TYPE]
 	-# Create the objects containing the state's optimized parameters.
 		These objects must provide access to a raw array
-		of the parameter data to be optimized (e.g. Eigen vector, stl vector). [e.g. ImuState::T_w_i_]
+		of the parameter data to be optimized (e.g. Eigen vector, stl vector) [e.g. ImuState::T_w_i_]. During
+		operation, pointers to this parameter data gets passed to Ceres for optimization
+		so the parameters are owned by the states and remain stationary in memory after creation.
 	-# Create your state's constructor. This is used to create the first state instance
 		to pass to the ConFusor at construction time. [ImuState::ImuState]
 		- Here you should pass references to any external objects needed for initializing
@@ -30,9 +32,11 @@ To create a new state class deriving from confusion::State, define the following
 		the values to those of the parameters from the previous state. Specify the attributes of the state parameters here.
 		- Set the state global and local parameter sizes.
 	-# Implement the confusion::State::initFirstState function to initialize the first state before 
-		starting sensor fusion. New staticParameters can be added to the problem here when appropriate. [ImuState::initFirstState]
+		starting sensor fusion. New staticParameters can be added to the problem here when appropriate.
+		The timestamp of the state must be set here so that measurements can be assigned to it. [ImuState::initFirstState]
 	-# Implement the confusion::State::createNextState function to create a new state from the 
-		most recent one. New staticParameters can be added here when appropriate. [ImuState::createNextState]
+		most recent one. New staticParameters can be added here when appropriate.
+		The timestamp of the new state must be set here so that measurements can be assigned to it. [ImuState::createNextState]
 	-# Optionally: Define derived confusion::State::addUpdateMeasDerived functions to initialize
 		static parameters when update measurements are added to a state (e.g. to
 		add new tracked features extracted from the image newly associated with the state).  [ImuState::addUpdateMeasDerived]
