@@ -60,15 +60,10 @@ class ProcessChain {
    * dynamicParameters_ is false, it is assumed that a dynamic ceres cost function
    * type is not used, unless more than 10 parameters are used in the cost function.
    *
-   * @param startStateParameters The vector parameters which make up the leading state
-   * @param endStateParameters The vector parameters which make up the trailing state
-   * @param staticParameterVector The vector static parameters currently active
    * @param costFunctionPtr This should be populated with the created cost function
    * @param lossFunctionPtr This should be populated with the created loss function. Set this as null when no loss function should be used.
-   * @param parameterDataVector This should be populated with the ordered vector of parameter data pointers used in the cost function
-   * @param linkedStartStateParameters Pointers to the leading state parameters which are linked to this cost function
-   * @param linkedEndStateParameters Pointers to the trailing state parameters which are linked to this cost function
-   * @param linkedStaticParameters Pointers to the static parameters which are linked to this cost function
+   * @param stateParameterIndexVector A vector of the state parameter indices which are linked to this cost function (the same set of parameters are linked on the starting and ending side of the chain)
+   * @param staticParameterDataVector A vector of the static parameter data addresses linked to this cost function
    * @return Return true when the cost function was successfully created and can be used in the sensor fusion problem
    */
   virtual bool createCostFunction(std::unique_ptr<ceres::CostFunction> &costFunctionPtr,

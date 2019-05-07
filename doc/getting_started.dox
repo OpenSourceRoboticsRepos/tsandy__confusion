@@ -58,6 +58,8 @@ To create a new update sensor model deriving from confusion::UpdateMeasurement, 
 	  You can optionally link a robust loss function.
 	  If the cost function should not be created and the measurement should not be used for fusion, the function should return false.
 	  If you want to drop the measurement altogether and not try to create the cost function again, you can call confusion::UpdateMeasurement::disable().
+	  When the confusion::UpdateMeasurement is constructed, if dynamicParameters is set to true, createCostFunction will be called every
+	  time an optimization is run. Otherwise, it is only called once.
 	  The confusion::UpdateMeasurement takes ownership of the Ceres cost function so
 		it can be reused over repeated optimizations. [confusion::TagMeas::addCostToProblem]
 	-# Specify the residualDimension. [confusion::TagMeas::residualDimension]
@@ -78,6 +80,8 @@ To create a new process chain model deriving from confusion::ProcessChain, defin
       You can optionally link a robust loss function.
       If the cost function should not be created and the measurement should not be used for fusion, the function should return false.
       If you want to drop the ProcessChain altogether and not try to create the cost function again, you can call confusion::ProcessChain::disable().
+      When the confusion::UpdateMeasurement is constructed, if dynamicParameters is set to true, createCostFunction will be called every
+      time an optimization is run. Otherwise, it is only called once.
       The confusion::ProcessChain takes ownership of the Ceres cost function so
       it can be reused over repeated optimizations. [confusion::ImuChain::addCostToProblem]
 	-# Specify the residualDimension. [confusion::ImuChain::residualDimension]

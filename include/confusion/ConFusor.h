@@ -57,7 +57,7 @@ public:
 	 * appropriate state the next time assignMeasurements() is called.
 	 * This can be called from a different thread than the one that calls assignMeasurements.
 	 *
-	 * @param Shared pointer to the measurement
+	 * @param processMeasurement Shared pointer to the measurement
 	 */
 	void addProcessMeasurement(std::shared_ptr<ProcessMeasurement> processMeasurement);
 	/**
@@ -65,7 +65,7 @@ public:
 	 * appropriate state the next time assignMeasurements() is called.
 	 * This can be called from a different thread than the one that calls assignMeasurements.
 	 *
-	 * @param Shared pointer to the measurement
+	 * @param updateMeasurement Shared pointer to the measurement
 	 */
 	void addUpdateMeasurement(std::shared_ptr<UpdateMeasurement> updateMeasurement);
 	/**
@@ -74,7 +74,7 @@ public:
 	 * measurements can be of different types.
 	 * This can be called from a different thread than the one that calls assignMeasurements.
 	 *
-	 * @param Vector of shared pointers to the measurements
+	 * @param processMeasurements Vector of shared pointers to the measurements
 	 */
 	void addProcessMeasurements(std::vector<std::shared_ptr<ProcessMeasurement>> processMeasurements);
 	/**
@@ -83,7 +83,7 @@ public:
 	 * measurements can be of different types.
 	 * This can be called from a different thread than the one that calls assignMeasurements.
 	 *
-	 * @param Vector of shared pointers to the measurements
+	 * @param updateMeasurements Vector of shared pointers to the measurements
 	 */
 	void addUpdateMeasurements(std::vector<std::shared_ptr<UpdateMeasurement>> updateMeasurements);
 
@@ -92,6 +92,7 @@ public:
 	 *
 	 * @param numThreads Number of threads used for cost function computations. Regardless of this value, only one thread is used for the final optimization computations, though.
 	 * @param maxIterations Maximum number of iterations allowed for the solver.
+	 * @param minimizerProgressToStdout Specify if Ceres should print the result of each solver iteration
 	 */
 	//todo Pass the full ceres options struct to give more flexibility?
 	void setSolverOptions(int numThreads, int maxIterations, bool minimizerProgressToStdout = false);
@@ -161,15 +162,25 @@ public:
 	 * @param priorResidual Computed prior residual vector returned here
 	 * @param processResiduals Computed process residuals returned here
 	 * @param updateResiduals Computed update residuals returned here
-	 * @param randomWalkProcessResiduals (optional) Computed residuals for the random walk processes attached to static parameters
 	 */
 	void getResiduals(Eigen::VectorXd& priorResidual,
 			std::vector<Eigen::VectorXd>& processResiduals,
 			std::vector<Eigen::VectorXd>& updateResiduals);
-    void getResiduals(Eigen::VectorXd& priorResidual,
-            std::vector<Eigen::VectorXd>& processResiduals,
-            std::vector<Eigen::VectorXd>& updateResiduals,
-            std::vector<Eigen::VectorXd>& randomWalkProcessResiduals);
+
+	/**
+	 * @brief Get the values of all of the residulas in the current MHE problem
+	 * given the current value of the estimated parameters. ConFusor::optimize
+	 * must have been called previously to build the MHE problem.
+	 *
+	 * @param priorResidual Computed prior residual vector returned here
+	 * @param processResiduals Computed process residuals returned here
+	 * @param updateResiduals Computed update residuals returned here
+	 * @param randomWalkProcessResiduals Computed residuals for the random walk processes attached to static parameters
+	 */
+	void getResiduals(Eigen::VectorXd& priorResidual,
+					std::vector<Eigen::VectorXd>& processResiduals,
+					std::vector<Eigen::VectorXd>& updateResiduals,
+					std::vector<Eigen::VectorXd>& randomWalkProcessResiduals);
 
 	/**
 	 * @brief Marginalize the desired number of state from the front of the active
