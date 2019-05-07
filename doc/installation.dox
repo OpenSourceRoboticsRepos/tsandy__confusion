@@ -1,14 +1,14 @@
 /*!
 @page installation Installation
-ConFusion is written in C++. It is tested running in Ubuntu 14.04 and 16.04.
+ConFusion is written in C++ and is tested running in Ubuntu 14.04 and 18.04.
 
 \section dependencies Dependencies
 First install the following dependencies:
- - <a href="http://wiki.ros.org/ROS/Installation" target="_blank">ROS</a>. ConFusion is tested with releases Indigo and Kinetic. (soon optional...)
+ - <a href="http://wiki.ros.org/ROS/Installation" target="_blank">ROS</a>. ConFusion is tested with Kinetic and Melodic.
  - <a href="http://eigen.tuxfamily.org/index.php?title=Main_Page" target="_blank">Eigen 3</a>
  - <a href="http://wiki.ros.org/catkin" target="_blank">catkin</a> build system
  - <a href="http://ceres-solver.org/installation.html" target="_blank">Ceres Solver</a>. We recommend installing the optional SuiteSparse when running large sensor fusion problems.
- - <a href="https://opencv.org" target="_blank">OpenCV</a>. Both OpenCV2 and OpenCV3 are supported. (soon optional...)
+ - <a href="https://opencv.org" target="_blank">OpenCV</a>. Both OpenCV2 and OpenCV3 are supported. (This is optional. Only required for the confusion::TagTracker example and confusion::Diagram functionality.)
  
 \section compilation Compilation
  To build ConFusion using 
