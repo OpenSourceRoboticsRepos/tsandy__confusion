@@ -225,11 +225,6 @@ protected:
 	const size_t numProcessSensors_; ///< The number of process measurement sensors/models in the sensor fusion problem.
 	const size_t numUpdateSensors_; ///< The number of update measurement sensors/models in the sensor fusion problem.
 
-//	size_t stateGlobalSize_; ///< The dimension of the parameters the make up the state.
-//	size_t stateLocalSize_; ///< The dimension of the parameters the make up the
-//							///< state in local space (will be smaller than
-//							///< State::stateGlobalSize_ when a Parameter::parameterization_ is used).
-
 private:
 	/**
 	 * Get the dimension of all of the update residuals linked to the state and
