@@ -5,7 +5,7 @@
 
 This is ConFusion, an open-source library for online batch-based sensor fusion. ConFusion
 is a flexible and expandable framework
-for Moving Horizon Estimation for use in online robotic state estimation.
+for Moving Horizon Estimation for use in robotic state estimation.
 
 ConFusion is hosted on BitBucket at <a href="https://bitbucket.org/tsandy/confusion" target="_blank">https://bitbucket.org/tsandy/confusion</a>.
 
