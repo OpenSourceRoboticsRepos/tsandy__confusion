@@ -82,9 +82,10 @@ public:
 	}
 
 	void removeParameter(double* dataPtr) {
-		int numParamsRemoved = parameterMap_.erase(dataPtr);
+		unsigned long int numParamsRemoved = parameterMap_.erase(dataPtr);
 		if (numParamsRemoved != 1) {
-			std::cout << "Removng parameter from the StaticParameterVector actually removed " << numParamsRemoved << " parameters. Something is probably wrong!" << std::endl;
+			std::cout << "WARNING: Removing parameter at " << dataPtr << " from the StaticParameterVector actually removed " << numParamsRemoved << " parameters. Something is probably wrong!" << std::endl;
+//			abort(); // This happens when a map point is observed multiple times in the same frame
 		}
 	}
 

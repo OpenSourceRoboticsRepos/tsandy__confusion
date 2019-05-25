@@ -166,7 +166,8 @@ public:
 							std::cout << "Update measurement at " << states_[j]->updateMeasurements_[i][k]->t() << " incorrectly assigned to state at " << states_[j]->t() << std::endl;
 							res = false;
 						}
-						states_[j]->updateMeasurements_[i][k]->check();
+						if (states_[j]->updateMeasurements_[i][k]->isEnabled())
+							states_[j]->updateMeasurements_[i][k]->check();
 					}
 				}
 			}

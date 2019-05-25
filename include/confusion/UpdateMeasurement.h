@@ -94,14 +94,15 @@ class UpdateMeasurement {
 
     if (initialized_) {
       if (linkedStateParameters_.empty()) {
-        std::cout << "ERROR: Update measurement at t=" << t_ <<
+        std::cout << "ERROR: Update measurement type " << measType_ << " at t=" << t_ <<
                   " does not have any state parameters assigned to it!" << std::endl;
         res = false;
       }
       if (linkedStateParameters_.size() + linkedStaticParameters_.size() != parameterDataVector_.size()) {
-        std::cout << "ERROR in UpdateMeasurement type " << measType() << "! Mismatch between "
-                                                                         " the number of linked parameters and parameter blocks!"
-                  << std::endl;
+        std::cout << "ERROR in UpdateMeasurement type " << measType() <<
+                " at t=" << t() <<
+                "! Mismatch between the number of linked parameters and parameter blocks!"
+                << std::endl;
       }
     }
 
@@ -178,18 +179,22 @@ class UpdateMeasurement {
 
       std::vector<size_t> stateParameterIndexVector;
       std::vector<double *> staticParameterDataVector;
-      if (!createCostFunction(costFunctionPtr_, lossFunctionPtr_, stateParameterIndexVector, staticParameterDataVector))
+      if (!createCostFunction(costFunctionPtr_, lossFunctionPtr_, stateParameterIndexVector, staticParameterDataVector)) {
+        initialized_ = false;
         return false;
+      }
 
       if (!costFunctionPtr_) {
         std::cout << "ERROR: createCostFunction returned true but the"
                      " cost function was not created!" << std::endl;
+        initialized_ = false;
         return false;
       }
 
       if (stateParameterIndexVector.empty() && staticParameterDataVector.empty()) {
         std::cout << "ERROR: createCostFunction returned true but there"
                      " are no state or static parameters linked to the UpdateMeasurment cost function type " << measType_ << "!" << std::endl;
+        initialized_ = false;
         return false;
       }
 
@@ -223,6 +228,7 @@ class UpdateMeasurement {
       if (parameterDataVector_.empty()) {
         std::cout << "ERROR: createCostFunction returned true but the"
                      " parameter vector is empty!" << std::endl;
+        initialized_ = false;
         return false;
       }
 

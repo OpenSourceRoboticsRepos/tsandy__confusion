@@ -257,7 +257,7 @@ void ConFusor::optimize() {
 
 	//Add all measurement cost functions
 	buildProblem();
-
+std::cout << "ConFusor::optimize -- Problem built" << std::endl;
 	if (verboseSolve_)
 		std::cout << "Optimizing " << stateVector_.size() << " states, over a " << stateVector_.back()->t_ - stateVector_.front()->t_ <<
 			" time horizon, and " << staticParameters_.numParameters() << " static parameters" << std::endl;
