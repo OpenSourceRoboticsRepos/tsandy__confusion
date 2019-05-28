@@ -10,7 +10,7 @@ imu_topic					/imu0
 camera_calibration_topic	/cam/camera_info
 
 ; MHE params
-batchSize 				5
+batchSize 				2
 numThreads				2
 maxNumIterations			20
 logData					false

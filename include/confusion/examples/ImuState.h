@@ -85,7 +85,7 @@ class ImuState : public confusion::State {
       const std::vector<std::deque<std::shared_ptr<confusion::ProcessMeasurement>>> &processMeasBuffer,
       const std::vector<std::deque<std::shared_ptr<confusion::UpdateMeasurement>>> &updateMeasBuffer,
       confusion::StaticParameterVector &staticParameters) {
-std::cout << "trying to initialize first state" << std::endl;
+//std::cout << "trying to initialize first state" << std::endl;
     //Make sure that there are process measurements preceeding the first state
     if (processMeasBuffer[IMU].empty())
       return false;
@@ -373,8 +373,8 @@ std::cout << "trying to initialize first state" << std::endl;
 
         break;
       }
-      default :
-        std::cout << "[ImuState::createNextState] Unknown update measurement type received!?" << std::endl;
+//      default :
+//        std::cout << "[ImuState::createNextState] Unknown update measurement type received!?" << std::endl;
     }
 
     //Assign the measurement to the state

@@ -66,15 +66,15 @@ class TagTracker {
 
   ~TagTracker();
 
-  void camCalCallback(const sensor_msgs::CameraInfo::ConstPtr &msg);
+  virtual void camCalCallback(const sensor_msgs::CameraInfo::ConstPtr &msg);
 
-  void imuCallback(const sensor_msgs::Imu::ConstPtr &msg);
+  virtual void imuCallback(const sensor_msgs::Imu::ConstPtr &msg);
 
   void processTagDetections(double t, std::vector<TagDetection> &tagDetections);
 
   void tagArrayCallback(const confusion::TagArray::ConstPtr &msg);
 
-  void imageCallback(const sensor_msgs::ImageConstPtr &msg);
+  virtual void imageCallback(const sensor_msgs::ImageConstPtr &msg); //todo Virtual so I can switch from taks to VoFusion
 
   void triggerBatchCalCallback(const std_msgs::Bool &msg);
 
@@ -134,11 +134,10 @@ class TagTracker {
  protected:
   bool forwardPropagateState_;
   bool tracking_ = false;
+  boost::property_tree::ptree pt;
 
- private:
   std::string confusionPath_;
   std::unique_ptr<confusion::Logger> logger_;
-  boost::property_tree::ptree pt;
 
   //For saving states and running a batch problem at the end
   confusion::StateVector statesBatch_;
