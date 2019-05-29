@@ -44,8 +44,8 @@ class State {
 public:
 
 	State(double t, int numProcessSensors, int numUpdateSensors):
-		t_(t), numProcessSensors_(numProcessSensors), numUpdateSensors_(numUpdateSensors),
-		updateMeasurements_(numUpdateSensors), processChains_(numProcessSensors) { }
+		t_(t), updateMeasurements_(numUpdateSensors), processChains_(numProcessSensors),
+    numProcessSensors_(numProcessSensors), numUpdateSensors_(numUpdateSensors) { }
 
 	virtual ~State() { }
 
@@ -76,7 +76,7 @@ public:
 					", expected #: " << parameters_.size() << std::endl;
 		}
 
-		for (int i=0; i<stateParamWeightings.size(); ++i) {
+		for (size_t i=0; i<stateParamWeightings.size(); ++i) {
 			if (stateParamWeightings[i].rows() > 0)
 				parameters_[i].setInitialConstraintWeighting(stateParamWeightings[i]);
 		}
@@ -117,7 +117,7 @@ protected:
 			StaticParameterVector& staticParameters) {
 		//This check is in the default derived implementation so that the user
 		//can optionally pass measurements beyond the specified number of sensors
-		if (measPtr->measType() < updateMeasurements_.size())
+		if (measPtr->measType() < int(updateMeasurements_.size()))
 			updateMeasurements_[measPtr->measType()].push_back(measPtr);
 		else {
 			std::cout << "WARNING: State tried adding an update measurement with undefined type! Dropping the measurement." << std::endl;
@@ -138,7 +138,7 @@ protected:
 	virtual void addProcessMeas(std::shared_ptr<ProcessMeasurement> measPtr) {
 		//todo Is there a case where a derived implementation is required?
 		//todo Return a boolean like addUpdateMeas?
-		if (measPtr->measType() < processChains_.size())
+		if (measPtr->measType() < int(processChains_.size()))
 			processChains_[measPtr->measType()]->measurements_.push_back(measPtr);
 		else
 			std::cout << "WARNING: State tried adding a process measurement with undefined type! Dropping the measurement." << std::endl;
@@ -213,7 +213,7 @@ protected:
     std::vector<std::deque<std::shared_ptr<UpdateMeasurement>>> updateMeasBuffer(numUpdateSensors_);
       updateMeasBuffer[updateMeas->measType_].push_back(updateMeas);
     std::vector<std::deque<std::shared_ptr<ProcessMeasurement>>> processMeasBuffer;
-    for (int i=0; i<numProcessSensors_; ++i) {
+    for (size_t i=0; i<numProcessSensors_; ++i) {
       processMeasBuffer.push_back(processChains_[i]->measurements_);
     }
 
@@ -225,11 +225,6 @@ protected:
 	const size_t numProcessSensors_; ///< The number of process measurement sensors/models in the sensor fusion problem.
 	const size_t numUpdateSensors_; ///< The number of update measurement sensors/models in the sensor fusion problem.
 
-//	size_t stateGlobalSize_; ///< The dimension of the parameters the make up the state.
-//	size_t stateLocalSize_; ///< The dimension of the parameters the make up the
-//							///< state in local space (will be smaller than
-//							///< State::stateGlobalSize_ when a Parameter::parameterization_ is used).
-
 private:
 	/**
 	 * Get the dimension of all of the update residuals linked to the state and
@@ -239,10 +234,10 @@ private:
 	 */
 	size_t residualDimension() {
 		size_t errorDim = 0;
-		for (int i=0; i<numUpdateSensors_; ++i)
-			for (int j=0; j<updateMeasurements_[i].size();  ++j)
+		for (size_t i=0; i<numUpdateSensors_; ++i)
+			for (size_t j=0; j<updateMeasurements_[i].size();  ++j)
 				errorDim += updateMeasurements_[i][j]->residualDimension();
-		for (int i=0; i<numProcessSensors_; ++i)
+		for (size_t i=0; i<numProcessSensors_; ++i)
 			errorDim += processChains_[i]->residualDimension();
 		return errorDim;
 	}
@@ -253,15 +248,17 @@ private:
 	 * by the ConFusor for maginalization.
 	 */
 	void addNewParametersToPrior(StaticParameterVector& staticParameters, PriorConstraint& priorConstraint) {
-		for (int i=0; i<numUpdateSensors_; ++i) {
-			for (int j=0; j<updateMeasurements_[i].size(); ++j) {
-				for (int k=0; k<updateMeasurements_[i][j]->linkedStaticParameters_.size(); ++k) {
-					priorConstraint.addStaticParameter(*updateMeasurements_[i][j]->linkedStaticParameters_[k]);
-				}
+		for (size_t i=0; i<numUpdateSensors_; ++i) {
+			for (size_t j=0; j<updateMeasurements_[i].size(); ++j) {
+			  if (updateMeasurements_[i][j]->isEnabled()) {
+                for (size_t k = 0; k < updateMeasurements_[i][j]->linkedStaticParameters_.size(); ++k) {
+                  priorConstraint.addStaticParameter(*updateMeasurements_[i][j]->linkedStaticParameters_[k]);
+                }
+              }
 			}
 		}
-		for (int i=0; i<numProcessSensors_; ++i) {
-			for (int j=0; j<processChains_[i]->linkedStaticParameters_.size(); ++j) {
+		for (size_t i=0; i<numProcessSensors_; ++i) {
+			for (size_t j=0; j<processChains_[i]->linkedStaticParameters_.size(); ++j) {
 				priorConstraint.addStaticParameter(*processChains_[i]->linkedStaticParameters_[j]);
 			}
 		}
@@ -288,12 +285,11 @@ private:
 	 */
 	void reset() {
 		//Clear out the update measurements
-		for (int i=0; i<numUpdateSensors_; ++i)
+		for (size_t i=0; i<numUpdateSensors_; ++i)
 			updateMeasurements_[i].clear();
 		//Reset the process chains
-		for (int i=0; i<numProcessSensors_; ++i)
+		for (size_t i=0; i<numProcessSensors_; ++i)
 			processChains_[i]->reset();
-		residualBlockIds_.clear();
 	}
 
 	/**
@@ -311,9 +307,6 @@ private:
 			StaticParameterVector& staticParameters) {
 		return addUpdateMeasDerived(measPtr, staticParameters);
 	}
-
-	std::vector<ceres::ResidualBlockId> residualBlockIds_; ///< Keeps track of which residual blocks are linked to this state in the Ceres solver.
-														   ///< This is needed to get all of the relevant residual blocks when marginalizing out the state.
 };
 
 } // namespace confusion

@@ -57,7 +57,7 @@ public:
 	 * appropriate state the next time assignMeasurements() is called.
 	 * This can be called from a different thread than the one that calls assignMeasurements.
 	 *
-	 * @param Shared pointer to the measurement
+	 * @param processMeasurement Shared pointer to the measurement
 	 */
 	void addProcessMeasurement(std::shared_ptr<ProcessMeasurement> processMeasurement);
 	/**
@@ -65,7 +65,7 @@ public:
 	 * appropriate state the next time assignMeasurements() is called.
 	 * This can be called from a different thread than the one that calls assignMeasurements.
 	 *
-	 * @param Shared pointer to the measurement
+	 * @param updateMeasurement Shared pointer to the measurement
 	 */
 	void addUpdateMeasurement(std::shared_ptr<UpdateMeasurement> updateMeasurement);
 	/**
@@ -74,7 +74,7 @@ public:
 	 * measurements can be of different types.
 	 * This can be called from a different thread than the one that calls assignMeasurements.
 	 *
-	 * @param Vector of shared pointers to the measurements
+	 * @param processMeasurements Vector of shared pointers to the measurements
 	 */
 	void addProcessMeasurements(std::vector<std::shared_ptr<ProcessMeasurement>> processMeasurements);
 	/**
@@ -83,7 +83,7 @@ public:
 	 * measurements can be of different types.
 	 * This can be called from a different thread than the one that calls assignMeasurements.
 	 *
-	 * @param Vector of shared pointers to the measurements
+	 * @param updateMeasurements Vector of shared pointers to the measurements
 	 */
 	void addUpdateMeasurements(std::vector<std::shared_ptr<UpdateMeasurement>> updateMeasurements);
 
@@ -92,9 +92,10 @@ public:
 	 *
 	 * @param numThreads Number of threads used for cost function computations. Regardless of this value, only one thread is used for the final optimization computations, though.
 	 * @param maxIterations Maximum number of iterations allowed for the solver.
+	 * @param minimizerProgressToStdout Specify if Ceres should print the result of each solver iteration
 	 */
-	//todo Pass the full ceres options struct to give the user more flexibility?
-	void setSolverOptions(int numThreads, int maxIterations);
+	//todo Pass the full ceres options struct to give more flexibility?
+	void setSolverOptions(int numThreads, int maxIterations, bool minimizerProgressToStdout = false);
 
 	/**
 	 * @brief Create new states and assign measurements to the states
@@ -115,8 +116,9 @@ public:
 	 * @param param2_size
 	 * @param ss
 	 * @param cov_out
+	 * @return True if the covariance was successfully computed
 	 */
-	void checkCovariance(const double* param1, const size_t param1_size,
+	bool checkCovariance(const double* param1, const size_t param1_size,
 		const double* param2, size_t param2_size, std::string ss,
 		Eigen::MatrixXd* cov_out = nullptr);
 
@@ -130,6 +132,20 @@ public:
 	 * @param param The Parameter to be added to the MHE problem
 	 */
 	void addStaticParameter(Parameter param);
+
+	/**
+	 * @brief Attach a random walk process to the Parameter at the specified address. This random walk process comes
+	 * between the PriorConstraint and the optimized parameter to model changes in it over time.
+	 * @param data Pointer to the first element of the underlying parameter data vector
+	 * @param processNoise The desired process white noise. Has units [unit of parameter / sqrt(sec)].
+	 */
+	void attachStaticParameterRandomWalkProcess(double* data, const double &processNoise);
+
+	/**
+	 * @brief Remove the random walk process from the Parameter with the specified data address.
+	 * @param data Pointer to the first element of the desired parameter data
+	 */
+	void detachStaticParameterRandomWalkProcess(double* data);
 
 	/**
 	 * @brief Solve the MHE problem. ConFusor::assignMeasurements should be called
@@ -150,6 +166,21 @@ public:
 	void getResiduals(Eigen::VectorXd& priorResidual,
 			std::vector<Eigen::VectorXd>& processResiduals,
 			std::vector<Eigen::VectorXd>& updateResiduals);
+
+	/**
+	 * @brief Get the values of all of the residulas in the current MHE problem
+	 * given the current value of the estimated parameters. ConFusor::optimize
+	 * must have been called previously to build the MHE problem.
+	 *
+	 * @param priorResidual Computed prior residual vector returned here
+	 * @param processResiduals Computed process residuals returned here
+	 * @param updateResiduals Computed update residuals returned here
+	 * @param randomWalkProcessResiduals Computed residuals for the random walk processes attached to static parameters
+	 */
+	void getResiduals(Eigen::VectorXd& priorResidual,
+					std::vector<Eigen::VectorXd>& processResiduals,
+					std::vector<Eigen::VectorXd>& updateResiduals,
+					std::vector<Eigen::VectorXd>& randomWalkProcessResiduals);
 
 	/**
 	 * @brief Marginalize the desired number of state from the front of the active
@@ -245,6 +276,12 @@ public:
 		return summary_.termination_type;
 	}
 
+	/**
+	 * [FOR DEVEL ONLY] Set all parameters of the first state and the static parameters constant. This is intended
+	 * to be used in the a high-rate tracking thread, alongside a lower rate mapping thread, similar to in ORB_SLAM.
+	 */
+	void fixFirstStateAndStaticParameters();
+
 	size_t priorConstraintSize() const { return priorConstraint_.priorCostWeighting_.rows(); }
 
 
@@ -253,27 +290,28 @@ public:
 
 	Eigen::MatrixXd stateInitialWeighting_; //Store this so that tracking can be stopped and restarted
 
+    ceres::Solver::Options solverOptions_;
+
 private:
 //	void setMarginalizedParams();
 
-	void setUpProblem();
+	void buildProblem();
+
+    //Return the local size of the parameters to be marginalized
+    int buildPriorProblem(size_t numStatesToMarginalize, std::vector<double*> &priorParameterBlocks);
 
 	ceres::Problem* problem_ = nullptr;
 	ceres::Problem::Options problemOptions_;
-	ceres::Solver::Options solverOptions_;
+
 	std::shared_ptr<ceres::IterationCallback> callback_;
 	ceres::Solver::Summary summary_;
-
 	std::vector<FixedParameter> marginalizedParams_;
 
 	MeasurementManager measurementManager_;
 
-	PriorConstraint priorConstraint_;
+    PriorConstraint priorConstraint_;
 
-	ceres::ResidualBlockId priorResidualId_;
 	Eigen::VectorXd lastPriorError_;
-	Eigen::MatrixXd Hstar_lastStateMarg_;
-	Eigen::VectorXd bstar_lastStateMarg_;
 
 	int numThreads_ = 4;
 	int maxIterations_ = 20;

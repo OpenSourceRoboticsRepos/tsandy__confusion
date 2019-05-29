@@ -22,12 +22,11 @@
 #include <opencv2/opencv.hpp>
 
 //Minimal utilities for using fiducial measurements are included here to support
-//the TagMeas class and for unit testing.
-//To run a tag detector, use the adrl_tag_detector repo.
+//the TagMeas class and for unit testing and the example
 
 namespace confusion {
 
-//This is copied from the apriltag version used in rcars because it was easier to understand
+//This is copied from the apriltag implementation
 Eigen::Matrix4d getRelativeTransform(const std::array<std::array<double,2>,4> corners, double tag_size,
 		double fx, double fy, double cx, double cy) {
 	std::vector<cv::Point3d> objPts;

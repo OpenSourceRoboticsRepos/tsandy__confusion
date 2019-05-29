@@ -64,7 +64,7 @@ class ImuState : public confusion::State {
                                       referenceFrameOffsets_(stateIn->referenceFrameOffsets_) {
 
 #ifdef OPT_GRAVITY
-    processChains_[IMU] = std::make_shared<confusion::ImuChain>();
+    processChains_[IMU] = std::make_shared<confusion::ImuChain>(true);
 #else
     processChains_[IMU] = std::make_shared<confusion::ImuChain>(false);
 #endif
@@ -300,7 +300,7 @@ class ImuState : public confusion::State {
 
 #ifdef OPT_GRAVITY
     auto firstMeasPtr = std::dynamic_pointer_cast<confusion::ImuMeas>(processMeasBuffer[IMU].front());
-    Eigen::Vector3d g_w = gravityVec(firstMeasPtr->gravity_rot_->data(),
+    Eigen::Vector3d g_w = confusion::gravityVec(firstMeasPtr->gravity_rot_->data(),
             firstMeasPtr->imuCalibration_->gravityMagnitude_);
 #else
     auto firstMeasPtr = std::dynamic_pointer_cast<confusion::ImuMeas>(processMeasBuffer[IMU].front());

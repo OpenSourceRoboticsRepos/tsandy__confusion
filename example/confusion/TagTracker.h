@@ -29,7 +29,7 @@
 #include <ros/ros.h>
 #include <ros/package.h>
 
-#include <std_msgs/Bool.h>
+#include <std_msgs/Empty.h>
 #include <visualization_msgs/MarkerArray.h>
 #include <std_msgs/Float64MultiArray.h>
 #include <geometry_msgs/PoseStamped.h>
@@ -50,7 +50,7 @@
 
 #include "confusion/models/TagMeas.h"
 #include "confusion/models/PoseMeas.h"
-#include "confusion/examples/TagTrackerParameters.h"
+#include "confusion/TagTrackerParameters.h"
 #include "confusion/utilities/ros_conversions.h"
 #include "confusion/utilities/ImuPropagator.h"
 #include "confusion/Diagram.h"
@@ -76,15 +76,14 @@ class TagTracker {
 
   void imageCallback(const sensor_msgs::ImageConstPtr &msg);
 
-  void externalPoseMeasCallback(const geometry_msgs::TransformStampedPtr &msg);
-
-  void triggerBatchCalCallback(const std_msgs::Bool &msg);
+  void triggerBatchCalCallback(const std_msgs::Empty &msg);
+  void drawDiagramCallback(const std_msgs::Empty &msg);
 
   virtual void runEstimator();
 
-  void stopTracking(const std_msgs::Bool &msg);
+  void stopTracking(const std_msgs::Empty &msg);
 
-  void startTracking(const std_msgs::Bool &msg);
+  void startTracking(const std_msgs::Empty &msg);
 
   void stopTracking();
 
@@ -100,7 +99,7 @@ class TagTracker {
   ros::Subscriber subTagArray_;
   ros::Subscriber subCameraCalibration_;
   ros::Subscriber subTriggerBatch_;
-  ros::Subscriber subExternalPoseMeas_;
+  ros::Subscriber subDrawDiagram_;
 
   image_transport::Publisher imagePub_;
   image_transport::Publisher tagImagePub_;
@@ -111,8 +110,6 @@ class TagTracker {
   ros::Publisher pubPose_;
   ros::Publisher pubRtPose_;
   ros::Publisher pubTagArray_;
-  ros::Publisher pubLidarPose_;
-  ros::Publisher pubRawImuPose_;
   tf::TransformBroadcaster tfBroadcaster_;
 
   std::thread estimatorThread_;
@@ -123,23 +120,11 @@ class TagTracker {
   TagTrackerParameters tagTrackerParameters_;
 
   Eigen::Vector2d gravity_rot_;
-//  confusion::Pose<double> T_c_i_;
-//  std::vector<std::shared_ptr<confusion::Tag>> tagVector_;
-//  std::map<int, int> tagIdMap_; //<tagId,tagVector index>
 
   std::map<std::string, std::shared_ptr<confusion::Pose<double>>>
-      referenceFrameOffsets_; //Vector of offsets from external reference frames to the estimator world frame
+      referenceFrameOffsets_; // Vector of offsets from external reference frames to the estimator world frame
   std::map<std::string, std::shared_ptr<confusion::Pose<double>>>
-      sensorFrameOffsets_;    //Vector of offsets from the IMU to other sensor frames
-
-  //Offsets to an external tracking system
-  //todo Currently only supports one external tracker and assume there is a prior for this provided in the config. Make this general to support multiple external trackers.
-  confusion::Pose<double> T_w_wa_;
-//  confusion::Pose<double> T_imu_lidar_;
-
-  //todo Make a vector of these and load them dynamically
-  confusion::PoseMeasConfig lidarPoseMeasConfig_;
-  confusion::PoseMeasConfig halPoseMeasConfig_;
+      sensorFrameOffsets_;    // Vector of offsets from the IMU to other sensor frames
 
   bool firstMeasurement_ = true;
   double t_epoch_;
@@ -163,20 +148,17 @@ class TagTracker {
   bool run_ = true;
   bool runEstimatorLoopDone_ = false;
   int stateToDropIndex_ = -1; //-1 means that we shouldn't drop a state
+  bool drawDiagramRequest_ = false;
 
   confusion::ImuPropagator imuPropagator_;
   double t_imu_latest_ = 0.0;
 
-  std::string configFile = "/config/tagtracker_config.xml";
+  std::string configFile = "/example/tagtracker_config.cfg";
   double loop_freq = 100; // [Hz]
-
-  //For publishing estimate information from the callbacks
-  std::mutex estimateMutex_;
-  confusion::Pose<double> _T_imu_lidar_;
 };
 
 } //namespace confusion
 
-#include "confusion/examples/impl/TagTracker.h"
+#include "confusion/impl/TagTracker.h"
 
 #endif /* INCLUDE_CONFUSION_EXAMPLES_TAGTRACKER_H_ */

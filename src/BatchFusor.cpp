@@ -69,8 +69,6 @@ void BatchFusor::buildProblem() {
 	staticParameters_.deactivateParameters();
 
 	for(int i=0; i<stateVector_.size(); ++i) {
-		stateVector_[i]->residualBlockIds_.clear();
-
 		int numUpdateCosts = 0;
 		int numProcessCosts = 0;
 		for (int j=0; j<stateVector_[i]->numUpdateSensors_; ++j) {
@@ -80,10 +78,8 @@ void BatchFusor::buildProblem() {
 					std::cout << "State at " << stateVector_[i]->t_ << ". Adding update cost type " << j << " at index " << k << std::endl;
 #endif
 					//todo Check nullptr even though it should never be null?
-					ceres::ResidualBlockId residualBlockId;
 					if (stateVector_[i]->updateMeasurements_[j][k]->addCostToProblem(problem_,
-							stateVector_[i]->parameters_, staticParameters_, residualBlockId)) {
-						stateVector_[i]->residualBlockIds_.push_back(residualBlockId);
+							stateVector_[i]->parameters_, staticParameters_)) {
 						++numUpdateCosts;
 					}
 //				}
@@ -96,11 +92,9 @@ void BatchFusor::buildProblem() {
 #ifdef OPT_DEBUG
 					std::cout << "State at " << stateVector_[i]->t_ << ". Adding process cost type " << j << std::endl;
 #endif
-					ceres::ResidualBlockId imuResidualId;
 					if (stateVector_[i]->processChains_[j]->addCostToProblem(problem_,
 							stateVector_[i]->parameters_, stateVector_[i+1]->parameters_,
-							staticParameters_, imuResidualId)) {
-						stateVector_[i]->residualBlockIds_.push_back(imuResidualId);
+							staticParameters_)) {
 						++numProcessCosts;
 					}
 				}

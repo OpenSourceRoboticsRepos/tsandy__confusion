@@ -163,8 +163,20 @@ TEST(priorCostTest, ShouldPass) {
 		paramPose.rot.coeffs().setRandom();
 		paramPose.rot.coeffs().normalize();
 
+        ceres::Problem::Options problemOptions_;
+        problemOptions_.cost_function_ownership = ceres::DO_NOT_TAKE_OWNERSHIP;
+        problemOptions_.local_parameterization_ownership = ceres::DO_NOT_TAKE_OWNERSHIP;
+
+        ceres::Problem problem(problemOptions_);
+        ceres::Solver::Options options;
+        options.minimizer_progress_to_stdout = false;
+        options.update_state_every_iteration = true;
+        options.parameter_tolerance = 1e-10;
+        options.gradient_tolerance = 1e-15;
+//		options.max_num_iterations = 10; //todo Only for debugging!
+
 		//Create the prior cost
-		PriorCost* priorCost = priorConstraint.createPriorCost();
+		priorConstraint.addPriorCostToProblem(&problem);
 		Eigen::VectorXd e(errorSize);
 
 		std::vector<double*> jacobians;
@@ -185,7 +197,7 @@ TEST(priorCostTest, ShouldPass) {
 		jacobians.push_back(de_dpt.data());
 		jacobians.push_back(de_dpq.data());
 
-		priorCost->Evaluate(priorConstraint.priorParams_.data(),e.data(),jacobians.data());
+        priorConstraint.priorCostPtr->Evaluate(priorConstraint.priorParams_.data(),e.data(),jacobians.data());
 
 		//Perturb the estimated parameters
 		Eigen::Vector3d dt(Eigen::Vector3d::Random());
@@ -209,7 +221,7 @@ TEST(priorCostTest, ShouldPass) {
 		paramPose.rot.coeffs() += dpq;
 
 		Eigen::VectorXd e_pert(errorSize);
-		priorCost->Evaluate(priorConstraint.priorParams_.data(),e_pert.data(),nullptr);
+		priorConstraint.priorCostPtr->Evaluate(priorConstraint.priorParams_.data(),e_pert.data(),nullptr);
 
 //		std::cout << "e: " << e.transpose() << "\ne_pert: " << e_pert.transpose() << std::endl;
 
@@ -227,20 +239,6 @@ TEST(priorCostTest, ShouldPass) {
 
 
 		//Try optimizing over the cost to get back to the marginalized values
-		ceres::Problem::Options problemOptions_;
-		problemOptions_.cost_function_ownership = ceres::DO_NOT_TAKE_OWNERSHIP;
-		problemOptions_.local_parameterization_ownership = ceres::DO_NOT_TAKE_OWNERSHIP;
-
-		ceres::Problem problem(problemOptions_);
-		ceres::Solver::Options options;
-		options.minimizer_progress_to_stdout = false;
-		options.update_state_every_iteration = true;
-		options.parameter_tolerance = 1e-10;
-		options.gradient_tolerance = 1e-15;
-//		options.max_num_iterations = 10; //todo Only for debugging!
-
-		problem.AddResidualBlock(priorCost, NULL, priorConstraint.priorParams_);
-
 		//Add the state parameters to the problem
 		for(int i=0; i<stateParameters.size(); ++i)
 			stateParameters[i].addToProblem(&problem);

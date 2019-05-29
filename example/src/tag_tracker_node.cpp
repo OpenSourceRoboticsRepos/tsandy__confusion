@@ -2,9 +2,9 @@
 // Created by tim on 10.10.18.
 //
 
-#include "confusion/examples/SensorEnumDefinition.h"
-#include "confusion/examples/ImuState.h"
-#include "confusion/examples/TagTracker.h"
+#include "confusion/SensorEnumDefinition.h"
+#include "confusion/ImuState.h"
+#include "confusion/TagTracker.h"
 
 
 int main(int argc, char** argv) {

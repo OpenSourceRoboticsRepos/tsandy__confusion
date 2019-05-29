@@ -34,11 +34,11 @@ public:
 	StateVector(std::shared_ptr<State> firstStatePtr):
 			numProcessSensors_(firstStatePtr->numProcessSensors_),
 			numUpdateSensors_(firstStatePtr->numUpdateSensors_),
-			processMeasStateIndex(firstStatePtr->numProcessSensors_),
-			updateMeasStateIndex(firstStatePtr->numUpdateSensors_) {
+      updateMeasStateIndex(firstStatePtr->numUpdateSensors_),
+			processMeasStateIndex(firstStatePtr->numProcessSensors_) {
 		pushState(firstStatePtr);
-		for (int i=0; i<firstStatePtr->numProcessSensors_; ++i) processMeasStateIndex[i] = 0;
-		for (int i=0; i<firstStatePtr->numUpdateSensors_; ++i) updateMeasStateIndex[i] = 0;
+		for (size_t i=0; i<firstStatePtr->numProcessSensors_; ++i) processMeasStateIndex[i] = 0;
+		for (size_t i=0; i<firstStatePtr->numUpdateSensors_; ++i) updateMeasStateIndex[i] = 0;
 	}
 
 	//This is used in BatchFusor to copy in an existing state trajectory
@@ -96,7 +96,7 @@ public:
 		}
 	}
 
-	void removeState(int index) {
+	void removeState(size_t index) {
 		states_.erase(states_.begin() + index);
 
 		//Shift the measurement assignment indices if they come after the removed state
@@ -114,8 +114,8 @@ public:
 	bool check() {
 		bool res = true;
 		//todo Switch to iterator-based loops
-		for (int i=0; i<numProcessSensors_; ++i) {
-			for (int j=0; j<states_.size()-1; ++j) {
+		for (size_t i=0; i<numProcessSensors_; ++i) {
+			for (size_t j=0; j<states_.size()-1; ++j) {
 //				if (!states_[j]->processChains_[i]->initialized_) {
 //					std::cout << "Process measurement " << i << " for the state at t=" << states_[j]->t() << " is not initialized!" << std::endl;
 //					return false;
@@ -153,9 +153,9 @@ public:
 			}
 		}
 
-		for (int i=0; i<numUpdateSensors_; ++i) {
-			for (int j=0; j<states_.size(); ++j) {
-				for (int k=0; k<states_[j]->updateMeasurements_[i].size(); ++k) {
+		for (size_t i=0; i<numUpdateSensors_; ++i) {
+			for (size_t j=0; j<states_.size(); ++j) {
+				for (size_t k=0; k<states_[j]->updateMeasurements_[i].size(); ++k) {
 					if (states_[j]->updateMeasurements_[i][k]->initialized()) {
 						if (states_[j]->updateMeasurements_[i][k]->t() != states_[j]->t()) {
 							std::cout << "Update measurement at " << states_[j]->updateMeasurements_[i][k]->t() << " incorrectly assigned to state at " << states_[j]->t() << std::endl;
@@ -171,12 +171,12 @@ public:
 	}
 
 	void print() {
-		for (int i=0; i<states_.size(); ++i) {
+		for (size_t i=0; i<states_.size(); ++i) {
 			std::cout << "State at T=" << states_[i]->t() << " has ";
 
 
 			//Print process measurement times
-			for (int j=0; j<numProcessSensors_; ++j) {
+			for (size_t j=0; j<numProcessSensors_; ++j) {
 				if (!states_[i]->processChains_[j]->measurements_.empty()) {
 					std::cout << states_[i]->processChains_[j]->measurements_.size() << " of process type " << j <<
 							": t_front=" << states_[i]->processChains_[j]->measurements_.front()->t() <<
@@ -188,10 +188,10 @@ public:
 			}
 
 			//Print update measurement times
-			for (int j=0; j<numUpdateSensors_; ++j) {
+			for (size_t j=0; j<numUpdateSensors_; ++j) {
 				if (!states_[i]->updateMeasurements_[j].empty()) {
 					std::cout << "Update type " << j << " at time: ";
-					for (int k=0; k<states_[i]->updateMeasurements_[j].size(); ++k) {
+					for (size_t k=0; k<states_[i]->updateMeasurements_[j].size(); ++k) {
 						std::cout << states_[i]->updateMeasurements_[j][k]->t() << ", ";
 					}
 				}

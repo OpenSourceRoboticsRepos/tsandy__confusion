@@ -79,7 +79,7 @@ public:
 		Eigen::Map<Eigen::VectorXd> e(residuals, errorSize);
 
 		//Evaluate for the static parameters
-		for (int i=0; i<marginalizedParams_.size(); ++i) {
+		for (size_t i=0; i<marginalizedParams_.size(); ++i) {
 //std::cout << "i=" << i << "; errorSize: " << errorSize << std::endl;
 			if (!marginalizedParams_[i].isConstant()) {
 				if (marginalizedParams_[i].parameterization_) {
@@ -90,7 +90,7 @@ public:
 					if (jacobians && jacobians[i]) {
 //std::cout << "getting local jacobian for param " << i << " of size " << marginalizedParams_[i].size() << " and local size " << marginalizedParams_[i].localSize() << std::endl;
 						Eigen::MatrixXd dd_dxi =
-								marginalizedParams_[i].parameterization_->boxMinusJacobian(
+								marginalizedParams_[i].parameterization_->boxMinusJacobianRight(
 								marginalizedParams_[i].copyOfData_.data(), x[i]);
 //std::cout << "dd_dxi: " << dd_dxi << std::endl;
 						Eigen::Map<Eigen::Matrix<double,Eigen::Dynamic,Eigen::Dynamic,Eigen::RowMajor> > de_dxi(
@@ -101,7 +101,7 @@ public:
 				}
 				else {
 					//No local parameterization
-					for (int j=0; j<marginalizedParams_[i].size(); ++j) {
+					for (size_t j=0; j<marginalizedParams_[i].size(); ++j) {
 						e[residualIndex+j] = marginalizedParams_[i].copyOfData_(j) - x[i][j];
 //std::cout << "xi_param=" << x[i][j] << "; xi_marg=" << marginalizedParams_[i].copyOfData_(j) << std::endl;
 					}

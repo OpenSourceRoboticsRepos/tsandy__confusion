@@ -250,8 +250,8 @@ inline ImuMeas rosmsgToConfusionImuMeas(const sensor_msgs::Imu& msg) {
 
 /**
  * Convert a ROS IMU message to ConFusion type. Note that this does not fill in the calibration struct or gravity orientation parameter reference.
- * @param msg The ROS message
- * @return The ConFusion-type IMU measurement
+ * @param meas The IMU measurement
+ * @return The ROS message
  */
 inline sensor_msgs::Imu confusionImuMeasToRosmsg(const ImuMeas& meas) {
   sensor_msgs::Imu msg;

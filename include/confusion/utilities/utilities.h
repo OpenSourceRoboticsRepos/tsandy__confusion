@@ -18,12 +18,10 @@
 #define INCLUDE_CONFUSION_UTILITIES_H_
 
 #include <Eigen/Core>
-#include <ros/ros.h>
 #include <ceres/ceres.h>
 
 namespace confusion {
 
-//todo Remove the ros::ok check and move this somewhere else?
 /**
  * Iteration callback to tell ceres to stop solving the current problem because
  * either the node was terminated with ctrl-c or the boolean flag passed requests it
@@ -35,11 +33,9 @@ public:
 
     virtual ceres::CallbackReturnType operator()(const ceres::IterationSummary& summary) {
     	//Allow the user to terminate the optimization if desired
-    	if (!ros::ok())
-    		return ceres::SOLVER_ABORT;
-    	else if (abortSolver_ && summary.iteration >= minIterations_) {
-			std::cout << "\n--------Solver stopping early because the next image is ready---------\n" << std::endl;
-			return ceres::SOLVER_TERMINATE_SUCCESSFULLY;
+    	if (abortSolver_ && summary.iteration >= minIterations_) {
+				std::cout << "\n--------Solver stopping early because the next image is ready---------\n" << std::endl;
+				return ceres::SOLVER_TERMINATE_SUCCESSFULLY;
     	}
 
     	return ceres::SOLVER_CONTINUE;
@@ -70,12 +66,14 @@ bool schurMarginalize(const Eigen::MatrixXd& H, const Eigen::VectorXd& b, const 
 	size_t stayDim = H.rows() - margDim;
 
 	//Invert the top-left corner of H. Could use a pre-conditioner here if required, but haven't needed it yet.
-	Eigen::LLT<Eigen::MatrixXd> llt(H.topLeftCorner(margDim,margDim));
+	Eigen::MatrixXd Hmm = 0.5 * (H.topLeftCorner(margDim,margDim) + H.topLeftCorner(margDim,margDim).transpose()).eval(); // Enforce symmetry
+	Eigen::LLT<Eigen::MatrixXd> llt(Hmm);
 	Eigen::MatrixXd ii(margDim,margDim); ii.setIdentity();
 	Eigen::MatrixXd Hmm_inv = llt.solve(ii);
 	if (llt.info() == Eigen::NumericalIssue) {
 		std::cout << "\n-----Numerical issue inverting Hmm!-----\n" << std::endl;
 		res = false;
+		//todo Use SVD and force no update on unobserved parameter dimensions
 	}
 
 	//Compute Hstar
@@ -98,8 +96,9 @@ bool schurMarginalize(const Eigen::MatrixXd& H, const Eigen::VectorXd& b, const 
 
 	Eigen::SelfAdjointEigenSolver<Eigen::MatrixXd> saes(0.5  * p_inv.asDiagonal() * (Hstar + Hstar.transpose())  * p_inv.asDiagonal());
 	if (saes.info() != Eigen::Success) {
-		std::cout << "\n-----Eigendecomposition of Hstar was not successful?-----\n" << std::endl;
-		res = false;
+		std::cout << "\n-----Eigendecomposition of Hstar was not successful while computing Schur complement! Aborting-----\n" << std::endl;
+		std::cout << "Hstar:\n" << Hstar << std::endl;
+		abort();
 	}
 
 	//Pre-conditioned SVD matrix inversion

@@ -32,8 +32,8 @@ if (Ceres_FOUND)
         geometry_msgs)
 
     catkin_package(
-        INCLUDE_DIRS include extern
-        LIBRARIES ConFusor BatchFusor  MeasurementManager Diagram ImuPropagator april_tag_detector Logger
+        INCLUDE_DIRS include example
+        LIBRARIES ConFusor BatchFusor MeasurementManager Diagram ImuPropagator april_tag_detector Logger
         CATKIN_DEPENDS roscpp image_transport cv_bridge
         DEPENDS CERES OpenCV
     )
@@ -44,8 +44,8 @@ if (Ceres_FOUND)
   else ()
     message(WARNING "OpenCV not found. Will not be able to use the MHE Diagram drawing functionality or the TagTracker example.")
     catkin_package(
-        INCLUDE_DIRS include extern
-        LIBRARIES ConFusor BatchFusor  MeasurementManager Diagram ImuPropagator Logger
+        INCLUDE_DIRS include example
+        LIBRARIES ConFusor BatchFusor MeasurementManager Diagram ImuPropagator Logger
         CATKIN_DEPENDS roscpp
         DEPENDS CERES
     )
@@ -53,8 +53,8 @@ if (Ceres_FOUND)
 
   include_directories(
       include
-      extern
-      extern/apriltag
+      example
+      example/apriltag
       test
       ${catkin_INCLUDE_DIRS}
       ${EIGEN3_INCLUDE_DIR}
@@ -94,47 +94,47 @@ if (Ceres_FOUND)
 
   if (OpenCV_FOUND)
     add_library(apriltag-common
-        extern/apriltag/common/g2d.c
-        extern/apriltag/common/getopt.c
-        extern/apriltag/common/homography.c
-        extern/apriltag/common/image_f32.c
-        extern/apriltag/common/image_u8.c
-        extern/apriltag/common/image_u8x3.c
-        extern/apriltag/common/image_u8x4.c
-        extern/apriltag/common/matd.c
-        extern/apriltag/common/pam.c
-        extern/apriltag/common/pjpeg.c
-        extern/apriltag/common/pjpeg-idct.c
-        extern/apriltag/common/pnm.c
-        extern/apriltag/common/string_util.c
-        extern/apriltag/common/svd22.c
-        extern/apriltag/common/time_util.c
-        extern/apriltag/common/unionfind.c
-        extern/apriltag/common/workerpool.c
-        extern/apriltag/common/zarray.c
-        extern/apriltag/common/zhash.c
-        extern/apriltag/common/zmaxheap.c)
+        example/apriltag/common/g2d.c
+        example/apriltag/common/getopt.c
+        example/apriltag/common/homography.c
+        example/apriltag/common/image_f32.c
+        example/apriltag/common/image_u8.c
+        example/apriltag/common/image_u8x3.c
+        example/apriltag/common/image_u8x4.c
+        example/apriltag/common/matd.c
+        example/apriltag/common/pam.c
+        example/apriltag/common/pjpeg.c
+        example/apriltag/common/pjpeg-idct.c
+        example/apriltag/common/pnm.c
+        example/apriltag/common/string_util.c
+        example/apriltag/common/svd22.c
+        example/apriltag/common/time_util.c
+        example/apriltag/common/unionfind.c
+        example/apriltag/common/workerpool.c
+        example/apriltag/common/zarray.c
+        example/apriltag/common/zhash.c
+        example/apriltag/common/zmaxheap.c)
     target_link_libraries(apriltag-common pthread m)
     set_target_properties(apriltag-common PROPERTIES COMPILE_FLAGS "-std=gnu99 -Wall -Wno-unused-parameter -Wno-unused-function -pthread -O4 -fno-strict-overflow")
 
     add_library(apriltag
-        extern/apriltag/apriltag.c
-        extern/apriltag/apriltag_quad_thresh.c
-        extern/apriltag/tag16h5.c
-        extern/apriltag/tag25h9.c
-        extern/apriltag/tag25h7.c
-        extern/apriltag/tag36h10.c
-        extern/apriltag/tag36artoolkit.c
-        extern/apriltag/tag36h11.c)
+        example/apriltag/apriltag.c
+        example/apriltag/apriltag_quad_thresh.c
+        example/apriltag/tag16h5.c
+        example/apriltag/tag25h9.c
+        example/apriltag/tag25h7.c
+        example/apriltag/tag36h10.c
+        example/apriltag/tag36artoolkit.c
+        example/apriltag/tag36h11.c)
     target_link_libraries(apriltag
         apriltag-common ${catkin_LIBRARIES})
     set_target_properties(apriltag PROPERTIES COMPILE_FLAGS "-std=gnu99 -Wall -Wno-unused-parameter -Wno-unused-function -pthread -O4 -fno-strict-overflow")
 
-    add_library(april_tag_detector extern/apriltag/april_tag_detector.cpp)
+    add_library(april_tag_detector example/apriltag/april_tag_detector.cpp)
     target_link_libraries(april_tag_detector apriltag ${catkin_LIBRARIES} ${OpenCV_LIBRARIES})
     add_dependencies(april_tag_detector ${confusion_EXPORTED_TARGETS})
 
-    add_executable(tag_tracker_node src/examples/tag_tracker_node.cpp)
+    add_executable(tag_tracker_node example/src/tag_tracker_node.cpp)
     target_link_libraries(tag_tracker_node april_tag_detector ConFusor MeasurementManager Diagram BatchFusor ImuPropagator Logger ${catkin_LIBRARIES} ${CERES_LIBRARIES} ${OpenCV_LIBRARIES})
     add_dependencies(tag_tracker_node ${confusion_EXPORTED_TARGETS})
 
