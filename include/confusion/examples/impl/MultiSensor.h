@@ -322,8 +322,12 @@ void MultiSensor<StateType>::imuCallback(const sensor_msgs::Imu::ConstPtr &imuMs
     std::lock_guard<std::mutex> lg(estimateMutex_);
     T_imu_lidar = _T_imu_lidar_;
   }
+
+  std::string lidar_frame = pt.get_child("external_pose_meas.lidar").get<std::string>("frame");
+
+
   tfBroadcaster_.sendTransform(
-      tf::StampedTransform(getTfMsg(T_imu_lidar), ros::Time::now(), "imu", "lidar"));
+      tf::StampedTransform(getTfMsg(T_imu_lidar), ros::Time::now(), "imu", lidar_frame));
 
 #ifdef SYNC_DEBUG
 // std::cout << "Imu meas received with stamp " << t_imu_source << std::endl;
@@ -695,9 +699,10 @@ void MultiSensor<StateType>::publish(std::shared_ptr<confusion::State> statePtr,
   // Publish tfs for all active sensor and reference frames
   // todo Only supports one sensor offset for now
   ros::Time t_tf = ros::Time::now();
-  auto &T_imu_lidar_ptr = sensorFrameOffsets_["lidar"];
+  std::string lidar_frame = pt.get_child("external_pose_meas.lidar").get<std::string>("frame");
+  auto &T_imu_lidar_ptr = sensorFrameOffsets_[lidar_frame];
   tfBroadcaster_.sendTransform(
-      tf::StampedTransform(getTfMsg(*T_imu_lidar_ptr), t_tf, "imu", "lidar"));
+      tf::StampedTransform(getTfMsg(*T_imu_lidar_ptr), t_tf, "imu", lidar_frame));
   for (auto &externalReferenceFrame : referenceFrameOffsets_) {
     tfBroadcaster_.sendTransform(tf::StampedTransform(getTfMsg(*externalReferenceFrame.second),
                                                       t_tf, "world", externalReferenceFrame.first));
