@@ -53,6 +53,7 @@ using namespace confusion;
 boost::property_tree::ptree propertyTree;
 Eigen::Matrix<double, 3, 4> projMat;
 TagTrackerParameters solverParameters;
+AprilTagParameters aprilTagParameters;
 Eigen::Vector2d gravity_rot;
 confusion::Pose<double> T_c_i;
 
@@ -106,13 +107,13 @@ void runConFusor(std::deque<std::shared_ptr<ImuMeas>> &imuMeasVec,
   if (optimizeTci) {
     Eigen::MatrixXd t_c_i_initialWeighting(3, 3);
     t_c_i_initialWeighting.setIdentity();
-    t_c_i_initialWeighting /= solverParameters.t_c_i_init_stddev;
+    t_c_i_initialWeighting /= aprilTagParameters.t_c_i_init_stddev;
     confusion::Parameter tciParam(T_c_i.trans.data(), 3, "t_c_i");
     tciParam.setInitialConstraintWeighting(t_c_i_initialWeighting);
     conFusor.addStaticParameter(tciParam);
     Eigen::MatrixXd q_c_i_initialWeighting(3, 3);
     q_c_i_initialWeighting.setIdentity();
-    q_c_i_initialWeighting /= solverParameters.q_c_i_init_stddev;
+    q_c_i_initialWeighting /= aprilTagParameters.q_c_i_init_stddev;
     confusion::Parameter qciParam(T_c_i.rot.coeffs().data(), 4, "q_c_i", false, std::make_shared<QuatParam>());
     qciParam.setInitialConstraintWeighting(q_c_i_initialWeighting);
     conFusor.addStaticParameter(qciParam);
@@ -284,19 +285,20 @@ TEST(ConFusorTest, ShouldPass) {
   solverParameters.vwi_init_stddev = propertyTree.get<double>("vimhe.vwi_init_stddev");
   solverParameters.ba_init_stddev = propertyTree.get<double>("vimhe.ba_init_stddev");
   solverParameters.bg_init_stddev = propertyTree.get<double>("vimhe.bg_init_stddev");
-  solverParameters.tagMeasCalibration_.ftr_init_stddev_ = propertyTree.get<double>("vimhe.ftr_init_stddev");
-  solverParameters.t_c_i_init_stddev = propertyTree.get<double>("vimhe.t_c_i_init_stddev");
-  solverParameters.q_c_i_init_stddev = propertyTree.get<double>("vimhe.q_c_i_init_stddev");
-  solverParameters.tagMeasCalibration_.tagSize_ = propertyTree.get<double>("vimhe.tagSize");
+  aprilTagParameters.tagMeasCalibration_.ftr_init_stddev_ = propertyTree.get<double>("vimhe.ftr_init_stddev");
+  aprilTagParameters.t_c_i_init_stddev = propertyTree.get<double>("vimhe.t_c_i_init_stddev");
+  aprilTagParameters.q_c_i_init_stddev = propertyTree.get<double>("vimhe.q_c_i_init_stddev");
+  aprilTagParameters.tagMeasCalibration_.tagSize_ = propertyTree.get<double>("vimhe.tagSize");
   solverParameters.imuCalibration_.gravityMagnitude_ = propertyTree.get<double>("vimhe.gravityMagnitude");
 
   solverParameters.wi_stddev_ = propertyTree.get<double>("vimhe.wi_stddev");
   solverParameters.ai_stddev_ = propertyTree.get<double>("vimhe.ai_stddev");
   solverParameters.bg_stddev_ = propertyTree.get<double>("vimhe.bg_stddev");
   solverParameters.ba_stddev_ = propertyTree.get<double>("vimhe.ba_stddev");
-  solverParameters.tag_corner_stddev_ = propertyTree.get<double>("vimhe.tag_corner_stddev");
+  aprilTagParameters.tag_corner_stddev_ = propertyTree.get<double>("vimhe.tag_corner_stddev");
 
   solverParameters.initialize();
+  aprilTagParameters.initialize();
 
   T_c_i.trans(0) = propertyTree.get<double>("vimhe.T_c_i.px");
   T_c_i.trans(1) = propertyTree.get<double>("vimhe.T_c_i.py");
@@ -319,9 +321,9 @@ TEST(ConFusorTest, ShouldPass) {
                     imuMeasVec,
                     tagMeasVec,
                     solverParameters.imuCalibration_,
-                    solverParameters.tagMeasCalibration_,
+                    aprilTagParameters.tagMeasCalibration_,
                     gravity_rot,
-                    solverParameters.tagMeasCalibration_.projMat_,
+                    aprilTagParameters.tagMeasCalibration_.projMat_,
                     T_c_i);
 
 //std::cout << "projMat:\n" << solverParameters.tagMeasCalibration_.projMat_ << std::endl;

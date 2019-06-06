@@ -68,6 +68,7 @@ class TagMeas : public UpdateMeasurement {
       return;
     }
     T_w_ref_ptr_ = T_w_tag;
+    T_w_ref_ptr_->print("T_w_t in cost");
   }
 
   ~TagMeas() {}
@@ -106,6 +107,9 @@ class TagMeas : public UpdateMeasurement {
       lossFunctionPtr = std::move(lossFunctionPtr_);
     }
 
+T_c_i_.print("T_c_i create");
+T_w_ref_ptr_->print("T_w_ref create");
+
     return true;
   }
 
@@ -140,9 +144,9 @@ template<typename T>
 bool TagCost::operator()(T const *t_w_i_, T const *q_w_i_,
                          T const *t_c_i_, T const *q_c_i_,
                          T const *t_w_t_, T const *q_w_t_, T *residual_) const {
-//#ifdef COST_DEBUG
-//	std::cout << "Start tag cost computation for t=" << t_ << std::endl;
-//#endif
+#ifdef COST_DEBUG
+	std::cout << "Start tag cost computation for t=" << t_ << std::endl;
+#endif
   Eigen::Matrix<T, 3, 1> t_w_i(t_w_i_);
   Eigen::Quaternion<T> q_w_i = Eigen::Map<const Eigen::Quaternion<T>>(q_w_i_);
   Pose<T> T_w_i(t_w_i, q_w_i);

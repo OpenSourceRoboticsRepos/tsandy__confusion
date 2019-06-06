@@ -32,7 +32,7 @@ if (Ceres_FOUND)
 
     catkin_package(
         INCLUDE_DIRS include example
-        LIBRARIES ConFusor BatchFusor MeasurementManager Diagram ImuPropagator april_tag_detector Logger
+        LIBRARIES ConFusor BatchFusor MeasurementManager Diagram ImuPropagator april_tag_detector Logger april_tag_interface
         CATKIN_DEPENDS roscpp image_transport cv_bridge
         DEPENDS CERES OpenCV
     )
@@ -133,8 +133,12 @@ if (Ceres_FOUND)
     target_link_libraries(april_tag_detector apriltag ${catkin_LIBRARIES} ${OpenCV_LIBRARIES})
     add_dependencies(april_tag_detector ${confusion_EXPORTED_TARGETS})
 
+    add_library(april_tag_interface example/src/AprilTagInterface.cpp)
+    target_link_libraries(april_tag_interface april_tag_detector ${catkin_LIBRARIES} ${OpenCV_LIBRARIES})
+    add_dependencies(april_tag_detector ${confusion_EXPORTED_TARGETS})
+
     add_executable(tag_tracker_node example/src/tag_tracker_node.cpp)
-    target_link_libraries(tag_tracker_node april_tag_detector ConFusor MeasurementManager Diagram BatchFusor ImuPropagator Logger ${catkin_LIBRARIES} ${CERES_LIBRARIES} ${OpenCV_LIBRARIES})
+    target_link_libraries(tag_tracker_node april_tag_interface ConFusor MeasurementManager Diagram BatchFusor ImuPropagator Logger ${catkin_LIBRARIES} ${CERES_LIBRARIES} ${OpenCV_LIBRARIES})
     add_dependencies(tag_tracker_node ${confusion_EXPORTED_TARGETS})
   endif ()
 
