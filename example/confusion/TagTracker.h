@@ -110,8 +110,8 @@ class TagTracker {
 
   TagTrackerParameters tagTrackerParameters_;
 
-  bool firstMeasurement_ = true;
-  double t_epoch_;
+//  bool firstMeasurement_ = true;
+//  double t_epoch_;
   int batchSize_;
   bool newTagMeasReady_ = false;
 

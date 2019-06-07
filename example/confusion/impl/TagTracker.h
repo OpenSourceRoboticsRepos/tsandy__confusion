@@ -105,23 +105,19 @@ TagTracker<StateType>::TagTracker(ros::NodeHandle &node) : node_(node),
 }
 
 template <typename StateType>
-TagTracker<StateType>::~TagTracker() {
-  //Write tag poses to text file
-  std::string tagMapFilename = confusionPath_ + "/tag_tracker_map.txt";
-  writeTagPoses(tagMapFilename, referenceFrameOffsets_);
-}
+TagTracker<StateType>::~TagTracker() { }
 
 template <typename StateType>
 void TagTracker<StateType>::imuCallback(const sensor_msgs::Imu::ConstPtr &imuMsg) {
   if (!run_)
     return;
 
-  if (firstMeasurement_) {
-    t_epoch_ = imuMsg->header.stamp.toSec();
-    firstMeasurement_ = false;
-  }
+//  if (firstMeasurement_) {
+//    t_epoch_ = imuMsg->header.stamp.toSec();
+//    firstMeasurement_ = false;
+//  }
 
-  double t_imu_source = imuMsg->header.stamp.toSec() - t_epoch_;
+  double t_imu_source = imuMsg->header.stamp.toSec();
   t_imu_latest_ = t_imu_source;
 
   Eigen::Vector3d a(imuMsg->linear_acceleration.x,
@@ -151,7 +147,7 @@ void TagTracker<StateType>::imuCallback(const sensor_msgs::Imu::ConstPtr &imuMsg
       msg.layout.dim[0].size = 1;
       msg.layout.dim[0].stride = 21;
       msg.data.resize(21);
-      msg.data[0] = state.t_ + t_epoch_;
+      msg.data[0] = state.t_;
       msg.data[1] = 0; //State index no longer used??
       msg.data[2] = state.T_w_i_.trans.x();
       msg.data[3] = state.T_w_i_.trans.y();
@@ -221,6 +217,9 @@ void TagTracker<StateType>::runEstimator() {
       else
         conFusor_.marginalizeFrontStates(conFusor_.numStates() - batchSize_);
     }
+
+    for (auto& state: conFusor_.stateVector_)
+      state->print();
 
     // Solve the MHE problem for the active batch of states
     conFusor_.optimize();
@@ -382,7 +381,7 @@ void TagTracker<StateType>::publish(std::shared_ptr<confusion::State> statePtr, 
   msg.layout.dim[0].size = 1;
   msg.layout.dim[0].stride = 17;
   msg.data.resize(17);
-  msg.data[0] = state->t_ + t_epoch_;
+  msg.data[0] = state->t_;
   msg.data[1] = state->T_w_i_.trans.x();
   msg.data[2] = state->T_w_i_.trans.y();
   msg.data[3] = state->T_w_i_.trans.z();

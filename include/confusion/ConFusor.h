@@ -17,9 +17,9 @@
 #ifndef INCLUDE_CONFUSION_CONFUSOR_H_
 #define INCLUDE_CONFUSION_CONFUSOR_H_
 
-//#define OPT_DEBUG
-//#define DEBUG_PRIOR
-//#define PRINT_PRIOR_COST
+#define OPT_DEBUG
+#define DEBUG_PRIOR
+#define PRINT_PRIOR_COST
 
 #include <ceres/ceres.h>
 #include <ros/ros.h>
