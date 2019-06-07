@@ -18,7 +18,7 @@
 #define INCLUDE_CONFUSION_EXAMPLES_TAGTRACKER_H_
 
 //#define SYNC_DEBUG
-#define COST_DEBUG
+//#define COST_DEBUG
 
 #include <thread>
 #include <mutex>

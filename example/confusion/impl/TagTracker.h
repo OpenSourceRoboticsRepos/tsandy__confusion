@@ -40,6 +40,12 @@ TagTracker<StateType>::TagTracker(ros::NodeHandle &node) : node_(node),
   forwardPropagateState_ = pt.get<bool>("forwardPropagateState");
 
   //Set the initial constraint on the state
+  tagTrackerParameters_.twi_init_stddev = pt.get<double>("twi_init_stddev");
+  tagTrackerParameters_.qwi_init_stddev = pt.get<double>("qwi_init_stddev");
+  tagTrackerParameters_.vwi_init_stddev = pt.get<double>("vwi_init_stddev");
+  tagTrackerParameters_.ba_init_stddev = pt.get<double>("ba_init_stddev");
+  tagTrackerParameters_.bg_init_stddev = pt.get<double>("bg_init_stddev");
+
   std::vector<Eigen::MatrixXd> stateParamInitialWeightings(conFusor_.stateVector_.front()->parameters_.size());
   Eigen::MatrixXd param_weighting(3, 3);
   param_weighting.setIdentity();
@@ -217,9 +223,6 @@ void TagTracker<StateType>::runEstimator() {
       else
         conFusor_.marginalizeFrontStates(conFusor_.numStates() - batchSize_);
     }
-
-    for (auto& state: conFusor_.stateVector_)
-      state->print();
 
     // Solve the MHE problem for the active batch of states
     conFusor_.optimize();

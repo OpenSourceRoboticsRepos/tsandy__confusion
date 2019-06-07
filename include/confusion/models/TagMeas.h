@@ -68,7 +68,6 @@ class TagMeas : public UpdateMeasurement {
       return;
     }
     T_w_ref_ptr_ = T_w_tag;
-    T_w_ref_ptr_->print("T_w_t in cost");
   }
 
   ~TagMeas() {}
@@ -106,9 +105,6 @@ class TagMeas : public UpdateMeasurement {
           lossFunctionPtr_(new ceres::HuberLoss(tagMeasCalibration_.tagLossCoefficient_));
       lossFunctionPtr = std::move(lossFunctionPtr_);
     }
-
-T_c_i_.print("T_c_i create");
-T_w_ref_ptr_->print("T_w_ref create");
 
     return true;
   }
