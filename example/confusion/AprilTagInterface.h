@@ -53,6 +53,7 @@ class AprilTagInterface {
                     std::string configFileName,
                     FrameOffsetMap &referenceFrameOffsets,
                     FrameOffsetMap &sensorFrameOffsets,
+                    int tagMeasIndex_,
                     bool* newMeasReceivedFlag = nullptr);
 
   ~AprilTagInterface();
@@ -100,6 +101,7 @@ private:
   std::string confusionPath_;
   std::string cameraTopic_;
   std::string tagArrayTopic_;
+  int tagMeasIndex_;
 };
 
 } //namespace confusion

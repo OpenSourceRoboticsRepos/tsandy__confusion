@@ -19,16 +19,17 @@ find_package(Eigen3 REQUIRED)
 find_package(Ceres QUIET)
 find_package(OpenCV QUIET)
 
+add_message_files(FILES
+  TagMsg.msg
+  TagArray.msg
+  OdomWithState.msg)
+generate_messages(DEPENDENCIES
+  std_msgs
+  geometry_msgs)
+
 if (Ceres_FOUND)
   if (OpenCV_FOUND)
     add_definitions("-DOPENCV_FOUND=1")
-
-    add_message_files(FILES
-        TagMsg.msg
-        TagArray.msg)
-    generate_messages(DEPENDENCIES
-        std_msgs
-        geometry_msgs)
 
     catkin_package(
         INCLUDE_DIRS include example
@@ -44,7 +45,7 @@ if (Ceres_FOUND)
     message(WARNING "OpenCV not found. Will not be able to use the MHE Diagram drawing functionality or the TagTracker example.")
     catkin_package(
         INCLUDE_DIRS include example
-        LIBRARIES ConFusor BatchFusor MeasurementManager Diagram ImuPropagator Logger
+        LIBRARIES ConFusor BatchFusor MeasurementManager Diagram ImuPropagator Logger ExternalReferenceTrackingModule
         CATKIN_DEPENDS roscpp
         DEPENDS CERES
     )
@@ -68,6 +69,8 @@ if (Ceres_FOUND)
   add_library(MeasurementManager src/MeasurementManager.cpp)
   add_library(ImuPropagator src/ImuPropagator.cpp)
   add_library(Logger src/Logger.cpp)
+
+  add_library(ExternalReferenceTrackingModule src/modules/ExternalReferenceTrackingModule.cpp)
 
   catkin_add_gtest(parameterizationTest test/parameterizationTest.cpp)
   target_link_libraries(parameterizationTest ${catkin_LIBRARIES} ${CERES_LIBRARIES})

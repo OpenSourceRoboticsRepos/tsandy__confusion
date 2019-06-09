@@ -26,7 +26,7 @@ TagTracker<StateType>::TagTracker(ros::NodeHandle &node) : node_(node),
   configFile = confusionPath_ + configFile;
   boost::property_tree::read_info(configFile, pt);
 
-  aprilTagInterface_ = std::unique_ptr<AprilTagInterface>(new AprilTagInterface(node, &conFusor_, configFile, referenceFrameOffsets_, sensorFrameOffsets_, &newTagMeasReady_));
+  aprilTagInterface_ = std::unique_ptr<AprilTagInterface>(new AprilTagInterface(node, &conFusor_, configFile, referenceFrameOffsets_, sensorFrameOffsets_, TAG, &newTagMeasReady_));
 
   // Set up the logger
   std::string logFileName = confusionPath_ + "/data/tagtracker_log.txt";

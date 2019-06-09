@@ -23,10 +23,11 @@ AprilTagInterface::AprilTagInterface(ros::NodeHandle &node,
                   std::string configFileName,
                   FrameOffsetMap &referenceFrameOffsets,
                   FrameOffsetMap &sensorFrameOffsets,
+                  int tagMeasIndex,
                   bool* newMeasReceivedFlag) :
           node_(node), imageTransport_(node), tagDetector_("tag36h11", 2),
           conFusorPtr_(conFusorPtr), referenceFrameOffsets_(referenceFrameOffsets),
-          sensorFrameOffsets_(sensorFrameOffsets) {
+          sensorFrameOffsets_(sensorFrameOffsets), tagMeasIndex_(tagMeasIndex) {
   if (newMeasReceivedFlag)
     newMeasReceivedFlag_ = newMeasReceivedFlag;
 
@@ -228,7 +229,7 @@ void AprilTagInterface::processTagDetections(double t,
         "tag" + std::to_string(tagDetections[i].id);
     conFusorPtr_->addUpdateMeasurement(std::make_shared<confusion::TagMeas>(
         t, referenceFrameName, *T_c_i_ptr, corners,
-        aprilTagParameters_.tagMeasCalibration_));
+        aprilTagParameters_.tagMeasCalibration_, tagMeasIndex_));
 
     addedTagMeas = true;
   }
