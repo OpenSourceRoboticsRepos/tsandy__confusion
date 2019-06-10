@@ -225,4 +225,31 @@ void ExternalReferenceTrackingModule::publishFrameOffsetTfs() {
   }
 }
 
+bool ExternalReferenceTrackingModule::getReferenceFrameOffset(const std::string &frameName, confusion::Pose<double> &T_world_ref) const {
+  std::shared_ptr<confusion::Pose<double>> T_world_ref_ptr;
+  try {
+    T_world_ref_ptr = referenceFrameOffsets_.at(frameName);
+  }
+  catch(...) {
+    return false;
+  }
+
+  T_world_ref = *T_world_ref_ptr;
+
+  return true;
+}
+bool ExternalReferenceTrackingModule::getSensorFrameOffset(const std::string &frameName, confusion::Pose<double> &T_body_sensor) const {
+  std::shared_ptr<confusion::Pose<double>> T_body_sensor_ptr;
+  try {
+    T_body_sensor_ptr = sensorFrameOffsets_.at(frameName);
+  }
+  catch(...) {
+    return false;
+  }
+
+  T_body_sensor = *T_body_sensor_ptr;
+
+  return true;
+}
+
 }  // namespace confusion

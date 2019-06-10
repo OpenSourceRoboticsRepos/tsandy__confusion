@@ -62,6 +62,8 @@ inline confusion::Pose<double> getPoseFromMsg(const confusion::OdomWithStatePtr 
                                  msg->pose.pose.orientation.z);
 }
 
+
+
 class ExternalReferenceTrackingModule {
  public:
   ExternalReferenceTrackingModule(ros::NodeHandle &node,
@@ -90,9 +92,14 @@ class ExternalReferenceTrackingModule {
 
   confusion::ConFusor &conFusor_;
 
-  // Vector of offsets from external reference frames to the estimator world frame
+  //todo This is not thread-safe! Should be called from the same thread that is running optimizations
+  bool getReferenceFrameOffset(const std::string &frameName, confusion::Pose<double> &T_world_ref) const;
+  bool getSensorFrameOffset(const std::string &frameName, confusion::Pose<double> &T_body_sensor) const;
+
+  // Vector of offsets from external reference frames to the estimator world frame (T_world_ref)
+  //todo These should be private with thread-safe getters available instead!
   std::map<std::string, std::shared_ptr<confusion::Pose<double>>> referenceFrameOffsets_;
-  // Vector of offsets from the IMU to other sensor frames
+  // Vector of offsets from the body to other sensor frames (T_body_sensor)
   std::map<std::string, std::shared_ptr<confusion::Pose<double>>> sensorFrameOffsets_;
   std::map<std::string, std::shared_ptr<double>> sensorPoseMeasScales_;
   std::map<std::string, std::shared_ptr<confusion::PoseMeasConfig>> sensorPoseMeasConfigs_;
