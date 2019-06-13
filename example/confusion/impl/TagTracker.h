@@ -326,7 +326,7 @@ void TagTracker<StateType>::triggerBatchCalCallback(const std_msgs::Empty &msg) 
   std::cout << "Starting a batch calibration run for " << statesBatch_.size() << " states" << std::endl;
 
   //Activate the extrinsic calibrations
-  auto &T_c_i_ptr = sensorFrameOffsets_["cam"];
+  auto &T_c_i_ptr = aprilTagInterface_->sensorFrameOffsets_["cam"];
   conFusor_.staticParameters_.getParameter(T_c_i_ptr->trans.data())->unsetConstant();
   conFusor_.staticParameters_.getParameter(T_c_i_ptr->rot.coeffs().data())->unsetConstant();
 
@@ -431,13 +431,6 @@ void TagTracker<StateType>::publish(std::shared_ptr<confusion::State> statePtr, 
     statesMsg.poses.push_back(getMsg(state->T_w_i_));
   }
   pubStates_.publish(statesMsg);
-
-  //Publish tfs for all active sensor and reference frames
-  ros::Time t_tf = ros::Time::now();
-  for (auto &externalReferenceFrame: referenceFrameOffsets_) {
-    tfBroadcaster_.sendTransform(tf::StampedTransform(getTfMsg(*externalReferenceFrame.second), t_tf,
-                                                      "world", externalReferenceFrame.first));
-  }
 
   publishDerived(statePtr, stateVector);
 }

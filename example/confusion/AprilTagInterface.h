@@ -85,12 +85,9 @@ class AprilTagInterface {
   AprilTagParameters aprilTagParameters_;
 
   // These maps do the bookkeeping on the various frame offsets for the fusion problem
+  //todo These should be private with thread-safe getters for asynchronous queries during optimization. Or restrict that they can't be queried during optimization.
   FrameOffsetMap referenceFrameOffsets_; // Vector of offsets from external reference frames to the estimator world frame
   FrameOffsetMap sensorFrameOffsets_;    // Vector of offsets from the IMU to other sensor frames
-
-  //todo What to do with these!? Don't apply the offest when using this class?
-//  bool firstMeasurement_ = true;
-//  double t_epoch_;
 
   // This can be used to indicate when new tag measurements have been added to the ConFusor to tell ongoing optimizations to stop early
   bool *newMeasReceivedFlag_ = nullptr;

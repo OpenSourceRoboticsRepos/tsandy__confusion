@@ -100,18 +100,10 @@ class TagTracker {
   ConFusor conFusor_;
 
   std::unique_ptr<AprilTagInterface> aprilTagInterface_;
+  TagTrackerParameters tagTrackerParameters_;
 
   Eigen::Vector2d gravity_rot_;
 
-  std::map<std::string, std::shared_ptr<confusion::Pose<double>>>
-      referenceFrameOffsets_; // Vector of offsets from external reference frames to the estimator world frame
-  std::map<std::string, std::shared_ptr<confusion::Pose<double>>>
-      sensorFrameOffsets_;    // Vector of offsets from the IMU to other sensor frames
-
-  TagTrackerParameters tagTrackerParameters_;
-
-//  bool firstMeasurement_ = true;
-//  double t_epoch_;
   int batchSize_;
   bool newTagMeasReady_ = false;
 

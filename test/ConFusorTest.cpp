@@ -99,7 +99,12 @@ void runConFusor(std::deque<std::shared_ptr<ImuMeas>> &imuMeasVec,
 
   std::map<std::string, std::shared_ptr<confusion::Pose<double>>> referenceFrameOffsets;
 
-  ConFusor conFusor(std::make_shared<ImuState>(referenceFrameOffsets));
+  ConFusor conFusor(std::make_shared<ImuState>());
+
+  // Link the states to the reference frame maps for adding new frames on the fly
+  auto firstState = std::dynamic_pointer_cast<ImuState>(conFusor.stateVector_.front());
+  firstState->setTagReferenceFrameOffsets(&referenceFrameOffsets);
+
   conFusor.stateVector_.front()->setInitialStateWeighting(stateParamInitialWeightings);
   conFusor.setSolverOptions(numThreads, maxNumIterations);
   bool removedStateLastTime = false;
