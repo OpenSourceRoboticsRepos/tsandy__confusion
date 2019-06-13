@@ -21,13 +21,10 @@ namespace confusion {
 AprilTagInterface::AprilTagInterface(ros::NodeHandle &node,
                   ConFusor* conFusorPtr,
                   std::string configFileName,
-                  FrameOffsetMap &referenceFrameOffsets,
-                  FrameOffsetMap &sensorFrameOffsets,
                   int tagMeasIndex,
                   bool* newMeasReceivedFlag) :
           node_(node), imageTransport_(node), tagDetector_("tag36h11", 2),
-          conFusorPtr_(conFusorPtr), referenceFrameOffsets_(referenceFrameOffsets),
-          sensorFrameOffsets_(sensorFrameOffsets), tagMeasIndex_(tagMeasIndex) {
+          conFusorPtr_(conFusorPtr), tagMeasIndex_(tagMeasIndex) {
   if (newMeasReceivedFlag)
     newMeasReceivedFlag_ = newMeasReceivedFlag;
 
@@ -161,8 +158,10 @@ AprilTagInterface::AprilTagInterface(ros::NodeHandle &node,
 
 AprilTagInterface::~AprilTagInterface() {
   //Write tag poses to text file
-  std::string tagMapFilename = confusionPath_ + "/tag_tracker_map.txt";
-  writeTagPoses(tagMapFilename, referenceFrameOffsets_);
+  if (referenceFrameOffsets_.size() > 0) {
+    std::string tagMapFilename = confusionPath_ + "/tag_tracker_map.txt";
+    writeTagPoses(tagMapFilename, referenceFrameOffsets_);
+  }
 }
 
 void AprilTagInterface::camCalCallback(
@@ -304,13 +303,10 @@ void AprilTagInterface::publishTagMarkers() {
   marker.color.b = 1.0;
   int i = 0;
   for (auto &externalReferenceFrame: referenceFrameOffsets_) {
-    std::string frameName = externalReferenceFrame.first;
-    if (frameName.compare(0, 3, "tag") == 0) {
-      marker.id = i;
-      marker.pose = getMsg(*externalReferenceFrame.second);
-      markerArray.markers.push_back(marker);
-      ++i;
-    }
+    marker.id = i;
+    marker.pose = getMsg(*externalReferenceFrame.second);
+    markerArray.markers.push_back(marker);
+    ++i;
   }
   pubTagMarkers_.publish(markerArray);
 }

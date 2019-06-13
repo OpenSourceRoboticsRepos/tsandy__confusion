@@ -18,7 +18,7 @@ namespace confusion {
 
 template <typename StateType>
 TagTracker<StateType>::TagTracker(ros::NodeHandle &node) : node_(node),
-                                                conFusor_(std::make_shared<StateType>(referenceFrameOffsets_)),
+                                                conFusor_(std::make_shared<StateType>()),
                                                 statesBatch_(NUM_PROCESS_SENSORS, NUM_UPDATE_SENSORS),
                                                 imuPropagator_(5000) {
   // Load config parameters from the text file
@@ -26,7 +26,11 @@ TagTracker<StateType>::TagTracker(ros::NodeHandle &node) : node_(node),
   configFile = confusionPath_ + configFile;
   boost::property_tree::read_info(configFile, pt);
 
-  aprilTagInterface_ = std::unique_ptr<AprilTagInterface>(new AprilTagInterface(node, &conFusor_, configFile, referenceFrameOffsets_, sensorFrameOffsets_, TAG, &newTagMeasReady_));
+  aprilTagInterface_ = std::unique_ptr<AprilTagInterface>(new AprilTagInterface(node, &conFusor_, configFile, TAG, &newTagMeasReady_));
+
+  // Link the states to the reference frame maps for adding new frames on the fly
+  auto firstState = std::dynamic_pointer_cast<StateType>(conFusor_.stateVector_.front());
+  firstState->setTagReferenceFrameOffsets(aprilTagInterface_->getTagReferenceFrameOffsetsMapPointer());
 
   // Set up the logger
   std::string logFileName = confusionPath_ + "/data/tagtracker_log.txt";

@@ -51,8 +51,6 @@ class AprilTagInterface {
   AprilTagInterface(ros::NodeHandle &node,
                     ConFusor* conFusorPtr,
                     std::string configFileName,
-                    FrameOffsetMap &referenceFrameOffsets,
-                    FrameOffsetMap &sensorFrameOffsets,
                     int tagMeasIndex_,
                     bool* newMeasReceivedFlag = nullptr);
 
@@ -67,6 +65,8 @@ class AprilTagInterface {
   void imageCallback(const sensor_msgs::ImageConstPtr &msg);
 
   void publishTagMarkers();
+
+  std::map<std::string, std::shared_ptr<confusion::Pose<double>>>* getTagReferenceFrameOffsetsMapPointer() { return &referenceFrameOffsets_; }
 
   ros::NodeHandle &node_;
   image_transport::ImageTransport imageTransport_;
@@ -84,11 +84,9 @@ class AprilTagInterface {
   AprilTagDetector tagDetector_;
   AprilTagParameters aprilTagParameters_;
 
-  // These maps do the bookkeeping on the various frame offsets in the sensor
-  // fusion problem. They should be owned by the Tracker so that additional elements
-  // can be added as desired.
-  FrameOffsetMap &referenceFrameOffsets_; // Vector of offsets from external reference frames to the estimator world frame
-  FrameOffsetMap &sensorFrameOffsets_;    // Vector of offsets from the IMU to other sensor frames
+  // These maps do the bookkeeping on the various frame offsets for the fusion problem
+  FrameOffsetMap referenceFrameOffsets_; // Vector of offsets from external reference frames to the estimator world frame
+  FrameOffsetMap sensorFrameOffsets_;    // Vector of offsets from the IMU to other sensor frames
 
   //todo What to do with these!? Don't apply the offest when using this class?
 //  bool firstMeasurement_ = true;
