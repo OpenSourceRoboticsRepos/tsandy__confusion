@@ -83,6 +83,7 @@ class ExternalReferenceTrackingModule {
 
   void externalPoseMeasOdomWithStateCallback(const confusion::OdomWithStatePtr &msg);
 
+  void copyOutParametersAfterOptimization();
   void publishFrameOffsetTfs();
 
   ros::NodeHandle &node_;
@@ -92,19 +93,26 @@ class ExternalReferenceTrackingModule {
 
   confusion::ConFusor &conFusor_;
 
-  //todo This is not thread-safe! Should be called from the same thread that is running optimizations
   bool getReferenceFrameOffset(const std::string &frameName, confusion::Pose<double> &T_world_ref) const;
   bool getSensorFrameOffset(const std::string &frameName, confusion::Pose<double> &T_body_sensor) const;
+  bool getSensorScale(const std::string &frameName, double &scale) const;
 
+  std::map<std::string, std::shared_ptr<confusion::Pose<double>>>* getReferenceFrameOffsetsMapPointer() { return &referenceFrameOffsets_; }
+
+private:
   // Vector of offsets from external reference frames to the estimator world frame (T_world_ref)
-  //todo These should be private with thread-safe getters available instead!
   std::map<std::string, std::shared_ptr<confusion::Pose<double>>> referenceFrameOffsets_;
   // Vector of offsets from the body to other sensor frames (T_body_sensor)
   std::map<std::string, std::shared_ptr<confusion::Pose<double>>> sensorFrameOffsets_;
   std::map<std::string, std::shared_ptr<double>> sensorPoseMeasScales_;
   std::map<std::string, std::shared_ptr<confusion::PoseMeasConfig>> sensorPoseMeasConfigs_;
 
- private:
+  // Copy of the optimized parameters for asynchronous queries during optimization
+  mutable std::mutex parameterQueryMtx_;
+  std::map<std::string, confusion::Pose<double>> referenceFrameOffsetsCopy_;
+  std::map<std::string, confusion::Pose<double>> sensorFrameOffsetsCopy_;
+  std::map<std::string, double> sensorPoseMeasScalesCopy_;
+
   std::string confusionPath_;
   boost::property_tree::ptree pt;
 

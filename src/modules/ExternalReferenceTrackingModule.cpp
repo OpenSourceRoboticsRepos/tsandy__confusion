@@ -26,6 +26,7 @@ ExternalReferenceTrackingModule::ExternalReferenceTrackingModule(ros::NodeHandle
     : node_(node),
       conFusor_(conFusor),
       poseMeasIndex_(poseMeasIndex) {
+  std::cout << "[ExternalReferenceTrackingModule] PoseMeas index is " << poseMeasIndex_ << std::endl;
   if (newMeasReceivedFlag)
     newMeasReceivedFlag_ = newMeasReceivedFlag;
 
@@ -202,9 +203,10 @@ void ExternalReferenceTrackingModule::externalPoseMeasCallback(const MsgType &ms
 
   confusion::Pose<double> T_wa_ba_meas = confusion::getPoseFromMsg(msg);
 
-  conFusor_.addUpdateMeasurement(
-      std::make_shared<confusion::PoseMeas>(t, msg->header.frame_id, *sensorOffsetPtr, T_wa_ba_meas,
-                                            *poseMeasConfigPtr, scalePtr.get(), poseMeasIndex_));
+  auto poseMeasPtr = std::make_shared<confusion::PoseMeas>(t, msg->header.frame_id, *sensorOffsetPtr, T_wa_ba_meas,
+                                                           *poseMeasConfigPtr, poseMeasIndex_); //scalePtr.get(), poseMeasIndex_);
+  std::cout << "Created pose meas at t=" << poseMeasPtr->t() << ", type: " << poseMeasPtr->measType() << ", refFrame: " << poseMeasPtr->referenceFrameName() << std::endl;
+  conFusor_.addUpdateMeasurement(poseMeasPtr);
   *newMeasReceivedFlag_ = true;
 
 #ifdef SYNC_DEBUG
@@ -213,41 +215,64 @@ void ExternalReferenceTrackingModule::externalPoseMeasCallback(const MsgType &ms
 #endif
 }
 
+//todo Is there a nice way to have this called automatically after solving?
+void ExternalReferenceTrackingModule::copyOutParametersAfterOptimization() {
+  std::lock_guard<std::mutex> lg(parameterQueryMtx_);
+  for (auto &externalReferenceFrame : referenceFrameOffsets_)
+    referenceFrameOffsetsCopy_[externalReferenceFrame.first] = *externalReferenceFrame.second;
+  for (auto &sensorFrame : sensorFrameOffsets_)
+    sensorFrameOffsetsCopy_[sensorFrame.first] = *sensorFrame.second;
+  for (auto &scaleParam : sensorPoseMeasScales_)
+    sensorPoseMeasScalesCopy_[scaleParam.first] = *scaleParam.second;
+}
+
 void ExternalReferenceTrackingModule::publishFrameOffsetTfs() {
   ros::Time t_tf = ros::Time::now();
-  for (auto &externalReferenceFrame : referenceFrameOffsets_) {
-    tfBroadcaster_.sendTransform(tf::StampedTransform(getTfMsg(*externalReferenceFrame.second),
+  std::lock_guard<std::mutex> lg(parameterQueryMtx_);
+  for (auto &externalReferenceFrame : referenceFrameOffsetsCopy_) {
+    tfBroadcaster_.sendTransform(tf::StampedTransform(getTfMsg(externalReferenceFrame.second),
                                                       t_tf, "world", externalReferenceFrame.first));
+    externalReferenceFrame.second.print(externalReferenceFrame.first);
   }
-  for (auto &sensorFrame : sensorFrameOffsets_) {
-    tfBroadcaster_.sendTransform(tf::StampedTransform(getTfMsg(*sensorFrame.second),
+  for (auto &sensorFrame : sensorFrameOffsetsCopy_) {
+    tfBroadcaster_.sendTransform(tf::StampedTransform(getTfMsg(sensorFrame.second),
                                                       t_tf, "body", sensorFrame.first));
+    sensorFrame.second.print(sensorFrame.first);
   }
 }
 
 bool ExternalReferenceTrackingModule::getReferenceFrameOffset(const std::string &frameName, confusion::Pose<double> &T_world_ref) const {
-  std::shared_ptr<confusion::Pose<double>> T_world_ref_ptr;
+  std::lock_guard<std::mutex> lg(parameterQueryMtx_);
   try {
-    T_world_ref_ptr = referenceFrameOffsets_.at(frameName);
+    T_world_ref = referenceFrameOffsetsCopy_.at(frameName);
   }
   catch(...) {
     return false;
   }
-
-  T_world_ref = *T_world_ref_ptr;
 
   return true;
 }
+
 bool ExternalReferenceTrackingModule::getSensorFrameOffset(const std::string &frameName, confusion::Pose<double> &T_body_sensor) const {
-  std::shared_ptr<confusion::Pose<double>> T_body_sensor_ptr;
+  std::lock_guard<std::mutex> lg(parameterQueryMtx_);
   try {
-    T_body_sensor_ptr = sensorFrameOffsets_.at(frameName);
+    T_body_sensor = sensorFrameOffsetsCopy_.at(frameName);
   }
   catch(...) {
     return false;
   }
 
-  T_body_sensor = *T_body_sensor_ptr;
+  return true;
+}
+
+bool ExternalReferenceTrackingModule::getSensorScale(const std::string &frameName, double &scale) const {
+  std::lock_guard<std::mutex> lg(parameterQueryMtx_);
+  try {
+    scale = sensorPoseMeasScalesCopy_.at(frameName);
+  }
+  catch(...) {
+    return false;
+  }
 
   return true;
 }

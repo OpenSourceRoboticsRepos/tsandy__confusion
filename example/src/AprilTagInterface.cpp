@@ -122,7 +122,7 @@ AprilTagInterface::AprilTagInterface(ros::NodeHandle &node,
     Eigen::MatrixXd t_c_i_initialWeighting(3, 3);
     t_c_i_initialWeighting.setIdentity();
     t_c_i_initialWeighting /= aprilTagParameters_.t_c_i_init_stddev;
-    confusion::Parameter tciParam(T_c_i_ptr->trans.data(), 3, "T_c_i");
+    confusion::Parameter tciParam(T_c_i_ptr->trans.data(), 3, "t_c_i");
     tciParam.setInitialConstraintWeighting(t_c_i_initialWeighting);
     conFusorPtr_->addStaticParameter(tciParam);
     Eigen::MatrixXd q_c_i_initialWeighting(3, 3);

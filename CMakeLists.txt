@@ -71,6 +71,7 @@ if (Ceres_FOUND)
   add_library(Logger src/Logger.cpp)
 
   add_library(ExternalReferenceTrackingModule src/modules/ExternalReferenceTrackingModule.cpp)
+  add_dependencies(ExternalReferenceTrackingModule ${confusion_EXPORTED_TARGETS})
 
   catkin_add_gtest(parameterizationTest test/parameterizationTest.cpp)
   target_link_libraries(parameterizationTest ${catkin_LIBRARIES} ${CERES_LIBRARIES})
