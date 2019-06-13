@@ -62,8 +62,6 @@ class TagTracker {
 
   TagTracker(ros::NodeHandle &node);
 
-  ~TagTracker();
-
   void imuCallback(const sensor_msgs::Imu::ConstPtr &msg);
 
   void triggerBatchCalCallback(const std_msgs::Empty &msg);

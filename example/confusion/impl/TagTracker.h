@@ -115,9 +115,6 @@ TagTracker<StateType>::TagTracker(ros::NodeHandle &node) : node_(node),
 }
 
 template <typename StateType>
-TagTracker<StateType>::~TagTracker() { }
-
-template <typename StateType>
 void TagTracker<StateType>::imuCallback(const sensor_msgs::Imu::ConstPtr &imuMsg) {
   if (!run_)
     return;
