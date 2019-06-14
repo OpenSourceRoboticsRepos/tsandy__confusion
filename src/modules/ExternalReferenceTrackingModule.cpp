@@ -232,12 +232,12 @@ void ExternalReferenceTrackingModule::publishFrameOffsetTfs() {
   for (auto &externalReferenceFrame : referenceFrameOffsetsCopy_) {
     tfBroadcaster_.sendTransform(tf::StampedTransform(getTfMsg(externalReferenceFrame.second),
                                                       t_tf, "world", externalReferenceFrame.first));
-    externalReferenceFrame.second.print(externalReferenceFrame.first);
+    //externalReferenceFrame.second.print(externalReferenceFrame.first);
   }
   for (auto &sensorFrame : sensorFrameOffsetsCopy_) {
     tfBroadcaster_.sendTransform(tf::StampedTransform(getTfMsg(sensorFrame.second),
                                                       t_tf, "body", sensorFrame.first));
-    sensorFrame.second.print(sensorFrame.first);
+    //sensorFrame.second.print(sensorFrame.first);
   }
 }
 
