@@ -22,7 +22,7 @@
 #include "confusion/UpdateMeasurement.h"
 #include "confusion/utilities/Pose.h"
 #include "confusion/utilities/ceres_utils.h"
-#include "confusion/utilities/apriltag_utils.h"
+#include "confusion/modules/apriltag/apriltag_utils.h"
 
 namespace confusion {
 

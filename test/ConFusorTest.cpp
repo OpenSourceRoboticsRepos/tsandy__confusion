@@ -41,7 +41,7 @@
 #include "confusion/Diagram.h"
 #include "confusion/StaticParameterVector.h"
 
-#include "confusion/utilities/apriltag_utils.h"
+#include "confusion/modules/apriltag/apriltag_utils.h"
 #include "confusion/SensorEnumDefinition.h"
 #include "confusion/ImuState.h"
 #include "confusion/models/TagMeas.h"

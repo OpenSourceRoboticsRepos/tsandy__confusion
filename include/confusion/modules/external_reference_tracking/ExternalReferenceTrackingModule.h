@@ -39,7 +39,6 @@
 #include <std_msgs/Float64MultiArray.h>
 #include <tf/transform_broadcaster.h>
 #include <visualization_msgs/MarkerArray.h>
-#include "apriltag/april_tag_detector.hpp"
 
 #include <confusion/BatchFusor.h>
 #include <confusion/ConFusor.h>

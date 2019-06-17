@@ -14,11 +14,11 @@
  * limitations under the License.
  */
 
-#include "confusion/AprilTagInterface.h"
+#include "confusion/modules/apriltag/AprilTagModule.h"
 
 namespace confusion {
 
-AprilTagInterface::AprilTagInterface(ros::NodeHandle &node,
+AprilTagModule::AprilTagModule(ros::NodeHandle &node,
                   ConFusor* conFusorPtr,
                   std::string configFileName,
                   int tagMeasIndex,
@@ -149,14 +149,14 @@ AprilTagInterface::AprilTagInterface(ros::NodeHandle &node,
   //Start listening for the camera info message
   subCameraCalibration_ = node_.subscribe(
       pt.get<std::string>("camera_calibration_topic"), 10,
-      &AprilTagInterface::camCalCallback, this);
+      &AprilTagModule::camCalCallback, this);
   cameraTopic_ = pt.get<std::string>("camera_topic");
   tagArrayTopic_ = pt.get<std::string>("tag_array_topic");
 
-  std::cout << "[AprilTagInterface] Initialization complete. Waiting for the cmaera calibration." << std::endl;
+  std::cout << "[AprilTagModule] Initialization complete. Waiting for the cmaera calibration." << std::endl;
 }
 
-AprilTagInterface::~AprilTagInterface() {
+AprilTagModule::~AprilTagModule() {
   //Write tag poses to text file
   if (referenceFrameOffsets_.size() > 0) {
     std::string tagMapFilename = confusionPath_ + "/tag_tracker_map.txt";
@@ -164,7 +164,7 @@ AprilTagInterface::~AprilTagInterface() {
   }
 }
 
-void AprilTagInterface::camCalCallback(
+void AprilTagModule::camCalCallback(
     const sensor_msgs::CameraInfo::ConstPtr &msg) {
   subCameraCalibration_.shutdown();
 
@@ -185,12 +185,12 @@ void AprilTagInterface::camCalCallback(
 
   //Start listening for camera measurements
   subImage_ = imageTransport_.subscribe(cameraTopic_, 2,
-                                        &AprilTagInterface::imageCallback,
+                                        &AprilTagModule::imageCallback,
                                         this);
   subTagArray_ = node_.subscribe<confusion::TagArray>(
       tagArrayTopic_,
       2,
-      &AprilTagInterface::tagArrayCallback,
+      &AprilTagModule::tagArrayCallback,
       this,
       ros::TransportHints().tcpNoDelay());
 
@@ -198,7 +198,7 @@ void AprilTagInterface::camCalCallback(
             << std::endl;
 }
 
-void AprilTagInterface::processTagDetections(double t, std::vector<TagDetection> &tagDetections) {
+void AprilTagModule::processTagDetections(double t, std::vector<TagDetection> &tagDetections) {
   std::cout << "processTagDetections" << std::endl;
   //Get the camera/imu offset pose
   std::shared_ptr<confusion::Pose<double>> T_c_i_ptr;
@@ -251,7 +251,7 @@ void AprilTagInterface::processTagDetections(double t, std::vector<TagDetection>
   }
 }
 
-void AprilTagInterface::tagArrayCallback(const confusion::TagArray::ConstPtr &msg) {
+void AprilTagModule::tagArrayCallback(const confusion::TagArray::ConstPtr &msg) {
   std::cout << "tagArrayCallback" << std::endl;
   if (!msg->tags.empty()) {
     std::vector<TagDetection> tagDetections;
@@ -262,7 +262,7 @@ void AprilTagInterface::tagArrayCallback(const confusion::TagArray::ConstPtr &ms
   }
 }
 
-void AprilTagInterface::imageCallback(const sensor_msgs::ImageConstPtr &msg) {
+void AprilTagModule::imageCallback(const sensor_msgs::ImageConstPtr &msg) {
   std::cout << "imageCallback" << std::endl;
   //Detect tags in the image
   if (tagDetectionRunning_) {
@@ -271,16 +271,16 @@ void AprilTagInterface::imageCallback(const sensor_msgs::ImageConstPtr &msg) {
   }
 
   tagDetectionRunning_ = true;
-  std::thread tagDetectionThread(&AprilTagInterface::tagDetection, this, msg);
+  std::thread tagDetectionThread(&AprilTagModule::tagDetection, this, msg);
   tagDetectionThread.detach();
 }
 
-void AprilTagInterface::tagDetection(const sensor_msgs::ImageConstPtr &msg) {
+void AprilTagModule::tagDetection(const sensor_msgs::ImageConstPtr &msg) {
   cv_bridge::CvImagePtr cv_ptr;
   try {
     cv_ptr = cv_bridge::toCvCopy(msg, sensor_msgs::image_encodings::MONO8);
   } catch (cv_bridge::Exception &e) {
-    ROS_ERROR("AprilTagInterface::imgaeCallback -- cv_bridge exception: %s",
+    ROS_ERROR("AprilTagModule::imgaeCallback -- cv_bridge exception: %s",
               e.what());
     return;
   }
@@ -308,7 +308,7 @@ void AprilTagInterface::tagDetection(const sensor_msgs::ImageConstPtr &msg) {
   tagDetectionRunning_ = false;
 }
 
-void AprilTagInterface::publishTagMarkers() {
+void AprilTagModule::publishTagMarkers() {
   visualization_msgs::MarkerArray markerArray;
   visualization_msgs::Marker marker;
   marker.header.stamp = ros::Time::now();

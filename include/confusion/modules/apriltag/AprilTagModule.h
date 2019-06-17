@@ -32,7 +32,7 @@
 #include <sensor_msgs/Image.h>
 #include <sensor_msgs/image_encodings.h>
 #include <visualization_msgs/MarkerArray.h>
-#include "apriltag/april_tag_detector.hpp"
+#include "confusion/modules/apriltag/external/april_tag_detector.hpp"
 #include <confusion/TagArray.h>
 #include <tf/transform_broadcaster.h>
 
@@ -45,17 +45,17 @@
 
 namespace confusion {
 
-class AprilTagInterface {
+class AprilTagModule {
  public:
   typedef std::map<std::string, std::shared_ptr<confusion::Pose<double>>> FrameOffsetMap;
 
-  AprilTagInterface(ros::NodeHandle &node,
+  AprilTagModule(ros::NodeHandle &node,
                     ConFusor* conFusorPtr,
                     std::string configFileName,
                     int tagMeasIndex_,
                     bool* newMeasReceivedFlag = nullptr);
 
-  ~AprilTagInterface();
+  ~AprilTagModule();
 
   void camCalCallback(const sensor_msgs::CameraInfo::ConstPtr &msg);
 

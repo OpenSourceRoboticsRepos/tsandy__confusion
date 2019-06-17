@@ -48,7 +48,7 @@
 
 #include "confusion/models/PoseMeas.h"
 #include "confusion/TagTrackerParameters.h"
-#include "confusion/AprilTagInterface.h"
+#include "confusion/modules/apriltag/AprilTagModule.h"
 #include "confusion/utilities/ros_conversions.h"
 #include "confusion/utilities/ImuPropagator.h"
 #include "confusion/Diagram.h"
@@ -97,7 +97,7 @@ class TagTracker {
 
   ConFusor conFusor_;
 
-  std::unique_ptr<AprilTagInterface> aprilTagInterface_;
+  std::unique_ptr<AprilTagModule> aprilTagInterface_;
   TagTrackerParameters tagTrackerParameters_;
 
   Eigen::Vector2d gravity_rot_;
