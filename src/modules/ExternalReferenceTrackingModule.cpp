@@ -116,6 +116,7 @@ void ExternalReferenceTrackingModule::initializeSensorframeOffset(std::string se
   }
   T_body_sensor->print(settings_key);
   sensorFrameOffsets_[frame] = T_body_sensor;
+  std::cout << "Sensor frame offset for " << sensor_name << " at addresses " << T_body_sensor->trans.data() << " and " << T_body_sensor->rot.coeffs().data() << std::endl;
 
   // scale defaults to 1
   auto scale = std::make_shared<double>(config.get<double>("scale", 1.0));
@@ -281,18 +282,19 @@ bool ExternalReferenceTrackingModule::getSensorScale(const std::string &frameNam
 }
 
 void ExternalReferenceTrackingModule::setExtrinsicsUnconstForBatchSolve() {
-  for (auto &sensorFrame : sensorFrameOffsetsCopy_) {
-    conFusor_.staticParameters_.getParameter(sensorFrame.second.trans.data())->unsetConstant();
-    conFusor_.staticParameters_.getParameter(sensorFrame.second.rot.coeffs().data())->unsetConstant();
+  for (auto &sensorFrame : sensorFrameOffsets_) {
+    sensorFrame.second->print(sensorFrame.first);
+    conFusor_.staticParameters_.getParameter(sensorFrame.second->trans.data())->unsetConstant();
+    conFusor_.staticParameters_.getParameter(sensorFrame.second->rot.coeffs().data())->unsetConstant();
   }
 }
 void ExternalReferenceTrackingModule::resetExtrinsicsConstAfterBatchSolve() {
-  for (auto &sensorFrame : sensorFrameOffsetsCopy_) {
+  for (auto &sensorFrame : sensorFrameOffsets_) {
     std::shared_ptr<confusion::PoseMeasConfig> poseMeasConfigPtr = sensorPoseMeasConfigs_.at(sensorFrame.first);
     if (!poseMeasConfigPtr->optTranslationalExtrinsic)
-      conFusor_.staticParameters_.getParameter(sensorFrame.second.trans.data())->setConstant();
+      conFusor_.staticParameters_.getParameter(sensorFrame.second->trans.data())->setConstant();
     if (!poseMeasConfigPtr->optRotationalExtrinsic)
-      conFusor_.staticParameters_.getParameter(sensorFrame.second.rot.coeffs().data())->setConstant();
+      conFusor_.staticParameters_.getParameter(sensorFrame.second->rot.coeffs().data())->setConstant();
   }
 }
 
