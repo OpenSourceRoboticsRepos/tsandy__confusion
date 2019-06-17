@@ -18,6 +18,7 @@
 #define INCLUDE_CONFUSION_EXAMPLES_APRILTAGINTERFACE_H_
 
 #include <mutex>
+#include <thread>
 #include <Eigen/Core>
 #include <boost/property_tree/ptree.hpp>
 #include <boost/property_tree/info_parser.hpp>
@@ -63,6 +64,7 @@ class AprilTagInterface {
   void tagArrayCallback(const confusion::TagArray::ConstPtr &msg);
 
   void imageCallback(const sensor_msgs::ImageConstPtr &msg);
+  void tagDetection(const sensor_msgs::ImageConstPtr &msg);
 
   void publishTagMarkers();
 
@@ -97,6 +99,7 @@ private:
   std::string cameraTopic_;
   std::string tagArrayTopic_;
   int tagMeasIndex_;
+  bool tagDetectionRunning_ = false;
 };
 
 } //namespace confusion

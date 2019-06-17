@@ -285,8 +285,11 @@ void MeasurementManager::assignMeasurementsInternal(StateVector &stateVector,
                   //There aren't any measurements to assign. No measurements need to be moved.
                   if (prevChainIsReady) {
                     std::cout
-                        << "ERROR: Process measurements don't make sense while inserting a new state. Aborting."
+                        << "ERROR: Process measurements type " << j<< " don't make sense while inserting a new state. Aborting."
                         << std::endl;
+                    std::cout << "Prev state has process meas from " << stateVector.states_[stateVector.updateMeasStateIndex[i]-1]->processChains_[j]->measurements_.front()->t() << " to "
+                        << stateVector.states_[stateVector.updateMeasStateIndex[i]-1]->processChains_[j]->measurements_.back()->t() << ". New state at t=" << newStatePtr->t()
+                        << ". Following existing state at t=" << stateVector.states_[stateVector.updateMeasStateIndex[i]]->t() << std::endl;
                     abort();
                   }
                 }

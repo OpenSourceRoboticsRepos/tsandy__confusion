@@ -215,14 +215,23 @@ void AprilTagInterface::processTagDetections(double t,
   bool addedTagMeas = false;
   for (int i = 0; i < tagDetections.size(); ++i) {
     std::array<std::array<double, 2>, 4> corners;
-    corners[3][0] = tagDetections[i].corners[0][0];
-    corners[3][1] = tagDetections[i].corners[0][1];
-    corners[2][0] = tagDetections[i].corners[1][0];
-    corners[2][1] = tagDetections[i].corners[1][1];
-    corners[0][0] = tagDetections[i].corners[2][0];
-    corners[0][1] = tagDetections[i].corners[2][1];
-    corners[1][0] = tagDetections[i].corners[3][0];
-    corners[1][1] = tagDetections[i].corners[3][1];
+    //todo The example bag file uses the old ordering of tag corners
+//    corners[3][0] = tagDetections[i].corners[0][0];
+//    corners[3][1] = tagDetections[i].corners[0][1];
+//    corners[2][0] = tagDetections[i].corners[1][0];
+//    corners[2][1] = tagDetections[i].corners[1][1];
+//    corners[0][0] = tagDetections[i].corners[2][0];
+//    corners[0][1] = tagDetections[i].corners[2][1];
+//    corners[1][0] = tagDetections[i].corners[3][0];
+//    corners[1][1] = tagDetections[i].corners[3][1];
+    corners[0][0] = tagDetections[i].corners[0][0];
+    corners[0][1] = tagDetections[i].corners[0][1];
+    corners[1][0] = tagDetections[i].corners[1][0];
+    corners[1][1] = tagDetections[i].corners[1][1];
+    corners[2][0] = tagDetections[i].corners[2][0];
+    corners[2][1] = tagDetections[i].corners[2][1];
+    corners[3][0] = tagDetections[i].corners[3][0];
+    corners[3][1] = tagDetections[i].corners[3][1];
 
     std::string referenceFrameName =
         "tag" + std::to_string(tagDetections[i].id);
@@ -253,8 +262,19 @@ void AprilTagInterface::tagArrayCallback(
   }
 }
 
-//todo Detect tags on another thread!!!
 void AprilTagInterface::imageCallback(const sensor_msgs::ImageConstPtr &msg) {
+  //Detect tags in the image
+  if (tagDetectionRunning_) {
+    std::cout << "WARNING: New image received even though tag detection is running. Dropping the image." << std::endl;
+    return;
+  }
+
+  tagDetectionRunning_ = true;
+  std::thread tagDetectionThread(&AprilTagInterface::tagDetection, this, msg);
+  tagDetectionThread.detach();
+}
+
+void AprilTagInterface::tagDetection(const sensor_msgs::ImageConstPtr &msg) {
   cv_bridge::CvImagePtr cv_ptr;
   try {
     cv_ptr = cv_bridge::toCvCopy(msg, sensor_msgs::image_encodings::MONO8);
@@ -264,7 +284,6 @@ void AprilTagInterface::imageCallback(const sensor_msgs::ImageConstPtr &msg) {
     return;
   }
 
-  //Detect tags in the image
   std::vector<TagDetection> tagDetections;
   tagDetector_.detectTags(cv_ptr->image, tagDetections);
 
@@ -285,6 +304,7 @@ void AprilTagInterface::imageCallback(const sensor_msgs::ImageConstPtr &msg) {
     //Process the tag detections
     processTagDetections(msg->header.stamp.toSec(), tagDetections);
   }
+  tagDetectionRunning_ = false;
 }
 
 void AprilTagInterface::publishTagMarkers() {

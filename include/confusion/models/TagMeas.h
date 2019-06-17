@@ -74,6 +74,9 @@ class TagMeas : public UpdateMeasurement {
 
   //Used for state initialization
   Pose<double> getTct() {
+//    std::cout << "[getTct]: fx=" << tagMeasCalibration_.projMat_(0, 0) << ", fy=" << tagMeasCalibration_.projMat_(1, 1) << ", cx=" << tagMeasCalibration_.projMat_(0, 2) <<", cy=" << tagMeasCalibration_.projMat_(1, 2) << ", tagSize=" << tagMeasCalibration_.tagSize_ << std::endl;
+//    for (int i=0; i<4; ++i)
+//      std::cout << "Corner: " << corners_[i][0] << "," << corners_[i][1] << std::endl;
     Eigen::Matrix4d T_c_t_mat = getRelativeTransform(corners_,
                                                      tagMeasCalibration_.tagSize_,
                                                      tagMeasCalibration_.projMat_(0, 0),
