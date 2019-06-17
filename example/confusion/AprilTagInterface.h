@@ -68,6 +68,8 @@ class AprilTagInterface {
 
   void publishTagMarkers();
 
+  void setVerbose(bool verbose) { verbose_ = verbose; }
+
   std::map<std::string, std::shared_ptr<confusion::Pose<double>>>* getTagReferenceFrameOffsetsMapPointer() { return &referenceFrameOffsets_; }
 
   ros::NodeHandle &node_;
@@ -100,6 +102,7 @@ private:
   std::string tagArrayTopic_;
   int tagMeasIndex_;
   bool tagDetectionRunning_ = false;
+  bool verbose_ = false;
 };
 
 } //namespace confusion

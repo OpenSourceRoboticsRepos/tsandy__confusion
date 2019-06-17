@@ -86,6 +86,9 @@ class ExternalReferenceTrackingModule {
   void copyOutParametersAfterOptimization();
   void publishFrameOffsetTfs();
 
+  void setExtrinsicsUnconstForBatchSolve();
+  void resetExtrinsicsConstAfterBatchSolve();
+
   ros::NodeHandle &node_;
   std::vector<ros::Subscriber> subsExternalPoseMeas_;
 

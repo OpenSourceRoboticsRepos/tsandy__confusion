@@ -144,7 +144,7 @@ AprilTagInterface::AprilTagInterface(ros::NodeHandle &node,
   pubTagMarkers_ = node_.advertise<visualization_msgs::MarkerArray>(
       "/tag_markers", 10);
   tagImagePub_ = imageTransport_.advertise("/detector_image", 1);
-  pubTagArray_ = node_.advertise<confusion::TagArray>("/tags", 10);
+  pubTagArray_ = node_.advertise<confusion::TagArray>("/tags_detected", 10);
 
   //Start listening for the camera info message
   subCameraCalibration_ = node_.subscribe(
@@ -198,8 +198,8 @@ void AprilTagInterface::camCalCallback(
             << std::endl;
 }
 
-void AprilTagInterface::processTagDetections(double t,
-                                                 std::vector<TagDetection> &tagDetections) {
+void AprilTagInterface::processTagDetections(double t, std::vector<TagDetection> &tagDetections) {
+  std::cout << "processTagDetections" << std::endl;
   //Get the camera/imu offset pose
   std::shared_ptr<confusion::Pose<double>> T_c_i_ptr;
   try {
@@ -245,14 +245,14 @@ void AprilTagInterface::processTagDetections(double t,
   if (newMeasReceivedFlag_)
     *newMeasReceivedFlag_ = addedTagMeas; // To tell the estimator a new measurement is ready
 
-#ifdef SYNC_DEBUG
-  std::cout << "Added " << tagDetections.size() << " tag measurements with stamp " << t-t_epoch_ << std::endl;
+  if (verbose_) {
+    std::cout << "Added " << tagDetections.size() << " tag measurements with stamp " << t << std::endl;
 //	std::cout << "Latest IMU measurement is at " << t_imu_source-t_epoch << std::endl;
-#endif
+  }
 }
 
-void AprilTagInterface::tagArrayCallback(
-    const confusion::TagArray::ConstPtr &msg) {
+void AprilTagInterface::tagArrayCallback(const confusion::TagArray::ConstPtr &msg) {
+  std::cout << "tagArrayCallback" << std::endl;
   if (!msg->tags.empty()) {
     std::vector<TagDetection> tagDetections;
     for (int i = 0; i < (msg->tags).size(); ++i) {
@@ -263,6 +263,7 @@ void AprilTagInterface::tagArrayCallback(
 }
 
 void AprilTagInterface::imageCallback(const sensor_msgs::ImageConstPtr &msg) {
+  std::cout << "imageCallback" << std::endl;
   //Detect tags in the image
   if (tagDetectionRunning_) {
     std::cout << "WARNING: New image received even though tag detection is running. Dropping the image." << std::endl;

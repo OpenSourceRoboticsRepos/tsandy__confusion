@@ -128,10 +128,13 @@ void ExternalReferenceTrackingModule::initializeSensorframeOffset(std::string se
   pose_meas_config->sensorOffset_rot_init_stddev = config.get<double>("q_init_stddev");
   pose_meas_config->useLossFunction = config.get<bool>("use_loss_function");
   pose_meas_config->lossCoefficient = config.get<double>("loss_coefficient");
+  pose_meas_config->optTranslationalExtrinsic = config.get<bool>("optimize_t_body");
+  pose_meas_config->optRotationalExtrinsic = config.get<bool>("optimize_q_body");
+  pose_meas_config->optScale = config.get<bool>("optimize_scale", false);
   sensorPoseMeasConfigs_[frame] = pose_meas_config;
 
   // Optimisation of Translation
-  if (config.get<bool>("optimize_t_body")) {
+  if (pose_meas_config->optTranslationalExtrinsic) {
     Eigen::MatrixXd t_body_sensor_initial_weighting(3, 3);
     t_body_sensor_initial_weighting.setIdentity();
     t_body_sensor_initial_weighting /= pose_meas_config->sensorOffset_trans_init_stddev;
@@ -144,7 +147,7 @@ void ExternalReferenceTrackingModule::initializeSensorframeOffset(std::string se
   }
 
   // Optimisation of Rotation
-  if (config.get<bool>("optimize_q_body")) {
+  if (pose_meas_config->optRotationalExtrinsic) {
     Eigen::MatrixXd q_body_sensor_initial_weighting(3, 3);
     q_body_sensor_initial_weighting.setIdentity();
     q_body_sensor_initial_weighting /= pose_meas_config->sensorOffset_rot_init_stddev;
@@ -160,7 +163,7 @@ void ExternalReferenceTrackingModule::initializeSensorframeOffset(std::string se
   }
 
   // Optimisation of Scale
-  if (config.get<bool>("optimize_scale", false)) {
+  if (pose_meas_config->optScale) {
     conFusor_.addStaticParameter(
         confusion::Parameter(scale.get(), 1, "scale_" + sensor_name, false));
   } else {
@@ -275,6 +278,22 @@ bool ExternalReferenceTrackingModule::getSensorScale(const std::string &frameNam
   }
 
   return true;
+}
+
+void ExternalReferenceTrackingModule::setExtrinsicsUnconstForBatchSolve() {
+  for (auto &sensorFrame : sensorFrameOffsetsCopy_) {
+    conFusor_.staticParameters_.getParameter(sensorFrame.second.trans.data())->unsetConstant();
+    conFusor_.staticParameters_.getParameter(sensorFrame.second.rot.coeffs().data())->unsetConstant();
+  }
+}
+void ExternalReferenceTrackingModule::resetExtrinsicsConstAfterBatchSolve() {
+  for (auto &sensorFrame : sensorFrameOffsetsCopy_) {
+    std::shared_ptr<confusion::PoseMeasConfig> poseMeasConfigPtr = sensorPoseMeasConfigs_.at(sensorFrame.first);
+    if (!poseMeasConfigPtr->optTranslationalExtrinsic)
+      conFusor_.staticParameters_.getParameter(sensorFrame.second.trans.data())->setConstant();
+    if (!poseMeasConfigPtr->optRotationalExtrinsic)
+      conFusor_.staticParameters_.getParameter(sensorFrame.second.rot.coeffs().data())->setConstant();
+  }
 }
 
 }  // namespace confusion

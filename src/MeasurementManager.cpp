@@ -268,8 +268,12 @@ void MeasurementManager::assignMeasurementsInternal(StateVector &stateVector,
           //Make sure the timestamp of the new state makes sense
           if (newStatePtr->t() > stateVector.states_[stateVector.updateMeasStateIndex[i]-1]->t() &&
               newStatePtr->t() < stateVector.states_[stateVector.updateMeasStateIndex[i]]->t()) {
+            std::cout << "Creating intermediate state at t=" << newStatePtr->t() << " t_state_before=" << stateVector.states_[stateVector.updateMeasStateIndex[i]-1]->t() << ", t_state_after=" << stateVector.states_[stateVector.updateMeasStateIndex[i]]->t() << std::endl;
+
             //Split the process chains of the preceding state up to the new state and assign the rest of the process measurements to the new state
             for (size_t j=0; j<numProcessSensors_; ++j) {
+              std::cout << "Prev state has process meas type " << j << " from " << stateVector.states_[stateVector.updateMeasStateIndex[i]-1]->processChains_[j]->measurements_.front()->t() << " to "
+                        << stateVector.states_[stateVector.updateMeasStateIndex[i]-1]->processChains_[j]->measurements_.back()->t() << std::endl;
               if (!stateVector.states_[stateVector.updateMeasStateIndex[i]-1]->processChains_[j]->measurements_.empty()) {
                 bool prevChainIsReady = stateVector.states_[stateVector.updateMeasStateIndex[i]-1]->processChains_[j]->ready();
 
@@ -297,9 +301,12 @@ void MeasurementManager::assignMeasurementsInternal(StateVector &stateVector,
                   newStatePtr->processChains_[j]->measurements_.insert(newStatePtr->processChains_[j]->measurements_.begin(),
                       stateVector.states_[stateVector.updateMeasStateIndex[i]-1]->processChains_[j]->measurements_.begin()+processMeasIndex,
                       stateVector.states_[stateVector.updateMeasStateIndex[i]-1]->processChains_[j]->measurements_.end());
+                  std::cout << "New intermediate state has process meas type " << j << " from " <<
+                      newStatePtr->processChains_[j]->measurements_.front()->t() << " to " <<
+                      newStatePtr->processChains_[j]->measurements_.back()->t() << std::endl;
 
                   if (prevChainIsReady) {
-                    //The new state's process chain should also be set as ready
+                    //The new state's process chain should also be set as ready from the measurements previously assigned to the leading state
                     newStatePtr->processChains_[j]->assignTimes(newStatePtr->t(), stateVector.states_[stateVector.updateMeasStateIndex[i]]->t());
                   }
 

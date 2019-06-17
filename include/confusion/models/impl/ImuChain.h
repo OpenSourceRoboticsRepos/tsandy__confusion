@@ -59,17 +59,19 @@ bool evaluateImuChainCost(ImuChain* imuChain, double const* const* x,
 
 	if (imuChain->optGravity_) {
 		//Propagate from ti_ to t_imu_1
-		if ((imu_current+1) != imuChain->measurements_.end() && (*imu_current)->t() <= imuChain->tStart()) {
-			integrate_opt_gravity(p_i_prop, q_i_prop, v_i_prop, b_a_prop, b_g_prop,
-				*imu_current, g_w, (*(imu_current+1))->t() - imuChain->tStart(), cov_x, dx1_dx0, dx1_dgw,
-				firstMeasPtr->imuCalibration_->cov_imu_nominal_);
-			++imu_current;
-		}
-		else {
-			//This when there is no imu measurement preceeding ti_
-			integrate_opt_gravity(p_i_prop, q_i_prop, v_i_prop, b_a_prop, b_g_prop,
-				*imu_current, g_w, ((*imu_current)->t() - imuChain->tStart()), cov_x, dx1_dx0, dx1_dgw,
-				firstMeasPtr->imuCalibration_->cov_imu_nominal_);
+		if ((imu_current+1) != imuChain->measurements_.end()) {
+			if ((*imu_current)->t() <= imuChain->tStart()) {
+				integrate_opt_gravity(p_i_prop, q_i_prop, v_i_prop, b_a_prop, b_g_prop,
+					*imu_current, g_w, (*(imu_current+1))->t() - imuChain->tStart(), cov_x, dx1_dx0, dx1_dgw,
+					firstMeasPtr->imuCalibration_->cov_imu_nominal_);
+				++imu_current;
+			}
+			else {
+				//This when there is no imu measurement preceeding ti_
+				integrate_opt_gravity(p_i_prop, q_i_prop, v_i_prop, b_a_prop, b_g_prop,
+					*imu_current, g_w, ((*imu_current)->t() - imuChain->tStart()), cov_x, dx1_dx0, dx1_dgw,
+					firstMeasPtr->imuCalibration_->cov_imu_nominal_);
+			}
 		}
 
 		//Iterate through the imu measurements
@@ -89,17 +91,19 @@ bool evaluateImuChainCost(ImuChain* imuChain, double const* const* x,
 	}
 	else {
 		//Propagate from ti_ to t_imu_1
-		if ((imu_current+1) != imuChain->measurements_.end() && (*imu_current)->t() <= imuChain->tStart()) {
-			integrate(p_i_prop, q_i_prop, v_i_prop, b_a_prop, b_g_prop,
-				*imu_current, g_w, (*(imu_current+1))->t() - imuChain->tStart(), cov_x, dx1_dx0,
-				firstMeasPtr->imuCalibration_->cov_imu_nominal_);
-			++imu_current;
-		}
-		else {
-			//This when there is no imu measurement preceeding ti_
-			integrate(p_i_prop, q_i_prop, v_i_prop, b_a_prop, b_g_prop,
-				*imu_current, g_w, ((*imu_current)->t() - imuChain->tStart()), cov_x, dx1_dx0,
-				firstMeasPtr->imuCalibration_->cov_imu_nominal_);
+		if ((imu_current+1) != imuChain->measurements_.end()) {
+			if ((*imu_current)->t() <= imuChain->tStart()) {
+				integrate(p_i_prop, q_i_prop, v_i_prop, b_a_prop, b_g_prop,
+					*imu_current, g_w, (*(imu_current+1))->t() - imuChain->tStart(), cov_x, dx1_dx0,
+					firstMeasPtr->imuCalibration_->cov_imu_nominal_);
+				++imu_current;
+			}
+			else {
+				//This when there is no imu measurement preceeding ti_
+				integrate(p_i_prop, q_i_prop, v_i_prop, b_a_prop, b_g_prop,
+					*imu_current, g_w, ((*imu_current)->t() - imuChain->tStart()), cov_x, dx1_dx0,
+					firstMeasPtr->imuCalibration_->cov_imu_nominal_);
+			}
 		}
 
 		//Iterate through the imu measurements
