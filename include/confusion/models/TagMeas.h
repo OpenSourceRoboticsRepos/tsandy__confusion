@@ -144,7 +144,7 @@ bool TagCost::operator()(T const *t_w_i_, T const *q_w_i_,
                          T const *t_c_i_, T const *q_c_i_,
                          T const *t_w_t_, T const *q_w_t_, T *residual_) const {
 #ifdef COST_DEBUG
-	std::cout << "Start tag cost computation for t=" << t_ << std::endl;
+	std::cout << "Start tag cost computation for t=" << tagMeas_->t() << std::endl;
 #endif
   Eigen::Matrix<T, 3, 1> t_w_i(t_w_i_);
   Eigen::Quaternion<T> q_w_i = Eigen::Map<const Eigen::Quaternion<T>>(q_w_i_);

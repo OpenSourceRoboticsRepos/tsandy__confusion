@@ -280,30 +280,41 @@ void MeasurementManager::assignMeasurementsInternal(StateVector &stateVector,
                 //Get the process measurement at or directly before the new state timestamp
                 size_t processMeasIndex = 0;
                 while (processMeasIndex+1 < stateVector.states_[stateVector.updateMeasStateIndex[i]-1]->processChains_[j]->measurements_.size() &&
-                    stateVector.states_[stateVector.updateMeasStateIndex[i]-1]->processChains_[j]->measurements_[processMeasIndex+1]->t() < newStatePtr->t()) {
+                    stateVector.states_[stateVector.updateMeasStateIndex[i]-1]->processChains_[j]->measurements_[processMeasIndex+1]->t() <= newStatePtr->t()) {
                   ++processMeasIndex;
                 }
 
                 //Assign the appropriate process measurements to the new state
                 if (processMeasIndex+1 >= stateVector.states_[stateVector.updateMeasStateIndex[i]-1]->processChains_[j]->measurements_.size()) {
-                  //There aren't any measurements to assign. No measurements need to be moved.
-                  if (prevChainIsReady) {
-                    std::cout
-                        << "ERROR: Process measurements type " << j<< " don't make sense while inserting a new state. Aborting."
-                        << std::endl;
-                    std::cout << "Prev state has process meas from " << stateVector.states_[stateVector.updateMeasStateIndex[i]-1]->processChains_[j]->measurements_.front()->t() << " to "
-                        << stateVector.states_[stateVector.updateMeasStateIndex[i]-1]->processChains_[j]->measurements_.back()->t() << ". New state at t=" << newStatePtr->t()
-                        << ". Following existing state at t=" << stateVector.states_[stateVector.updateMeasStateIndex[i]]->t() << std::endl;
-                    abort();
+                  //There aren't any measurements to assign from the previous state
+                  if (stateVector.states_[stateVector.updateMeasStateIndex[i]]->processChains_[j]->ready() &&
+                      !stateVector.states_[stateVector.updateMeasStateIndex[i]]->processChains_[j]->measurements_.empty()) {
+                    //The new state should only copy in the first process measurement from the following state
+                    std::cout << "Copying measurement type " << j << " at t=" << stateVector.states_[stateVector.updateMeasStateIndex[i]]->processChains_[j]->measurements_.front()->t() << " to the intermediate state" << std::endl;
+                    newStatePtr->processChains_[j]->measurements_.push_back(stateVector.states_[stateVector.updateMeasStateIndex[i]]->processChains_[j]->measurements_.front());
                   }
+                  else
+                    //todo Temp for debugging
+                    std::cout << "\n\nInteresting case in MeasurementManager!\n\n" << std::endl;
+
+//                  if (prevChainIsReady) {
+//                    std::cout
+//                        << "ERROR: Process measurements type " << j<< " don't make sense while inserting a new state. Aborting."
+//                        << std::endl;
+//                    std::cout << "Prev state has process meas from " << stateVector.states_[stateVector.updateMeasStateIndex[i]-1]->processChains_[j]->measurements_.front()->t() << " to "
+//                        << stateVector.states_[stateVector.updateMeasStateIndex[i]-1]->processChains_[j]->measurements_.back()->t() << ". New state at t=" << newStatePtr->t()
+//                        << ". Following existing state at t=" << stateVector.states_[stateVector.updateMeasStateIndex[i]]->t() << std::endl;
+//                    abort();
+//                  }
                 }
                 else {
+                  // Copy the trailing chunk of process meas to the new state
                   newStatePtr->processChains_[j]->measurements_.insert(newStatePtr->processChains_[j]->measurements_.begin(),
                       stateVector.states_[stateVector.updateMeasStateIndex[i]-1]->processChains_[j]->measurements_.begin()+processMeasIndex,
                       stateVector.states_[stateVector.updateMeasStateIndex[i]-1]->processChains_[j]->measurements_.end());
-                  std::cout << "New intermediate state has process meas type " << j << " from " <<
+                  std::cout << "New intermediate state adding process meas type " << j << " from " <<
                       newStatePtr->processChains_[j]->measurements_.front()->t() << " to " <<
-                      newStatePtr->processChains_[j]->measurements_.back()->t() << std::endl;
+                      newStatePtr->processChains_[j]->measurements_.back()->t() << ". prevChainIsReady=" << prevChainIsReady << std::endl;
 
                   if (prevChainIsReady) {
                     //The new state's process chain should also be set as ready from the measurements previously assigned to the leading state
