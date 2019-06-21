@@ -32,6 +32,7 @@
 #include <sensor_msgs/Image.h>
 #include <sensor_msgs/image_encodings.h>
 #include <visualization_msgs/MarkerArray.h>
+#include "confusion/modules/apriltag/AprilTagParameters.h"
 #include "confusion/modules/apriltag/external/april_tag_detector.hpp"
 #include <confusion/TagArray.h>
 #include <tf/transform_broadcaster.h>
@@ -40,7 +41,6 @@
 
 #include "confusion/ConFusor.h"
 #include "confusion/models/TagMeas.h"
-#include "confusion/TagTrackerParameters.h"
 #include "confusion/utilities/ros_conversions.h"
 
 namespace confusion {

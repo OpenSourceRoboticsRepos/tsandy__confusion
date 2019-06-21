@@ -18,7 +18,7 @@
 #define INCLUDE_CONFUSION_EXAMPLES_APRILTAGPARAMETERSH_
 
 #include <Eigen/Core>
-#include "confusion/models/TagMeas.h"
+#include "../../models/TagMeas.h"
 
 struct AprilTagParameters {
   EIGEN_MAKE_ALIGNED_OPERATOR_NEW;
