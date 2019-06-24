@@ -263,7 +263,6 @@ void AprilTagModule::tagArrayCallback(const confusion::TagArray::ConstPtr &msg) 
 }
 
 void AprilTagModule::imageCallback(const sensor_msgs::ImageConstPtr &msg) {
-  std::cout << "imageCallback" << std::endl;
   //Detect tags in the image
   if (tagDetectionRunning_) {
     std::cout << "WARNING: New image received even though tag detection is running. Dropping the image." << std::endl;
