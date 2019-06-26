@@ -209,7 +209,10 @@ void ExternalReferenceTrackingModule::externalPoseMeasCallback(const MsgType &ms
 
   auto poseMeasPtr = std::make_shared<confusion::PoseMeas>(t, msg->header.frame_id, *sensorOffsetPtr, T_wa_ba_meas,
                                                            *poseMeasConfigPtr, poseMeasIndex_); //scalePtr.get(), poseMeasIndex_);
-  std::cout << "Created pose meas at t=" << poseMeasPtr->t() << ", type: " << poseMeasPtr->measType() << ", refFrame: " << poseMeasPtr->referenceFrameName() << std::endl;
+  std::cout << "Created pose meas at t=" << poseMeasPtr->t() <<
+        ", type: " << poseMeasPtr->measType() <<
+        ", refFrame: " << poseMeasPtr->referenceFrameName() <<
+        ", delay vs now time: " << ros::Time::now().toSec() - t << std::endl;
   conFusor_.addUpdateMeasurement(poseMeasPtr);
   *newMeasReceivedFlag_ = true;
 

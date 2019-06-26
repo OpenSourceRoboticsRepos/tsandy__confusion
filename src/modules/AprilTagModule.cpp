@@ -33,15 +33,13 @@ AprilTagModule::AprilTagModule(ros::NodeHandle &node,
   boost::property_tree::ptree pt;
   boost::property_tree::read_info(configFileName, pt);
 
-  aprilTagParameters_.tagMeasCalibration_.ftr_init_stddev_ = pt.get<double>(
-      "ftr_init_stddev");
+  aprilTagParameters_.tagMeasCalibration_.ftr_init_stddev_ = pt.get<double>("ftr_init_stddev");
   aprilTagParameters_.t_c_i_init_stddev = pt.get<double>("tci_init_stddev");
   aprilTagParameters_.q_c_i_init_stddev = pt.get<double>("qci_init_stddev");
-  aprilTagParameters_.tagMeasCalibration_.tagSize_ = pt.get<double>(
-      "tagSize");
-  aprilTagParameters_.tag_corner_stddev_ = pt.get<double>(
-      "tag_corner_stddev");
+  aprilTagParameters_.tagMeasCalibration_.tagSize_ = pt.get<double>("tagSize");
+  aprilTagParameters_.tag_corner_stddev_ = pt.get<double>("tag_corner_stddev");
   aprilTagParameters_.initialize();
+  maxImageDt_ = 1.0 / pt.get<double>("maxImageRate");
 
   //Read the tag map from the text file if desired
   if (pt.get<bool>("getTagMapFromFile")) {
@@ -199,7 +197,6 @@ void AprilTagModule::camCalCallback(
 }
 
 void AprilTagModule::processTagDetections(double t, std::vector<TagDetection> &tagDetections) {
-  std::cout << "processTagDetections" << std::endl;
   //Get the camera/imu offset pose
   std::shared_ptr<confusion::Pose<double>> T_c_i_ptr;
   try {
@@ -263,6 +260,12 @@ void AprilTagModule::tagArrayCallback(const confusion::TagArray::ConstPtr &msg) 
 }
 
 void AprilTagModule::imageCallback(const sensor_msgs::ImageConstPtr &msg) {
+  // Only process images at the desired rate
+  if (msg->header.stamp.toSec() - t_last_image_ < maxImageDt_) {
+    return;
+  }
+  t_last_image_ = msg->header.stamp.toSec();
+
   //Detect tags in the image
   if (tagDetectionRunning_) {
     std::cout << "WARNING: New image received even though tag detection is running. Dropping the image." << std::endl;
