@@ -1,5 +1,5 @@
 /*
- * Copyright 2018 Timothy Sandy
+ * Copyright 2018 ETH Zurich, Timothy Sandy
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -51,6 +51,24 @@ void VectorDistance(T2 const* x1, T1 const* x2, T1* d) {
   d[0] = T1(x1[0]) - x2[0];
   d[1] = T1(x1[1]) - x2[1];
   d[2] = T1(x1[2]) - x2[2];
+}
+
+/**
+ * Compute the difference between two 3D vectors. One Vector will be streched with scale. Raw
+ * pointers are passed to support Ceres's interface directly. If you are using Eigen types, just
+ * provide xxx.data() as the input argument.
+ * @param x1 Vector 1. If only one vector is a specialized type, this should not be the specialized
+ * one [m]
+ * @param x2 Vector 2. If only one vector is a specialized type, this should be the specialized one
+ * [m]
+ * @param scale The scaling factor. In specialized type.
+ * @param d Resulting difference [m]x3
+ */
+template <typename T1, typename T2>
+void ScaledVectorDistance(T2 const* x1, T1 const* x2, T1 const* scale, T1* d) {
+  d[0] = scale[0] * T1(x1[0]) - x2[0];
+  d[1] = scale[0] * T1(x1[1]) - x2[1];
+  d[2] = scale[0] * T1(x1[2]) - x2[2];
 }
 
 /**
