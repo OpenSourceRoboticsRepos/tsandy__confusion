@@ -10,6 +10,7 @@ find_package(catkin REQUIRED COMPONENTS
     std_msgs
     geometry_msgs
     sensor_msgs
+    maplab_msgs
     message_generation
     image_transport
     cv_bridge
@@ -29,7 +30,8 @@ if (Ceres_FOUND)
         TagArray.msg)
     generate_messages(DEPENDENCIES
         std_msgs
-        geometry_msgs)
+        geometry_msgs
+        maplab_msgs)
 
     catkin_package(
         INCLUDE_DIRS include example
