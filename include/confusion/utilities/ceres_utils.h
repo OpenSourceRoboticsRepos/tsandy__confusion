@@ -67,31 +67,79 @@ Pose<double> getDoublesPose(const Pose<ceres::Jet<double,N>> P) {
 	return Pout;
 }
 
-//Return true if successful
+// Return true if successful
 bool getCovariance(ceres::Problem& problem, const double* param1, const size_t param1_size,
-		const double* param2, size_t param2_size, std::string ss, Eigen::MatrixXd* cov_out = nullptr) {
-	ceres::Covariance::Options cov_options;
-	ceres::Covariance covariance(cov_options);
-	std::vector<std::pair<const double*, const double*> > covariance_blocks;
-	covariance_blocks.push_back(std::make_pair(param1, param2));
+                   const double* param2, size_t param2_size, std::string ss,
+                   Eigen::MatrixXd* cov_out = nullptr) {
+  ceres::Covariance::Options cov_options;
+  ceres::Covariance covariance(cov_options);
+  std::vector<std::pair<const double*, const double*>> covariance_blocks;
+  covariance_blocks.push_back(std::make_pair(param1, param2));
+  if (covariance.Compute(covariance_blocks, &problem)) {
+    double cov_array[param1_size * param2_size];
+    covariance.GetCovarianceBlock(param1, param2, cov_array);
+    Eigen::Map<Eigen::MatrixXd> cov(cov_array, param1_size, param2_size);
+    if (cov_out) *cov_out = cov;
+    return true;
+  }
+  return false;
+}
 
-	if(covariance.Compute(covariance_blocks, &problem)) {
-		double cov_array[param1_size * param2_size];
-		covariance.GetCovarianceBlockInTangentSpace(param1, param2, cov_array); //todo Okvis requires an older version of ceres which doesn't have this function. This is a quick hack for additional testing. Fix this later! Either consider the local parameterization manually or move ahead the ceres version again once I dont need okvis
-//		covariance.GetCovarianceBlock(param1, param2, cov_array);
-		Eigen::Map<Eigen::MatrixXd> cov(cov_array, param1_size, param2_size);
-//		std::cout << ss << " cov:\n" << cov << std::endl;
+// Return true if successful
+// some template magic here that enforces that the dimensions of the output matrix matches with the
+// dimensions of the input vectors
+template <int dim_1, int dim_2>
+bool getCovariance(ceres::Problem& problem, const Eigen::Matrix<double, dim_1, 1>& param_1,
+                   const Eigen::Matrix<double, dim_2, 1>& param_2, const std::string ss = "",
+                   Eigen::Matrix<double, dim_1, dim_2>* cov_out = nullptr) {
+  ceres::Covariance::Options cov_options;
+  ceres::Covariance covariance(cov_options);
+  std::vector<std::pair<const double*, const double*>> covariance_blocks;
+  covariance_blocks.push_back(std::make_pair(param_1.data(), param_2.data()));
+  if (covariance.Compute(covariance_blocks, &problem)) {
+    double cov_array[dim_1 * dim_2];
+    covariance.GetCovarianceBlock(param_1.data(), param_2.data(), cov_array);
+    Eigen::Map<Eigen::Matrix<double, dim_1, dim_2>> cov(cov_array, dim_1, dim_2);
+    if (cov_out) *cov_out = cov;
+    return true;
+  }
+  return false;
+}
 
-		if (cov_out)
-			*cov_out = cov;
+bool getCovariance(ceres::Problem& problem, const Pose<double>& p, const std::string ss = "",
+                   Eigen::Matrix<double, 7, 7>* cov_out = nullptr) {
+  ceres::Covariance::Options cov_options;
+  ceres::Covariance covariance(cov_options);
+  std::vector<std::pair<const double*, const double*>> covariance_blocks;
+  covariance_blocks.push_back(std::make_pair(p.trans.data(), p.trans.data()));
+  covariance_blocks.push_back(std::make_pair(p.trans.data(), p.rot.coeffs().data()));
+  covariance_blocks.push_back(std::make_pair(p.rot.coeffs().data(), p.trans.data()));
+  covariance_blocks.push_back(std::make_pair(p.rot.coeffs().data(), p.rot.coeffs().data()));
+  if (covariance.Compute(covariance_blocks, &problem)) {
+    if (cov_out) {
+      double cov_trans_trans[3 * 3];
+      covariance.GetCovarianceBlock(p.trans.data(), p.trans.data(), cov_trans_trans);
+      Eigen::Map<Eigen::Matrix<double, 3, 3>> cov1(cov_trans_trans, 3, 3);
+      cov_out->block<3, 3>(0, 0) = cov1;
 
-		return true;
-	}
-	else {
-		std::cout << "Unable to compute covariance " << ss << std::endl;
-	}
+      double cov_trans_rot[3 * 4];
+      covariance.GetCovarianceBlock(p.trans.data(), p.rot.coeffs().data(), cov_trans_rot);
+      Eigen::Map<Eigen::Matrix<double, 3, 4>> cov2(cov_trans_rot, 3, 4);
+      cov_out->block<3, 4>(0, 3) = cov2;
 
-	return false;
+      double cov_rot_trans[4 * 3];
+      covariance.GetCovarianceBlock(p.rot.coeffs().data(), p.trans.data(), cov_rot_trans);
+      Eigen::Map<Eigen::Matrix<double, 4, 3>> cov3(cov_rot_trans, 4, 3);
+      cov_out->block<4, 3>(3, 0) = cov3;
+
+      double cov_rot_rot[4 * 4];
+      covariance.GetCovarianceBlock(p.rot.coeffs().data(), p.rot.coeffs().data(), cov_rot_rot);
+      Eigen::Map<Eigen::Matrix<double, 4, 4>> cov4(cov_rot_rot, 4, 4);
+      cov_out->block<4, 4>(3, 3) = cov4;
+    }
+    return true;
+  }
+  return false;
 }
 
 //Build a dense eigen matrix from the ceres CRSMatrix datatype

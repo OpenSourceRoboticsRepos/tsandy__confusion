@@ -13,6 +13,7 @@ find_package(catkin REQUIRED COMPONENTS
     maplab_msgs
     message_generation
     image_transport
+    eigen_conversions
     cv_bridge
     tf)
 

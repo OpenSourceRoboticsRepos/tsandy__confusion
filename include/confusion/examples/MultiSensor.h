@@ -32,9 +32,11 @@
 #include <confusion/OdomWithState.h>
 #include <confusion/TagArray.h>
 #include <cv_bridge/cv_bridge.h>
+#include <eigen_conversions/eigen_msg.h>
 #include <geometry_msgs/PoseArray.h>
 #include <geometry_msgs/PoseStamped.h>
 #include <image_transport/image_transport.h>
+#include <maplab_msgs/OdometryWithImuBiases.h>
 #include <sensor_msgs/Image.h>
 #include <sensor_msgs/Imu.h>
 #include <sensor_msgs/image_encodings.h>
@@ -55,6 +57,7 @@
 #include "confusion/models/TagMeas.h"
 #include "confusion/utilities/ImuPropagator.h"
 #include "confusion/utilities/ros_conversions.h"
+#include "confusion/utilities/rotation_utils.h"
 
 namespace confusion {
 
@@ -105,6 +108,7 @@ class MultiSensor {
   ros::Publisher pubStates_;
   ros::Publisher pubPose_;
   ros::Publisher pubRtPose_;
+  ros::Publisher pubMaplabOdomAndImu_;
   ros::Publisher pubLidarPose_;
   ros::Publisher pubRawImuPose_;
   tf::TransformBroadcaster tfBroadcaster_;

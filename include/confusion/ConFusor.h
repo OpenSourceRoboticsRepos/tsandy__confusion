@@ -122,7 +122,42 @@ public:
 		const double* param2, size_t param2_size, std::string ss,
 		Eigen::MatrixXd* cov_out = nullptr);
 
-	int numStates() { return stateVector_.size(); }
+  /**
+   * @brief Get the covariance between two estimated parameters after solving
+   * @param param_1
+   * @param param_2
+   * @param ss
+   * @param cov_out
+   * @return True if the covariance was successfully computed
+   */
+  // Return true if successful
+  // some template magic here that enforces that the dimensions of the output matrix matches
+  // with the
+  // dimensions of the input vectors
+  template <int dim_1, int dim_2>
+  bool checkCovariance(const Eigen::Matrix<double, dim_1, 1>& param_1,
+                       const Eigen::Matrix<double, dim_2, 1>& param_2, const std::string ss,
+                       Eigen::Matrix<double, dim_1, dim_2>* cov_out) {
+    if (problem_)
+      return getCovariance(*problem_, param_1, param_2, ss, cov_out);
+    else
+      std::cout << "ERROR: User must call optimize() before checkCovariance!" << std::endl;
+    return false;
+  };
+
+  /**
+   * @brief Get the covariance matrix of a pose. Covariance is a 7x7 matrix with first
+   * translational
+   * components and then quaternion components.
+   * @param p
+   * @param ss
+   * @param cov_out
+   * @return True if the covariance was successfully computed
+   */
+  bool checkCovariance(const Pose<double>& p, const std::string ss = "",
+                        Eigen::Matrix<double, 7, 7>* cov_out = nullptr);
+
+  int numStates() { return stateVector_.size(); };
 
 	/**
 	 * @brief Add a static parameter to the current MHE problem. The static parameter
