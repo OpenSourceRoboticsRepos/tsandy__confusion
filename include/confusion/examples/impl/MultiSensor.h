@@ -117,6 +117,8 @@ MultiSensor<StateType>::MultiSensor(ros::NodeHandle &node)
 
   // TODO (Hermann) Do we need this callback with external measurements?
   // TODO (Hermann) Why does this take a bool previous newTagMeasReady_?
+  // TODO (Tim) If I understand correctly, this halts the solver once new measurements come in.
+  //            What exactly is the problem?
    auto callbackPtr = std::make_shared<confusion::SolverOverrunCallback>(newUpdateMeasReady_);
    conFusor_.setIterationCallback(callbackPtr);
 
