@@ -119,8 +119,8 @@ MultiSensor<StateType>::MultiSensor(ros::NodeHandle &node)
   // TODO (Hermann) Why does this take a bool previous newTagMeasReady_?
   // TODO (Tim) If I understand correctly, this halts the solver once new measurements come in.
   //            What exactly is the problem?
-   auto callbackPtr = std::make_shared<confusion::SolverOverrunCallback>(newUpdateMeasReady_);
-   conFusor_.setIterationCallback(callbackPtr);
+  auto callbackPtr = std::make_shared<confusion::SolverOverrunCallback>(newUpdateMeasReady_);
+  conFusor_.setIterationCallback(callbackPtr);
 
   // Set up publishers and subscribers
   pubStates_ = node_.advertise<geometry_msgs::PoseArray>("/states", 10);
@@ -128,9 +128,11 @@ MultiSensor<StateType>::MultiSensor(ros::NodeHandle &node)
   pubRtState_ = node_.advertise<std_msgs::Float64MultiArray>("/rt_est_out", 10);
   pubPose_ = node_.advertise<geometry_msgs::PoseStamped>("/T_w_ie", 10);
   pubRtPose_ = node_.advertise<geometry_msgs::PoseStamped>("/T_w_ie_rt", 10);
+  pubMaplabOdomAndImu_ =
+      node_.advertise<maplab_msgs::OdometryWithImuBiases>("/maplab_odometry_input", 10)
 
-  // TODO Temp for debugging
-  pubLidarPose_ = node_.advertise<geometry_msgs::PoseStamped>("/lidarPoseRaw", 10);
+      // TODO Temp for debugging
+      pubLidarPose_ = node_.advertise<geometry_msgs::PoseStamped>("/lidarPoseRaw", 10);
   pubRawImuPose_ = node_.advertise<geometry_msgs::PoseStamped>("/imuPoseRaw", 10);
 
   subTriggerBatch_ =
@@ -171,8 +173,7 @@ void MultiSensor<StateType>::initializeSensorframeOffset(std::string sensor_name
     T_imu_sensor->rot.y() = config.get<double>(settings_key + ".qy");
     T_imu_sensor->rot.z() = config.get<double>(settings_key + ".qz");
     T_imu_sensor->rot.normalize();
-  }
-  else {
+  } else {
     std::string settings_key_inv = "T_" + frame + "_imu";
     boost::optional<double> tx_sensor_imu = config.get_optional<double>(settings_key_inv + ".px");
     if (tx_sensor_imu) {
@@ -188,10 +189,9 @@ void MultiSensor<StateType>::initializeSensorframeOffset(std::string sensor_name
       T_sensor_imu.rot.normalize();
 
       *T_imu_sensor = T_sensor_imu.inverse();
-    }
-    else {
-      std::cout << "ERROR: Neither " << settings_key << " nor " << settings_key_inv <<
-          " are specified in the config file for sensor " << frame << std::endl;
+    } else {
+      std::cout << "ERROR: Neither " << settings_key << " nor " << settings_key_inv
+                << " are specified in the config file for sensor " << frame << std::endl;
       abort();
     }
   }
@@ -326,7 +326,6 @@ void MultiSensor<StateType>::imuCallback(const sensor_msgs::Imu::ConstPtr &imuMs
   }
 
   std::string lidar_frame = pt.get_child("external_pose_meas.lidar").get<std::string>("frame");
-
 
   tfBroadcaster_.sendTransform(
       tf::StampedTransform(getTfMsg(T_imu_lidar), ros::Time::now(), "imu", lidar_frame));
@@ -644,6 +643,8 @@ template <typename StateType>
 void MultiSensor<StateType>::publish(std::shared_ptr<confusion::State> statePtr,
                                      const confusion::StateVector *stateVector) {
   // Publish the most recent state for use in SL
+  // state is assumed to be an IMUState, otherwise this whole function does not
+  // work
   auto state = std::dynamic_pointer_cast<StateType>(statePtr);
 
   if (forwardPropagateState_) {
@@ -676,17 +677,39 @@ void MultiSensor<StateType>::publish(std::shared_ptr<confusion::State> statePtr,
   msg.data[16] = state->gyroBias_.z();
   pubState_.publish(msg);
 
+  // publish Odometry, Covariance and IMU Biases in Maplab Format
+  maplab_msgs::OdometryWithImuBiases ml_msg;
+  ml_msg.header.stamp = ros::Time(state->t());
+  ml_msg.header.frame_id = "world";
+  ml_msg.child_frame_id = "imu";
+  ml_msg.pose.pose = getMsg(state->T_w_i_);
+
+  // get the covariance
+  Eigen::MatrixXd cov;
+  conFusor_.checkCovariance(param->data_, param->size(), param->data_, param->size(), paramName,
+                            &cov);
+  ml_msg.pose.covariance = ;
+  // twist
+  ml_msg.twist.linear = vectorEigenToMsg(state->linVel_);
+  // TODO (Tim) is this the correct way to get angular velocity?
+  ml_msg.twist.angular = vectorEigenToMsg(state->getAngularVelocity());
+  Eigen::MatrixXd cov;
+  // TODO (Tim) How do we get the covariance for the angular velocity?
+  conFusor_.checkCovariance(param->data_, param->size(), param->data_, param->size(), paramName,
+                            &cov);
+
+  // imu biases
+  ml_msg.accel_bias = vectorEigenToMsg(state->accelBias_);
+  ml_msg.gyro_bias = vectorEigenToMsg(state->gyroBias_);
+  // set the state, for the start just zero.
+  ml_msg.odometry_state = 0;
+  pubMaplabOdomAndImu_.publish(ml_msg);
+
   // Publish the latest T_w_i
   geometry_msgs::PoseStamped pose_msg;
   pose_msg.header.stamp = ros::Time(state->t_);
   pose_msg.header.frame_id = "world";
-  pose_msg.pose.position.x = state->T_w_i_.trans.x();
-  pose_msg.pose.position.y = state->T_w_i_.trans.y();
-  pose_msg.pose.position.z = state->T_w_i_.trans.z();
-  pose_msg.pose.orientation.w = state->T_w_i_.rot.w();
-  pose_msg.pose.orientation.x = state->T_w_i_.rot.x();
-  pose_msg.pose.orientation.y = state->T_w_i_.rot.y();
-  pose_msg.pose.orientation.z = state->T_w_i_.rot.z();
+  pose_msg.pose = getMsg(state->T_w_i_);
   pubPose_.publish(pose_msg);
 
   // Publish an arrow for each state in the batch

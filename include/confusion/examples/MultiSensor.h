@@ -32,6 +32,7 @@
 #include <confusion/OdomWithState.h>
 #include <confusion/TagArray.h>
 #include <cv_bridge/cv_bridge.h>
+#include <eigen_conversions/eigen_msg.h>
 #include <geometry_msgs/PoseArray.h>
 #include <geometry_msgs/PoseStamped.h>
 #include <image_transport/image_transport.h>
@@ -105,6 +106,7 @@ class MultiSensor {
   ros::Publisher pubStates_;
   ros::Publisher pubPose_;
   ros::Publisher pubRtPose_;
+  ros::Publisher pubMaplabOdomAndImu_;
   ros::Publisher pubLidarPose_;
   ros::Publisher pubRawImuPose_;
   tf::TransformBroadcaster tfBroadcaster_;
