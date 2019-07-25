@@ -699,23 +699,27 @@ void MultiSensor<StateType>::publish(std::shared_ptr<confusion::State> statePtr,
   tf::vectorEigenToMsg(state->linVel_, ml_msg.twist.twist.linear);
   // TODO (Tim) is this the correct way to get angular velocity?
   // TODO (Tim) How do we get the covariance for the angular velocity?
-  auto angVel = state->getAngularVelocity();
-  tf::vectorEigenToMsg(angVel, ml_msg.twist.twist.angular);
+  // apparently this is necessary sucht that angular velocities are computed
+  auto trash = state->getAngularVelocity();
+  tf::vectorEigenToMsg(state->angVel_, ml_msg.twist.twist.angular);
   Eigen::Matrix<double, 6, 6> twist_cov;
+  twist_cov.setZero();
   // coveriance linear <-> linear is the upper left 3x3 block of the full matrix
   Eigen::Matrix<double, 3, 3> cov_lin_lin;  // upper left 3x3 block
   covariance_success =
       covariance_success && conFusor_.checkCovariance(state->linVel_, state->linVel_, "", &cov_lin_lin);
   twist_cov.block<3, 3>(0, 0) = cov_lin_lin;
-  Eigen::Matrix<double, 3, 3> cov_lin_ang;  // upper right 3x3 block
+  // angVel is apparently not part of the optimization problem and never estimated
+  // we therefore cannot compute the covariance yet
+  /*Eigen::Matrix<double, 3, 3> cov_lin_ang;  // upper right 3x3 block
   covariance_success =
-      covariance_success && conFusor_.checkCovariance(state->linVel_, angVel, "", &cov_lin_ang);
+      covariance_success && conFusor_.checkCovariance(&(state->linVel_), &(state->angVel_), "", &cov_lin_ang);
   Eigen::Matrix<double, 3, 3> cov_ang_lin;  // lower left 3x3 block
   covariance_success =
-      covariance_success && conFusor_.checkCovariance(angVel, state->linVel_, "", &cov_ang_lin);
+      covariance_success && conFusor_.checkCovariance(&(state->angVel_), &(state->linVel_), "", &cov_ang_lin);
   Eigen::Matrix<double, 3, 3> cov_ang_ang;  // lower right 3x3 block
   covariance_success =
-      covariance_success && conFusor_.checkCovariance(angVel, angVel, "", &cov_ang_ang);
+      covariance_success && conFusor_.checkCovariance(&(state->angVel_), &(state->angVel_), "", &cov_ang_ang);*/
   // linearize in row-major format, while Eigen stores in column-major
   twist_cov.transposeInPlace();
   Eigen::Map<Eigen::Matrix<double, 6, 6>> twist_cov_msg(ml_msg.twist.covariance.data(), 6, 6);
