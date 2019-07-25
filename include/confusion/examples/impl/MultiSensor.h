@@ -131,8 +131,8 @@ MultiSensor<StateType>::MultiSensor(ros::NodeHandle &node)
   pubMaplabOdomAndImu_ =
       node_.advertise<maplab_msgs::OdometryWithImuBiases>("/maplab_odometry_input", 10);
 
-  // TODO Temp for debugging
-  pubLidarPose_ = node_.advertise<geometry_msgs::PoseStamped>("/lidarPoseRaw", 10);
+      // TODO Temp for debugging
+      pubLidarPose_ = node_.advertise<geometry_msgs::PoseStamped>("/lidarPoseRaw", 10);
   pubRawImuPose_ = node_.advertise<geometry_msgs::PoseStamped>("/imuPoseRaw", 10);
 
   subTriggerBatch_ =
