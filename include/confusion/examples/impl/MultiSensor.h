@@ -14,36 +14,40 @@
  * limitations under the License.
  */
 
-//#include "confusion/examples/MultiSensor.h"
 
 namespace confusion {
 
 template <typename StateType>
-MultiSensor<StateType>::MultiSensor(ros::NodeHandle &node)
-    : node_(node),
+MultiSensor<StateType>::MultiSensor(ros::NodeHandle &nh, ros::NodeHandle &nh_private)
+    : nh_(nh),
+      nh_private_(nh_private),
       conFusor_(std::make_shared<StateType>(referenceFrameOffsets_)),
       statesBatch_(NUM_PROCESS_SENSORS, NUM_UPDATE_SENSORS),
       imuPropagator_(5000) {
-  confusionPath_ = ros::package::getPath("confusion");
-  configFile = confusionPath_ + configFile;
-  std::string logFileName = confusionPath_ + "/data/tagtracker_log.txt";
+  std::string confusion_path = ros::package::getPath("confusion");
+  std::string logFileName = confusion_path + "/data/tagtracker_log.txt";
   logger_ = std::unique_ptr<confusion::Logger>(
       new confusion::Logger(logFileName, *conFusor_.stateVector_.front()));
 
-  boost::property_tree::read_info(configFile, pt);
+  if (!nh_private_.hasParam("config_file_path"))
+    std::cerr << "ERROR 'config_file_path' not set as parameter." << std::endl;
+  std::string config_file_path = nh_private_.param<std::string>("config_file_path", "");
+  if (config_file_path[0] != '/')  // relative path
+    config_file_path = confusion_path + "/" + config_file_path;
+  boost::property_tree::read_info(config_file_path, pt_);
 
-  logData_ = pt.get<bool>("logData");
+  logData_ = pt_.get<bool>("logData");
 
-  conFusor_.setSolverOptions(pt.get<int>("numThreads"), pt.get<int>("maxNumIterations"));
-  batchSize_ = pt.get<int>("batchSize");
-  runBatch_ = pt.get<bool>("runBatch");
-  forwardPropagateState_ = pt.get<bool>("forwardPropagateState");
+  conFusor_.setSolverOptions(pt_.get<int>("numThreads"), pt_.get<int>("maxNumIterations"));
+  batchSize_ = pt_.get<int>("batchSize");
+  runBatch_ = pt_.get<bool>("runBatch");
+  forwardPropagateState_ = pt_.get<bool>("forwardPropagateState");
 
-  multiSensorParameters_.twi_init_stddev = pt.get<double>("twi_init_stddev");
-  multiSensorParameters_.qwi_init_stddev = pt.get<double>("qwi_init_stddev");
-  multiSensorParameters_.vwi_init_stddev = pt.get<double>("vwi_init_stddev");
-  multiSensorParameters_.ba_init_stddev = pt.get<double>("ba_init_stddev");
-  multiSensorParameters_.bg_init_stddev = pt.get<double>("bg_init_stddev");
+  multiSensorParameters_.twi_init_stddev = pt_.get<double>("twi_init_stddev");
+  multiSensorParameters_.qwi_init_stddev = pt_.get<double>("qwi_init_stddev");
+  multiSensorParameters_.vwi_init_stddev = pt_.get<double>("vwi_init_stddev");
+  multiSensorParameters_.ba_init_stddev = pt_.get<double>("ba_init_stddev");
+  multiSensorParameters_.bg_init_stddev = pt_.get<double>("bg_init_stddev");
 
   // Set the initial constraint on the state
   std::vector<Eigen::MatrixXd> stateParamInitialWeightings(
@@ -71,11 +75,11 @@ MultiSensor<StateType>::MultiSensor(ros::NodeHandle &node)
 
   conFusor_.stateVector_.front()->setInitialStateWeighting(stateParamInitialWeightings);
 
-  multiSensorParameters_.imuCalibration_.gravityMagnitude_ = pt.get<double>("gravityMagnitude");
-  multiSensorParameters_.wi_stddev_ = pt.get<double>("wi_stddev");
-  multiSensorParameters_.ai_stddev_ = pt.get<double>("ai_stddev");
-  multiSensorParameters_.bg_stddev_ = pt.get<double>("bg_stddev");
-  multiSensorParameters_.ba_stddev_ = pt.get<double>("ba_stddev");
+  multiSensorParameters_.imuCalibration_.gravityMagnitude_ = pt_.get<double>("gravityMagnitude");
+  multiSensorParameters_.wi_stddev_ = pt_.get<double>("wi_stddev");
+  multiSensorParameters_.ai_stddev_ = pt_.get<double>("ai_stddev");
+  multiSensorParameters_.bg_stddev_ = pt_.get<double>("bg_stddev");
+  multiSensorParameters_.ba_stddev_ = pt_.get<double>("ba_stddev");
   multiSensorParameters_.initialize();
 
   gravity_rot_.setZero();
@@ -89,7 +93,7 @@ MultiSensor<StateType>::MultiSensor(ros::NodeHandle &node)
 #endif
 
   // Initialize external posemeas sources and subscribers.
-  for (auto &child : pt.get_child("external_pose_meas")) {
+  for (auto &child : pt_.get_child("external_pose_meas")) {
     std::string sensor_name = child.first.data();
     initializeSensorframeOffset(sensor_name);
 
@@ -97,17 +101,17 @@ MultiSensor<StateType>::MultiSensor(ros::NodeHandle &node)
     std::string msg_type = child.second.get<std::string>("msg_type");
     if (msg_type == "geometry_msgs::TransformStamped") {
       subsExternalPoseMeas_.push_back(
-          node_.subscribe(child.second.get<std::string>("ros_topic"), 10,
+          nh_.subscribe(child.second.get<std::string>("ros_topic"), 10,
                           &MultiSensor<StateType>::externalPoseMeasTFStampedCallback, this,
                           ros::TransportHints().tcpNoDelay()));
     } else if (msg_type == "nav_msgs::Odometry") {
       subsExternalPoseMeas_.push_back(
-          node_.subscribe(child.second.get<std::string>("ros_topic"), 10,
+          nh_.subscribe(child.second.get<std::string>("ros_topic"), 10,
                           &MultiSensor<StateType>::externalPoseMeasOdomCallback, this,
                           ros::TransportHints().tcpNoDelay()));
     } else if (msg_type == "OdomWithState") {
       subsExternalPoseMeas_.push_back(
-          node_.subscribe(child.second.get<std::string>("ros_topic"), 10,
+          nh_.subscribe(child.second.get<std::string>("ros_topic"), 10,
                           &MultiSensor<StateType>::externalPoseMeasOdomWithStateCallback, this,
                           ros::TransportHints().tcpNoDelay()));
     } else {
@@ -119,26 +123,26 @@ MultiSensor<StateType>::MultiSensor(ros::NodeHandle &node)
   // TODO (Hermann) Why does this take a bool previous newTagMeasReady_?
   // TODO (Tim) If I understand correctly, this halts the solver once new measurements come in.
   //            What exactly is the problem?
-   auto callbackPtr = std::make_shared<confusion::SolverOverrunCallback>(newUpdateMeasReady_);
-   conFusor_.setIterationCallback(callbackPtr);
+  auto callbackPtr = std::make_shared<confusion::SolverOverrunCallback>(newUpdateMeasReady_);
+  conFusor_.setIterationCallback(callbackPtr);
 
   // Set up publishers and subscribers
-  pubStates_ = node_.advertise<geometry_msgs::PoseArray>("/states", 10);
-  pubState_ = node_.advertise<std_msgs::Float64MultiArray>("/pose_est_out", 10);
-  pubRtState_ = node_.advertise<std_msgs::Float64MultiArray>("/rt_est_out", 10);
-  pubPose_ = node_.advertise<geometry_msgs::PoseStamped>("/T_w_ie", 10);
-  pubRtPose_ = node_.advertise<geometry_msgs::PoseStamped>("/T_w_ie_rt", 10);
+  pubStates_ = nh_private_.advertise<geometry_msgs::PoseArray>("states", 10);
+  pubState_ = nh_private_.advertise<std_msgs::Float64MultiArray>("pose_est_out", 10);
+  pubRtState_ = nh_private_.advertise<std_msgs::Float64MultiArray>("rt_est_out", 10);
+  pubPose_ = nh_private_.advertise<geometry_msgs::PoseStamped>("T_w_ie", 10);
+  pubRtPose_ = nh_private_.advertise<geometry_msgs::PoseStamped>("T_w_ie_rt", 10);
 
   // TODO Temp for debugging
-  pubLidarPose_ = node_.advertise<geometry_msgs::PoseStamped>("/lidarPoseRaw", 10);
-  pubRawImuPose_ = node_.advertise<geometry_msgs::PoseStamped>("/imuPoseRaw", 10);
+  pubLidarPose_ = nh_private_.advertise<geometry_msgs::PoseStamped>("lidarPoseRaw", 10);
+  pubRawImuPose_ = nh_private_.advertise<geometry_msgs::PoseStamped>("imuPoseRaw", 10);
 
   subTriggerBatch_ =
-      node_.subscribe("/trigger_batch", 1, &MultiSensor<StateType>::triggerBatchCalCallback, this);
+      nh_.subscribe("/trigger_batch", 1, &MultiSensor<StateType>::triggerBatchCalCallback, this);
 
   // Start listening for measurements
   subImu_ =
-      node_.subscribe(pt.get<std::string>("imu_topic"), 1000, &MultiSensor<StateType>::imuCallback,
+      nh_.subscribe(pt_.get<std::string>("imu_topic"), 1000, &MultiSensor<StateType>::imuCallback,
                       this, ros::TransportHints().tcpNoDelay());
 
   // Start the estimator
@@ -154,7 +158,7 @@ MultiSensor<StateType>::~MultiSensor() {}
 template <typename StateType>
 void MultiSensor<StateType>::initializeSensorframeOffset(std::string sensor_name) {
   // get the configuration subtree of this sensorframe
-  boost::property_tree::ptree config = pt.get_child("external_pose_meas." + sensor_name);
+  boost::property_tree::ptree config = pt_.get_child("external_pose_meas." + sensor_name);
   std::string frame = config.get<std::string>("frame");
 
   // create pose for initial offset. The user can specify T_imu_sensor or T_sensor_imu
@@ -171,8 +175,7 @@ void MultiSensor<StateType>::initializeSensorframeOffset(std::string sensor_name
     T_imu_sensor->rot.y() = config.get<double>(settings_key + ".qy");
     T_imu_sensor->rot.z() = config.get<double>(settings_key + ".qz");
     T_imu_sensor->rot.normalize();
-  }
-  else {
+  } else {
     std::string settings_key_inv = "T_" + frame + "_imu";
     boost::optional<double> tx_sensor_imu = config.get_optional<double>(settings_key_inv + ".px");
     if (tx_sensor_imu) {
@@ -188,10 +191,9 @@ void MultiSensor<StateType>::initializeSensorframeOffset(std::string sensor_name
       T_sensor_imu.rot.normalize();
 
       *T_imu_sensor = T_sensor_imu.inverse();
-    }
-    else {
-      std::cout << "ERROR: Neither " << settings_key << " nor " << settings_key_inv <<
-          " are specified in the config file for sensor " << frame << std::endl;
+    } else {
+      std::cout << "ERROR: Neither " << settings_key << " nor " << settings_key_inv
+                << " are specified in the config file for sensor " << frame << std::endl;
       abort();
     }
   }
@@ -325,8 +327,7 @@ void MultiSensor<StateType>::imuCallback(const sensor_msgs::Imu::ConstPtr &imuMs
     T_imu_lidar = _T_imu_lidar_;
   }
 
-  std::string lidar_frame = pt.get_child("external_pose_meas.lidar").get<std::string>("frame");
-
+  std::string lidar_frame = pt_.get_child("external_pose_meas.lidar").get<std::string>("frame");
 
   tfBroadcaster_.sendTransform(
       tf::StampedTransform(getTfMsg(T_imu_lidar), ros::Time::now(), "imu", lidar_frame));
@@ -628,7 +629,7 @@ void MultiSensor<StateType>::triggerBatchCalCallback(const std_msgs::Bool &msg) 
   // gravity_rot_);
 
   // Reset the status of the extrinsic calibration parameters
-  if (!pt.get<bool>("optimizeTci")) {
+  if (!pt_.get<bool>("optimizeTci")) {
     conFusor_.staticParameters_.getParameter(T_c_i_ptr->trans.data())->setConstant();
     conFusor_.staticParameters_.getParameter(T_c_i_ptr->rot.coeffs().data())->setConstant();
   }
@@ -701,7 +702,7 @@ void MultiSensor<StateType>::publish(std::shared_ptr<confusion::State> statePtr,
   // Publish tfs for all active sensor and reference frames
   // todo Only supports one sensor offset for now
   ros::Time t_tf = ros::Time::now();
-  std::string lidar_frame = pt.get_child("external_pose_meas.lidar").get<std::string>("frame");
+  std::string lidar_frame = pt_.get_child("external_pose_meas.lidar").get<std::string>("frame");
   auto &T_imu_lidar_ptr = sensorFrameOffsets_[lidar_frame];
   tfBroadcaster_.sendTransform(
       tf::StampedTransform(getTfMsg(*T_imu_lidar_ptr), t_tf, "imu", lidar_frame));

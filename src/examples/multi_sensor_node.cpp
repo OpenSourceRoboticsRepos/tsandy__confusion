@@ -13,8 +13,9 @@ int main(int argc, char** argv) {
 
   ros::init(argc, argv, "MultiSensor");
   ros::NodeHandle nh;
+  ros::NodeHandle nh_private("~");
 
-  confusion::MultiSensor<ImuState> multiSensor(nh);
+  confusion::MultiSensor<ImuState> multiSensor(nh, nh_private);
 
   ros::spin();
 

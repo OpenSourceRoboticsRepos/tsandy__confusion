@@ -63,7 +63,7 @@ class MultiSensor {
  public:
   EIGEN_MAKE_ALIGNED_OPERATOR_NEW;
 
-  MultiSensor(ros::NodeHandle &node);
+  MultiSensor(ros::NodeHandle &nh, ros::NodeHandle &nh_private);
 
   ~MultiSensor();
 
@@ -94,20 +94,6 @@ class MultiSensor {
 
   void startTracking(const std_msgs::Bool &msg);
   void startTracking();
-
-  ros::NodeHandle &node_;
-  ros::Subscriber subImu_;
-  ros::Subscriber subTriggerBatch_;
-  std::vector<ros::Subscriber> subsExternalPoseMeas_;
-
-  ros::Publisher pubState_;
-  ros::Publisher pubRtState_;
-  ros::Publisher pubStates_;
-  ros::Publisher pubPose_;
-  ros::Publisher pubRtPose_;
-  ros::Publisher pubLidarPose_;
-  ros::Publisher pubRawImuPose_;
-  tf::TransformBroadcaster tfBroadcaster_;
 
   std::thread estimatorThread_;
 
@@ -140,9 +126,22 @@ class MultiSensor {
   bool tracking_ = false;
 
  private:
-  std::string confusionPath_;
+  ros::NodeHandle nh_, nh_private_;
   std::unique_ptr<confusion::Logger> logger_;
-  boost::property_tree::ptree pt;
+  boost::property_tree::ptree pt_;
+
+  ros::Subscriber subImu_;
+  ros::Subscriber subTriggerBatch_;
+  std::vector<ros::Subscriber> subsExternalPoseMeas_;
+
+  ros::Publisher pubState_;
+  ros::Publisher pubRtState_;
+  ros::Publisher pubStates_;
+  ros::Publisher pubPose_;
+  ros::Publisher pubRtPose_;
+  ros::Publisher pubLidarPose_;
+  ros::Publisher pubRawImuPose_;
+  tf::TransformBroadcaster tfBroadcaster_;
 
   // For saving states and running a batch problem at the end
   confusion::StateVector statesBatch_;
@@ -155,7 +154,6 @@ class MultiSensor {
   confusion::ImuPropagator imuPropagator_;
   double t_imu_latest_ = 0.0;
 
-  std::string configFile = "/config/multisensor_config.info";
   double loop_freq = 100;  // [Hz]
 
   // For publishing estimate information from the callbacks
