@@ -12,12 +12,12 @@
 #define APRIL_TAG_DETECTOR_HPP_
 
 
-#include "apriltag.h"
-#include "tag36h11.h"
-#include "tag36h10.h"
-#include "tag36artoolkit.h"
-#include "tag25h9.h"
-#include "tag25h7.h"
+#include "confusion/modules/apriltag/external/apriltag.h"
+#include "confusion/modules/apriltag/external/tag36h11.h"
+#include "confusion/modules/apriltag/external/tag36h10.h"
+#include "confusion/modules/apriltag/external/tag36artoolkit.h"
+#include "confusion/modules/apriltag/external/tag25h9.h"
+#include "confusion/modules/apriltag/external/tag25h7.h"
 
 #include <iostream>
 #include <vector>
@@ -61,7 +61,7 @@ void convertTagDetections(zarray_t* detections, std::vector<TagDetection>& tagDe
 	}
 }
 
-//This is copied from the apriltag version used in rcars because it was easier to understand
+//This is copied from the external version used in rcars because it was easier to understand
 Eigen::Matrix4d getRelativeTransform(TagDetection td, double tag_size,
 		double fx, double fy, double cx, double cy) {
 	std::vector<cv::Point3d> objPts;

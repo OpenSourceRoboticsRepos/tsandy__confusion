@@ -44,7 +44,6 @@
 #include <std_msgs/Float64MultiArray.h>
 #include <tf/transform_broadcaster.h>
 #include <visualization_msgs/MarkerArray.h>
-#include "apriltag/april_tag_detector.hpp"
 
 #include <confusion/BatchFusor.h>
 #include <confusion/ConFusor.h>
@@ -55,6 +54,7 @@
 #include "confusion/examples/MultiSensorParameters.h"
 #include "confusion/models/PoseMeas.h"
 #include "confusion/models/TagMeas.h"
+#include "confusion/modules/apriltag/AprilTagModule.h"
 #include "confusion/utilities/ImuPropagator.h"
 #include "confusion/utilities/ros_conversions.h"
 #include "confusion/utilities/rotation_utils.h"

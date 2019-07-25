@@ -1,5 +1,5 @@
 /*
- * Copyright 2018 Timothy Sandy
+ * Copyright 2018 ETH Zurich, Timothy Sandy
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -26,7 +26,7 @@
 
 namespace confusion {
 
-//This is copied from the apriltag implementation
+//This is copied from the external implementation
 Eigen::Matrix4d getRelativeTransform(const std::array<std::array<double,2>,4> corners, double tag_size,
 		double fx, double fy, double cx, double cy) {
 	std::vector<cv::Point3d> objPts;

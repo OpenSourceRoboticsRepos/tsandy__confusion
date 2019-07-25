@@ -1,5 +1,5 @@
 /*
- * Copyright 2018 Timothy Sandy
+ * Copyright 2018 ETH Zurich, Timothy Sandy
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -28,9 +28,12 @@ ImuPropagator::ImuPropagator(int bufferSize) {
 void ImuPropagator::addImuMeasurement(const ImuMeas& meas) {
 	std::lock_guard<std::mutex> lockGuard(mtx);
 
-	if (!imuBuffer.empty() && meas.t() < imuBuffer.back().t())
-		printf("WARNING: Imu measurement added to the propagator which jumps back in time! t_back=%f, t_new=%f",
-		        imuBuffer.back().t(), meas.t());
+	if (!imuBuffer.empty() && meas.t() < imuBuffer.back().t()) {
+		printf(
+				"WARNING: Imu measurement added to the propagator which jumps back in time! t_back=%f, t_new=%f\n",
+				imuBuffer.back().t(), meas.t());
+		return;
+	}
 
 	//We need to move the imu index if the buffer is already full
 	if (imuBuffer.full()) {

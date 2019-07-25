@@ -1,5 +1,5 @@
 /*
- * Copyright 2018 Timothy Sandy
+ * Copyright 2018 ETH Zurich, Timothy Sandy
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -170,7 +170,6 @@ inline tf::Transform getTfMsg(Pose<double> T_a_b) {
   transform.setRotation(tf::Quaternion(T_a_b.rot.x(), T_a_b.rot.y(), T_a_b.rot.z(), T_a_b.rot.w())); //Careful! Order is x,y,z,w
   return transform;
 }
-
 
 inline nav_msgs::Odometry getOdometryMsg(double t, Pose<double> T_w_i,
 		Eigen::Vector3d angVel, Eigen::Vector3d linVel) {

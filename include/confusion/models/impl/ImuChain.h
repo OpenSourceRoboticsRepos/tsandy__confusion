@@ -1,5 +1,5 @@
 /*
- * Copyright 2018 Timothy Sandy
+ * Copyright 2018 ETH Zurich, Timothy Sandy
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -18,12 +18,15 @@
 bool evaluateImuChainCost(ImuChain* imuChain, double const* const* x,
 		double* residuals, double** jacobians) {
 #ifdef COST_DEBUG
-	std::cout << "Starting IMU cost computation" << std::endl;
+	std::cout << "Starting IMU cost computation at t=" << imuChain->tStart() << " with " << imuChain->measurements_.size() << " measurements" << std::endl;
 #endif
 #ifdef IMU_COST_DEBUG
 	std::cout << "Starting IMU cost computation" << std::endl;
 #endif
-	//todo Handle the case when there are few or no IMU measurements between ti_ and tj_?
+
+//	bool extraPrint = false;
+//	if (imuChain->measurements_.size() < 5)
+//		extraPrint = true;
 
 	//x contains the previous (x[0] to x[4]) and the current state (x[5] to x[9]),
 	Eigen::Matrix<double,3,1> p_i_prev(x[0]);
@@ -44,6 +47,15 @@ bool evaluateImuChainCost(ImuChain* imuChain, double const* const* x,
 	Eigen::Quaterniond q_i_prop = q_i_prev;
 	Eigen::Matrix<double,3,1> v_i_prop = v_i_prev;
 
+//	if (extraPrint) {
+//		std::cout << "IMU cost with few measurements. tStart=" << imuChain->tStart() << ", tEnd=" << imuChain->tEnd() << " meas at: ";
+//		for (auto &meas: imuChain->measurements_)
+//			std::cout << meas->t() << ", ";
+//		std::cout << std::endl;
+//		std::cout << "Before p: " << p_i_prop.transpose() << "; q: " << q_i_prop.coeffs().transpose() <<
+//							"; v: " << v_i_prop.transpose() << "; ba: " << b_a_prop.transpose() << "; bg: " << b_g_prop.transpose() << std::endl;
+//	}
+
 	std::deque<std::shared_ptr<ProcessMeasurement>>::const_iterator imu_current;
 	imu_current = imuChain->measurements_.begin();
 
@@ -52,24 +64,29 @@ bool evaluateImuChainCost(ImuChain* imuChain, double const* const* x,
 	Eigen::Matrix<double,16,16> dx1_dx0(Eigen::Matrix<double,16,16>::Identity());
 	Eigen::Matrix<double,16,3> dx1_dgw(Eigen::Matrix<double,16,3>::Zero());
 
-#if defined IMU_COST_DEBUG
+#ifdef IMU_COST_DEBUG
 	std::cout << "Before p: " << p_i_prop.transpose() << "; q: " << q_i_prop.coeffs().transpose() <<
 			"; v: " << v_i_prop.transpose() << "; ba: " << b_a_prop.transpose() << "; bg: " << b_g_prop.transpose() << std::endl;
 #endif
 
+	size_t numIntegrations = 0;
 	if (imuChain->optGravity_) {
 		//Propagate from ti_ to t_imu_1
-		if ((imu_current+1) != imuChain->measurements_.end() && (*imu_current)->t() <= imuChain->tStart()) {
-			integrate_opt_gravity(p_i_prop, q_i_prop, v_i_prop, b_a_prop, b_g_prop,
-				*imu_current, g_w, (*(imu_current+1))->t() - imuChain->tStart(), cov_x, dx1_dx0, dx1_dgw,
-				firstMeasPtr->imuCalibration_->cov_imu_nominal_);
-			++imu_current;
-		}
-		else {
-			//This when there is no imu measurement preceeding ti_
-			integrate_opt_gravity(p_i_prop, q_i_prop, v_i_prop, b_a_prop, b_g_prop,
-				*imu_current, g_w, ((*imu_current)->t() - imuChain->tStart()), cov_x, dx1_dx0, dx1_dgw,
-				firstMeasPtr->imuCalibration_->cov_imu_nominal_);
+		if ((imu_current+1) != imuChain->measurements_.end()) {
+			if ((*imu_current)->t() <= imuChain->tStart()) {
+				integrate_opt_gravity(p_i_prop, q_i_prop, v_i_prop, b_a_prop, b_g_prop,
+					*imu_current, g_w, (*(imu_current+1))->t() - imuChain->tStart(), cov_x, dx1_dx0, dx1_dgw,
+					firstMeasPtr->imuCalibration_->cov_imu_nominal_);
+				++imu_current;
+				++numIntegrations;
+			}
+			else {
+				//This when there is no imu measurement preceeding ti_
+				integrate_opt_gravity(p_i_prop, q_i_prop, v_i_prop, b_a_prop, b_g_prop,
+					*imu_current, g_w, ((*imu_current)->t() - imuChain->tStart()), cov_x, dx1_dx0, dx1_dgw,
+					firstMeasPtr->imuCalibration_->cov_imu_nominal_);
+				++numIntegrations;
+			}
 		}
 
 		//Iterate through the imu measurements
@@ -78,6 +95,7 @@ bool evaluateImuChainCost(ImuChain* imuChain, double const* const* x,
 				*imu_current, g_w, (*(imu_current+1))->t() - (*imu_current)->t(),
 				cov_x, dx1_dx0, dx1_dgw, firstMeasPtr->imuCalibration_->cov_imu_nominal_);
 			++imu_current;
+			++numIntegrations;
 		}
 
 		//Propogate the last chunk of time. Don't do anything else if the last IMU measurement is directly at tj_
@@ -85,21 +103,26 @@ bool evaluateImuChainCost(ImuChain* imuChain, double const* const* x,
 			integrate_opt_gravity(p_i_prop, q_i_prop, v_i_prop, b_a_prop, b_g_prop,
 				*imu_current, g_w, imuChain->tEnd() - (*imu_current)->t(), cov_x, dx1_dx0, dx1_dgw,
 				firstMeasPtr->imuCalibration_->cov_imu_nominal_);
+			++numIntegrations;
 		}
 	}
 	else {
 		//Propagate from ti_ to t_imu_1
-		if ((imu_current+1) != imuChain->measurements_.end() && (*imu_current)->t() <= imuChain->tStart()) {
-			integrate(p_i_prop, q_i_prop, v_i_prop, b_a_prop, b_g_prop,
-				*imu_current, g_w, (*(imu_current+1))->t() - imuChain->tStart(), cov_x, dx1_dx0,
-				firstMeasPtr->imuCalibration_->cov_imu_nominal_);
-			++imu_current;
-		}
-		else {
-			//This when there is no imu measurement preceeding ti_
-			integrate(p_i_prop, q_i_prop, v_i_prop, b_a_prop, b_g_prop,
-				*imu_current, g_w, ((*imu_current)->t() - imuChain->tStart()), cov_x, dx1_dx0,
-				firstMeasPtr->imuCalibration_->cov_imu_nominal_);
+		if ((imu_current+1) != imuChain->measurements_.end()) {
+			if ((*imu_current)->t() <= imuChain->tStart()) {
+				integrate(p_i_prop, q_i_prop, v_i_prop, b_a_prop, b_g_prop,
+					*imu_current, g_w, (*(imu_current+1))->t() - imuChain->tStart(), cov_x, dx1_dx0,
+					firstMeasPtr->imuCalibration_->cov_imu_nominal_);
+				++imu_current;
+				++numIntegrations;
+			}
+			else {
+				//This when there is no imu measurement preceeding ti_
+				integrate(p_i_prop, q_i_prop, v_i_prop, b_a_prop, b_g_prop,
+					*imu_current, g_w, ((*imu_current)->t() - imuChain->tStart()), cov_x, dx1_dx0,
+					firstMeasPtr->imuCalibration_->cov_imu_nominal_);
+				++numIntegrations;
+			}
 		}
 
 		//Iterate through the imu measurements
@@ -108,6 +131,7 @@ bool evaluateImuChainCost(ImuChain* imuChain, double const* const* x,
 				*imu_current, g_w, (*(imu_current+1))->t() - (*imu_current)->t(),
 				cov_x, dx1_dx0, firstMeasPtr->imuCalibration_->cov_imu_nominal_);
 			++imu_current;
+			++numIntegrations;
 		}
 
 		//Propogate the last chunk of time. Don't do anything else if the last IMU measurement is directly at tj_
@@ -115,8 +139,18 @@ bool evaluateImuChainCost(ImuChain* imuChain, double const* const* x,
 			integrate(p_i_prop, q_i_prop, v_i_prop, b_a_prop, b_g_prop,
 				*imu_current, g_w, imuChain->tEnd() - (*imu_current)->t(), cov_x, dx1_dx0,
 				firstMeasPtr->imuCalibration_->cov_imu_nominal_);
+			++numIntegrations;
 		}
 	}
+
+	if (numIntegrations < 2) {
+		//We need to give a small non-zero uncertainty to the IMU position if only one
+		//measurement is linked even though there should actually be no constraint
+		//in the position according to the measurement model.
+		cov_x.topLeftCorner<3,3>().setIdentity();
+		cov_x.topLeftCorner<3,3>() *= 1e-22;
+	}
+
 #if defined IMU_COST_DEBUG
 	std::cout << "After p: " << p_i_prop.transpose() << "; q: " << q_i_prop.coeffs().transpose() <<
 			"; v: " << v_i_prop.transpose() << "; ba: " << b_a_prop.transpose() << "; bg: " << b_g_prop.transpose() << std::endl;
@@ -170,6 +204,15 @@ bool evaluateImuChainCost(ImuChain* imuChain, double const* const* x,
 
 	//Weigh errors by the stiffness
 	e = S * e;
+
+//	if (extraPrint) {
+//		std::cout << "After p: " << p_i_prop.transpose() << "; q: " << q_i_prop.coeffs().transpose() <<
+//							"; v: " << v_i_prop.transpose() << "; ba: " << b_a_prop.transpose() << "; bg: " << b_g_prop.transpose() << std::endl;
+//		std::cout << "cov_x for " << imuChain->measurements_.size() << " meas:\n" << cov_x << std::endl;
+////		std::cout << "cov_e:\n" << cov_e << std::endl;
+//		std::cout << "S:\n" << S << std::endl;
+////		std::cout << "e: " << e.transpose() << std::endl;
+//	}
 
 	//Fill in Jacobians
 	if (jacobians) {
@@ -246,7 +289,7 @@ bool evaluateImuChainCost(ImuChain* imuChain, double const* const* x,
 
 #ifdef COST_DEBUG
 //	std::cout << "Done ImuCost" << std::endl;
-	std::cout << "IMU cost = [" << e.transpose() << "]" << std::endl;
+	std::cout << "IMU cost for " << imuChain->measurements_.size() << " meas = [" << e.transpose() << "]" << std::endl;
 #endif
 
 	return true;
