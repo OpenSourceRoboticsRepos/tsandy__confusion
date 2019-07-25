@@ -27,8 +27,11 @@ struct PoseMeasConfig {
   double w_rot;                           //[rad] Rotational inverse standard deviation
   bool useLossFunction = false;           // Use a Huber loss function for the residual
   double lossCoefficient = 0.0;           // Huber loss coefficient
-  double sensorOffset_trans_init_stddev;  //[m] Initial certainty in the target pose offset
-  double sensorOffset_rot_init_stddev;    //[m] Initial certainty in the target pose offset
+  double sensorOffset_trans_init_stddev;  //[m] Initial certainty in the translational part of the extrinsic calibration
+  double sensorOffset_rot_init_stddev;    //[m] Initial certainty in the rotational part of the extrinsic calibration
+  bool optTranslationalExtrinsic = false; //Optimize the translational part of the extrinsic calibration online
+  bool optRotationalExtrinsic = false;    //Optimize the rotational part of the extrinsic calibration online
+  bool optScale = false;                  //Optimize scale online
 };
 
 class PoseMeas;

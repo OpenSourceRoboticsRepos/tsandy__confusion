@@ -171,26 +171,6 @@ inline tf::Transform getTfMsg(Pose<double> T_a_b) {
   return transform;
 }
 
-inline Pose<double> getPoseFromMsg(const geometry_msgs::TransformStampedPtr &msg) {
-	return Pose<double>(msg->transform.translation.x,
-											msg->transform.translation.y,
-											msg->transform.translation.z,
-											msg->transform.rotation.w,
-											msg->transform.rotation.x,
-											msg->transform.rotation.y,
-											msg->transform.rotation.z);
-}
-
-inline Pose<double> getPoseFromMsg(const nav_msgs::OdometryPtr &msg) {
-	return Pose<double>(msg->pose.pose.position.x,
-											msg->pose.pose.position.y,
-											msg->pose.pose.position.z,
-											msg->pose.pose.orientation.w,
-											msg->pose.pose.orientation.x,
-											msg->pose.pose.orientation.y,
-											msg->pose.pose.orientation.z);
-}
-
 inline nav_msgs::Odometry getOdometryMsg(double t, Pose<double> T_w_i,
 		Eigen::Vector3d angVel, Eigen::Vector3d linVel) {
 	nav_msgs::Odometry msg;

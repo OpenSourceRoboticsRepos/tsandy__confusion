@@ -18,14 +18,19 @@ namespace confusion {
 
 template <typename StateType>
 TagTracker<StateType>::TagTracker(ros::NodeHandle &node) : node_(node),
-                                                imageTransport_(node), tagDetector_("tag36h11", 2),
-                                                conFusor_(std::make_shared<StateType>(referenceFrameOffsets_)),
+                                                conFusor_(std::make_shared<StateType>()),
                                                 statesBatch_(NUM_PROCESS_SENSORS, NUM_UPDATE_SENSORS),
                                                 imuPropagator_(5000) {
   // Load config parameters from the text file
   confusionPath_ = ros::package::getPath("confusion");
   configFile = confusionPath_ + configFile;
   boost::property_tree::read_info(configFile, pt);
+
+  aprilTagInterface_ = std::unique_ptr<AprilTagModule>(new AprilTagModule(node, &conFusor_, configFile, TAG, &newTagMeasReady_));
+
+  // Link the states to the reference frame maps for adding new frames on the fly
+  auto firstState = std::dynamic_pointer_cast<StateType>(conFusor_.stateVector_.front());
+  firstState->setTagReferenceFrameOffsets(aprilTagInterface_->getTagReferenceFrameOffsetsMapPointer());
 
   // Set up the logger
   std::string logFileName = confusionPath_ + "/data/tagtracker_log.txt";
@@ -38,74 +43,13 @@ TagTracker<StateType>::TagTracker(ros::NodeHandle &node) : node_(node),
   runBatch_ = pt.get<bool>("runBatch");
   forwardPropagateState_ = pt.get<bool>("forwardPropagateState");
 
+  //Set the initial constraint on the state
   tagTrackerParameters_.twi_init_stddev = pt.get<double>("twi_init_stddev");
   tagTrackerParameters_.qwi_init_stddev = pt.get<double>("qwi_init_stddev");
   tagTrackerParameters_.vwi_init_stddev = pt.get<double>("vwi_init_stddev");
   tagTrackerParameters_.ba_init_stddev = pt.get<double>("ba_init_stddev");
   tagTrackerParameters_.bg_init_stddev = pt.get<double>("bg_init_stddev");
-  tagTrackerParameters_.tagMeasCalibration_.ftr_init_stddev_ = pt.get<double>("ftr_init_stddev");
-  tagTrackerParameters_.t_c_i_init_stddev = pt.get<double>("tci_init_stddev");
-  tagTrackerParameters_.q_c_i_init_stddev = pt.get<double>("qci_init_stddev");
 
-  //Read the tag map from the text file if desired
-  if (pt.get<bool>("getTagMapFromFile")) {
-    confusion::Pose<double> T_b_ib;
-    confusion::Pose<double> T_ie_e;
-    Eigen::Matrix<double, 4, 1> b_q;
-    std::string tagMapFilename = confusionPath_ + pt.get<std::string>("tagMapFilename");
-
-    if (readTagPoses(tagMapFilename, referenceFrameOffsets_)) {
-      //Add the tag poses to the static parameters
-      Eigen::MatrixXd ftr_initialWeighting(2, 2);
-      ftr_initialWeighting.setIdentity();
-      ftr_initialWeighting /= pt.get<double>("ftr_prior_stddev");
-      Eigen::MatrixXd t_w_t_initialWeighting(3, 3);
-      t_w_t_initialWeighting.setIdentity();
-      t_w_t_initialWeighting /= pt.get<double>("twt_prior_stddev");
-      Eigen::MatrixXd q_w_t_initialWeighting(3, 3);
-      q_w_t_initialWeighting.setIdentity();
-      q_w_t_initialWeighting /= pt.get<double>("qwt_prior_stddev");
-
-      //Initialize the first tag, which is either completely fixed or has two rotational degrees of freedom
-#ifdef OPT_GRAVITY // *** Optionally defined in the ImuState header file
-      conFusor_.staticParameters_.addParameter(confusion::Parameter(
-              referenceFrameOffsets_.begin()->second->trans.data(), 3, referenceFrameOffsets_.begin()->first + "_trans", true));
-      conFusor_.staticParameters_.addParameter(confusion::Parameter(
-              referenceFrameOffsets_.begin()->second->rot.coeffs().data(), 4, referenceFrameOffsets_.begin()->first + "_rot", true,
-              std::make_shared<confusion::QuatParam>()));
-#else
-      conFusor_.staticParameters_.addParameter(confusion::Parameter(
-          referenceFrameOffsets_.begin()->second->trans.data(),
-          3,
-          referenceFrameOffsets_.begin()->first + "_trans",
-          true));
-      confusion::Parameter ftrParam(
-          referenceFrameOffsets_.begin()->second->rot.coeffs().data(), 4,
-          referenceFrameOffsets_.begin()->first + "_rot",
-          std::make_shared<confusion::FixedYawParameterization>());
-      ftrParam.setInitialConstraintWeighting(ftr_initialWeighting);
-      conFusor_.staticParameters_.addParameter(ftrParam);
-#endif
-
-      //Initialize all other reference frames
-      for (auto externalReferenceFrame: referenceFrameOffsets_) {
-        confusion::Parameter
-            tagTransParam(externalReferenceFrame.second->trans.data(), 3,
-                          externalReferenceFrame.first + "_trans");
-        tagTransParam.setInitialConstraintWeighting(t_w_t_initialWeighting);
-        confusion::Parameter tagRotParam(
-            externalReferenceFrame.second->rot.coeffs().data(),
-            4,
-            externalReferenceFrame.first + "_rot",
-            std::make_shared<confusion::QuatParam>());
-        tagRotParam.setInitialConstraintWeighting(q_w_t_initialWeighting);
-        conFusor_.staticParameters_.addParameter(tagTransParam);
-        conFusor_.staticParameters_.addParameter(tagRotParam);
-      }
-    }
-  }
-
-  //Set the initial constraint on the state
   std::vector<Eigen::MatrixXd> stateParamInitialWeightings(conFusor_.stateVector_.front()->parameters_.size());
   Eigen::MatrixXd param_weighting(3, 3);
   param_weighting.setIdentity();
@@ -130,13 +74,11 @@ TagTracker<StateType>::TagTracker(ros::NodeHandle &node) : node_(node),
 
   conFusor_.stateVector_.front()->setInitialStateWeighting(stateParamInitialWeightings);
 
-  tagTrackerParameters_.tagMeasCalibration_.tagSize_ = pt.get<double>("tagSize");
   tagTrackerParameters_.imuCalibration_.gravityMagnitude_ = pt.get<double>("gravityMagnitude");
   tagTrackerParameters_.wi_stddev_ = pt.get<double>("wi_stddev");
   tagTrackerParameters_.ai_stddev_ = pt.get<double>("ai_stddev");
   tagTrackerParameters_.bg_stddev_ = pt.get<double>("bg_stddev");
   tagTrackerParameters_.ba_stddev_ = pt.get<double>("ba_stddev");
-  tagTrackerParameters_.tag_corner_stddev_ = pt.get<double>("tag_corner_stddev");
   tagTrackerParameters_.initialize();
 
   gravity_rot_.setZero();
@@ -147,58 +89,15 @@ TagTracker<StateType>::TagTracker(ros::NodeHandle &node) : node_(node),
       conFusor_.addStaticParameter(confusion::Parameter(gravity_rot_.data(), 2, "g_r")); //, gravityRotInitialWeighting);
 #endif
 
-  //Initialize camera/imu offset
-  auto T_c_i_ptr = std::make_shared<confusion::Pose<double>>();
-  T_c_i_ptr->trans(0) = pt.get<double>("T_c_i.px");
-  T_c_i_ptr->trans(1) = pt.get<double>("T_c_i.py");
-  T_c_i_ptr->trans(2) = pt.get<double>("T_c_i.pz");
-  T_c_i_ptr->rot.w() = pt.get<double>("T_c_i.qw");
-  T_c_i_ptr->rot.x() = pt.get<double>("T_c_i.qx");
-  T_c_i_ptr->rot.y() = pt.get<double>("T_c_i.qy");
-  T_c_i_ptr->rot.z() = pt.get<double>("T_c_i.qz");
-  T_c_i_ptr->rot.normalize();
-  sensorFrameOffsets_["cam"] = T_c_i_ptr;
-
-  if (pt.get<bool>("optimizeTci")) {
-    //Optimize Tci
-    Eigen::MatrixXd t_c_i_initialWeighting(3, 3);
-    t_c_i_initialWeighting.setIdentity();
-    t_c_i_initialWeighting /= tagTrackerParameters_.t_c_i_init_stddev;
-    confusion::Parameter tciParam(T_c_i_ptr->trans.data(), 3, "T_c_i");
-    tciParam.setInitialConstraintWeighting(t_c_i_initialWeighting);
-    conFusor_.addStaticParameter(tciParam);
-    Eigen::MatrixXd q_c_i_initialWeighting(3, 3);
-    q_c_i_initialWeighting.setIdentity();
-    q_c_i_initialWeighting /= tagTrackerParameters_.q_c_i_init_stddev;
-    confusion::Parameter qciParam(T_c_i_ptr->rot.coeffs().data(), 4, "q_c_i", std::make_shared<confusion::QuatParam>());
-    qciParam.setInitialConstraintWeighting(q_c_i_initialWeighting);
-    conFusor_.addStaticParameter(qciParam);
-  } else {
-    //Set up Tci parameters as constant
-    conFusor_.addStaticParameter(confusion::Parameter(T_c_i_ptr->trans.data(), 3, "T_c_i", true));
-    conFusor_.addStaticParameter(confusion::Parameter(T_c_i_ptr->rot.coeffs().data(),
-                                                      4,
-                                                      "q_c_i",
-                                                      true,
-                                                      std::make_shared<confusion::QuatParam>()));
-  }
-
   //Set up publishers and subscribers
   auto callbackPtr = std::make_shared<confusion::SolverOverrunCallback>(newTagMeasReady_);
   conFusor_.setIterationCallback(callbackPtr);
 
-  pubTagMarkers_ = node_.advertise<visualization_msgs::MarkerArray>("/tag_markers", 10);
   pubStates_ = node_.advertise<geometry_msgs::PoseArray>("/states", 10);
-  tagImagePub_ = imageTransport_.advertise("/detector_image", 1);
   pubState_ = node_.advertise<std_msgs::Float64MultiArray>("/pose_est_out", 10);
   pubRtState_ = node_.advertise<std_msgs::Float64MultiArray>("/rt_est_out", 10);
   pubPose_ = node_.advertise<geometry_msgs::PoseStamped>("/imu_pose", 10);
   pubRtPose_ = node_.advertise<geometry_msgs::PoseStamped>("/imu_pose_prop", 10);
-  pubTagArray_ = node_.advertise<confusion::TagArray>("/tags", 10);
-
-  //Start listening for the camera info message
-  subCameraCalibration_ = node_.subscribe(pt.get<std::string>("camera_calibration_topic"), 10,
-                                          &TagTracker<StateType>::camCalCallback, this);
 
   //Listen for other user triggers
   subTriggerBatch_ = node_.subscribe("/trigger_batch", 1, &TagTracker<StateType>::triggerBatchCalCallback, this);
@@ -216,53 +115,16 @@ TagTracker<StateType>::TagTracker(ros::NodeHandle &node) : node_(node),
 }
 
 template <typename StateType>
-TagTracker<StateType>::~TagTracker() {
-  //Write tag poses to text file
-  std::string tagMapFilename = confusionPath_ + "/tag_tracker_map.txt";
-  writeTagPoses(tagMapFilename, referenceFrameOffsets_);
-}
-
-template <typename StateType>
-void TagTracker<StateType>::camCalCallback(const sensor_msgs::CameraInfo::ConstPtr &msg) {
-  subCameraCalibration_.shutdown();
-
-  if (firstMeasurement_) {
-    t_epoch_ = msg->header.stamp.toSec();
-    firstMeasurement_ = false;
-  }
-
-  //Set the projection matrix
-  tagTrackerParameters_.tagMeasCalibration_.projMat_.setZero();
-  tagTrackerParameters_.tagMeasCalibration_.projMat_(0, 0) = msg->P[0];
-  tagTrackerParameters_.tagMeasCalibration_.projMat_(0, 2) = msg->P[2];
-  tagTrackerParameters_.tagMeasCalibration_.projMat_(1, 1) = msg->P[5];
-  tagTrackerParameters_.tagMeasCalibration_.projMat_(1, 2) = msg->P[6];
-  tagTrackerParameters_.tagMeasCalibration_.projMat_(2, 2) = 1.0;
-  std::cout << "projMat:\n" << tagTrackerParameters_.tagMeasCalibration_.projMat_ << std::endl;
-
-  //Start listening for camera measurements
-  subImage_ = imageTransport_.subscribe(pt.get<std::string>("camera_topic"), 2,
-                                        &TagTracker<StateType>::imageCallback, this);
-  subTagArray_ = node_.subscribe<confusion::TagArray>(pt.get<std::string>("tag_array_topic"),
-                                                      2,
-                                                      &TagTracker<StateType>::tagArrayCallback,
-                                                      this,
-                                                      ros::TransportHints().tcpNoDelay());
-
-  std::cout << "Camera info received. Now listening for camera measurements." << std::endl;
-}
-
-template <typename StateType>
 void TagTracker<StateType>::imuCallback(const sensor_msgs::Imu::ConstPtr &imuMsg) {
   if (!run_)
     return;
 
-  if (firstMeasurement_) {
-    t_epoch_ = imuMsg->header.stamp.toSec();
-    firstMeasurement_ = false;
-  }
+//  if (firstMeasurement_) {
+//    t_epoch_ = imuMsg->header.stamp.toSec();
+//    firstMeasurement_ = false;
+//  }
 
-  double t_imu_source = imuMsg->header.stamp.toSec() - t_epoch_;
+  double t_imu_source = imuMsg->header.stamp.toSec();
   t_imu_latest_ = t_imu_source;
 
   Eigen::Vector3d a(imuMsg->linear_acceleration.x,
@@ -292,7 +154,7 @@ void TagTracker<StateType>::imuCallback(const sensor_msgs::Imu::ConstPtr &imuMsg
       msg.layout.dim[0].size = 1;
       msg.layout.dim[0].stride = 21;
       msg.data.resize(21);
-      msg.data[0] = state.t_ + t_epoch_;
+      msg.data[0] = state.t_;
       msg.data[1] = 0; //State index no longer used??
       msg.data[2] = state.T_w_i_.trans.x();
       msg.data[3] = state.T_w_i_.trans.y();
@@ -323,94 +185,6 @@ void TagTracker<StateType>::imuCallback(const sensor_msgs::Imu::ConstPtr &imuMsg
 #ifdef SYNC_DEBUG
 	std::cout << "Imu meas received with stamp " << t_imu_source << std::endl;
 #endif
-}
-
-template <typename StateType>
-void TagTracker<StateType>::processTagDetections(double t, std::vector<TagDetection> &tagDetections) {
-  //Get the camera/imu offset pose
-  std::shared_ptr<confusion::Pose<double>> T_c_i_ptr;
-  try {
-    T_c_i_ptr = sensorFrameOffsets_["cam"];
-  }
-  catch (const std::out_of_range &oor) {
-    std::cerr << "ERROR: T_c_i is not initialized! Throwing out the tag measurements." << std::endl;
-    return;
-  }
-
-  bool addedTagMeas = false;
-  for (int i = 0; i < tagDetections.size(); ++i) {
-    std::array<std::array<double, 2>, 4> corners;
-    corners[3][0] = tagDetections[i].corners[0][0];
-    corners[3][1] = tagDetections[i].corners[0][1];
-    corners[2][0] = tagDetections[i].corners[1][0];
-    corners[2][1] = tagDetections[i].corners[1][1];
-    corners[0][0] = tagDetections[i].corners[2][0];
-    corners[0][1] = tagDetections[i].corners[2][1];
-    corners[1][0] = tagDetections[i].corners[3][0];
-    corners[1][1] = tagDetections[i].corners[3][1];
-
-    std::string referenceFrameName = "tag" + std::to_string(tagDetections[i].id);
-    conFusor_.addUpdateMeasurement(std::make_shared<confusion::TagMeas>(
-        t - t_epoch_, referenceFrameName, *T_c_i_ptr, corners, tagTrackerParameters_.tagMeasCalibration_));
-
-    addedTagMeas = true;
-  }
-
-  newTagMeasReady_ = addedTagMeas; // To tell the estimator a new measurement is ready
-
-#ifdef SYNC_DEBUG
-  std::cout << "Added " << tagDetections.size() << " tag measurements with stamp " << t-t_epoch_ << std::endl;
-//	std::cout << "Latest IMU measurement is at " << t_imu_source-t_epoch << std::endl;
-#endif
-}
-
-template <typename StateType>
-void TagTracker<StateType>::tagArrayCallback(const confusion::TagArray::ConstPtr &msg) {
-  if (!run_)
-    return;
-
-  if (!msg->tags.empty()) {
-    std::vector<TagDetection> tagDetections;
-    for (int i = 0; i < (msg->tags).size(); ++i) {
-      tagDetections.push_back(TagDetection(msg->tags[i]));
-    }
-    processTagDetections(msg->header.stamp.toSec(), tagDetections);
-  }
-}
-
-template <typename StateType>
-void TagTracker<StateType>::imageCallback(const sensor_msgs::ImageConstPtr &msg) {
-  if (!run_)
-    return;
-
-  cv_bridge::CvImagePtr cv_ptr;
-  try {
-    cv_ptr = cv_bridge::toCvCopy(msg, sensor_msgs::image_encodings::MONO8);
-  } catch (cv_bridge::Exception &e) {
-    ROS_ERROR("TagTracker<StateType>::imgaeCallback -- cv_bridge exception: %s", e.what());
-    return;
-  }
-
-  //Detect tags in the image
-  std::vector<TagDetection> tagDetections;
-  tagDetector_.detectTags(cv_ptr->image, tagDetections);
-
-  //Publish the image with the tags drawn on them
-  cv_bridge::CvImagePtr out_cv_img(new cv_bridge::CvImage);
-  out_cv_img->encoding = "rgb8";
-  out_cv_img->header = msg->header;
-  cv::cvtColor(cv_ptr->image, out_cv_img->image, CV_GRAY2RGB);
-  tagDetector_.drawTags(out_cv_img->image, tagDetections);
-  tagImagePub_.publish(out_cv_img->toImageMsg());
-
-  if (!tagDetections.empty()) {
-    //Publish a tagArray message for use in post-processing
-    confusion::TagArray tagArrayMsg = getTagArrayMessage(msg->header.stamp, tagDetections);
-    pubTagArray_.publish(tagArrayMsg);
-
-    //Process the tag detections
-    processTagDetections(msg->header.stamp.toSec(), tagDetections);
-  }
 }
 
 template <typename StateType>
@@ -549,7 +323,7 @@ void TagTracker<StateType>::triggerBatchCalCallback(const std_msgs::Empty &msg) 
   std::cout << "Starting a batch calibration run for " << statesBatch_.size() << " states" << std::endl;
 
   //Activate the extrinsic calibrations
-  auto &T_c_i_ptr = sensorFrameOffsets_["cam"];
+  auto &T_c_i_ptr = aprilTagInterface_->sensorFrameOffsets_["cam"];
   conFusor_.staticParameters_.getParameter(T_c_i_ptr->trans.data())->unsetConstant();
   conFusor_.staticParameters_.getParameter(T_c_i_ptr->rot.coeffs().data())->unsetConstant();
 
@@ -611,7 +385,7 @@ void TagTracker<StateType>::publish(std::shared_ptr<confusion::State> statePtr, 
   msg.layout.dim[0].size = 1;
   msg.layout.dim[0].stride = 17;
   msg.data.resize(17);
-  msg.data[0] = state->t_ + t_epoch_;
+  msg.data[0] = state->t_;
   msg.data[1] = state->T_w_i_.trans.x();
   msg.data[2] = state->T_w_i_.trans.y();
   msg.data[3] = state->T_w_i_.trans.z();
@@ -644,30 +418,7 @@ void TagTracker<StateType>::publish(std::shared_ptr<confusion::State> statePtr, 
   pubPose_.publish(pose_msg);
 
   //Publish a marker for each tag
-  visualization_msgs::MarkerArray markerArray;
-  visualization_msgs::Marker marker;
-  marker.header.stamp = ros::Time::now();
-  marker.header.frame_id = "/world";
-  marker.type = visualization_msgs::Marker::CUBE;
-  marker.action = visualization_msgs::Marker::MODIFY;
-  marker.scale.x = 0.2;
-  marker.scale.y = 0.2;
-  marker.scale.z = 0.01;
-  marker.color.a = 1.0; // Don't forget to set the alpha!
-  marker.color.r = 1.0;
-  marker.color.g = 1.0;
-  marker.color.b = 1.0;
-  int i = 0;
-  for (auto &externalReferenceFrame: referenceFrameOffsets_) {
-    std::string frameName = externalReferenceFrame.first;
-    if (frameName.compare(0, 3, "tag") == 0) {
-      marker.id = i;
-      marker.pose = getMsg(*externalReferenceFrame.second);
-      markerArray.markers.push_back(marker);
-      ++i;
-    }
-  }
-  pubTagMarkers_.publish(markerArray);
+  aprilTagInterface_->publishTagMarkers();
 
   //Publish an arrow for each state in the batch
   geometry_msgs::PoseArray statesMsg;
@@ -677,13 +428,6 @@ void TagTracker<StateType>::publish(std::shared_ptr<confusion::State> statePtr, 
     statesMsg.poses.push_back(getMsg(state->T_w_i_));
   }
   pubStates_.publish(statesMsg);
-
-  //Publish tfs for all active sensor and reference frames
-  ros::Time t_tf = ros::Time::now();
-  for (auto &externalReferenceFrame: referenceFrameOffsets_) {
-    tfBroadcaster_.sendTransform(tf::StampedTransform(getTfMsg(*externalReferenceFrame.second), t_tf,
-                                                      "world", externalReferenceFrame.first));
-  }
 
   publishDerived(statePtr, stateVector);
 }

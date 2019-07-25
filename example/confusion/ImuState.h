@@ -1,5 +1,5 @@
 /*
- * Copyright 2018 ETH Zurich, Timothy Sandy
+ * Copyright 2018 Timothy Sandy
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -31,9 +31,34 @@
 
 class ImuState : public confusion::State {
  public:
-  ImuState(std::map<std::string, std::shared_ptr<confusion::Pose<double>>> &referenceFrameOffsets,
-           double t = 0.0) : confusion::State(t, NUM_PROCESS_SENSORS, NUM_UPDATE_SENSORS),
-                             referenceFrameOffsets_(referenceFrameOffsets) {
+
+  ImuState(std::map<std::string,
+      std::shared_ptr<confusion::Pose<double>>>
+      &referenceFrameOffsets, double t = 0.0) : confusion::State(t,
+          NUM_PROCESS_SENSORS, NUM_UPDATE_SENSORS), referenceFrameOffsets_
+          (&referenceFrameOffsets) {
+#ifdef OPT_GRAVITY
+    processChains_[IMU] = std::make_shared<confusion::ImuChain>();
+#else
+    processChains_[IMU] = std::make_shared<confusion::ImuChain>(false);
+#endif
+
+    parameters_.emplace_back(confusion::Parameter(T_w_i_.trans.data(), 3, "t_w_i"));
+    parameters_.emplace_back(confusion::Parameter(T_w_i_.rot.coeffs().data(),
+                                                  4,
+                                                  "q_w_i",
+                                                  std::make_shared<confusion::QuatParam>()));
+    parameters_.emplace_back(confusion::Parameter(linVel_.data(), 3, "linVel"));
+    parameters_.emplace_back(confusion::Parameter(accelBias_.data(), 3, "b_a"));
+    parameters_.emplace_back(confusion::Parameter(gyroBias_.data(), 3, "b_g"));
+
+    //Set the IMU biases to zero because they are not set in the initialize function
+    //so that previously found bises can be re-used when tracking is restarted
+    accelBias_.setZero();
+    gyroBias_.setZero();
+  }
+
+  ImuState(double t = 0.0) : confusion::State(t, NUM_PROCESS_SENSORS, NUM_UPDATE_SENSORS) {
 #ifdef OPT_GRAVITY
     processChains_[IMU] = std::make_shared<confusion::ImuChain>();
 #else
@@ -80,11 +105,21 @@ class ImuState : public confusion::State {
     parameters_.emplace_back(confusion::Parameter(gyroBias_.data(), 3, "b_g"));
   }
 
+  void setTagReferenceFrameOffsets(std::map<std::string, std::shared_ptr<confusion::Pose<double>>> *tagReferenceFrameOffsets) {
+    referenceFrameOffsets_ = tagReferenceFrameOffsets;
+  }
+
   //Initialize the IMU pose and the global reference frame from the acceleration and tag measurement assuming no sensor acceleration
   bool initFirstState(
       const std::vector<std::deque<std::shared_ptr<confusion::ProcessMeasurement>>> &processMeasBuffer,
       const std::vector<std::deque<std::shared_ptr<confusion::UpdateMeasurement>>> &updateMeasBuffer,
       confusion::StaticParameterVector &staticParameters) {
+    // Make sure the external reference frame pointer has been set once the AprilTagModule has been constructed
+    if (!referenceFrameOffsets_) {
+      std::cout << "ERROR: tagReferenceFrameOffsets not yet set when trying to initialize the first state. This should be set in the estimator constructor!" << std::endl;
+      abort();
+    }
+
     //Make sure that there are process measurements preceeding the first state
     if (processMeasBuffer[IMU].empty())
       return false;
@@ -92,7 +127,7 @@ class ImuState : public confusion::State {
     //Initialize from the tag observation
     if (!updateMeasBuffer[TAG].empty() && processMeasBuffer[IMU].back()->t() >= updateMeasBuffer[TAG].front()->t()) {
       //If tags already exist, use those to initialize
-      if (!referenceFrameOffsets_.empty()) {
+      if (!referenceFrameOffsets_->empty()) {
         //We need a tag and an odometry measurement at the same time
         //A tag that already exists has to have been seen.
         bool ready = false;
@@ -102,7 +137,7 @@ class ImuState : public confusion::State {
           //Check if a known tag was observed
           tagMeasPtr = std::dynamic_pointer_cast<confusion::TagMeas>(updateMeasBuffer[TAG][tagMeasIndex]);
           try {
-            T_w_ref = referenceFrameOffsets_.at(tagMeasPtr->referenceFrameName_);
+            T_w_ref = referenceFrameOffsets_->at(tagMeasPtr->referenceFrameName_);
             ready = true;
             break;
           }
@@ -155,7 +190,7 @@ class ImuState : public confusion::State {
 
         std::shared_ptr<confusion::Pose<double>> T_w_ref =
             std::make_shared<confusion::Pose<double>>(T_w_t_init);
-        referenceFrameOffsets_[tagMeasPtr->referenceFrameName_] = T_w_ref;
+        (*referenceFrameOffsets_)[tagMeasPtr->referenceFrameName_] = T_w_ref;
 
         //Add the tag pose to the static parameters
 #ifdef OPT_GRAVITY
@@ -192,12 +227,12 @@ class ImuState : public confusion::State {
     //Initialize from the posemeas
     //Note that we assume that reference frame offsets from pose measurements are not known a priori!
     if (!updateMeasBuffer[POSEMEAS].empty() && processMeasBuffer[IMU].back()->t() >= updateMeasBuffer[POSEMEAS].front()->t()) {
-      if (!referenceFrameOffsets_.empty()) {
+      if (!referenceFrameOffsets_->empty()) {
         bool ready = false;
         auto poseMeasPtr = std::dynamic_pointer_cast<confusion::PoseMeas>(updateMeasBuffer[POSEMEAS].front());
         std::shared_ptr<confusion::Pose<double>> T_w_ref;
         try {
-          T_w_ref = referenceFrameOffsets_.at(poseMeasPtr->referenceFrameName());
+          T_w_ref = referenceFrameOffsets_->at(poseMeasPtr->referenceFrameName());
           ready = true;
         }
         catch (const std::out_of_range &oor) { }
@@ -234,11 +269,10 @@ class ImuState : public confusion::State {
         confusion::Pose<double> T_w_wa;
         T_w_wa.trans.setZero();
         T_w_wa.rot = q_w_i_init * poseMeasPtr->T_imu_sensor().rot * T_wa_ba.rot.conjugate();
-        T_w_wa.print("Ref frame offset initialized to");
+        T_w_wa.print("T_w_wa initialized to");
 
         std::shared_ptr<confusion::Pose<double>> T_w_ref = std::make_shared<confusion::Pose<double>>(T_w_wa);
-        referenceFrameOffsets_[poseMeasPtr->referenceFrameName()] = T_w_ref;
-        std::cout << "Created reference frame offset for frame " << poseMeasPtr->referenceFrameName() << std::endl;
+        (*referenceFrameOffsets_)[poseMeasPtr->referenceFrameName()] = T_w_ref;
 
         //Add the pose measurement reference frame to the static parameters
 #ifdef OPT_GRAVITY
@@ -277,7 +311,6 @@ class ImuState : public confusion::State {
       const std::vector<std::deque<std::shared_ptr<confusion::ProcessMeasurement>>> &processMeasBuffer,
       const std::vector<std::deque<std::shared_ptr<confusion::UpdateMeasurement>>> &updateMeasBuffer,
       confusion::StaticParameterVector &staticParameters) {
-
     bool foundGoodUpdate = false;
     double t_des;
     size_t measType = 0;
@@ -327,12 +360,12 @@ class ImuState : public confusion::State {
 
         std::shared_ptr<confusion::Pose<double>> T_w_ref;
         try {
-          T_w_ref = referenceFrameOffsets_.at(tagMeasPtr->referenceFrameName_);
+          T_w_ref = referenceFrameOffsets_->at(tagMeasPtr->referenceFrameName_);
         }
         catch (const std::out_of_range &oor) {
           confusion::Pose<double> T_c_t_init = tagMeasPtr->getTct();
           T_w_ref = std::make_shared<confusion::Pose<double>>(T_w_i_ * tagMeasPtr->T_c_i().inverse() * T_c_t_init);
-          referenceFrameOffsets_[tagMeasPtr->referenceFrameName_] = T_w_ref;
+          (*referenceFrameOffsets_)[tagMeasPtr->referenceFrameName_] = T_w_ref;
 
           //Add the tag pose to the static parameters
           staticParameters.addParameter(confusion::Parameter(T_w_ref->trans.data(), 3, "T_w_t"));
@@ -354,11 +387,11 @@ class ImuState : public confusion::State {
 
         std::shared_ptr<confusion::Pose<double>> T_w_ref;
         try {
-          T_w_ref = referenceFrameOffsets_.at(poseMeasPtr->referenceFrameName());
+          T_w_ref = referenceFrameOffsets_->at(poseMeasPtr->referenceFrameName());
         }
         catch (const std::out_of_range &oor) {
           T_w_ref = std::make_shared<confusion::Pose<double>>(T_w_i_ * poseMeasPtr->T_imu_sensor() * poseMeasPtr->T_wa_ba().inverse());
-          referenceFrameOffsets_[poseMeasPtr->referenceFrameName()] = T_w_ref;
+          (*referenceFrameOffsets_)[poseMeasPtr->referenceFrameName()] = T_w_ref;
 
           //Add the tag pose to the static parameters
           staticParameters.addParameter(confusion::Parameter(T_w_ref->trans.data(), 3, "T_w_ref"));
@@ -419,7 +452,7 @@ class ImuState : public confusion::State {
   Eigen::Vector3d accelBias_;
   Eigen::Vector3d gyroBias_;
 
-  std::map<std::string, std::shared_ptr<confusion::Pose<double>>> &referenceFrameOffsets_;
+  std::map<std::string, std::shared_ptr<confusion::Pose<double>>> *referenceFrameOffsets_ = nullptr;
 };
 
 #endif /* INCLUDE_CONFUSION_EXAMPLES_IMUSTATE_H_ */

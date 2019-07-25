@@ -39,8 +39,6 @@
 #include <sensor_msgs/Imu.h>
 #include <sensor_msgs/Image.h>
 #include <sensor_msgs/image_encodings.h>
-#include "apriltag/april_tag_detector.hpp"
-#include <confusion/TagArray.h>
 #include <tf/transform_broadcaster.h>
 
 #include <confusion/ConFusor.h>
@@ -48,9 +46,9 @@
 #include <confusion/Logger.h>
 #include <confusion/utilities/utilities.h>
 
-#include "confusion/models/TagMeas.h"
 #include "confusion/models/PoseMeas.h"
 #include "confusion/TagTrackerParameters.h"
+#include "confusion/modules/apriltag/AprilTagModule.h"
 #include "confusion/utilities/ros_conversions.h"
 #include "confusion/utilities/ImuPropagator.h"
 #include "confusion/Diagram.h"
@@ -64,17 +62,7 @@ class TagTracker {
 
   TagTracker(ros::NodeHandle &node);
 
-  ~TagTracker();
-
-  void camCalCallback(const sensor_msgs::CameraInfo::ConstPtr &msg);
-
   void imuCallback(const sensor_msgs::Imu::ConstPtr &msg);
-
-  void processTagDetections(double t, std::vector<TagDetection> &tagDetections);
-
-  void tagArrayCallback(const confusion::TagArray::ConstPtr &msg);
-
-  void imageCallback(const sensor_msgs::ImageConstPtr &msg);
 
   void triggerBatchCalCallback(const std_msgs::Empty &msg);
   void drawDiagramCallback(const std_msgs::Empty &msg);
@@ -93,41 +81,27 @@ class TagTracker {
   virtual void publishDerived(std::shared_ptr<confusion::State> statePtr, const confusion::StateVector *stateVector) { }
 
   ros::NodeHandle &node_;
-  image_transport::ImageTransport imageTransport_;
   ros::Subscriber subImu_;
-  image_transport::Subscriber subImage_;
-  ros::Subscriber subTagArray_;
-  ros::Subscriber subCameraCalibration_;
   ros::Subscriber subTriggerBatch_;
   ros::Subscriber subDrawDiagram_;
 
   image_transport::Publisher imagePub_;
-  image_transport::Publisher tagImagePub_;
   ros::Publisher pubState_;
   ros::Publisher pubRtState_;
   ros::Publisher pubStates_;
-  ros::Publisher pubTagMarkers_;
   ros::Publisher pubPose_;
   ros::Publisher pubRtPose_;
-  ros::Publisher pubTagArray_;
   tf::TransformBroadcaster tfBroadcaster_;
 
   std::thread estimatorThread_;
 
-  AprilTagDetector tagDetector_;
+  ConFusor conFusor_;
 
-  confusion::ConFusor conFusor_;
+  std::unique_ptr<AprilTagModule> aprilTagInterface_;
   TagTrackerParameters tagTrackerParameters_;
 
   Eigen::Vector2d gravity_rot_;
 
-  std::map<std::string, std::shared_ptr<confusion::Pose<double>>>
-      referenceFrameOffsets_; // Vector of offsets from external reference frames to the estimator world frame
-  std::map<std::string, std::shared_ptr<confusion::Pose<double>>>
-      sensorFrameOffsets_;    // Vector of offsets from the IMU to other sensor frames
-
-  bool firstMeasurement_ = true;
-  double t_epoch_;
   int batchSize_;
   bool newTagMeasReady_ = false;
 
@@ -136,6 +110,7 @@ class TagTracker {
  protected:
   bool forwardPropagateState_;
   bool tracking_ = false;
+  double t_imu_latest_ = 0.0;
 
  private:
   std::string confusionPath_;
@@ -151,7 +126,6 @@ class TagTracker {
   bool drawDiagramRequest_ = false;
 
   confusion::ImuPropagator imuPropagator_;
-  double t_imu_latest_ = 0.0;
 
   std::string configFile = "/example/tagtracker_config.cfg";
   double loop_freq = 100; // [Hz]
