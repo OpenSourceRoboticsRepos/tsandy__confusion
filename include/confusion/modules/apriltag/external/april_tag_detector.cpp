@@ -51,7 +51,7 @@ AprilTagDetector::~AprilTagDetector() {
 
 //This assumes that the image is in mono8 format!
 void AprilTagDetector::detectTags(const cv::Mat& img, std::vector<TagDetection>& tagDetections, int seq) {
-	//Put the image in an apriltag-friendly bin
+	//Put the image in an external-friendly bin
 	image_u8_t im =
 	{
 		.width = img.cols,

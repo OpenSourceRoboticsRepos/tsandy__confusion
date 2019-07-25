@@ -219,7 +219,7 @@ void quick_decode_init(apriltag_family_t *family, int maxhamming)
 
     qd->entries = calloc(qd->nentries, sizeof(struct quick_decode_entry));
     if (qd->entries == NULL) {
-        printf("apriltag.c: failed to allocate hamming decode table. Reduce max hamming size.\n");
+        printf("external.c: failed to allocate hamming decode table. Reduce max hamming size.\n");
         exit(-1);
     }
 
@@ -254,7 +254,7 @@ void quick_decode_init(apriltag_family_t *family, int maxhamming)
         }
 
         if (maxhamming > 3) {
-            printf("apriltag.c: maxhamming beyond 3 not supported\n");
+            printf("external.c: maxhamming beyond 3 not supported\n");
         }
     }
 
@@ -1095,7 +1095,7 @@ zarray_t *apriltag_detector_detect(apriltag_detector_t *td, image_u8_t *im_orig)
 {
     if (zarray_size(td->tag_families) == 0) {
         zarray_t *s = zarray_create(sizeof(apriltag_detection_t*));
-        printf("apriltag.c: No tag families enabled.");
+        printf("external.c: No tag families enabled.");
         return s;
     }
 
