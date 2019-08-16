@@ -16,7 +16,7 @@ find_package(catkin REQUIRED COMPONENTS
     tf)
 
 find_package(Eigen3 REQUIRED)
-find_package(Ceres QUIET)
+find_package(Ceres REQUIRED)
 find_package(OpenCV QUIET)
 
 add_message_files(FILES
