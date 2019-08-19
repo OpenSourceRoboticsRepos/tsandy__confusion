@@ -256,7 +256,7 @@ void MeasurementManager::assignMeasurementsInternal(StateVector &stateVector,
 
         continue;
       }
-        //todo Instead, create an intermediate state here
+      //todo Instead, create an intermediate state here
       else if (stateVector.states_[stateVector.updateMeasStateIndex[i]]->t() > updateMeasBuffer_[i].front()->t()) {
         //Try to create an additional state, using this update measurement, between two existing ones
         std::shared_ptr<State> newStatePtr =
@@ -272,9 +272,9 @@ void MeasurementManager::assignMeasurementsInternal(StateVector &stateVector,
 
             //Split the process chains of the preceding state up to the new state and assign the rest of the process measurements to the new state
             for (size_t j=0; j<numProcessSensors_; ++j) {
-              std::cout << "Prev state has process meas type " << j << " from " << stateVector.states_[stateVector.updateMeasStateIndex[i]-1]->processChains_[j]->measurements_.front()->t() << " to "
-                        << stateVector.states_[stateVector.updateMeasStateIndex[i]-1]->processChains_[j]->measurements_.back()->t() << std::endl;
               if (!stateVector.states_[stateVector.updateMeasStateIndex[i]-1]->processChains_[j]->measurements_.empty()) {
+                std::cout << "Prev state has process meas type " << j << " from " << stateVector.states_[stateVector.updateMeasStateIndex[i]-1]->processChains_[j]->measurements_.front()->t() << " to "
+                          << stateVector.states_[stateVector.updateMeasStateIndex[i]-1]->processChains_[j]->measurements_.back()->t() << std::endl;
                 bool prevChainIsReady = stateVector.states_[stateVector.updateMeasStateIndex[i]-1]->processChains_[j]->ready();
 
                 //Get the process measurement at or directly before the new state timestamp
