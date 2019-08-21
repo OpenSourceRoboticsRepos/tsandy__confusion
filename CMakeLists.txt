@@ -144,6 +144,7 @@ if (Ceres_FOUND)
     target_link_libraries(tag_tracker_node april_tag_module ConFusor MeasurementManager Diagram BatchFusor ImuPropagator Logger ${catkin_LIBRARIES} ${CERES_LIBRARIES} ${OpenCV_LIBRARIES})
     add_dependencies(tag_tracker_node ${confusion_EXPORTED_TARGETS})
 
+
     install(DIRECTORY include/confusion/ example/confusion/
       DESTINATION ${CATKIN_PACKAGE_INCLUDE_DESTINATION}
       )
