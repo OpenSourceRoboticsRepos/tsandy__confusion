@@ -149,7 +149,7 @@ if (Ceres_FOUND)
       DESTINATION ${CATKIN_PACKAGE_INCLUDE_DESTINATION}
       )
 
-    install(TARGETS ConFusor BatchFusor MeasurementManager Diagram ImuPropagator april_tag_detector Logger april_tag_module ExternalReferenceTrackingModule
+    install(TARGETS ConFusor BatchFusor MeasurementManager Diagram ImuPropagator apriltag-common apriltag april_tag_detector Logger april_tag_module ExternalReferenceTrackingModule
       ARCHIVE DESTINATION ${CATKIN_PACKAGE_LIB_DESTINATION}
       LIBRARY DESTINATION ${CATKIN_PACKAGE_LIB_DESTINATION}
       RUNTIME DESTINATION ${CATKIN_PACKAGE_BIN_DESTINATION}
