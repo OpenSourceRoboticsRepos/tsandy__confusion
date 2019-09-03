@@ -336,6 +336,8 @@ void MeasurementManager::assignMeasurementsInternal(StateVector &stateVector,
                       stateVector.states_[stateVector.updateMeasStateIndex[i]-1]->t(), newStatePtr->t());
                 }
               }
+
+              stateVector.states_[stateVector.updateMeasStateIndex[i]-1]->processChains_[j]->reinitialize(); // Make sure that the linked state parameters get updated as well
             }
 
             //Add the new state and assign the update measurement

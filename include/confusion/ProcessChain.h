@@ -151,6 +151,7 @@ class ProcessChain {
   ceres::ResidualBlockId residualBlockId() { return residualBlockId_; }
 
   void enable() { enable_ = true; }
+  void reinitialize() { initialized_ = false; } // The residual will be reset so it is setup again the next time it is added to a ConFusor
   void disable() {
     enable_ = false;
     initialized_ = false;
