@@ -95,6 +95,9 @@ if (Ceres_FOUND)
   catkin_add_gtest(distancesTest test/distancesTest.cpp)
   target_link_libraries(distancesTest ${catkin_LIBRARIES} ${CERES_LIBRARIES})
 
+  catkin_add_gtest(rotationUtilsTest test/RotationUtilsTest.cpp)
+  target_link_libraries(rotationUtilsTest ${catkin_LIBRARIES} ${CERES_LIBRARIES})
+
   if (OpenCV_FOUND)
     add_library(apriltag-common
       include/confusion/modules/apriltag/external/common/g2d.c
