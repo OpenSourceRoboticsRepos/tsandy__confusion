@@ -53,6 +53,7 @@ public:
 	}
 
 	~BatchFusor() {
+	std::cout << "Deconstructing BatchFusor" << std::endl;
 		if (problem_)
 			delete problem_;
 	}

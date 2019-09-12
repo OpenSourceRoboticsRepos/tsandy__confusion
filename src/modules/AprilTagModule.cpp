@@ -38,6 +38,8 @@ AprilTagModule::AprilTagModule(ros::NodeHandle &node,
   aprilTagParameters_.q_c_i_init_stddev = pt.get<double>("qci_init_stddev");
   aprilTagParameters_.tagMeasCalibration_.tagSize_ = pt.get<double>("tagSize");
   aprilTagParameters_.tag_corner_stddev_ = pt.get<double>("tag_corner_stddev");
+  aprilTagParameters_.tagMeasCalibration_.tagUseLossFunction_ = pt.get<bool>("use_loss_function", false);
+  aprilTagParameters_.tagMeasCalibration_.tagLossCoefficient_ = pt.get<double>("loss_coefficient", 0.0);
   aprilTagParameters_.initialize();
   maxImageDt_ = 1.0 / pt.get<double>("maxImageRate");
 

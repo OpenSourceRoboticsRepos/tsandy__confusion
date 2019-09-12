@@ -58,6 +58,7 @@ void BatchFusor::buildProblem() {
 	ceres::Problem::Options problemOptions;
 	problemOptions.cost_function_ownership = ceres::DO_NOT_TAKE_OWNERSHIP;
 	problemOptions.local_parameterization_ownership = ceres::DO_NOT_TAKE_OWNERSHIP;
+	problemOptions.loss_function_ownership = ceres::DO_NOT_TAKE_OWNERSHIP;
 
 	if(problem_)
 		delete problem_;
