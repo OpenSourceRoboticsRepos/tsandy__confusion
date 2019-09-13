@@ -44,78 +44,9 @@ void MeasurementManager::addProcessMeasurement(std::shared_ptr<ProcessMeasuremen
 void MeasurementManager::assignMeasurementsInternal(StateVector &stateVector,
                                                     StaticParameterVector &staticParameters,
                                                     bool &res) {
-  //Initialize the first state from update measurements
-  //Wait until there has been at least one of each process type received before creating the first state
+  //Initialize the first state
+  //The user should decide when sufficient measurements have been received to initialize the first state and start the estimator
   if (!stateVector.firstStateInitialized) {
-//#ifdef DEBUG_MEAS_MAN
-//			std::cout << "assignMeasurements: trying to initialize the first state" << std::endl;
-//#endif
-//    double tProcessFront;
-//    bool processMeasFound = false;
-//    for (int i = 0; i < numProcessSensors_; ++i) {
-//      if (!processMeasBuffer_[i].empty() && (!processMeasFound || processMeasBuffer_[i].front()->t() < tProcessFront)) {
-//        tProcessFront = processMeasBuffer_[i].front()->t();
-//        processMeasFound = true;
-//      }
-//    }
-//
-//    if (!processMeasFound)
-//      return; //No process measurements received so far
-//
-//    //Remove update measurements that come before the first process measurement
-//    //This means we have to wait until there is an update measurement following the earliest process measurement
-//    bool validUpdateMeasFound = false;
-//    for (int i = 0; i < numUpdateSensors_; ++i) {
-//      if (updateMeasBuffer_[i].empty())
-//        continue;
-//      else if (updateMeasBuffer_[i].front()->shouldBeDropped())
-//        removeFrontUpdateMeasurement(i);
-//
-//      while (updateMeasBuffer_[i].front()->t() < tProcessFront) {
-//        if (updateMeasBuffer_[i].size() > 1)
-//          removeFrontUpdateMeasurement(i);
-//        else
-//          break;
-//      }
-//      if (updateMeasBuffer_[i].front()->t() >= tProcessFront) {
-//        validUpdateMeasFound = true;
-//#ifdef DEBUG_MEAS_MAN
-//        std::cout << "Valid first update meas found at " << updateMeasBuffer_[i].front()->t() <<
-//                            ". tProcessFront=" << tProcessFront << std::endl;
-//#endif
-//      }
-//    }
-//
-//    //If an update measurement was not found following the first process meas, wait for more measurements
-//    if (!validUpdateMeasFound) {
-//#ifdef DEBUG_MEAS_MAN
-//      std::cout << "Valid update measurement not yet found..." << std::endl;
-//#endif
-//      return;
-//    }
-//
-//    //Create the first stateimage received even though tag detection is running. Dropping the image.
-//    //todo Need something fancier here. Might want to wait to initialize the state if there are multiple update measurements per state?
-//    for (int i = 0; i < numUpdateSensors_; ++i) {
-//      if (!updateMeasBuffer_[i].empty()) {
-//        bool res = stateVector.states_.front()->initFirstState(processMeasBuffer_, updateMeasBuffer_, staticParameters);
-//#ifdef DEBUG_MEAS_MAN
-//        std::cout << "initFirstState returned " << res << std::endl;
-//#endif
-//        if (res) {
-//          stateVector.firstStateInitialized = true;
-//          res = true;
-//        }
-//        break;
-//      }
-//    }
-//
-//    //If the first state wasn't initialized, we need to wait for the arrival of more measurements
-//    if (!stateVector.firstStateInitialized) {
-//      return;
-//    }
-
-    // New logic here. The user has to take care that the correct measurements have been received before initializing the first state.
     if (!stateVector.states_.front()->initFirstState(processMeasBuffer_, updateMeasBuffer_, staticParameters)) {
       return;
     }
