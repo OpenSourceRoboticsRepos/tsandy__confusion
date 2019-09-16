@@ -157,6 +157,10 @@ inline Pose<double> getPoseFromMsg(const OdomWithStatePtr &msg) {
 						msg->pose.pose.orientation.z);
 }
 
+inline Eigen::Matrix<double, 3, 1> getPositionFromMsg(geometry_msgs::Point msg) {
+	return Eigen::Matrix<double, 3, 1>(msg.x, msg.y, msg.z);
+}
+
 inline tf::StampedTransform getTfStampedMsg(Pose<double> T_a_b, std::string parentFrameId, std::string childFrameId) {
   tf::Transform transform;
   transform.setOrigin(tf::Vector3(T_a_b.trans(0), T_a_b.trans(1), T_a_b.trans(2)));

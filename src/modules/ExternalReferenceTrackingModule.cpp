@@ -22,11 +22,14 @@ ExternalReferenceTrackingModule::ExternalReferenceTrackingModule(ros::NodeHandle
                                                                  ConFusor &conFusor,
                                                                  std::string configFileName,
                                                                  int poseMeasIndex,
+                                                                 int positionMeasIndex,
                                                                  bool* newMeasReceivedFlag)
     : node_(node),
       conFusor_(conFusor),
-      poseMeasIndex_(poseMeasIndex) {
+      poseMeasIndex_(poseMeasIndex),
+      positionMeasIndex_(positionMeasIndex) {
   std::cout << "[ExternalReferenceTrackingModule] PoseMeas index is " << poseMeasIndex_ << std::endl;
+  std::cout << "[ExternalReferenceTrackingModule] PositionMeas index is " << positionMeasIndex_ << std::endl;
   if (newMeasReceivedFlag)
     newMeasReceivedFlag_ = newMeasReceivedFlag;
 
@@ -218,6 +221,46 @@ void ExternalReferenceTrackingModule::externalPoseMeasCallback(const MsgType &ms
             << " to frame " << msg->child_frame_id << std::endl;
 #endif
 }
+
+void ExternalReferenceTrackingModule::externalPositionMeasPointStampedCallback(const geometry_msgs::PointStampedPtr &msg) {
+  externalPositionMeasCallback(msg);
+}
+
+template <typename MsgType>
+void ExternalReferenceTrackingModule::externalPositionMeasCallback(const MsgType &msg) {
+  double t = msg->header.stamp.toSec();
+
+  // Get the sensor configuration
+  std::shared_ptr<confusion::Pose<double>> sensorOffsetPtr;
+  std::shared_ptr<confusion::PositionMeasConfig> positionMeasConfigPtr;
+  std::shared_ptr<double> scalePtr;
+  try {
+    sensorOffsetPtr = sensorFrameOffsets_.at(msg->header.frame_id);
+    positionMeasConfigPtr = sensorPositionMeasConfigs_.at(msg->header.frame_id);
+    scalePtr = sensorPositionMeasScales_.at(msg->header.frame_id);
+  } catch (...) {
+    std::cerr << "ERROR: PoseMeas received message with uninitialized child_frame_id '"
+              << msg->header.frame_id << "'. Throwing out the measurement." << std::endl;
+    return;
+  }
+
+  Eigen::Matrix<double, 3, 1> t_wa_ba_meas = confusion::getPositionFromMsg(msg->point);
+
+  auto positionMeasPtr = std::make_shared<confusion::PositionMeas>(t,
+      msg->header.frame_id, *sensorOffsetPtr, t_wa_ba_meas,
+      *positionMeasConfigPtr, positionMeasIndex_);
+  std::cout << "Created position meas at t=" << positionMeasPtr->t() << ", "
+                                                                        "type: "<< positionMeasPtr->measType() << ", refFrame: " << positionMeasPtr->referenceFrameName() << std::endl;
+  conFusor_.addUpdateMeasurement(positionMeasPtr);
+  *newMeasReceivedFlag_ = true;
+
+#ifdef SYNC_DEBUG
+  std::cout << "PositionMeas received with stamp " << t << " from frame " << msg->header.frame_id
+            << " to frame " << msg->child_frame_id << std::endl;
+#endif
+}
+
+
 
 //todo Is there a nice way to have this called automatically after solving?
 void ExternalReferenceTrackingModule::copyOutParametersAfterOptimization() {

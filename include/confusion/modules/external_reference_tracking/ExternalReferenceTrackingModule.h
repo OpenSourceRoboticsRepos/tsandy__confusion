@@ -29,6 +29,7 @@
 #include <confusion/OdomWithState.h>
 #include <confusion/TagArray.h>
 #include <cv_bridge/cv_bridge.h>
+#include <geometry_msgs/PointStamped.h>
 #include <geometry_msgs/PoseArray.h>
 #include <geometry_msgs/PoseStamped.h>
 #include <image_transport/image_transport.h>
@@ -46,6 +47,7 @@
 #include <confusion/utilities/utilities.h>
 
 #include "confusion/models/PoseMeas.h"
+#include "confusion/models/PositionMeas.h"
 #include "confusion/utilities/ros_conversions.h"
 
 namespace confusion {
@@ -56,6 +58,7 @@ class ExternalReferenceTrackingModule {
                                   ConFusor &conFusor,
                                   std::string configFileName,
                                   int poseMeasIndex,
+                                  int positionMeasIndex,
                                   bool* newMeasReceivedFlag);
 
   void initializeSensorframeOffset(std::string sensorname);
@@ -68,6 +71,11 @@ class ExternalReferenceTrackingModule {
   void externalPoseMeasOdomCallback(const nav_msgs::OdometryPtr &msg);
 
   void externalPoseMeasOdomWithStateCallback(const confusion::OdomWithStatePtr &msg);
+
+  template <typename MsgType>
+  void externalPositionMeasCallback(const MsgType &msg);
+
+  void externalPositionMeasPointStampedCallback(const geometry_msgs::PointStampedPtr &msg);
 
   void copyOutParametersAfterOptimization();
   void publishFrameOffsetTfs();
@@ -98,6 +106,8 @@ private:
   std::map<std::string, std::shared_ptr<confusion::Pose<double>>> sensorFrameOffsets_;
   std::map<std::string, std::shared_ptr<double>> sensorPoseMeasScales_;
   std::map<std::string, std::shared_ptr<confusion::PoseMeasConfig>> sensorPoseMeasConfigs_;
+  std::map<std::string, std::shared_ptr<double>> sensorPositionMeasScales_;
+  std::map<std::string, std::shared_ptr<confusion::PositionMeasConfig>> sensorPositionMeasConfigs_;
 
   // Copy of the optimized parameters for asynchronous queries during optimization
   mutable std::mutex parameterQueryMtx_;
@@ -111,6 +121,9 @@ private:
   // This can be used to indicate when new tag measurements have been added to the ConFusor to tell ongoing optimizations to stop early
   bool *newMeasReceivedFlag_ = nullptr;
   int poseMeasIndex_;
+
+  // This is used for positional measurements: Leica, GPS...
+  int positionMeasIndex_;
 };
 
 }  // namespace confusion
