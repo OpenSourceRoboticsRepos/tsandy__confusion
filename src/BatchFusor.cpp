@@ -75,9 +75,9 @@ void BatchFusor::buildProblem() {
 		for (int j=0; j<stateVector_[i]->numUpdateSensors_; ++j) {
 			for (int k=0; k<stateVector_[i]->updateMeasurements_[j].size(); ++k) {
 //				if (stateVector_[i]->updateMeasurements_[j][k]->initialized()) {
-#ifdef OPT_DEBUG
-					std::cout << "State at " << stateVector_[i]->t_ << ". Adding update cost type " << j << " at index " << k << std::endl;
-#endif
+					if (verbose_) {
+						std::cout << "State at " << stateVector_[i]->t_ << ". Adding update cost type " << j << " at index " << k << std::endl;
+					}
 					//todo Check nullptr even though it should never be null?
 					if (stateVector_[i]->updateMeasurements_[j][k]->addCostToProblem(problem_,
 							stateVector_[i]->parameters_, staticParameters_)) {
@@ -90,9 +90,9 @@ void BatchFusor::buildProblem() {
 		if (i < stateVector_.size()-1) { //The most recent state does not have any process measurements active
 			for (int j=0; j<stateVector_[i]->numProcessSensors_; ++j) {
 				if (stateVector_[i]->processChains_[j]->ready()) {
-#ifdef OPT_DEBUG
-					std::cout << "State at " << stateVector_[i]->t_ << ". Adding process cost type " << j << std::endl;
-#endif
+					if (verbose_) {
+						std::cout << "State at " << stateVector_[i]->t_ << ". Adding process cost type " << j << std::endl;
+					}
 					if (stateVector_[i]->processChains_[j]->addCostToProblem(problem_,
 							stateVector_[i]->parameters_, stateVector_[i+1]->parameters_,
 							staticParameters_)) {
@@ -102,10 +102,10 @@ void BatchFusor::buildProblem() {
 			}
 		}
 
-#ifdef OPT_DEBUG
-		std::cout << "Added " << numUpdateCosts << " update costs and " <<
-				numProcessCosts << " process costs for the state at " << stateVector_[i]->t_ << std::endl;
-#endif
+		if (verbose_) {
+			std::cout << "Added " << numUpdateCosts << " update costs and " <<
+					numProcessCosts << " process costs for the state at " << stateVector_[i]->t_ << std::endl;
+		}
 	}
 
 	//Add the active state parameters to the problem
@@ -118,10 +118,10 @@ void BatchFusor::buildProblem() {
 				++numParameters;
 			}
 		}
-#ifdef OPT_DEBUG
-		std::cout << "Added " << numParameters << " of " << stateVector_[i]->parameters_.size() <<
-				" parameters for the state at " << stateVector_[i]->t_ << std::endl;
-#endif
+		if (verbose_) {
+			std::cout << "Added " << numParameters << " of " << stateVector_[i]->parameters_.size() <<
+					" parameters for the state at " << stateVector_[i]->t_ << std::endl;
+		}
 	}
 
 	//Add the active static parameters to the problem
@@ -129,11 +129,11 @@ void BatchFusor::buildProblem() {
 		if (iter.second.isActive()) {
 			iter.second.addToProblem(problem_);
 
-#ifdef OPT_DEBUG
-			std::cout << "Added static parameter with size " <<
-					iter.second.size() << " to the problem. priorConstraintActive=" <<
-					iter.second.priorConstraintActive() << std::endl;
-#endif
+			if (verbose_) {
+					std::cout << "Added static parameter with size " <<
+							iter.second.size() << " to the problem. priorConstraintActive=" <<
+							iter.second.priorConstraintActive() << std::endl;
+			}
 		}
 	}
 }

@@ -57,7 +57,8 @@ public:
 			delete problem_;
 	}
 
-
+	void setVerbose() { verbose_ = true; }
+	void unsetVerbose() { verbose_ = false; }
 
 	void setSolverOptions(int numThreads, int maxIterations) {
 		solverOptions_.max_num_iterations = maxIterations;
@@ -102,6 +103,9 @@ public:
 	ceres::Solver::Summary summary_;
 	std::shared_ptr<ceres::IterationCallback> callback_;
 	ceres::Solver::Options solverOptions_;
+
+private:
+	bool verbose_ = false;
 };
 
 } // namespace confusion
