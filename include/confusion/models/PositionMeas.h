@@ -19,20 +19,21 @@
 
 #include "confusion/UpdateMeasurement.h"
 #include "confusion/utilities/Pose.h"
+#include "PoseMeas.h"
 
 namespace confusion {
 
-struct PositionMeasConfig {
-  double w_trans;                         //[m] Translational inverse standard deviation
-  double w_rot;                           //[rad] Rotational inverse standard deviation
-  bool useLossFunction = false;           // Use a Huber loss function for the residual
-  double lossCoefficient = 0.0;           // Huber loss coefficient
-  double sensorOffset_trans_init_stddev;  //[m] Initial certainty in the translational part of the extrinsic calibration
-  double sensorOffset_rot_init_stddev;    //[m] Initial certainty in the rotational part of the extrinsic calibration
-  bool optTranslationalExtrinsic = false; //Optimize the translational part of the extrinsic calibration online
-  bool optRotationalExtrinsic = false;    //Optimize the rotational part of the extrinsic calibration online
-  bool optScale = false;                  //Optimize scale online
-};
+//struct PositionMeasConfig {
+//  double w_trans;                         //[m] Translational inverse standard deviation
+//  double w_rot;                           //[rad] Rotational inverse standard deviation
+//  bool useLossFunction = false;           // Use a Huber loss function for the residual
+//  double lossCoefficient = 0.0;           // Huber loss coefficient
+//  double sensorOffset_trans_init_stddev;  //[m] Initial certainty in the translational part of the extrinsic calibration
+//  double sensorOffset_rot_init_stddev;    //[m] Initial certainty in the rotational part of the extrinsic calibration
+//  bool optTranslationalExtrinsic = false; //Optimize the translational part of the extrinsic calibration online
+//  bool optRotationalExtrinsic = false;    //Optimize the rotational part of the extrinsic calibration online
+//  bool optScale = false;                  //Optimize scale online
+//};
 
 class PositionMeas;
 
@@ -80,7 +81,7 @@ class PositionMeas : public confusion::UpdateMeasurement {
 
   PositionMeas(const double t, const std::string referenceFrameName,
            confusion::Pose<double>& T_imu_sensor, const Eigen::Matrix<double, 3, 1>& t_wa_ba,
-           const PositionMeasConfig& config, const int measurement_type = 0,
+           const PoseMeasConfig& config, const int measurement_type = 0,
            int starting_state_param_index = 0)
       : confusion::UpdateMeasurement(measurement_type, t, "Position", false),
         referenceFrameName_(referenceFrameName),
@@ -92,7 +93,8 @@ class PositionMeas : public confusion::UpdateMeasurement {
 
   PositionMeas(const double t, const std::string referenceFrameName,
            confusion::Pose<double>& T_imu_sensor, const Eigen::Matrix<double, 3, 1>& t_wa_ba,
-           const PositionMeasConfig& config, double* scale, const int measurement_type = 0,
+           const PoseMeasConfig& config, double* scale, const int
+           measurement_type = 0,
            int starting_state_param_index = 0)
       : confusion::UpdateMeasurement(measurement_type, t, "Position", false),
         referenceFrameName_(referenceFrameName),
@@ -156,7 +158,7 @@ class PositionMeas : public confusion::UpdateMeasurement {
 
   const Eigen::Matrix<double, 3, 1>& t_wa_ba() const { return t_wa_ba_; }
   const confusion::Pose<double>& T_imu_sensor() const { return T_imu_sensor_; }
-  const PositionMeasConfig& config() const { return config_; }
+  const PoseMeasConfig& config() const { return config_; }
   const std::string& referenceFrameName() const { return referenceFrameName_; }
 
  private:
@@ -170,7 +172,7 @@ class PositionMeas : public confusion::UpdateMeasurement {
   double* scale_;
   bool optimize_scale_ = false;
   // Calibrations
-  const PositionMeasConfig& config_;
+  const PoseMeasConfig& config_;
 
   std::shared_ptr<confusion::Pose<double>> T_w_ref_ptr_;
 

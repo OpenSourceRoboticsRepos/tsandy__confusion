@@ -106,8 +106,8 @@ private:
   std::map<std::string, std::shared_ptr<confusion::Pose<double>>> sensorFrameOffsets_;
   std::map<std::string, std::shared_ptr<double>> sensorPoseMeasScales_;
   std::map<std::string, std::shared_ptr<confusion::PoseMeasConfig>> sensorPoseMeasConfigs_;
-  std::map<std::string, std::shared_ptr<double>> sensorPositionMeasScales_;
-  std::map<std::string, std::shared_ptr<confusion::PositionMeasConfig>> sensorPositionMeasConfigs_;
+//  std::map<std::string, std::shared_ptr<double>> sensorPositionMeasScales_;
+//  std::map<std::string, std::shared_ptr<confusion::PositionMeasConfig>> sensorPositionMeasConfigs_;
 
   // Copy of the optimized parameters for asynchronous queries during optimization
   mutable std::mutex parameterQueryMtx_;

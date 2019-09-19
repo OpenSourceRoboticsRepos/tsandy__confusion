@@ -66,6 +66,11 @@ ExternalReferenceTrackingModule::ExternalReferenceTrackingModule(ros::NodeHandle
           node_.subscribe(child.second.get<std::string>("ros_topic"), 10,
                           &ExternalReferenceTrackingModule::externalPoseMeasOdomWithStateCallback, this,
                           ros::TransportHints().tcpNoDelay()));
+    } else if (msg_type == "geometry_msgs::PointStamped") {
+      subsExternalPoseMeas_.push_back(
+          node_.subscribe(child.second.get<std::string>("ros_topic"), 10,
+                          &ExternalReferenceTrackingModule::externalPositionMeasPointStampedCallback, this,
+                          ros::TransportHints().tcpNoDelay()));
     } else {
       std::cerr << " unknown message type: " << msg_type;
     }
@@ -232,30 +237,29 @@ void ExternalReferenceTrackingModule::externalPositionMeasCallback(const MsgType
 
   // Get the sensor configuration
   std::shared_ptr<confusion::Pose<double>> sensorOffsetPtr;
-  std::shared_ptr<confusion::PositionMeasConfig> positionMeasConfigPtr;
+  std::shared_ptr<confusion::PoseMeasConfig> positionMeasConfigPtr;
   std::shared_ptr<double> scalePtr;
+  std::string header_frame = "leica"; // todo(gawela): this is a dirty hack, but real frame is presently world which is a conflict in the tf tree msg->header.frame_id
   try {
-    sensorOffsetPtr = sensorFrameOffsets_.at(msg->header.frame_id);
-    positionMeasConfigPtr = sensorPositionMeasConfigs_.at(msg->header.frame_id);
-    scalePtr = sensorPositionMeasScales_.at(msg->header.frame_id);
+    sensorOffsetPtr = sensorFrameOffsets_.at(header_frame);
+    positionMeasConfigPtr = sensorPoseMeasConfigs_.at(header_frame);
+    scalePtr = sensorPoseMeasScales_.at(header_frame);
   } catch (...) {
-    std::cerr << "ERROR: PoseMeas received message with uninitialized child_frame_id '"
-              << msg->header.frame_id << "'. Throwing out the measurement." << std::endl;
+    std::cerr << "ERROR: PositionMeas received message with uninitialized child_frame_id '"
+              << header_frame << "'. Throwing out the measurement." << std::endl;
     return;
   }
 
   Eigen::Matrix<double, 3, 1> t_wa_ba_meas = confusion::getPositionFromMsg(msg->point);
 
-  auto positionMeasPtr = std::make_shared<confusion::PositionMeas>(t,
-      msg->header.frame_id, *sensorOffsetPtr, t_wa_ba_meas,
+  auto positionMeasPtr = std::make_shared<confusion::PositionMeas>(t, header_frame, *sensorOffsetPtr, t_wa_ba_meas,
       *positionMeasConfigPtr, positionMeasIndex_);
-  std::cout << "Created position meas at t=" << positionMeasPtr->t() << ", "
-                                                                        "type: "<< positionMeasPtr->measType() << ", refFrame: " << positionMeasPtr->referenceFrameName() << std::endl;
+  std::cout << "Created position meas at t=" << positionMeasPtr->t() << ", type: "<< positionMeasPtr->measType() << ", refFrame: " << positionMeasPtr->referenceFrameName() << std::endl;
   conFusor_.addUpdateMeasurement(positionMeasPtr);
   *newMeasReceivedFlag_ = true;
 
 #ifdef SYNC_DEBUG
-  std::cout << "PositionMeas received with stamp " << t << " from frame " << msg->header.frame_id
+  std::cout << "PositionMeas received with stamp " << t << " from frame " << header_frame
             << " to frame " << msg->child_frame_id << std::endl;
 #endif
 }
