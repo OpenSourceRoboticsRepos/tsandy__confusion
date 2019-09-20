@@ -283,7 +283,7 @@ public:
 	void fixFirstStateAndStaticParameters();
 
 	size_t priorConstraintSize() const { return priorConstraint_.priorCostWeighting_.rows(); }
-
+	size_t numPriorStaticParameters() const { return priorConstraint_.staticPriorParameters_.size(); }
 
 	StateVector stateVector_;
 	StaticParameterVector staticParameters_;
