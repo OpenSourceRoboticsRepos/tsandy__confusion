@@ -1,0 +1,92 @@
+//
+// Created by tim on 03.09.19.
+//
+
+#ifndef CONFUSION_ARMODOMETRYCONFIG_H
+#define CONFUSION_ARMODOMETRYCONFIG_H
+
+#include <boost/property_tree/ptree.hpp>
+#include <confusion/ConFusor.h>
+#include <confusion/utilities/Pose.h>
+#include <confusion/utilities/rotation_utils.h>
+#include "confusion/modules/arm_odometry/ArmOdometryBuffer.h"
+
+namespace confusion {
+
+/**
+ * The JointOdometry module handles the use of arm kinemtics and joint encoder
+ * measurements linking a robot body from to a sensor frame connected to the arm
+ * end-effector.
+ */
+template <int DOF>
+struct ArmOdometryConfig {
+  void initialize(const boost::property_tree::ptree &pt, confusion::ConFusor &conFusor) {
+    // Set up static parameters
+    // b_q
+    jointAngleBias_.setZero(); //todo Give an option to set an initial value from config file
+    confusion::Parameter jointAngleBiasParam(jointAngleBias_.data(), 5, "b_q");
+    Eigen::MatrixXd jointAngleBiasInitialWeighting(5, 5);
+    jointAngleBiasInitialWeighting.setIdentity();
+    jointAngleBiasInitialWeighting /= pt.get<double>("jointAngleBias_init_stddev");
+    jointAngleBiasParam.setInitialConstraintWeighting(jointAngleBiasInitialWeighting);
+    conFusor.addStaticParameter(jointAngleBiasParam);
+
+    // T_sensor_ee
+    T_sensor_ee_.trans(0) = pt.get<double>("T_sensor_ee.px");
+    T_sensor_ee_.trans(1) = pt.get<double>("T_sensor_ee.py");
+    T_sensor_ee_.trans(2) = pt.get<double>("T_sensor_ee.pz");
+    T_sensor_ee_.rot.w() = pt.get<double>("T_sensor_ee.qw");
+    T_sensor_ee_.rot.x() = pt.get<double>("T_sensor_ee.qx");
+    T_sensor_ee_.rot.y() = pt.get<double>("T_sensor_ee.qy");
+    T_sensor_ee_.rot.z() = pt.get<double>("T_sensor_ee.qz");
+    T_sensor_ee_.rot.normalize();
+    Eigen::MatrixXd t_sensor_ee_initialWeighting(3, 3);
+    t_sensor_ee_initialWeighting.setIdentity();
+    t_sensor_ee_initialWeighting /= pt.get<double>("t_sensor_ee_init_stddev");
+    confusion::Parameter tseParam(T_sensor_ee_.trans.data(), 3, "t_sensor_ee");
+    tseParam.setInitialConstraintWeighting(t_sensor_ee_initialWeighting);
+    conFusor.addStaticParameter(tseParam);
+    Eigen::MatrixXd q_sensor_ee_initialWeighting(3, 3);
+    q_sensor_ee_initialWeighting.setIdentity();
+    q_sensor_ee_initialWeighting /= pt.get<double>("q_sensor_ee_init_stddev");
+    confusion::Parameter qseParam(T_sensor_ee_.rot.coeffs().data(), 4, "q_sensor_ee",
+                                  std::make_shared<confusion::QuatParam>());
+    qseParam.setInitialConstraintWeighting(q_sensor_ee_initialWeighting);
+    conFusor.addStaticParameter(qseParam);
+
+    // World is aligned with arm base, which is stationary
+    conFusor.addStaticParameter(confusion::Parameter(T_w_body_.trans.data(), 3, "t_w_body", true));
+    conFusor.addStaticParameter(confusion::Parameter(T_w_body_.rot.coeffs().data(), 3, "q_w_body", true,
+                                                     std::make_shared<confusion::QuatParam>()));
+    conFusor.addStaticParameter(confusion::Parameter(T_armbase_body_.trans.data(), 3, "t_armbase_body", true));
+    conFusor.addStaticParameter(confusion::Parameter(T_armbase_body_.rot.coeffs().data(), 3, "q_armbase_body", true,
+                                                     std::make_shared<confusion::QuatParam>()));
+
+    dt_ = pt.get<double>("dt_init", 0.0);
+    bool optDt = pt.get<bool>("opt_dt");
+    confusion::Parameter dtParam(&dt_, 1, "dt", !optDt);
+    Eigen::MatrixXd dt_initialWeighting(1, 1);
+    dt_initialWeighting.setIdentity();
+    dt_initialWeighting /= pt.get<double>("dt_init_stddev");
+    dtParam.setInitialConstraintWeighting(dt_initialWeighting);
+    conFusor.addStaticParameter(dtParam);
+
+    cov_q_.setIdentity();
+    auto joint_encoder_stddev = pt.get<double>("joint_encoder_stddev");
+    cov_q_ *= joint_encoder_stddev * joint_encoder_stddev;
+  }
+
+  // Optimized arm parameters
+  Eigen::Matrix<double, 5, 1> jointAngleBias_;
+  confusion::Pose<double> T_w_body_;
+  confusion::Pose<double> T_armbase_body_;
+  confusion::Pose<double> T_sensor_ee_;
+  double dt_;
+
+  Eigen::Matrix<double, DOF, DOF> cov_q_;
+  confusion::ArmOdometryBuffer<DOF> armOdometryBuffer;
+};
+
+} // namespace confusion
+
+#endif //CONFUSION_ARMODOMETRYCONFIG_H
