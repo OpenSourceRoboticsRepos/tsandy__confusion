@@ -27,7 +27,7 @@ namespace confusion {
 
 template<size_t N>
 struct ArmOdometryBin {
-  ArmOdometryBin(double t_, Eigen::Matrix < double, N, 1> x_) : t(t_), x(x_)  { }
+  ArmOdometryBin(const double &t_, const Eigen::Matrix < double, N, 1> &x_) : t(t_), x(x_)  { }
   void setDerivative(const Eigen::Matrix < double, N, 1> &x_dot_) {
     x_dot = x_dot_;
     derivativeComputed = true;
@@ -55,7 +55,7 @@ template<size_t N>
 class ArmOdometryBuffer {
  public:
 
-  void addMeasurement(double t, Eigen::Matrix<double, N, 1> &meas) {
+  void addMeasurement(const double &t, const Eigen::Matrix<double, N, 1> &meas) {
     std::lock_guard<std::mutex> lg(mtx_);
     pendingMeasurements_.push_back(ArmOdometryBin<N>(t, meas));
   }

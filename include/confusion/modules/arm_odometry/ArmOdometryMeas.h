@@ -5,7 +5,6 @@
 #ifndef CONFUSION_ARMODOMETRY_MEAS_H
 #define CONFUSION_ARMODOMETRY_MEAS_H
 
-
 #include <confusion/UpdateMeasurement.h>
 #include <confusion/utilities/Pose.h>
 #include <confusion/utilities/rotation_utils.h>
