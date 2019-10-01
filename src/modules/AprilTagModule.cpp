@@ -195,6 +195,29 @@ void AprilTagModule::camCalCallback(
       this,
       ros::TransportHints().tcpNoDelay());
 
+  // Clear any tag markers in rviz before starting
+  visualization_msgs::MarkerArray markerArray;
+  visualization_msgs::Marker marker;
+  marker.header.stamp = ros::Time::now();
+  marker.header.frame_id = "/world";
+  marker.type = visualization_msgs::Marker::CUBE;
+  marker.action = visualization_msgs::Marker::DELETEALL;
+//  marker.scale.x = 0.2;
+//  marker.scale.y = 0.2;
+//  marker.scale.z = 0.01;
+//  marker.color.a = 1.0; // Don't forget to set the alpha!
+//  marker.color.r = 1.0;
+//  marker.color.g = 1.0;
+//  marker.color.b = 1.0;
+//  int i = 0;
+//  for (auto &externalReferenceFrame: referenceFrameOffsets_) {
+//    marker.id = i;
+//    marker.pose = getMsg(*externalReferenceFrame.second);
+    markerArray.markers.push_back(marker);
+//    ++i;
+//  }
+  pubTagMarkers_.publish(markerArray);
+
   std::cout << "Camera info received. Now listening for images..."
             << std::endl;
 }
