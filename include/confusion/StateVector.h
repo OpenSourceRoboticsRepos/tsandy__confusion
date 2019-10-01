@@ -143,7 +143,7 @@ public:
 
 				if (states_[j]->processChains_[i]->initialized()) {
 					if (states_[j]->processChains_[i]->tStart() != states_[j]->t()) {
-						std::cout << "ERROR: ProcessChain at t=" << states_[j]->processChains_[i]->tEnd() <<
+						std::cout << "ERROR: ProcessChain type " << i << " at t=" << states_[j]->processChains_[i]->tEnd() <<
 								" incorrectly assigned to state at t=" << states_[j]->t() << std::endl;
 						res = false;
 					}
@@ -158,7 +158,7 @@ public:
 				for (size_t k=0; k<states_[j]->updateMeasurements_[i].size(); ++k) {
 					if (states_[j]->updateMeasurements_[i][k]->initialized()) {
 						if (states_[j]->updateMeasurements_[i][k]->t() != states_[j]->t()) {
-							std::cout << "Update measurement at " << states_[j]->updateMeasurements_[i][k]->t() << " incorrectly assigned to state at " << states_[j]->t() << std::endl;
+							std::cout << "Update measurement type " << i << " at " << states_[j]->updateMeasurements_[i][k]->t() << " incorrectly assigned to state at " << states_[j]->t() << std::endl;
 							res = false;
 						}
 						states_[j]->updateMeasurements_[i][k]->check();

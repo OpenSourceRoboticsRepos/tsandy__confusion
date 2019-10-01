@@ -105,6 +105,7 @@ private:
   bool verbose_ = false;
   double maxImageDt_ = 0.1; //[Hz]
   double t_last_image_ = 0.0;
+  tf::TransformBroadcaster tfBroadcaster_;
 };
 
 } //namespace confusion
