@@ -38,7 +38,7 @@ either expressed or implied, of the Regents of The University of Michigan.
 #include <stdbool.h>
 #include <ctype.h>
 
-#include "zarray.h"
+#include "common/zarray.h"
 
 #ifdef __cplusplus
 extern "C" {

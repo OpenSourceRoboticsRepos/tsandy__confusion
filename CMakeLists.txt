@@ -10,7 +10,6 @@ find_package(catkin REQUIRED COMPONENTS
     std_msgs
     geometry_msgs
     sensor_msgs
-    maplab_msgs
     message_generation
     image_transport
     eigen_conversions
@@ -27,8 +26,7 @@ add_message_files(FILES
   OdomWithState.msg)
 generate_messages(DEPENDENCIES
   std_msgs
-  geometry_msgs
-  maplab_msgs)
+  geometry_msgs)
 
 if (Ceres_FOUND)
   if (OpenCV_FOUND)
@@ -57,7 +55,7 @@ if (Ceres_FOUND)
   include_directories(
       include
       example
-      example/apriltag
+      include/confusion/modules/apriltag/external
       test
       ${catkin_INCLUDE_DIRS}
       ${EIGEN3_INCLUDE_DIR}
