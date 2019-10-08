@@ -33,15 +33,15 @@ AprilTagModule::AprilTagModule(ros::NodeHandle &node,
   boost::property_tree::ptree pt;
   boost::property_tree::read_info(configFileName, pt);
 
-  aprilTagParameters_.tagMeasCalibration_.ftr_init_stddev_ = pt.get<double>(
-      "ftr_init_stddev");
+  aprilTagParameters_.tagMeasCalibration_.ftr_init_stddev_ = pt.get<double>("ftr_init_stddev");
   aprilTagParameters_.t_c_i_init_stddev = pt.get<double>("tci_init_stddev");
   aprilTagParameters_.q_c_i_init_stddev = pt.get<double>("qci_init_stddev");
-  aprilTagParameters_.tagMeasCalibration_.tagSize_ = pt.get<double>(
-      "tagSize");
-  aprilTagParameters_.tag_corner_stddev_ = pt.get<double>(
-      "tag_corner_stddev");
+  aprilTagParameters_.tagMeasCalibration_.tagSize_ = pt.get<double>("tagSize");
+  aprilTagParameters_.tag_corner_stddev_ = pt.get<double>("tag_corner_stddev");
+  aprilTagParameters_.tagMeasCalibration_.tagUseLossFunction_ = pt.get<bool>("use_loss_function", false);
+  aprilTagParameters_.tagMeasCalibration_.tagLossCoefficient_ = pt.get<double>("loss_coefficient", 0.0);
   aprilTagParameters_.initialize();
+  maxImageDt_ = 1.0 / pt.get<double>("maxImageRate");
 
   //Read the tag map from the text file if desired
   if (pt.get<bool>("getTagMapFromFile")) {
@@ -113,6 +113,7 @@ AprilTagModule::AprilTagModule(ros::NodeHandle &node,
   T_c_i_ptr->rot.z() = pt.get<double>("T_c_i.qz");
   T_c_i_ptr->rot.normalize();
   sensorFrameOffsets_["cam"] = T_c_i_ptr;
+  tfBroadcaster_.sendTransform(confusion::getTfStampedMsg(T_c_i_ptr->inverse(), "imu", "camera"));
 
   if (pt.get<bool>("optimizeTci")) {
     //Optimize Tci
@@ -153,7 +154,7 @@ AprilTagModule::AprilTagModule(ros::NodeHandle &node,
   cameraTopic_ = pt.get<std::string>("camera_topic");
   tagArrayTopic_ = pt.get<std::string>("tag_array_topic");
 
-  std::cout << "[AprilTagModule] Initialization complete. Waiting for the cmaera calibration." << std::endl;
+  std::cout << "[AprilTagModule] Initialization complete. Waiting for the camera calibration." << std::endl;
 }
 
 AprilTagModule::~AprilTagModule() {
@@ -194,12 +195,11 @@ void AprilTagModule::camCalCallback(
       this,
       ros::TransportHints().tcpNoDelay());
 
-  std::cout << "Camera info received. Now listening for camera measurements."
+  std::cout << "Camera info received. Now listening for images..."
             << std::endl;
 }
 
 void AprilTagModule::processTagDetections(double t, std::vector<TagDetection> &tagDetections) {
-  std::cout << "processTagDetections" << std::endl;
   //Get the camera/imu offset pose
   std::shared_ptr<confusion::Pose<double>> T_c_i_ptr;
   try {
@@ -233,13 +233,16 @@ void AprilTagModule::processTagDetections(double t, std::vector<TagDetection> &t
     corners[3][0] = tagDetections[i].corners[3][0];
     corners[3][1] = tagDetections[i].corners[3][1];
 
-    std::string referenceFrameName =
-        "tag" + std::to_string(tagDetections[i].id);
-    conFusorPtr_->addUpdateMeasurement(std::make_shared<confusion::TagMeas>(
+    std::string referenceFrameName = "tag" + std::to_string(tagDetections[i].id);
+    auto tagMeas = std::make_shared<confusion::TagMeas>(
         t, referenceFrameName, *T_c_i_ptr, corners,
-        aprilTagParameters_.tagMeasCalibration_, tagMeasIndex_));
+        aprilTagParameters_.tagMeasCalibration_, tagMeasIndex_);
+    conFusorPtr_->addUpdateMeasurement(tagMeas);
 
     addedTagMeas = true;
+
+    // Publish the detected tag via TF
+    tfBroadcaster_.sendTransform(confusion::getTfStampedMsg(tagMeas->getTct(), "camera", referenceFrameName+"detection"));
   }
 
   if (newMeasReceivedFlag_)
@@ -263,6 +266,12 @@ void AprilTagModule::tagArrayCallback(const confusion::TagArray::ConstPtr &msg) 
 }
 
 void AprilTagModule::imageCallback(const sensor_msgs::ImageConstPtr &msg) {
+  // Only process images at the desired rate
+  if (msg->header.stamp.toSec() - t_last_image_ < maxImageDt_) {
+    return;
+  }
+  t_last_image_ = msg->header.stamp.toSec();
+
   //Detect tags in the image
   if (tagDetectionRunning_) {
     std::cout << "WARNING: New image received even though tag detection is running. Dropping the image." << std::endl;
@@ -275,6 +284,7 @@ void AprilTagModule::imageCallback(const sensor_msgs::ImageConstPtr &msg) {
 }
 
 void AprilTagModule::tagDetection(const sensor_msgs::ImageConstPtr &msg) {
+  ros::Time t_start = ros::Time::now();
   cv_bridge::CvImagePtr cv_ptr;
   try {
     cv_ptr = cv_bridge::toCvCopy(msg, sensor_msgs::image_encodings::MONO8);
@@ -305,6 +315,8 @@ void AprilTagModule::tagDetection(const sensor_msgs::ImageConstPtr &msg) {
     processTagDetections(msg->header.stamp.toSec(), tagDetections);
   }
   tagDetectionRunning_ = false;
+  ros::Time t_end = ros::Time::now();
+  std::cout << "Detected " << tagDetections.size() << " tags in " << (t_end - t_start).toSec() << " sec" << std::endl;
 }
 
 void AprilTagModule::publishTagMarkers() {
@@ -329,6 +341,17 @@ void AprilTagModule::publishTagMarkers() {
     ++i;
   }
   pubTagMarkers_.publish(markerArray);
+
+  // Publish T_c_i tf
+  std::shared_ptr<confusion::Pose<double>> T_c_i_ptr;
+  try {
+    T_c_i_ptr = sensorFrameOffsets_["cam"];
+    tfBroadcaster_.sendTransform(confusion::getTfStampedMsg(T_c_i_ptr->inverse(), "imu", "camera"));
+  }
+  catch (const std::out_of_range &oor) {
+    std::cerr << "ERROR: T_c_i is not initialized in AprilTagModule::publishTagMarkers!" << std::endl;
+    return;
+  }
 }
 
 } // namespace confusion

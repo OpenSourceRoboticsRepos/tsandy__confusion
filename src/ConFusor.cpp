@@ -255,6 +255,7 @@ void ConFusor::optimize() {
 	//todo Fail gracefully if this fails?
 	if (!checkProblemSetup()) {
       std::cout << "ERROR: ConFusor::checkProblemSetup failed!" << std::endl;
+      abort();
 	}
 
 	//Add all measurement cost functions
@@ -646,7 +647,10 @@ void ConFusor::removeIntermediateState(int index) {
 	//Remove the desired state
 	stateVector_.removeState(index);
 
-	checkProblemSetup();
+	if (!checkProblemSetup()) {
+		std::cout << "ERROR: ConFusor::checkProblemSetup failed after removing intermediate state!" << std::endl;
+		abort();
+	}
 }
 
 void ConFusor::stopTracking(StateVector* statesOut) {

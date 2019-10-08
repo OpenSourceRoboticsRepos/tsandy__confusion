@@ -78,6 +78,22 @@ inline Eigen::Quaterniond RosMsgToQuaternion(const geometry_msgs::Quaternion& ms
 	return quat;
 }
 
+inline geometry_msgs::TransformStamped getTransformStampedMsg(Pose<double> T, std::string frame_id, std::string child_frame_id,
+                                                              ros::Time stamp) {
+  geometry_msgs::TransformStamped msg;
+  msg.header.stamp = stamp;
+  msg.header.frame_id = frame_id;
+  msg.child_frame_id = child_frame_id;
+  msg.transform.translation.x = T.trans[0];
+  msg.transform.translation.y = T.trans[1];
+  msg.transform.translation.z = T.trans[2];
+  msg.transform.rotation.w = T.rot.w();
+  msg.transform.rotation.x = T.rot.x();
+  msg.transform.rotation.y = T.rot.y();
+  msg.transform.rotation.z = T.rot.z();
+  return msg;
+}
+
 inline geometry_msgs::Pose getMsg(Pose<double> T) {
 	geometry_msgs::Pose msg;
 	msg.position.x = T.trans[0];

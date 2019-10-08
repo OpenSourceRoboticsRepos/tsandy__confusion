@@ -18,7 +18,7 @@ find_package(catkin REQUIRED COMPONENTS
     tf)
 
 find_package(Eigen3 REQUIRED)
-find_package(Ceres QUIET)
+find_package(Ceres REQUIRED)
 find_package(OpenCV QUIET)
 
 add_message_files(FILES
@@ -98,6 +98,9 @@ if (Ceres_FOUND)
   catkin_add_gtest(distancesTest test/distancesTest.cpp)
   target_link_libraries(distancesTest ${catkin_LIBRARIES} ${CERES_LIBRARIES})
 
+  catkin_add_gtest(rotationUtilsTest test/RotationUtilsTest.cpp)
+  target_link_libraries(rotationUtilsTest ${catkin_LIBRARIES} ${CERES_LIBRARIES})
+
   if (OpenCV_FOUND)
     add_library(apriltag-common
       include/confusion/modules/apriltag/external/common/g2d.c
@@ -147,9 +150,16 @@ if (Ceres_FOUND)
     target_link_libraries(tag_tracker_node april_tag_module ConFusor MeasurementManager Diagram BatchFusor ImuPropagator Logger ${catkin_LIBRARIES} ${CERES_LIBRARIES} ${OpenCV_LIBRARIES})
     add_dependencies(tag_tracker_node ${confusion_EXPORTED_TARGETS})
 
-    add_executable(multi_sensor_node src/examples/multi_sensor_node.cpp)
-    target_link_libraries(multi_sensor_node april_tag_detector ConFusor MeasurementManager Diagram BatchFusor ImuPropagator Logger ${catkin_LIBRARIES} ${CERES_LIBRARIES} ${OpenCV_LIBRARIES})
-    add_dependencies(multi_sensor_node ${confusion_EXPORTED_TARGETS})
+
+    install(DIRECTORY include/confusion/ example/confusion/
+      DESTINATION ${CATKIN_PACKAGE_INCLUDE_DESTINATION}
+      )
+
+    install(TARGETS ConFusor BatchFusor MeasurementManager Diagram ImuPropagator apriltag-common apriltag april_tag_detector Logger april_tag_module ExternalReferenceTrackingModule
+      ARCHIVE DESTINATION ${CATKIN_PACKAGE_LIB_DESTINATION}
+      LIBRARY DESTINATION ${CATKIN_PACKAGE_LIB_DESTINATION}
+      RUNTIME DESTINATION ${CATKIN_PACKAGE_BIN_DESTINATION}
+      )
   endif ()
 
 else ()
