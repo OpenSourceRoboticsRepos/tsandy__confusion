@@ -120,12 +120,26 @@ bool ConFusor::checkCovariance(const double* param1, const size_t param1_size,
   return false;
 }
 
-bool ConFusor::checkCovariance(const Pose<double>& p, const std::string ss,
-                               Eigen::Matrix<double, 6, 6>* cov_out) {
+bool ConFusor::checkCovariance(const Pose<double> &p, const std::string ss,
+                               Eigen::Matrix<double, 6, 6> *cov_out) {
   if (problem_)
     return getCovariance(*problem_, p, ss, cov_out);
   else
-    std::cout << "ERROR: User must call optimize() before checkCovariance!" << std::endl;
+    std::cout << "ERROR: User must call optimize() before checkCovariance!"
+              << std::endl;
+  return false;
+};
+
+template <int dim_1, int dim_2, int dim_3, int dim_4>
+bool ConFusor::checkCovariance(const Eigen::Matrix<double, dim_1, 1> &param_1,
+                               const Eigen::Matrix<double, dim_2, 1> &param_2,
+                               const std::string ss,
+                               Eigen::Matrix<double, dim_3, dim_4> *cov_out) {
+  if (problem_)
+    return getCovariance(*problem_, param_1, param_2, ss, cov_out);
+  else
+    std::cout << "ERROR: User must call optimize() before checkCovariance!"
+              << std::endl;
   return false;
 };
 
