@@ -31,33 +31,6 @@
 
 class ImuState : public confusion::State {
  public:
-
-  ImuState(std::map<std::string,
-      std::shared_ptr<confusion::Pose<double>>>
-      &referenceFrameOffsets, double t = 0.0) : confusion::State(t,
-          NUM_PROCESS_SENSORS, NUM_UPDATE_SENSORS), referenceFrameOffsets_
-          (&referenceFrameOffsets) {
-#ifdef OPT_GRAVITY
-    processChains_[IMU] = std::make_shared<confusion::ImuChain>();
-#else
-    processChains_[IMU] = std::make_shared<confusion::ImuChain>(false);
-#endif
-
-    parameters_.emplace_back(confusion::Parameter(T_w_i_.trans.data(), 3, "t_w_i"));
-    parameters_.emplace_back(confusion::Parameter(T_w_i_.rot.coeffs().data(),
-                                                  4,
-                                                  "q_w_i",
-                                                  std::make_shared<confusion::QuatParam>()));
-    parameters_.emplace_back(confusion::Parameter(linVel_.data(), 3, "linVel"));
-    parameters_.emplace_back(confusion::Parameter(accelBias_.data(), 3, "b_a"));
-    parameters_.emplace_back(confusion::Parameter(gyroBias_.data(), 3, "b_g"));
-
-    //Set the IMU biases to zero because they are not set in the initialize function
-    //so that previously found bises can be re-used when tracking is restarted
-    accelBias_.setZero();
-    gyroBias_.setZero();
-  }
-
   ImuState(double t = 0.0) : confusion::State(t, NUM_PROCESS_SENSORS, NUM_UPDATE_SENSORS) {
 #ifdef OPT_GRAVITY
     processChains_[IMU] = std::make_shared<confusion::ImuChain>();

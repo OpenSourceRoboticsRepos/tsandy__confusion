@@ -23,20 +23,6 @@
 namespace confusion {
 
 /**
- * Convert a vector into a constant of ceres specialized type.
- * @param x The Vector
- * @param dim The dimension of the vector
- */
-template <typename T, typename Other>
-T* ConstantVector(Other const* x, const int dim) {
-  T ret[dim];
-  for (int i = 0; i < dim; i++) {
-    ret[i] = T(x[i]);
-  }
-  return ret;
-}
-
-/**
  * Compute the difference between two 3D vectors. Raw pointers
  * are passed to support Ceres's interface directly. If you are using Eigen types,
  * just provide xxx.data() as the input argument.
