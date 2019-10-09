@@ -29,19 +29,21 @@ class ArmOdometryMeas : public confusion::UpdateMeasurement {
   friend ArmOdometryCost<DOF>;
 public:
   ArmOdometryMeas(double t, ArmOdometryConfig<DOF> &jointOdometryConfig,
-          confusion::KinematicsBase<DOF> &kinematics, int measurementType) :
+          confusion::KinematicsBase<DOF> &kinematics, int measurementType,
+          int eePoseParameterIndex = 0, int basePoseParameterIndex = 2) :
       confusion::UpdateMeasurement(measurementType, t, "Odom", false),
-      jointOdometryConfig_(jointOdometryConfig), kinematics_(kinematics) { }
+      jointOdometryConfig_(jointOdometryConfig), kinematics_(kinematics),
+      eePoseParameterIndex_(eePoseParameterIndex), basePoseParameterIndex_(basePoseParameterIndex) { }
 
   bool createCostFunction(std::unique_ptr<ceres::CostFunction> &costFunctionPtr,
                           std::unique_ptr<ceres::LossFunction> &lossFunctionPtr,
                           std::vector<size_t> &stateParameterIndexVector,
                           std::vector<double *> &staticParameterDataVector) {
-    stateParameterIndexVector.push_back(0);
-    stateParameterIndexVector.push_back(1);
+    stateParameterIndexVector.push_back(eePoseParameterIndex_); // T_w_ee
+    stateParameterIndexVector.push_back(eePoseParameterIndex_ + 1);
+    stateParameterIndexVector.push_back(basePoseParameterIndex_); // T_w_b
+    stateParameterIndexVector.push_back(basePoseParameterIndex_ + 1);
 
-    staticParameterDataVector.push_back(jointOdometryConfig_.T_w_body_.trans.data());
-    staticParameterDataVector.push_back(jointOdometryConfig_.T_w_body_.rot.coeffs().data());
     staticParameterDataVector.push_back(jointOdometryConfig_.T_armbase_body_.trans.data());
     staticParameterDataVector.push_back(jointOdometryConfig_.T_armbase_body_.rot.coeffs().data());
     staticParameterDataVector.push_back(jointOdometryConfig_.T_sensor_ee_.trans.data());
@@ -91,6 +93,9 @@ private:
               const Eigen::Matrix<double, DOF, DOF> &dTbe_dq,
               const Eigen::Matrix<double, DOF, 1> &q,
               confusion::Pose<double> &T_b_e_meas);
+
+  int eePoseParameterIndex_; // The state parameter index for the translational ee pose. The next parameter should then be the orientation.
+  int basePoseParameterIndex_; // The state parameter index for the translational base pose. The next parameter should then be the orientation.
 };
 
 template <int DOF>

@@ -54,13 +54,35 @@ struct ArmOdometryConfig {
     qseParam.setInitialConstraintWeighting(q_sensor_ee_initialWeighting);
     conFusor.addStaticParameter(qseParam);
 
-    // World is aligned with arm base, which is stationary
-    conFusor.addStaticParameter(confusion::Parameter(T_w_body_.trans.data(), 3, "t_w_body", true));
-    conFusor.addStaticParameter(confusion::Parameter(T_w_body_.rot.coeffs().data(), 3, "q_w_body", true,
-                                                     std::make_shared<confusion::QuatParam>()));
-    conFusor.addStaticParameter(confusion::Parameter(T_armbase_body_.trans.data(), 3, "t_armbase_body", true));
-    conFusor.addStaticParameter(confusion::Parameter(T_armbase_body_.rot.coeffs().data(), 3, "q_armbase_body", true,
-                                                     std::make_shared<confusion::QuatParam>()));
+    // T_armbase_body
+    T_armbase_body_.trans(0) = pt.get<double>("T_armbase_body.px");
+    T_armbase_body_.trans(1) = pt.get<double>("T_armbase_body.py");
+    T_armbase_body_.trans(2) = pt.get<double>("T_armbase_body.pz");
+    T_armbase_body_.rot.w() = pt.get<double>("T_armbase_body.qw");
+    T_armbase_body_.rot.x() = pt.get<double>("T_armbase_body.qx");
+    T_armbase_body_.rot.y() = pt.get<double>("T_armbase_body.qy");
+    T_armbase_body_.rot.z() = pt.get<double>("T_armbase_body.qz");
+    T_armbase_body_.rot.normalize();
+    if (pt.get<bool>("opt_T_armbase_body")) {
+      Eigen::MatrixXd t_armbase_body_initialWeighting(3, 3);
+      t_armbase_body_initialWeighting.setIdentity();
+      t_armbase_body_initialWeighting /= pt.get<double>("t_armbase_body_init_stddev");
+      confusion::Parameter tseParam(T_armbase_body_.trans.data(), 3, "t_armbase_body");
+      tseParam.setInitialConstraintWeighting(t_armbase_body_initialWeighting);
+      conFusor.addStaticParameter(tseParam);
+      Eigen::MatrixXd q_armbase_body_initialWeighting(3, 3);
+      q_armbase_body_initialWeighting.setIdentity();
+      q_armbase_body_initialWeighting /= pt.get<double>("q_armbase_body_init_stddev");
+      confusion::Parameter qseParam(T_armbase_body_.rot.coeffs().data(), 4, "q_armbase_body",
+                                    std::make_shared<confusion::QuatParam>());
+      qseParam.setInitialConstraintWeighting(q_armbase_body_initialWeighting);
+      conFusor.addStaticParameter(qseParam);
+    }
+    else {
+      conFusor.addStaticParameter(confusion::Parameter(T_armbase_body_.trans.data(), 3, "t_armbase_body", true));
+      conFusor.addStaticParameter(confusion::Parameter(T_armbase_body_.rot.coeffs().data(), 3, "q_armbase_body", true,
+                                                       std::make_shared<confusion::QuatParam>()));
+    }
 
     dt_ = pt.get<double>("dt_init", 0.0);
     bool optDt = pt.get<bool>("opt_dt");
@@ -78,7 +100,6 @@ struct ArmOdometryConfig {
 
   // Optimized arm parameters
   Eigen::Matrix<double, 5, 1> jointAngleBias_;
-  confusion::Pose<double> T_w_body_;
   confusion::Pose<double> T_armbase_body_;
   confusion::Pose<double> T_sensor_ee_;
   double dt_;
