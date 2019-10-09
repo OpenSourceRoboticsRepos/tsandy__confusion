@@ -130,19 +130,6 @@ bool ConFusor::checkCovariance(const Pose<double> &p, const std::string ss,
   return false;
 };
 
-template <int dim_1, int dim_2, int dim_3, int dim_4>
-bool ConFusor::checkCovariance(const Eigen::Matrix<double, dim_1, 1> &param_1,
-                               const Eigen::Matrix<double, dim_2, 1> &param_2,
-                               const std::string ss,
-                               Eigen::Matrix<double, dim_3, dim_4> *cov_out) {
-  if (problem_)
-    return getCovariance(*problem_, param_1, param_2, ss, cov_out);
-  else
-    std::cout << "ERROR: User must call optimize() before checkCovariance!"
-              << std::endl;
-  return false;
-};
-
 void ConFusor::buildProblem() {
   //Remove the old problem and set up the new one
   //todo Use the same problem all of the time? How much can be retained?
