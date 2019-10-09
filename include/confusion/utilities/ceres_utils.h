@@ -86,56 +86,63 @@ bool getCovariance(ceres::Problem& problem, const double* param1, const size_t p
 }
 
 // Return true if successful
-// some template magic here that enforces that the dimensions of the output matrix matches with the
-// dimensions of the input vectors
-template <int dim_1, int dim_2>
+// Templates necessary to support static-dimensional eigen matrices.
+template <int dim_1, int dim_2, int dim_3, int dim_4>
 bool getCovariance(ceres::Problem& problem, const Eigen::Matrix<double, dim_1, 1>& param_1,
                    const Eigen::Matrix<double, dim_2, 1>& param_2, const std::string ss = "",
-                   Eigen::Matrix<double, dim_1, dim_2>* cov_out = nullptr) {
+                   Eigen::Matrix<double, dim_3, dim_4>* cov_out = nullptr) {
   ceres::Covariance::Options cov_options;
   ceres::Covariance covariance(cov_options);
   std::vector<std::pair<const double*, const double*>> covariance_blocks;
   covariance_blocks.push_back(std::make_pair(param_1.data(), param_2.data()));
   if (covariance.Compute(covariance_blocks, &problem)) {
-    double cov_array[dim_1 * dim_2];
-    covariance.GetCovarianceBlock(param_1.data(), param_2.data(), cov_array);
-    Eigen::Map<Eigen::Matrix<double, dim_1, dim_2>> cov(cov_array, dim_1, dim_2);
+    double cov_array[dim_3 * dim_4];
+    covariance.GetCovarianceBlockInTangentSpace(param_1.data(), param_2.data(), cov_array);
+    Eigen::Map<Eigen::Matrix<double, dim_3, dim_4>> cov(cov_array, dim_3, dim_4);
     if (cov_out) *cov_out = cov;
     return true;
   }
   return false;
 }
 
-bool getCovariance(ceres::Problem& problem, const Pose<double>& p, const std::string ss = "",
-                   Eigen::Matrix<double, 7, 7>* cov_out = nullptr) {
+bool getCovariance(ceres::Problem &problem, const Pose<double> &p,
+                   const std::string ss = "",
+                   Eigen::Matrix<double, 6, 6> *cov_out = nullptr) {
   ceres::Covariance::Options cov_options;
   ceres::Covariance covariance(cov_options);
-  std::vector<std::pair<const double*, const double*>> covariance_blocks;
+  std::vector<std::pair<const double *, const double *>> covariance_blocks;
   covariance_blocks.push_back(std::make_pair(p.trans.data(), p.trans.data()));
-  covariance_blocks.push_back(std::make_pair(p.trans.data(), p.rot.coeffs().data()));
-  covariance_blocks.push_back(std::make_pair(p.rot.coeffs().data(), p.trans.data()));
-  covariance_blocks.push_back(std::make_pair(p.rot.coeffs().data(), p.rot.coeffs().data()));
+  covariance_blocks.push_back(
+      std::make_pair(p.trans.data(), p.rot.coeffs().data()));
+  covariance_blocks.push_back(
+      std::make_pair(p.rot.coeffs().data(), p.trans.data()));
+  covariance_blocks.push_back(
+      std::make_pair(p.rot.coeffs().data(), p.rot.coeffs().data()));
   if (covariance.Compute(covariance_blocks, &problem)) {
     if (cov_out) {
       double cov_trans_trans[3 * 3];
-      covariance.GetCovarianceBlock(p.trans.data(), p.trans.data(), cov_trans_trans);
+      covariance.GetCovarianceBlockInTangentSpace(
+          p.trans.data(), p.trans.data(), cov_trans_trans);
       Eigen::Map<Eigen::Matrix<double, 3, 3>> cov1(cov_trans_trans, 3, 3);
       cov_out->block<3, 3>(0, 0) = cov1;
 
-      double cov_trans_rot[3 * 4];
-      covariance.GetCovarianceBlock(p.trans.data(), p.rot.coeffs().data(), cov_trans_rot);
-      Eigen::Map<Eigen::Matrix<double, 3, 4>> cov2(cov_trans_rot, 3, 4);
-      cov_out->block<3, 4>(0, 3) = cov2;
+      double cov_trans_rot[3 * 3];
+      covariance.GetCovarianceBlockInTangentSpace(
+          p.trans.data(), p.rot.coeffs().data(), cov_trans_rot);
+      Eigen::Map<Eigen::Matrix<double, 3, 3>> cov2(cov_trans_rot, 3, 3);
+      cov_out->block<3, 3>(0, 3) = cov2;
 
-      double cov_rot_trans[4 * 3];
-      covariance.GetCovarianceBlock(p.rot.coeffs().data(), p.trans.data(), cov_rot_trans);
-      Eigen::Map<Eigen::Matrix<double, 4, 3>> cov3(cov_rot_trans, 4, 3);
-      cov_out->block<4, 3>(3, 0) = cov3;
+      double cov_rot_trans[3 * 3];
+      covariance.GetCovarianceBlockInTangentSpace(
+          p.rot.coeffs().data(), p.trans.data(), cov_rot_trans);
+      Eigen::Map<Eigen::Matrix<double, 3, 3>> cov3(cov_rot_trans, 3, 3);
+      cov_out->block<3, 3>(3, 0) = cov3;
 
-      double cov_rot_rot[4 * 4];
-      covariance.GetCovarianceBlock(p.rot.coeffs().data(), p.rot.coeffs().data(), cov_rot_rot);
-      Eigen::Map<Eigen::Matrix<double, 4, 4>> cov4(cov_rot_rot, 4, 4);
-      cov_out->block<4, 4>(3, 3) = cov4;
+      double cov_rot_rot[3 * 3];
+      covariance.GetCovarianceBlockInTangentSpace(
+          p.rot.coeffs().data(), p.rot.coeffs().data(), cov_rot_rot);
+      Eigen::Map<Eigen::Matrix<double, 3, 3>> cov4(cov_rot_rot, 3, 3);
+      cov_out->block<3, 3>(3, 3) = cov4;
     }
     return true;
   }

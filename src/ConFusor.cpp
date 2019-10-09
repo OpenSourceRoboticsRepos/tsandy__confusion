@@ -121,7 +121,7 @@ bool ConFusor::checkCovariance(const double* param1, const size_t param1_size,
 }
 
 bool ConFusor::checkCovariance(const Pose<double>& p, const std::string ss,
-                               Eigen::Matrix<double, 7, 7>* cov_out) {
+                               Eigen::Matrix<double, 6, 6>* cov_out) {
   if (problem_)
     return getCovariance(*problem_, p, ss, cov_out);
   else
