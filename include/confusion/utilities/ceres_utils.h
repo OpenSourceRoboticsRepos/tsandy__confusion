@@ -77,7 +77,7 @@ bool getCovariance(ceres::Problem& problem, const double* param1, const size_t p
   covariance_blocks.push_back(std::make_pair(param1, param2));
   if (covariance.Compute(covariance_blocks, &problem)) {
     double cov_array[param1_size * param2_size];
-    covariance.GetCovarianceBlock(param1, param2, cov_array);
+    covariance.GetCovarianceBlockInTangentSpace(param1, param2, cov_array);
     Eigen::Map<Eigen::MatrixXd> cov(cov_array, param1_size, param2_size);
     if (cov_out) *cov_out = cov;
     return true;
