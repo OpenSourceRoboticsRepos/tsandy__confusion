@@ -91,6 +91,8 @@ class ExternalReferenceTrackingModule {
   void setExtrinsicsUnconstForBatchSolve();
   void resetExtrinsicsConstAfterBatchSolve();
 
+  void setVerbose(bool verbose) { verbose_ = verbose; }
+
   ros::NodeHandle &node_;
   std::vector<ros::Subscriber> subsExternalPoseMeas_;
 
@@ -124,6 +126,8 @@ private:
   // This can be used to indicate when new tag measurements have been added to the ConFusor to tell ongoing optimizations to stop early
   bool *newMeasReceivedFlag_ = nullptr;
   int poseMeasIndex_;
+
+  bool verbose_ = false;
 };
 
 }  // namespace confusion

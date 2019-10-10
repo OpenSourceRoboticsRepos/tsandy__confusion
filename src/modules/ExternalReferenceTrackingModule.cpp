@@ -216,10 +216,10 @@ void ExternalReferenceTrackingModule::externalPoseMeasCallback(const MsgType &ms
   conFusor_.addUpdateMeasurement(poseMeasPtr);
   *newMeasReceivedFlag_ = true;
 
-#ifdef SYNC_DEBUG
-  std::cout << "PoesMeas received with stamp " << t << " from frame " << msg->header.frame_id
-            << " to frame " << msg->child_frame_id << std::endl;
-#endif
+  if (verbose_) {
+    std::cout << "PoesMeas received with stamp " << t << " from frame " << msg->header.frame_id
+              << " to frame " << msg->child_frame_id << std::endl;
+}
 }
 
 //todo Is there a nice way to have this called automatically after solving?
