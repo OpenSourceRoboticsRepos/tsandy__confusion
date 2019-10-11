@@ -37,7 +37,7 @@ struct AprilTagParameters {
   }
 
   bool initialized_ = false;
-
+  int stateParameterIndex_ = 0; // The index of the transational parameter tied to the imu frame rigidly connected to the camera used to observe the tags
   double tag_corner_stddev_;
 
   double t_c_i_init_stddev; //[m]

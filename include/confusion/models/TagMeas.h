@@ -90,8 +90,8 @@ class TagMeas : public UpdateMeasurement {
                           std::unique_ptr<ceres::LossFunction> &lossFunctionPtr,
                           std::vector<size_t> &stateParameterIndexVector,
                           std::vector<double *> &staticParameterDataVector) {
-    stateParameterIndexVector.push_back(0);
-    stateParameterIndexVector.push_back(1);
+    stateParameterIndexVector.push_back(startingStateParamIndex_);
+    stateParameterIndexVector.push_back(startingStateParamIndex_ + 1);
     staticParameterDataVector.push_back(T_c_i_.trans.data());
     staticParameterDataVector.push_back(T_c_i_.rot.coeffs().data());
     staticParameterDataVector.push_back(T_w_ref_ptr_->trans.data());
@@ -135,8 +135,7 @@ class TagMeas : public UpdateMeasurement {
 
   std::shared_ptr<confusion::Pose<double>> T_w_ref_ptr_;
 
-  const int
-      startingStateParamIndex_; ///< Indicates the index of the state parameters which contains the position of the measured body pose. It is assumed that the orientation is then the next parameter.
+  const int startingStateParamIndex_; ///< Indicates the index of the state parameters which contains the position of the measured body pose. It is assumed that the orientation is then the next parameter.
 };
 
 template<typename T>

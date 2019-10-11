@@ -42,6 +42,7 @@ AprilTagModule::AprilTagModule(ros::NodeHandle &node,
   aprilTagParameters_.tagMeasCalibration_.tagLossCoefficient_ = pt.get<double>("loss_coefficient", 0.0);
   aprilTagParameters_.imuFrameName = pt.get<std::string>("imu_frame_name", "imu");
   aprilTagParameters_.cameraFrameName = pt.get<std::string>("camera_frame_name", "cam");
+  aprilTagParameters_.stateParameterIndex_ = pt.get<int>("stateParameterIndex", 0);
   aprilTagParameters_.initialize();
   maxImageDt_ = 1.0 / pt.get<double>("maxImageRate");
 
@@ -262,7 +263,7 @@ void AprilTagModule::processTagDetections(double t, std::vector<TagDetection> &t
     std::string referenceFrameName = "tag" + std::to_string(tagDetections[i].id);
     auto tagMeas = std::make_shared<confusion::TagMeas>(
         t, referenceFrameName, *T_c_i_ptr, corners,
-        aprilTagParameters_.tagMeasCalibration_, tagMeasIndex_);
+        aprilTagParameters_.tagMeasCalibration_, tagMeasIndex_, aprilTagParameters_.stateParameterIndex_);
     conFusorPtr_->addUpdateMeasurement(tagMeas);
 
     addedTagMeas = true;
