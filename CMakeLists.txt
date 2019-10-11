@@ -34,7 +34,7 @@ if (Ceres_FOUND)
     catkin_package(
         INCLUDE_DIRS include example
         LIBRARIES ConFusor BatchFusor MeasurementManager Diagram ImuPropagator april_tag_detector Logger april_tag_module ExternalReferenceTrackingModule
-        CATKIN_DEPENDS roscpp image_transport cv_bridge
+        CATKIN_DEPENDS roscpp image_transport cv_bridge message_runtime
         DEPENDS CERES OpenCV
     )
     include_directories(${OpenCV_INCLUDE_DIRS})
