@@ -40,6 +40,8 @@ AprilTagModule::AprilTagModule(ros::NodeHandle &node,
   aprilTagParameters_.tag_corner_stddev_ = pt.get<double>("tag_corner_stddev");
   aprilTagParameters_.tagMeasCalibration_.tagUseLossFunction_ = pt.get<bool>("use_loss_function", false);
   aprilTagParameters_.tagMeasCalibration_.tagLossCoefficient_ = pt.get<double>("loss_coefficient", 0.0);
+  aprilTagParameters_.imuFrameName = pt.get<std::string>("imu_frame_name", "imu");
+  aprilTagParameters_.cameraFrameName = pt.get<std::string>("camera_frame_name", "cam");
   aprilTagParameters_.initialize();
   maxImageDt_ = 1.0 / pt.get<double>("maxImageRate");
 
@@ -113,7 +115,8 @@ AprilTagModule::AprilTagModule(ros::NodeHandle &node,
   T_c_i_ptr->rot.z() = pt.get<double>("T_c_i.qz");
   T_c_i_ptr->rot.normalize();
   sensorFrameOffsets_["cam"] = T_c_i_ptr;
-  tfBroadcaster_.sendTransform(confusion::getTfStampedMsg(T_c_i_ptr->inverse(), "imu", "camera"));
+  tfBroadcaster_.sendTransform(confusion::getTfStampedMsg(T_c_i_ptr->inverse(),
+      aprilTagParameters_.imuFrameName, aprilTagParameters_.cameraFrameName));
 
   if (pt.get<bool>("optimizeTci")) {
     //Optimize Tci
@@ -369,7 +372,8 @@ void AprilTagModule::publishTagMarkers() {
   std::shared_ptr<confusion::Pose<double>> T_c_i_ptr;
   try {
     T_c_i_ptr = sensorFrameOffsets_["cam"];
-    tfBroadcaster_.sendTransform(confusion::getTfStampedMsg(T_c_i_ptr->inverse(), "imu", "camera"));
+    tfBroadcaster_.sendTransform(confusion::getTfStampedMsg(T_c_i_ptr->inverse(),
+        aprilTagParameters_.imuFrameName, aprilTagParameters_.cameraFrameName));
   }
   catch (const std::out_of_range &oor) {
     std::cerr << "ERROR: T_c_i is not initialized in AprilTagModule::publishTagMarkers!" << std::endl;

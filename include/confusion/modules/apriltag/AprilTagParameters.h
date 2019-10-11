@@ -43,6 +43,9 @@ struct AprilTagParameters {
   double t_c_i_init_stddev; //[m]
   double q_c_i_init_stddev; //[rad]
 
+  std::string imuFrameName;
+  std::string cameraFrameName;
+
   confusion::TagMeasCalibration tagMeasCalibration_;
 };
 
