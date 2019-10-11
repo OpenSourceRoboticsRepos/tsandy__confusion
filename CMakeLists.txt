@@ -190,3 +190,4 @@ endif ()
 
 add_executable(visualize_pose src/utilities/visualizePose.cpp)
 target_link_libraries(visualize_pose ${catkin_LIBRARIES})
+add_dependencies(visualize_pose confusion_generate_messages_cpp)
