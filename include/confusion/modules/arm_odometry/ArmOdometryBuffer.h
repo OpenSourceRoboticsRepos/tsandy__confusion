@@ -199,7 +199,7 @@ bool ArmOdometryBuffer<N>::get(const double &t, int &seedIndex, Eigen::Matrix<do
     // Also make sure that recent enough measurements have been received, since this
     // is the first time get has been called from the state at this time
     if (t + derivativeTargetInterval_ > buffer_.back().t) { //todo Give a little padding by requiring newer measurements past by the full derivative interval instead of half
-      std::cout << "Recent enough odometry measurement not received. t_query=" << t + derivativeTargetInterval_/2.0 << "; t_back=" << buffer_.back().t << std::endl;
+//      std::cout << "Recent enough odometry measurement not received. t_query=" << t + derivativeTargetInterval_/2.0 << "; t_back=" << buffer_.back().t << std::endl;
       return false;
     }
   }

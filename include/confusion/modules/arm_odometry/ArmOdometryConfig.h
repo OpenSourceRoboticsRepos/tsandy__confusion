@@ -24,12 +24,17 @@ struct ArmOdometryConfig {
     // Set up static parameters
     // b_q
     jointAngleBias_.setZero(); //todo Give an option to set an initial value from config file
-    confusion::Parameter jointAngleBiasParam(jointAngleBias_.data(), 5, "b_q");
-    Eigen::MatrixXd jointAngleBiasInitialWeighting(5, 5);
-    jointAngleBiasInitialWeighting.setIdentity();
-    jointAngleBiasInitialWeighting /= pt.get<double>("jointAngleBias_init_stddev");
-    jointAngleBiasParam.setInitialConstraintWeighting(jointAngleBiasInitialWeighting);
-    conFusor.addStaticParameter(jointAngleBiasParam);
+    if (pt.get<bool>("opt_jointAngleBias")) {
+      confusion::Parameter jointAngleBiasParam(jointAngleBias_.data(), DOF-2, "b_q");
+      Eigen::MatrixXd jointAngleBiasInitialWeighting(5, 5);
+      jointAngleBiasInitialWeighting.setIdentity();
+      jointAngleBiasInitialWeighting /= pt.get<double>("jointAngleBias_init_stddev");
+      jointAngleBiasParam.setInitialConstraintWeighting(jointAngleBiasInitialWeighting);
+      conFusor.addStaticParameter(jointAngleBiasParam);
+    }
+    else {
+      conFusor.addStaticParameter(confusion::Parameter(jointAngleBias_.data(), DOF-2, "b_q", true));
+    }
 
     // T_sensor_ee
     T_sensor_ee_.trans(0) = pt.get<double>("T_sensor_ee.px");
@@ -40,19 +45,26 @@ struct ArmOdometryConfig {
     T_sensor_ee_.rot.y() = pt.get<double>("T_sensor_ee.qy");
     T_sensor_ee_.rot.z() = pt.get<double>("T_sensor_ee.qz");
     T_sensor_ee_.rot.normalize();
-    Eigen::MatrixXd t_sensor_ee_initialWeighting(3, 3);
-    t_sensor_ee_initialWeighting.setIdentity();
-    t_sensor_ee_initialWeighting /= pt.get<double>("t_sensor_ee_init_stddev");
-    confusion::Parameter tseParam(T_sensor_ee_.trans.data(), 3, "t_sensor_ee");
-    tseParam.setInitialConstraintWeighting(t_sensor_ee_initialWeighting);
-    conFusor.addStaticParameter(tseParam);
-    Eigen::MatrixXd q_sensor_ee_initialWeighting(3, 3);
-    q_sensor_ee_initialWeighting.setIdentity();
-    q_sensor_ee_initialWeighting /= pt.get<double>("q_sensor_ee_init_stddev");
-    confusion::Parameter qseParam(T_sensor_ee_.rot.coeffs().data(), 4, "q_sensor_ee",
-                                  std::make_shared<confusion::QuatParam>());
-    qseParam.setInitialConstraintWeighting(q_sensor_ee_initialWeighting);
-    conFusor.addStaticParameter(qseParam);
+    if (pt.get<bool>("opt_T_sensor_ee")) {
+      Eigen::MatrixXd t_sensor_ee_initialWeighting(3, 3);
+      t_sensor_ee_initialWeighting.setIdentity();
+      t_sensor_ee_initialWeighting /= pt.get<double>("t_sensor_ee_init_stddev");
+      confusion::Parameter tseParam(T_sensor_ee_.trans.data(), 3, "t_sensor_ee");
+      tseParam.setInitialConstraintWeighting(t_sensor_ee_initialWeighting);
+      conFusor.addStaticParameter(tseParam);
+      Eigen::MatrixXd q_sensor_ee_initialWeighting(3, 3);
+      q_sensor_ee_initialWeighting.setIdentity();
+      q_sensor_ee_initialWeighting /= pt.get<double>("q_sensor_ee_init_stddev");
+      confusion::Parameter qseParam(T_sensor_ee_.rot.coeffs().data(), 4, "q_sensor_ee",
+                                    std::make_shared<confusion::QuatParam>());
+      qseParam.setInitialConstraintWeighting(q_sensor_ee_initialWeighting);
+      conFusor.addStaticParameter(qseParam);
+    }
+    else {
+      conFusor.addStaticParameter(confusion::Parameter(T_sensor_ee_.trans.data(), 3, "t_sensor_ee", true));
+      conFusor.addStaticParameter(confusion::Parameter(T_sensor_ee_.rot.coeffs().data(), 3, "q_sensor_ee", true,
+                                                       std::make_shared<confusion::QuatParam>()));
+    }
 
     // T_armbase_body
     T_armbase_body_.trans(0) = pt.get<double>("T_armbase_body.px");
@@ -99,7 +111,7 @@ struct ArmOdometryConfig {
   }
 
   // Optimized arm parameters
-  Eigen::Matrix<double, 5, 1> jointAngleBias_;
+  Eigen::Matrix<double, DOF-2, 1> jointAngleBias_; // Minus two because the first ans last joint biases get baked into the sensor offsets
   confusion::Pose<double> T_armbase_body_;
   confusion::Pose<double> T_sensor_ee_;
   double dt_;

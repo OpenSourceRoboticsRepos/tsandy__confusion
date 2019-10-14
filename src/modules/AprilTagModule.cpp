@@ -269,7 +269,7 @@ void AprilTagModule::processTagDetections(double t, std::vector<TagDetection> &t
     addedTagMeas = true;
 
     // Publish the detected tag via TF
-    tfBroadcaster_.sendTransform(confusion::getTfStampedMsg(tagMeas->getTct(), "camera", referenceFrameName+"detection"));
+    tfBroadcaster_.sendTransform(confusion::getTfStampedMsg(tagMeas->getTct(), aprilTagParameters_.cameraFrameName, referenceFrameName+"detection"));
   }
 
   if (newMeasReceivedFlag_)
