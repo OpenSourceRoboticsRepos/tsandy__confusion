@@ -47,6 +47,7 @@
 
 #include "confusion/models/PoseMeas.h"
 #include "confusion/utilities/ros_conversions.h"
+#include "confusion/modules/external_reference_tracking/ertUtilities.h"
 
 namespace confusion {
 

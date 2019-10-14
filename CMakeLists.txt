@@ -86,9 +86,6 @@ if (Ceres_FOUND)
 
   catkin_add_gtest(ConFusorTest test/ConFusorTest.cpp)
   target_link_libraries(ConFusorTest BatchFusor ConFusor MeasurementManager Diagram Logger ${catkin_LIBRARIES} ${OpenCV_LIBRARIES} ${CERES_LIBRARIES})
-  add_dependencies(ConFusorTest
-      confusion_generate_messages_cpp
-      ${confusion_EXPORTED_TARGETS})
 
   catkin_add_gtest(PriorCostTest test/PriorCostTest.cpp)
   target_link_libraries(PriorCostTest ${catkin_LIBRARIES} ${CERES_LIBRARIES})
@@ -142,19 +139,12 @@ if (Ceres_FOUND)
 
     add_library(april_tag_detector include/confusion/modules/apriltag/external/april_tag_detector.cpp)
     target_link_libraries(april_tag_detector apriltag ${catkin_LIBRARIES} ${OpenCV_LIBRARIES})
-    add_dependencies(april_tag_detector
-        confusion_generate_messages_cpp
-        ${confusion_EXPORTED_TARGETS})
 
     add_library(april_tag_module src/modules/AprilTagModule.cpp)
     target_link_libraries(april_tag_module april_tag_detector ${catkin_LIBRARIES} ${OpenCV_LIBRARIES})
 
     add_executable(tag_tracker_node example/src/tag_tracker_node.cpp)
     target_link_libraries(tag_tracker_node april_tag_module ConFusor MeasurementManager Diagram BatchFusor ImuPropagator Logger ${catkin_LIBRARIES} ${CERES_LIBRARIES} ${OpenCV_LIBRARIES})
-    add_dependencies(tag_tracker_node
-        confusion_generate_messages_cpp
-        ${confusion_EXPORTED_TARGETS})
-
 
     install(DIRECTORY include/confusion/ example/confusion/
       DESTINATION ${CATKIN_PACKAGE_INCLUDE_DESTINATION}
@@ -173,7 +163,7 @@ else ()
   catkin_package(
       INCLUDE_DIRS include
       LIBRARIES ImuPropagator
-      CATKIN_DEPENDS roscpp
+      CATKIN_DEPENDS roscpp message_runtime
   )
 
   include_directories(
@@ -190,4 +180,3 @@ endif ()
 
 add_executable(visualize_pose src/utilities/visualizePose.cpp)
 target_link_libraries(visualize_pose ${catkin_LIBRARIES})
-add_dependencies(visualize_pose confusion_generate_messages_cpp)
