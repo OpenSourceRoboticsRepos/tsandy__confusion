@@ -343,7 +343,7 @@ void AprilTagModule::tagDetection(const sensor_msgs::ImageConstPtr &msg) {
   }
   tagDetectionRunning_ = false;
   ros::Time t_end = ros::Time::now();
-  std::cout << "Detected " << tagDetections.size() << " tags in " << (t_end - t_start).toSec() << " sec" << std::endl;
+  //std::cout << "Detected " << tagDetections.size() << " tags in " << (t_end - t_start).toSec() << " sec" << std::endl;
 }
 
 void AprilTagModule::publishTagMarkers() {
