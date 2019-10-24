@@ -95,6 +95,21 @@ class ArmOdometryBuffer {
   }
 
   /**
+   * Check that the queried time falls within the acceptable range of odometry
+   * measurements currently in the buffer. To be used to decide when to add
+   * states or UpdateMeasurements.
+   * @param t Queried time
+   * @return true if the queried time is valid
+   */
+  bool checkValidTimestamp(const double &t) {
+    if (buffer_.size() < 3 ||
+        t < buffer_[2].t ||
+        t >= buffer_[buffer_.size()-2].t)
+      return false;
+    return true;
+  }
+
+  /**
    * Remove measurements before the specified time
    * @param t
    */
@@ -110,7 +125,8 @@ class ArmOdometryBuffer {
   }
 
   ArmOdometryBin<N>& operator[](size_t pos) { return buffer_[pos]; }
-  ArmOdometryBin<N>& back() { return buffer_.back(); }
+  const ArmOdometryBin<N>& front() const { return buffer_.front(); }
+  const ArmOdometryBin<N>& back() const { return buffer_.back(); }
   size_t size() const { return buffer_.size(); }
 
   bool getDerivative(const size_t &measIndex, Eigen::Matrix < double, N, 1> &x_dot) {
@@ -252,7 +268,7 @@ bool ArmOdometryBuffer<N>::get(const ceres::Jet<double,M> &t, int &seedIndex, Ei
   // Get q_dot
   Eigen::Matrix < double, N, 1> q_dot;
   if (!getDerivative(seedIndex, q_dot)) {
-    std::cout << "[ArmOdometryBuffer::get] ERROR: getDerivative returned false??" << std::endl;
+    std::cout << "[ArmOdometryBuffer::get] ERROR: getDerivative returned false? t_query=" << t << "; t_odom_front=" << buffer_.front().t << "; t_odom_back=" << buffer_.back().t << std::endl;
     abort(); //todo Do something better
   }
 
