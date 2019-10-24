@@ -114,8 +114,6 @@ std::vector<std::size_t> Diagram::processStaticParameterVector(const std::vector
 
 
 void Diagram::drawDiagram() {
-	const int height = 1000;
-	const int width = 1500;
 	cv::Mat image(height, width, CV_8UC3, cv::Scalar(255, 255, 255));
 
 	// Compute dimensions
@@ -243,9 +241,12 @@ void Diagram::drawStaticParameters(cv::Mat& image, const StaticParameterVector& 
 		dropLocation = !dropLocation;
 	}
 
-	cv::Point legendOrigin(100, 950);
+	cv::Point legendOrigin(100, height - 60);
 	cv::circle(image, legendOrigin, radius, staticParamColor, -1);
 	cv::putText(image, "Static parameters", legendOrigin + cv::Point(20, 10),  cv::FONT_HERSHEY_SIMPLEX, 0.5, staticParamColor);
+	cv::Point legendOrigin2(100, height - 10);
+	cv::circle(image, legendOrigin2, radius, constantColor, -1);
+	cv::putText(image, "Constant static parameters", legendOrigin2 + cv::Point(20, 10),  cv::FONT_HERSHEY_SIMPLEX, 0.5, constantColor);
 }
 
 void Diagram::drawPrior(cv::Mat& image, const cv::Scalar& color) const {
