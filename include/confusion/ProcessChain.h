@@ -99,12 +99,12 @@ class ProcessChain {
 
     if (initialized_) {
       if (linkedStartStateParameters_.empty()) {
-        std::cout << "ERROR: Process chain does not have any state parameters assigned to the starting state!"
+        std::cout << "ERROR: Process chain of type " << name() << "  does not have any state parameters assigned to the starting state!"
                   << std::endl;
         res = false;
       }
       if (linkedEndStateParameters_.empty()) {
-        std::cout << "ERROR: Process chain does not have any state parameters assigned to the trailing state!"
+        std::cout << "ERROR: Process chain of type " << name() << " does not have any state parameters assigned to the trailing state!"
                   << std::endl;
         res = false;
       }
@@ -112,18 +112,21 @@ class ProcessChain {
       //Check for process measurement at or before the leading state
       if (!measurements_.empty()) { //We allow there to be no associated process measurements to support purely random walk process models
         if (measurements_.front()->t() > tStart()) {
-          std::cout << "WARNING: There is no process measurement at or before the leading state at t=" << tStart() <<
+          std::cout << "WARNING: There is no process measurement of type " << name() << "  at or before the leading state at t=" << tStart() <<
                     "; t_process_front=" << measurements_.front()->t() << std::endl;
         }
         if (measurements_.size() > 1 && measurements_[1]->t() <= tStart_) {
-          std::cout << "ERROR: There are too many process measurements at or before the leading state at t=" << tStart()
-                    << std::endl;
+          int i=0;
+          while (i < measurements_.size() && measurements_[i]->t() <= tStart_)
+              ++i;
+          std::cout << "ERROR: There are too many process measurements of type " << name() << " at or before the leading state at t=" << tStart()
+                    << "; " << i << " of " << measurements_.size() << " meas are at or before the start state" << std::endl;
           res = false;
         }
 
         //Check for process measurements coming at or after the following state
         if (measurements_.back()->t() >= tEnd()) {
-          std::cout << "ERROR: ProcessChain has a measurement following the trailing state! "
+          std::cout << "ERROR: ProcessChain of type " << name() << "  has a measurement following the trailing state! "
                        "t_state=" << tEnd() << ". t_meas_back=" << measurements_.back()->t() << std::endl;
           res = false;
         }
@@ -131,7 +134,7 @@ class ProcessChain {
 
       if (linkedStartStateParameters_.size() + linkedEndStateParameters_.size() +
           linkedStaticParameters_.size() != parameterDataVector_.size()) {
-        std::cout << "ERROR in ProcessChain! Mismatch between "
+        std::cout << "ERROR in ProcessChain of type " << name() << "! Mismatch between "
                      " the number of linked parameters and parameter blocks!" << std::endl;
       }
     }

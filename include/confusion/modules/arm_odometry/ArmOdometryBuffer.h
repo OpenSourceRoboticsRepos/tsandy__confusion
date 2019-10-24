@@ -139,19 +139,16 @@ class ArmOdometryBuffer {
     double t_meas = buffer_[measIndex].t;
 //std::cout << "getDerivative for measIndex=" << measIndex << " of " << buffer_.size() << ". t_meas=" << t_meas << std::endl;
 
-    if (measIndex >= buffer_.size() - 2) {
-      std::cout << "Can't get derivative of measurement at back of buffer." << std::endl;
-      return false; //todo Need to handle this case!!!
+    if (measIndex >= buffer_.size()) {
+      std::cout << "WARNING: Requested to get derivative of arm odometry "
+                   "measurement at a time later than the measurements in the buffer." << std::endl;
     }
 
     // Find the following measurement for derivative computation
-    size_t followingIndex = measIndex + 1; //todo Note the -2 above. This should be improved.
+    size_t followingIndex = std::min(measIndex,buffer_.size()-1);
     while (buffer_[followingIndex].t < t_meas + derivativeTargetInterval_/2.0) {
       ++followingIndex;
       if (followingIndex == buffer_.size()) {
-//        std::cout << "Can't get derivative of measurement because new enough measurement hasn't been received." << std::endl;
-//        return false; //todo Need to handle this case!!!
-
           // Use the last measurement
           --followingIndex;
           break;
@@ -225,7 +222,7 @@ bool ArmOdometryBuffer<N>::get(const double &t, int &seedIndex, Eigen::Matrix<do
   bool movedBack = false;
   while (measIter->t > t) {
     if (measIter == buffer_.cbegin()) {
-      std::cout << "Requested measurements at time t=" << t << " preceeds the first measurement at t_front=" << measIter->t << std::endl;
+      std::cout << "Requested measurements at time t=" << t << " precedes the first measurement at t_front=" << measIter->t << std::endl;
       return false;
     }
     measIter--;
