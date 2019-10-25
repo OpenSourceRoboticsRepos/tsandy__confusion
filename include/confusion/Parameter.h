@@ -77,11 +77,11 @@ public:
 	void setInitialConstraintWeighting(const Eigen::MatrixXd& w) {
 		if (w.rows() != int(localSize_) || w.cols() != int(localSize_)) {
 			//todo Throw an exception
-			std::cout << "ERROR: Trying to set an initial constraint weighting with the wrong size!" << std::endl;
+			std::cout << "ERROR: Trying to set an initial constraint weighting for parameter " << name() << " with the wrong size!" << std::endl;
 			return;
 		}
 		if (active_) {
-			std::cout << "ERROR: Trying to set an initial constraint weighting for a parameter that is already active! "
+			std::cout << "ERROR: Trying to set an initial constraint weighting for parameter " << name() << " that is already active! "
 					"This should be done before starting fusion" << std::endl;
 			return;
 		}

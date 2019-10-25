@@ -47,21 +47,9 @@
 
 #include "confusion/models/PoseMeas.h"
 #include "confusion/utilities/ros_conversions.h"
+#include "confusion/modules/external_reference_tracking/ertUtilities.h"
 
 namespace confusion {
-
-//todo Move this somewhere else
-inline confusion::Pose<double> getPoseFromMsg(const confusion::OdomWithStatePtr &msg) {
-  return confusion::Pose<double>(msg->pose.pose.position.x,
-                                 msg->pose.pose.position.y,
-                                 msg->pose.pose.position.z,
-                                 msg->pose.pose.orientation.w,
-                                 msg->pose.pose.orientation.x,
-                                 msg->pose.pose.orientation.y,
-                                 msg->pose.pose.orientation.z);
-}
-
-
 
 class ExternalReferenceTrackingModule {
  public:

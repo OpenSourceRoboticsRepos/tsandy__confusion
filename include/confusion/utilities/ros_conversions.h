@@ -34,7 +34,6 @@
 #include "confusion/utilities/Pose.h"
 #include "confusion/models/ImuMeas.h"
 
-
 namespace confusion {
 
 inline geometry_msgs::Vector3 VectorToRosMsg(const Eigen::Vector3d& vector)
@@ -140,6 +139,26 @@ inline Pose<double> getPoseFromMsg(const tf::StampedTransform &msg) {
                       msg.getRotation().w(), msg.getRotation().x(), msg.getRotation().y(), msg.getRotation().z());
 }
 
+inline Pose<double> getPoseFromMsg(const geometry_msgs::TransformStampedPtr &msg) {
+	return Pose<double>(msg->transform.translation.x,
+						msg->transform.translation.y,
+						msg->transform.translation.z,
+						msg->transform.rotation.w,
+						msg->transform.rotation.x,
+						msg->transform.rotation.y,
+						msg->transform.rotation.z);
+}
+
+inline Pose<double> getPoseFromMsg(const nav_msgs::OdometryPtr &msg) {
+	return Pose<double>(msg->pose.pose.position.x,
+						msg->pose.pose.position.y,
+						msg->pose.pose.position.z,
+						msg->pose.pose.orientation.w,
+						msg->pose.pose.orientation.x,
+						msg->pose.pose.orientation.y,
+						msg->pose.pose.orientation.z);
+}
+
 inline tf::StampedTransform getTfStampedMsg(Pose<double> T_a_b, std::string parentFrameId, std::string childFrameId) {
   tf::Transform transform;
   transform.setOrigin(tf::Vector3(T_a_b.trans(0), T_a_b.trans(1), T_a_b.trans(2)));
@@ -152,26 +171,6 @@ inline tf::Transform getTfMsg(Pose<double> T_a_b) {
   transform.setOrigin(tf::Vector3(T_a_b.trans(0), T_a_b.trans(1), T_a_b.trans(2)));
   transform.setRotation(tf::Quaternion(T_a_b.rot.x(), T_a_b.rot.y(), T_a_b.rot.z(), T_a_b.rot.w())); //Careful! Order is x,y,z,w
   return transform;
-}
-
-inline Pose<double> getPoseFromMsg(const geometry_msgs::TransformStampedPtr &msg) {
-	return Pose<double>(msg->transform.translation.x,
-											msg->transform.translation.y,
-											msg->transform.translation.z,
-											msg->transform.rotation.w,
-											msg->transform.rotation.x,
-											msg->transform.rotation.y,
-											msg->transform.rotation.z);
-}
-
-inline Pose<double> getPoseFromMsg(const nav_msgs::OdometryPtr &msg) {
-	return Pose<double>(msg->pose.pose.position.x,
-											msg->pose.pose.position.y,
-											msg->pose.pose.position.z,
-											msg->pose.pose.orientation.w,
-											msg->pose.pose.orientation.x,
-											msg->pose.pose.orientation.y,
-											msg->pose.pose.orientation.z);
 }
 
 inline nav_msgs::Odometry getOdometryMsg(double t, Pose<double> T_w_i,
