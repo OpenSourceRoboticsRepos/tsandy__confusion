@@ -82,25 +82,37 @@ class PoseMeas : public confusion::UpdateMeasurement {
            const PoseMeasConfig& config, const int measurement_type = 0,
            int starting_state_param_index = 0)
       : confusion::UpdateMeasurement(measurement_type, t, "Pose", false),
-        referenceFrameName_(referenceFrameName),
         T_imu_sensor_(T_imu_sensor),
         T_wa_ba_(T_wa_ba),
         scale_(NULL),
         config_(config),
-        starting_state_param_index_(starting_state_param_index) {}
+        starting_state_param_index_(starting_state_param_index) {
+    setReferenceFrameName(referenceFrameName);
+  }
 
   PoseMeas(const double t, const std::string referenceFrameName,
            confusion::Pose<double>& T_imu_sensor, const confusion::Pose<double>& T_wa_ba,
            const PoseMeasConfig& config, double* scale, const int measurement_type = 0,
            int starting_state_param_index = 0)
       : confusion::UpdateMeasurement(measurement_type, t, "Pose", false),
-        referenceFrameName_(referenceFrameName),
         T_imu_sensor_(T_imu_sensor),
         T_wa_ba_(T_wa_ba),
         scale_(scale),
         optimize_scale_(true),
         config_(config),
-        starting_state_param_index_(starting_state_param_index) {}
+        starting_state_param_index_(starting_state_param_index) {
+    setReferenceFrameName(referenceFrameName);
+  }
+
+  void setReferenceFrameName(const std::string referenceFrameName) {
+    // Make sure the reference name doesn't start with a slash
+    if (referenceFrameName.at(0) == '/') {
+      referenceFrameName_ = referenceFrameName.substr(1);
+    }
+    else {
+      referenceFrameName_ = referenceFrameName;
+    }
+  }
 
   void assignExternalReferenceFrame(std::shared_ptr<confusion::Pose<double>> erf) {
     if (T_w_ref_ptr_) {
@@ -159,7 +171,7 @@ class PoseMeas : public confusion::UpdateMeasurement {
 
  private:
   // Name of the reference frame. Used to link the measurement to the correct external frame offset.
-  const std::string referenceFrameName_;
+  std::string referenceFrameName_;
   // Measured pose
   const confusion::Pose<double> T_wa_ba_;
   // Target frame offset to IMU (only used to set the address of the parameters internally)
