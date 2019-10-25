@@ -222,7 +222,7 @@ bool ArmOdometryBuffer<N>::get(const double &t, int &seedIndex, Eigen::Matrix<do
   bool movedBack = false;
   while (measIter->t > t) {
     if (measIter == buffer_.cbegin()) {
-      std::cout << "Requested measurements at time t=" << t << " precedes the first measurement at t_front=" << measIter->t << std::endl;
+      std::cout << "[ArmOdometryBuffer] Requested measurements at time t=" << t << " precedes the first measurement at t_front=" << measIter->t << std::endl;
       return false;
     }
     measIter--;
@@ -237,7 +237,7 @@ bool ArmOdometryBuffer<N>::get(const double &t, int &seedIndex, Eigen::Matrix<do
       movedForward = true;
 
       if (measIter == buffer_.cend()) {
-        std::cout << "Requested measurements at time t=" << t << " is after the last measurement at at t_back=" << (measIter-1)->t << std::endl;
+        std::cout << "[ArmOdometryBuffer] Requested measurements at time t=" << t << " is after the last measurement at at t_back=" << (measIter-1)->t << std::endl;
         return false;
       }
     }
