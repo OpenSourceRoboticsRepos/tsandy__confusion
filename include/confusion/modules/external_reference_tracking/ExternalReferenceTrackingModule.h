@@ -72,6 +72,7 @@ class ExternalReferenceTrackingModule {
 
   void copyOutParametersAfterOptimization();
   void publishFrameOffsetTfs();
+  void printParameters();
 
   //Used to configure the sensor frame offsets for extrinsic calibration
   //Note that this should not be called while sensor fusion is running, since it

@@ -301,4 +301,14 @@ void ExternalReferenceTrackingModule::resetExtrinsicsConstAfterBatchSolve() {
   }
 }
 
+void ExternalReferenceTrackingModule::printParameters() {
+  std::cout << "External Reference Tracking parameters:\n";
+  for (auto &sensorFrame : sensorFrameOffsets_) {
+    sensorFrame.second->print("T_body_" + sensorFrame.first);
+  }
+  for (auto &refFrame : referenceFrameOffsets_) {
+    refFrame.second->print("T_world_" + refFrame.first);
+  }
+}
+
 }  // namespace confusion

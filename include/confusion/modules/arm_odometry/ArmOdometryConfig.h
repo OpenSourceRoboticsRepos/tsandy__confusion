@@ -24,7 +24,8 @@ struct ArmOdometryConfig {
     // Set up static parameters
     // b_q
     jointAngleBias_.setZero(); //todo Give an option to set an initial value from config file
-    if (pt.get<bool>("opt_jointAngleBias")) {
+    optJointAngleBias_ = pt.get<bool>("opt_jointAngleBias");
+    if (optJointAngleBias_) {
       confusion::Parameter jointAngleBiasParam(jointAngleBias_.data(), DOF-2, "b_q");
       Eigen::MatrixXd jointAngleBiasInitialWeighting(5, 5);
       jointAngleBiasInitialWeighting.setIdentity();
@@ -45,7 +46,8 @@ struct ArmOdometryConfig {
     T_sensor_ee_.rot.y() = pt.get<double>("T_sensor_ee.qy");
     T_sensor_ee_.rot.z() = pt.get<double>("T_sensor_ee.qz");
     T_sensor_ee_.rot.normalize();
-    if (pt.get<bool>("opt_T_sensor_ee")) {
+    optSensorEeTransformation_ = pt.get<bool>("opt_T_sensor_ee");
+    if (optSensorEeTransformation_) {
       Eigen::MatrixXd t_sensor_ee_initialWeighting(3, 3);
       t_sensor_ee_initialWeighting.setIdentity();
       t_sensor_ee_initialWeighting /= pt.get<double>("t_sensor_ee_init_stddev");
@@ -75,7 +77,8 @@ struct ArmOdometryConfig {
     T_armbase_body_.rot.y() = pt.get<double>("T_armbase_body.qy");
     T_armbase_body_.rot.z() = pt.get<double>("T_armbase_body.qz");
     T_armbase_body_.rot.normalize();
-    if (pt.get<bool>("opt_T_armbase_body")) {
+    optArmBaseBodyTransformation_ = pt.get<bool>("opt_T_armbase_body");
+    if (optArmBaseBodyTransformation_) {
       Eigen::MatrixXd t_armbase_body_initialWeighting(3, 3);
       t_armbase_body_initialWeighting.setIdentity();
       t_armbase_body_initialWeighting /= pt.get<double>("t_armbase_body_init_stddev");
@@ -97,8 +100,8 @@ struct ArmOdometryConfig {
     }
 
     dt_ = pt.get<double>("dt_init", 0.0);
-    bool optDt = pt.get<bool>("opt_dt");
-    confusion::Parameter dtParam(&dt_, 1, "dt", !optDt);
+    optDt_ = pt.get<bool>("opt_dt");
+    confusion::Parameter dtParam(&dt_, 1, "dt", !optDt_);
     Eigen::MatrixXd dt_initialWeighting(1, 1);
     dt_initialWeighting.setIdentity();
     dt_initialWeighting /= pt.get<double>("dt_init_stddev");
@@ -110,11 +113,82 @@ struct ArmOdometryConfig {
     cov_q_ *= joint_encoder_stddev * joint_encoder_stddev;
   }
 
+  // Set all parameters to be optimized in a batch problem
+  void setParametersActiveForBatchProblem(confusion::ConFusor &conFusor) {
+    confusion::Parameter* bqParam = conFusor.staticParameters_.getParameter(jointAngleBias_.data());
+    if (bqParam)
+      bqParam->unsetConstant();
+    else
+      std::cout << "WARNING: JointAngleBias parameter not found for solving the batch problem?" << std::endl;
+
+    confusion::Parameter* tseParam = conFusor.staticParameters_.getParameter(T_sensor_ee_.trans.data());
+    if (tseParam)
+      tseParam->unsetConstant();
+    else
+      std::cout << "WARNING: t_sensor_ee parameter not found for solving the batch problem?" << std::endl;
+
+    confusion::Parameter* qseParam = conFusor.staticParameters_.getParameter(T_sensor_ee_.rot.coeffs().data());
+    if (qseParam)
+      qseParam->unsetConstant();
+    else
+      std::cout << "WARNING: q_sensor_ee parameter not found for solving the batch problem?" << std::endl;
+
+    confusion::Parameter* tabParam = conFusor.staticParameters_.getParameter(T_armbase_body_.trans.data());
+    if (tabParam)
+      tabParam->unsetConstant();
+    else
+      std::cout << "WARNING: t_armbase_body parameter not found for solving the batch problem?" << std::endl;
+
+    confusion::Parameter* qabParam = conFusor.staticParameters_.getParameter(T_armbase_body_.rot.coeffs().data());
+    if (qabParam)
+      qabParam->unsetConstant();
+    else
+      std::cout << "WARNING: q_armbase_body parameter not found for solving the batch problem?" << std::endl;
+
+    confusion::Parameter* dtParam = conFusor.staticParameters_.getParameter(&dt_);
+    if (dtParam)
+      dtParam->unsetConstant();
+    else
+      std::cout << "WARNING: Dt parameter not found for solving the batch problem?" << std::endl;
+  }
+
+  // Reset to the desired state of the parameters after batch optimization
+  void unsetParametersActiveAfterBatchProblem(confusion::ConFusor &conFusor) {
+    std::vector<double*> params;
+    if (!optJointAngleBias_)
+      params.push_back(jointAngleBias_.data());
+    if (!optSensorEeTransformation_) {
+      params.push_back(T_sensor_ee_.trans.data());
+      params.push_back(T_sensor_ee_.rot.coeffs().data());
+    }
+    if (!optArmBaseBodyTransformation_) {
+      params.push_back(T_armbase_body_.trans.data());
+      params.push_back(T_armbase_body_.rot.coeffs().data());
+    }
+    if (!optDt_)
+      params.push_back(&dt_);
+
+    conFusor.setStaticParamsConstant(params);
+  }
+
+  void printParameters() {
+    std::cout << "Arm Odometry Calibration:";
+    std::cout << "bq: " << jointAngleBias_.transpose() << "; dt=" << dt_ << std::endl;
+    T_armbase_body_.print("T_armbase_body");
+    T_sensor_ee_.print("T_sensor_ee");
+  }
+
   // Optimized arm parameters
   Eigen::Matrix<double, DOF-2, 1> jointAngleBias_; // Minus two because the first ans last joint biases get baked into the sensor offsets
   confusion::Pose<double> T_armbase_body_;
   confusion::Pose<double> T_sensor_ee_;
   double dt_;
+
+  // Desired optimization parameter state
+  bool optJointAngleBias_ = false;
+  bool optSensorEeTransformation_ = false;
+  bool optArmBaseBodyTransformation_ = false;
+  bool optDt_ = false;
 
   Eigen::Matrix<double, DOF, DOF> cov_q_;
   confusion::ArmOdometryBuffer<DOF> armOdometryBuffer;
