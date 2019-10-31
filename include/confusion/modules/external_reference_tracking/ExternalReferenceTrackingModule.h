@@ -53,6 +53,13 @@ namespace confusion {
 
 class ExternalReferenceTrackingModule {
  public:
+  enum GravityAlignmentStrategy {
+    NONE = 0,       // The first initialized reference frame is constant. This alignment relative to the gravity direction will then remain fixed. Do not use this along with an IMU!
+    OPT_GRAVITY,    // Optimize the 2dim direction of the gravity vector
+    ROTATE_FRAME    // Optimize 2dim of the attitude of the first reference frame to give the gravity alignment
+  };
+
+
   ExternalReferenceTrackingModule(ros::NodeHandle &node,
                                   ConFusor &conFusor,
                                   std::string configFileName,
@@ -74,6 +81,10 @@ class ExternalReferenceTrackingModule {
   void publishFrameOffsetTfs();
   void printParameters();
 
+  void initializeFirstRefFrameOffset(const std::shared_ptr<PoseMeas> &poseMeasPtr, const confusion::Pose<double> &T_w_ref, GravityAlignmentStrategy grav);
+  void processPoseMeasBeforeAssigningToState(const std::shared_ptr<PoseMeas> &poseMeasPtr, const Pose<double> &T_w_body);
+
+
   //Used to configure the sensor frame offsets for extrinsic calibration
   //Note that this should not be called while sensor fusion is running, since it
   //modifies that state of the optimized parameters (possibly) asynchronously
@@ -89,6 +100,7 @@ class ExternalReferenceTrackingModule {
 
   confusion::ConFusor &conFusor_;
 
+  bool referenceFrameOffsetsEmpty() const { return referenceFrameOffsets_.empty(); }
   bool getReferenceFrameOffset(const std::string &frameName, confusion::Pose<double> &T_world_ref) const;
   bool getSensorFrameOffset(const std::string &frameName, confusion::Pose<double> &T_body_sensor) const;
   bool getSensorScale(const std::string &frameName, double &scale) const;
@@ -117,6 +129,7 @@ private:
   int poseMeasIndex_;
 
   bool verbose_ = false;
+  bool optGravity_ = false; ///< Determines if gravity alignment is achieved
 };
 
 }  // namespace confusion
