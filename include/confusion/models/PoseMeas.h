@@ -32,6 +32,9 @@ struct PoseMeasConfig {
   bool optTranslationalExtrinsic = false; //Optimize the translational part of the extrinsic calibration online
   bool optRotationalExtrinsic = false;    //Optimize the rotational part of the extrinsic calibration online
   bool optScale = false;                  //Optimize scale online
+  bool maxRateSpecified = false;          //Indicates if measurements should only be accepted at a desired max rate
+  double minMeasInterval;                 //The minimum time interval between accepted measurements, to limit the max measurement rate.
+  double tLastMeas = 0.0;                 //Timestamp of the last measurement used in the estimator.
 };
 
 class PoseMeas;

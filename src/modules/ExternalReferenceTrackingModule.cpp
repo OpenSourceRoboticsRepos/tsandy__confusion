@@ -132,6 +132,12 @@ void ExternalReferenceTrackingModule::initializeSensorframeOffset(std::string se
   pose_meas_config->optTranslationalExtrinsic = config.get<bool>("optimize_t_body");
   pose_meas_config->optRotationalExtrinsic = config.get<bool>("optimize_q_body");
   pose_meas_config->optScale = config.get<bool>("optimize_scale", false);
+  auto maxRate = config.get<int>("max_rate", -1);
+  if (maxRate > 0) {
+    pose_meas_config->maxRateSpecified = true;
+    pose_meas_config->minMeasInterval = 1.0 / (double)maxRate;
+  }
+
   sensorPoseMeasConfigs_[frame] = pose_meas_config;
 
   // Optimisation of Translation
@@ -192,15 +198,32 @@ void ExternalReferenceTrackingModule::externalPoseMeasCallback(const MsgType &ms
   double t = msg->header.stamp.toSec();
 
   // Get the sensor configuration
-  std::shared_ptr<confusion::Pose<double>> sensorOffsetPtr;
   std::shared_ptr<confusion::PoseMeasConfig> poseMeasConfigPtr;
+  try {
+    poseMeasConfigPtr = sensorPoseMeasConfigs_.at(msg->child_frame_id);
+  } catch (...) {
+    std::cerr << "ERROR: PoseMeas received message with unknown childframe '"
+              << msg->child_frame_id << "'. Throwing out the measurement." << std::endl;
+    return;
+  }
+
+  if (poseMeasConfigPtr->maxRateSpecified) {
+    // Drop the measurement if it is too close to the last accepted measurement
+    if (t - poseMeasConfigPtr->tLastMeas < poseMeasConfigPtr->minMeasInterval)
+      return;
+
+    poseMeasConfigPtr->tLastMeas = t;
+  }
+
+  std::shared_ptr<confusion::Pose<double>> sensorOffsetPtr;
+
   std::shared_ptr<double> scalePtr;
   try {
     sensorOffsetPtr = sensorFrameOffsets_.at(msg->child_frame_id);
     poseMeasConfigPtr = sensorPoseMeasConfigs_.at(msg->child_frame_id);
     scalePtr = sensorPoseMeasScales_.at(msg->child_frame_id);
   } catch (...) {
-    std::cerr << "ERROR: PoseMeas received message with uninitialized child_frame_id '"
+    std::cerr << "ERROR: PoseMeas received message with unknown child_frame_id '"
               << msg->child_frame_id << "'. Throwing out the measurement." << std::endl;
     return;
   }
