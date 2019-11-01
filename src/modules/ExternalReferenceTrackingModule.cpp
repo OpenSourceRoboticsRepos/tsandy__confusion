@@ -332,6 +332,13 @@ void ExternalReferenceTrackingModule::initializeFirstRefFrameOffset(const std::s
         T_w_ref_ptr->rot.coeffs().data(), 4, "q_world_"+poseMeasPtr->referenceFrameName(),
         std::make_shared<confusion::FixedYawParameterization>()));
   }
+
+  if (poseMeasPtr->config().useRefeferenceFrameOffsetRwp) {
+    std::cout << "WARNING: ERT Module is using a reference frame with a RWP attached as the "
+                 "first reference frame. This will allow the global reference frame to drift." << std::endl;
+    conFusor_.attachStaticParameterRandomWalkProcess(T_w_ref_ptr->trans.data(), poseMeasPtr->config().refOffsetTransRwpProcessNoise);
+    conFusor_.attachStaticParameterRandomWalkProcess(T_w_ref_ptr->rot.coeffs().data(), poseMeasPtr->config().refOffsetRotRwpProcessNoise);
+  }
 }
 
 void ExternalReferenceTrackingModule::processPoseMeasBeforeAssigningToState(const std::shared_ptr<PoseMeas> &poseMeasPtr, const Pose<double> &T_w_body) {
