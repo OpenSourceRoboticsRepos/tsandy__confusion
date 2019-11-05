@@ -185,8 +185,7 @@ void ConFusor::buildProblem() {
   if (!priorConstraint_.initialized()) {
     //Set up the prior constraint for the first problem
     for (int i=0; i<stateVector_.front()->parameters_.size(); ++i) {
-      if (stateVector_.front()->parameters_[i].isActive() &&
-          stateVector_.front()->parameters_[i].immediatelyAddToPrior() &&
+      if (stateVector_.front()->parameters_[i].immediatelyAddToPrior() &&
           !stateVector_.front()->parameters_[i].priorConstraintActive()) {
 //std::cout << "initializing state parameter prior constraint. i=" << i << std::endl;
         priorConstraint_.addStateParameterAndActivate(stateVector_.front()->parameters_[i]);
