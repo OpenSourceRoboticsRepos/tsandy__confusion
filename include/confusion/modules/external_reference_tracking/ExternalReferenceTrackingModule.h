@@ -46,6 +46,7 @@
 #include <confusion/utilities/utilities.h>
 
 #include "confusion/models/PoseMeas.h"
+#include "confusion/models/PositionMeas.h"
 #include "confusion/utilities/ros_conversions.h"
 #include "confusion/modules/external_reference_tracking/ertUtilities.h"
 
@@ -66,7 +67,7 @@ class ExternalReferenceTrackingModule {
                                   int poseMeasIndex,
                                   bool* newMeasReceivedFlag);
 
-  void initializeSensorframeOffset(std::string sensorname);
+  bool initializeSensorframeOffset(std::string sensorname);
 
   template <typename MsgType>
   void externalPoseMeasCallback(const MsgType &msg);

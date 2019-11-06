@@ -44,7 +44,8 @@ ExternalReferenceTrackingModule::ExternalReferenceTrackingModule(ros::NodeHandle
   // Initialize external posemeas sources and subscribers.
   for (auto &child : pt.get_child("external_pose_meas")) {
     std::string sensor_name = child.first.data();
-    initializeSensorframeOffset(sensor_name);
+    if (!initializeSensorframeOffset(sensor_name))
+      continue;
 
     // Check for msg types and initialize subscribers.
     std::string msg_type = child.second.get<std::string>("msg_type");
@@ -71,47 +72,85 @@ ExternalReferenceTrackingModule::ExternalReferenceTrackingModule(ros::NodeHandle
   std::cout << "[ExternalReferenceTrackingModule] Initialization complete." << std::endl;
 }
 
-void ExternalReferenceTrackingModule::initializeSensorframeOffset(std::string sensor_name) {
+bool ExternalReferenceTrackingModule::initializeSensorframeOffset(std::string sensor_name) {
   // get the configuration subtree of this sensorframe
   boost::property_tree::ptree config = pt.get_child("external_pose_meas." + sensor_name);
   std::string frame = config.get<std::string>("frame");
 
   // create pose for initial offset. The user can specify T_body_sensor or T_sensor_body
   auto T_body_sensor = std::make_shared<confusion::Pose<double>>();
-  std::string settings_key = "T_body_" + frame;
-  boost::optional<double> tx_body_sensor = config.get_optional<double>(settings_key + ".px");
-  if (tx_body_sensor) {
-    std::cout << "Found " << settings_key << std::endl;
-    T_body_sensor->trans(0) = config.get<double>(settings_key + ".px");
-    T_body_sensor->trans(1) = config.get<double>(settings_key + ".py");
-    T_body_sensor->trans(2) = config.get<double>(settings_key + ".pz");
-    T_body_sensor->rot.w() = config.get<double>(settings_key + ".qw");
-    T_body_sensor->rot.x() = config.get<double>(settings_key + ".qx");
-    T_body_sensor->rot.y() = config.get<double>(settings_key + ".qy");
-    T_body_sensor->rot.z() = config.get<double>(settings_key + ".qz");
-    T_body_sensor->rot.normalize();
+
+  bool positionOnly = config.get<bool>("position_only", false);
+  std::string settings_key;
+  if (positionOnly) {
+    // We only need the position extrinsic, but it will be stored as a full pose to simplify the interface
+    settings_key = "t_body_" + frame;
+    boost::optional<double> tx_body_sensor = config.get_optional<double>(
+        settings_key + ".px");
+    if (tx_body_sensor) {
+      std::cout << "Found " << settings_key << std::endl;
+      T_body_sensor->trans(0) = config.get<double>(settings_key + ".px");
+      T_body_sensor->trans(1) = config.get<double>(settings_key + ".py");
+      T_body_sensor->trans(2) = config.get<double>(settings_key + ".pz");
+    } else {
+      std::string settings_key_inv = "t_" + frame + "_body";
+      boost::optional<double> tx_sensor_body = config.get_optional<double>(
+          settings_key_inv + ".px");
+      if (tx_sensor_body) {
+        std::cout << "Found " << settings_key_inv << std::endl;
+        confusion::Pose<double> T_sensor_body;
+        T_sensor_body.trans(0) = config.get<double>(settings_key_inv + ".px");
+        T_sensor_body.trans(1) = config.get<double>(settings_key_inv + ".py");
+        T_sensor_body.trans(2) = config.get<double>(settings_key_inv + ".pz");
+
+        *T_body_sensor = T_sensor_body.inverse();
+      } else {
+        std::cout << "ERROR: Neither " << settings_key << " nor "
+                  << settings_key_inv <<
+                  " are specified in the config file for sensor " << frame
+                  << ". Will not use that sensor." << std::endl;
+        return false;
+      }
+    }
   }
   else {
-    std::string settings_key_inv = "T_" + frame + "_body";
-    boost::optional<double> tx_sensor_body = config.get_optional<double>(settings_key_inv + ".px");
-    if (tx_sensor_body) {
-      std::cout << "Found " << settings_key_inv << std::endl;
-      confusion::Pose<double> T_sensor_body;
-      T_sensor_body.trans(0) = config.get<double>(settings_key_inv + ".px");
-      T_sensor_body.trans(1) = config.get<double>(settings_key_inv + ".py");
-      T_sensor_body.trans(2) = config.get<double>(settings_key_inv + ".pz");
-      T_sensor_body.rot.w() = config.get<double>(settings_key_inv + ".qw");
-      T_sensor_body.rot.x() = config.get<double>(settings_key_inv + ".qx");
-      T_sensor_body.rot.y() = config.get<double>(settings_key_inv + ".qy");
-      T_sensor_body.rot.z() = config.get<double>(settings_key_inv + ".qz");
-      T_sensor_body.rot.normalize();
+    settings_key = "T_body_" + frame;
+    boost::optional<double> tx_body_sensor = config.get_optional<double>(
+        settings_key + ".px");
+    if (tx_body_sensor) {
+      std::cout << "Found " << settings_key << std::endl;
+      T_body_sensor->trans(0) = config.get<double>(settings_key + ".px");
+      T_body_sensor->trans(1) = config.get<double>(settings_key + ".py");
+      T_body_sensor->trans(2) = config.get<double>(settings_key + ".pz");
+      T_body_sensor->rot.w() = config.get<double>(settings_key + ".qw");
+      T_body_sensor->rot.x() = config.get<double>(settings_key + ".qx");
+      T_body_sensor->rot.y() = config.get<double>(settings_key + ".qy");
+      T_body_sensor->rot.z() = config.get<double>(settings_key + ".qz");
+      T_body_sensor->rot.normalize();
+    } else {
+      std::string settings_key_inv = "T_" + frame + "_body";
+      boost::optional<double> tx_sensor_body = config.get_optional<double>(
+          settings_key_inv + ".px");
+      if (tx_sensor_body) {
+        std::cout << "Found " << settings_key_inv << std::endl;
+        confusion::Pose<double> T_sensor_body;
+        T_sensor_body.trans(0) = config.get<double>(settings_key_inv + ".px");
+        T_sensor_body.trans(1) = config.get<double>(settings_key_inv + ".py");
+        T_sensor_body.trans(2) = config.get<double>(settings_key_inv + ".pz");
+        T_sensor_body.rot.w() = config.get<double>(settings_key_inv + ".qw");
+        T_sensor_body.rot.x() = config.get<double>(settings_key_inv + ".qx");
+        T_sensor_body.rot.y() = config.get<double>(settings_key_inv + ".qy");
+        T_sensor_body.rot.z() = config.get<double>(settings_key_inv + ".qz");
+        T_sensor_body.rot.normalize();
 
-      *T_body_sensor = T_sensor_body.inverse();
-    }
-    else {
-      std::cout << "ERROR: Neither " << settings_key << " nor " << settings_key_inv <<
-          " are specified in the config file for sensor " << frame << std::endl;
-      abort();
+        *T_body_sensor = T_sensor_body.inverse();
+      } else {
+        std::cout << "ERROR: Neither " << settings_key << " nor "
+                  << settings_key_inv <<
+                  " are specified in the config file for sensor " << frame
+                  << std::endl;
+        return false;
+      }
     }
   }
   T_body_sensor->print(settings_key);
@@ -124,14 +163,17 @@ void ExternalReferenceTrackingModule::initializeSensorframeOffset(std::string se
 
   auto pose_meas_config = std::make_shared<confusion::PoseMeasConfig>();
   pose_meas_config->w_trans = 1.0 / config.get<double>("pose_meas_trans_stddev");
-  pose_meas_config->w_rot = 1.0 / config.get<double>("pose_meas_rot_stddev");
   pose_meas_config->sensorOffset_trans_init_stddev = config.get<double>("t_init_stddev");
-  pose_meas_config->sensorOffset_rot_init_stddev = config.get<double>("q_init_stddev");
   pose_meas_config->useLossFunction = config.get<bool>("use_loss_function");
   pose_meas_config->lossCoefficient = config.get<double>("loss_coefficient");
   pose_meas_config->optTranslationalExtrinsic = config.get<bool>("optimize_t_body");
-  pose_meas_config->optRotationalExtrinsic = config.get<bool>("optimize_q_body");
-  pose_meas_config->optScale = config.get<bool>("optimize_scale", false);
+  if (!positionOnly) {
+    pose_meas_config->w_rot = 1.0 / config.get<double>("pose_meas_rot_stddev");
+    pose_meas_config->sensorOffset_rot_init_stddev = config.get<double>("q_init_stddev");
+    pose_meas_config->optRotationalExtrinsic = config.get<bool>(
+        "optimize_q_body");
+    pose_meas_config->optScale = config.get<bool>("optimize_scale", false);
+  }
   auto maxRate = config.get<int>("max_rate", -1);
   if (maxRate > 0) {
     pose_meas_config->maxRateSpecified = true;
@@ -142,6 +184,7 @@ void ExternalReferenceTrackingModule::initializeSensorframeOffset(std::string se
     pose_meas_config->refOffsetTransRwpProcessNoise = config.get<double>("ref_offset_trans_rwp_process_noise");
     pose_meas_config->refOffsetRotRwpProcessNoise = config.get<double>("ref_offset_rot_rwp_process_noise");
   }
+  pose_meas_config->positionOnly_ = positionOnly;
 
   sensorPoseMeasConfigs_[frame] = pose_meas_config;
 
@@ -159,7 +202,7 @@ void ExternalReferenceTrackingModule::initializeSensorframeOffset(std::string se
   }
 
   // Optimisation of Rotation
-  if (pose_meas_config->optRotationalExtrinsic) {
+  if (!positionOnly && pose_meas_config->optRotationalExtrinsic) {
     Eigen::MatrixXd q_body_sensor_initial_weighting(3, 3);
     q_body_sensor_initial_weighting.setIdentity();
     q_body_sensor_initial_weighting /= pose_meas_config->sensorOffset_rot_init_stddev;
@@ -176,13 +219,17 @@ void ExternalReferenceTrackingModule::initializeSensorframeOffset(std::string se
 
   // Optimisation of Scale
   //todo This is not yet supported for optimization in PoseMeas!!
-  if (pose_meas_config->optScale) {
-    conFusor_.addStaticParameter(
-        confusion::Parameter(scale.get(), 1, "scale_" + sensor_name, false));
-  } else {
-    conFusor_.addStaticParameter(
-        confusion::Parameter(scale.get(), 1, "scale_" + sensor_name, true));
+  if (!positionOnly) {
+    if (pose_meas_config->optScale) {
+      conFusor_.addStaticParameter(
+          confusion::Parameter(scale.get(), 1, "scale_" + sensor_name, false));
+    } else {
+      conFusor_.addStaticParameter(
+          confusion::Parameter(scale.get(), 1, "scale_" + sensor_name, true));
+    }
   }
+
+  return true;
 };
 
 void ExternalReferenceTrackingModule::externalPoseMeasTFStampedCallback(
@@ -222,7 +269,6 @@ void ExternalReferenceTrackingModule::externalPoseMeasCallback(const MsgType &ms
   }
 
   std::shared_ptr<confusion::Pose<double>> sensorOffsetPtr;
-
   std::shared_ptr<double> scalePtr;
   try {
     sensorOffsetPtr = sensorFrameOffsets_.at(msg->child_frame_id);
@@ -234,16 +280,38 @@ void ExternalReferenceTrackingModule::externalPoseMeasCallback(const MsgType &ms
     return;
   }
 
-  confusion::Pose<double> T_wa_ba_meas = confusion::getPoseFromMsg(msg);
+  if (poseMeasConfigPtr->positionOnly_) {
+    confusion::Pose<double> T_wa_ba_meas = confusion::getPoseFromMsg(msg);
 
-  auto poseMeasPtr = std::make_shared<confusion::PoseMeas>(t, msg->header.frame_id, *sensorOffsetPtr, T_wa_ba_meas,
-                                                           *poseMeasConfigPtr, poseMeasIndex_); //scalePtr.get(), poseMeasIndex_);
-  //std::cout << "Created pose meas at t=" << poseMeasPtr->t() <<
-  //      ", type: " << poseMeasPtr->measType() <<
-  //      ", refFrame: " << poseMeasPtr->referenceFrameName() <<
-  //      ", delay vs now time: " << ros::Time::now().toSec() - t << std::endl;
-  conFusor_.addUpdateMeasurement(poseMeasPtr);
-  *newMeasReceivedFlag_ = true;
+    auto positionMeasPtr = std::make_shared<confusion::PositionMeas>(t,
+                                                             msg->header.frame_id,
+                                                             sensorOffsetPtr->trans,
+                                                             T_wa_ba_meas.trans,
+                                                             *poseMeasConfigPtr,
+                                                             poseMeasIndex_); //scalePtr.get(), poseMeasIndex_);
+    //std::cout << "Created pose meas at t=" << poseMeasPtr->t() <<
+    //      ", type: " << poseMeasPtr->measType() <<
+    //      ", refFrame: " << poseMeasPtr->referenceFrameName() <<
+    //      ", delay vs now time: " << ros::Time::now().toSec() - t << std::endl;
+    conFusor_.addUpdateMeasurement(positionMeasPtr);
+    *newMeasReceivedFlag_ = true;
+  }
+  else {
+    confusion::Pose<double> T_wa_ba_meas = confusion::getPoseFromMsg(msg);
+
+    auto poseMeasPtr = std::make_shared<confusion::PoseMeas>(t,
+                                                             msg->header.frame_id,
+                                                             *sensorOffsetPtr,
+                                                             T_wa_ba_meas,
+                                                             *poseMeasConfigPtr,
+                                                             poseMeasIndex_); //scalePtr.get(), poseMeasIndex_);
+    //std::cout << "Created pose meas at t=" << poseMeasPtr->t() <<
+    //      ", type: " << poseMeasPtr->measType() <<
+    //      ", refFrame: " << poseMeasPtr->referenceFrameName() <<
+    //      ", delay vs now time: " << ros::Time::now().toSec() - t << std::endl;
+    conFusor_.addUpdateMeasurement(poseMeasPtr);
+    *newMeasReceivedFlag_ = true;
+  }
 
   if (verbose_) {
     std::cout << "PoesMeas received with stamp " << t << " from frame " << msg->header.frame_id

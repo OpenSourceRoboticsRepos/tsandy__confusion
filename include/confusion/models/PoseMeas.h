@@ -38,6 +38,7 @@ struct PoseMeasConfig {
   bool useRefeferenceFrameOffsetRwp = false;  //Use a random walk process on the reference frame
   double refOffsetTransRwpProcessNoise;  // t_w_wref random walk process noise [m * sqrt(sec)]
   double refOffsetRotRwpProcessNoise;  // q_w_wref random walk process noise [m * sqrt(sec)]
+  bool positionOnly_ = false;  // Only a position measurement is given
 };
 
 class PoseMeas;
