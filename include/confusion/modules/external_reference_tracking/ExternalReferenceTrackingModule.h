@@ -82,8 +82,8 @@ class ExternalReferenceTrackingModule {
   void publishFrameOffsetTfs();
   void printParameters();
 
-  void initializeFirstRefFrameOffset(const std::shared_ptr<PoseMeas> &poseMeasPtr, const confusion::Pose<double> &T_w_ref, GravityAlignmentStrategy grav);
-  void processPoseMeasBeforeAssigningToState(const std::shared_ptr<PoseMeas> &poseMeasPtr, const Pose<double> &T_w_body);
+  void initializeFirstRefFrameOffset(const std::shared_ptr<ErtMeasBase> &ertMeasPtr, const confusion::Pose<double> &T_w_ref, GravityAlignmentStrategy grav);
+  bool processPoseMeasBeforeAssigningToState(const std::shared_ptr<ErtMeasBase> &ertMeasPtr, const Pose<double> &T_w_body);
 
 
   //Used to configure the sensor frame offsets for extrinsic calibration
@@ -114,7 +114,7 @@ private:
   // Vector of offsets from the body to other sensor frames (T_body_sensor)
   std::map<std::string, std::shared_ptr<confusion::Pose<double>>> sensorFrameOffsets_;
   std::map<std::string, std::shared_ptr<double>> sensorPoseMeasScales_;
-  std::map<std::string, std::shared_ptr<confusion::PoseMeasConfig>> sensorPoseMeasConfigs_;
+  std::map<std::string, std::shared_ptr<confusion::ErtMeasConfig>> sensorPoseMeasConfigs_;
 
   // Copy of the optimized parameters for asynchronous queries during optimization
   mutable std::mutex parameterQueryMtx_;

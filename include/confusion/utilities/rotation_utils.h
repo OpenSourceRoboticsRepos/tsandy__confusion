@@ -502,6 +502,41 @@ inline Eigen::Matrix<double, 6, 6> rigidBodyVelocityTransform(Eigen::Vector3d w_
   return VT;
 }
 
+/**
+ * Initialize the offset from the world frame to the gps frame in 2d from two sets of measurement/estimate.
+ * @param t_w_r0
+ * @param t_w_r1
+ * @param t_g_r0
+ * @param t_g_r1
+ * @return
+ */
+inline double initializeGpsReferenceFrameOffset(const Eigen::Vector3d &t_w_r0,
+                                                const Eigen::Vector3d &t_w_r1,
+                                                const Eigen::Vector3d &t_g_r0,
+                                                const Eigen::Vector3d &t_g_r1,
+                                                Eigen::Vector2d &t_w_g,
+                                                double &theta_w_g) {
+  // Get the unit vectors in the direction of the displacements in the two frames
+  Eigen::Vector2d vr_g = t_g_r1.head<2>() - t_g_r1.head<2>();
+  vr_g.normalize();
+  Eigen::Vector2d vr_w = t_w_r1.head<2>() - t_w_r1.head<2>();
+  vr_w.normalize();
+
+  // Get theta to align the two displacement vectors (dot product)
+  theta_w_g = acos(vr_g(0) * vr_w(0) + vr_g(1) * vr_w(1));
+
+  // Get the position offset as the average of the two t_w_g's from the measurements
+  Eigen::Matrix2d rot_w_g;
+  rot_w_g << cos(theta_w_g), -sin(theta_w_g), sin(theta_w_g), cos(theta_w_g);
+  Eigen::Vector2d t_w_g0 = t_w_r0 + rot_w_g * -t_g_r0;
+  Eigen::Vector2d t_w_g1 = t_w_r1 + rot_w_g * -t_g_r1;
+  t_w_g = (t_w_g0 + t_w_g1) / 2.0;
+
+  double agreement = (t_w_g0 - t_w_g1).norm(); // Distance [m] between the aigned measurements
+
+  return agreement;
+}
+
 }
 
 #endif /* CONFUSION_ROTATION_UTILS_H_ */

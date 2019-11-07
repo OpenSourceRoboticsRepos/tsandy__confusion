@@ -161,7 +161,7 @@ bool ExternalReferenceTrackingModule::initializeSensorframeOffset(std::string se
   auto scale = std::make_shared<double>(config.get<double>("scale", 1.0));
   sensorPoseMeasScales_[frame] = scale;
 
-  auto pose_meas_config = std::make_shared<confusion::PoseMeasConfig>();
+  auto pose_meas_config = std::make_shared<confusion::ErtMeasConfig>();
   pose_meas_config->w_trans = 1.0 / config.get<double>("pose_meas_trans_stddev");
   pose_meas_config->sensorOffset_trans_init_stddev = config.get<double>("t_init_stddev");
   pose_meas_config->useLossFunction = config.get<bool>("use_loss_function");
@@ -251,7 +251,7 @@ void ExternalReferenceTrackingModule::externalPoseMeasCallback(const MsgType &ms
   double t = msg->header.stamp.toSec();
 
   // Get the sensor configuration
-  std::shared_ptr<confusion::PoseMeasConfig> poseMeasConfigPtr;
+  std::shared_ptr<confusion::ErtMeasConfig> poseMeasConfigPtr;
   try {
     poseMeasConfigPtr = sensorPoseMeasConfigs_.at(msg->child_frame_id);
   } catch (...) {
@@ -381,56 +381,61 @@ bool ExternalReferenceTrackingModule::getSensorScale(const std::string &frameNam
   return true;
 }
 
-void ExternalReferenceTrackingModule::initializeFirstRefFrameOffset(const std::shared_ptr<PoseMeas> &poseMeasPtr, const confusion::Pose<double> &T_w_ref, GravityAlignmentStrategy grav) {
+void ExternalReferenceTrackingModule::initializeFirstRefFrameOffset(const std::shared_ptr<ErtMeasBase> &ertMeasPtr, const confusion::Pose<double> &T_w_ref, GravityAlignmentStrategy grav) {
   std::shared_ptr<confusion::Pose<double>> T_w_ref_ptr = std::make_shared<confusion::Pose<double>>(T_w_ref);
-  referenceFrameOffsets_[poseMeasPtr->referenceFrameName()] = T_w_ref_ptr;
+  referenceFrameOffsets_[ertMeasPtr->referenceFrameName()] = T_w_ref_ptr;
 
   //Add the pose measurement reference frame to the static parameters
   conFusor_.staticParameters_.addParameter(confusion::Parameter(
-      T_w_ref_ptr->trans.data(), 3, "t_world_"+poseMeasPtr->referenceFrameName(), true));
+      T_w_ref_ptr->trans.data(), 3, "t_world_"+ertMeasPtr->referenceFrameName(), true));
   if (grav == NONE || grav == OPT_GRAVITY) {
     // Ref frame orientation is constant
     conFusor_.staticParameters_.addParameter(confusion::Parameter(
-        T_w_ref_ptr->rot.coeffs().data(), 4, "q_world_"+poseMeasPtr->referenceFrameName(), true,
+        T_w_ref_ptr->rot.coeffs().data(), 4, "q_world_"+ertMeasPtr->referenceFrameName(), true,
         std::make_shared<confusion::QuatParam>()));
   }
   else {
     // Ref frame orientation is optimized to align gravity
     conFusor_.staticParameters_.addParameter(confusion::Parameter(
-        T_w_ref_ptr->rot.coeffs().data(), 4, "q_world_"+poseMeasPtr->referenceFrameName(),
+        T_w_ref_ptr->rot.coeffs().data(), 4, "q_world_"+ertMeasPtr->referenceFrameName(),
         std::make_shared<confusion::FixedYawParameterization>()));
   }
 
-  if (poseMeasPtr->config().useRefeferenceFrameOffsetRwp) {
+  if (ertMeasPtr->config().useRefeferenceFrameOffsetRwp) {
     std::cout << "WARNING: ERT Module is using a reference frame with a RWP attached as the "
                  "first reference frame. This will allow the global reference frame to drift." << std::endl;
-    conFusor_.attachStaticParameterRandomWalkProcess(T_w_ref_ptr->trans.data(), poseMeasPtr->config().refOffsetTransRwpProcessNoise);
-    conFusor_.attachStaticParameterRandomWalkProcess(T_w_ref_ptr->rot.coeffs().data(), poseMeasPtr->config().refOffsetRotRwpProcessNoise);
+    conFusor_.attachStaticParameterRandomWalkProcess(T_w_ref_ptr->trans.data(), ertMeasPtr->config().refOffsetTransRwpProcessNoise);
+    conFusor_.attachStaticParameterRandomWalkProcess(T_w_ref_ptr->rot.coeffs().data(), ertMeasPtr->config().refOffsetRotRwpProcessNoise);
   }
 }
 
-void ExternalReferenceTrackingModule::processPoseMeasBeforeAssigningToState(const std::shared_ptr<PoseMeas> &poseMeasPtr, const Pose<double> &T_w_body) {
+bool ExternalReferenceTrackingModule::processPoseMeasBeforeAssigningToState(const std::shared_ptr<ErtMeasBase> &ertMeasPtr, const Pose<double> &T_w_body) {
   std::shared_ptr<confusion::Pose<double>> T_w_ref;
   try {
-    T_w_ref = referenceFrameOffsets_.at(poseMeasPtr->referenceFrameName());
+    T_w_ref = referenceFrameOffsets_.at(ertMeasPtr->referenceFrameName());
   }
   catch (...) {
-    T_w_ref = std::make_shared<confusion::Pose<double>>(T_w_body * poseMeasPtr->T_imu_sensor() * poseMeasPtr->T_wa_ba().inverse());
-    referenceFrameOffsets_[poseMeasPtr->referenceFrameName()] = T_w_ref;
+    T_w_ref = ertMeasPtr->initializeReferenceFrameOffset(T_w_body);
+    if (!T_w_ref)
+      return false;
+
+    referenceFrameOffsets_[ertMeasPtr->referenceFrameName()] = T_w_ref;
 
     //Add the tag pose to the static parameters
     conFusor_.staticParameters_.addParameter(confusion::Parameter(
-        T_w_ref->trans.data(), 3, "t_world_" + poseMeasPtr->referenceFrameName()));
+        T_w_ref->trans.data(), 3, "t_world_" + ertMeasPtr->referenceFrameName()));
     conFusor_.staticParameters_.addParameter(confusion::Parameter(T_w_ref->rot.coeffs().data(),
                                                        4,
-                                                       "q_world_" + poseMeasPtr->referenceFrameName(),
+                                                       "q_world_" + ertMeasPtr->referenceFrameName(),
                                                        std::make_shared<confusion::QuatParam>()));
-    std::cout << "Added external reference frame with name " << poseMeasPtr->referenceFrameName() <<
+    std::cout << "Added external reference frame with name " << ertMeasPtr->referenceFrameName() <<
         " to the ExternalReferenceTrackingModule" << std::endl;
     T_w_ref->print("ref pose init");
   }
 
-  poseMeasPtr->assignExternalReferenceFrame(T_w_ref);
+  ertMeasPtr->assignExternalReferenceFrame(T_w_ref);
+
+  return true;
 }
 
 void ExternalReferenceTrackingModule::setExtrinsicsUnconstForBatchSolve() {
@@ -442,7 +447,7 @@ void ExternalReferenceTrackingModule::setExtrinsicsUnconstForBatchSolve() {
 }
 void ExternalReferenceTrackingModule::resetExtrinsicsConstAfterBatchSolve() {
   for (auto &sensorFrame : sensorFrameOffsets_) {
-    std::shared_ptr<confusion::PoseMeasConfig> poseMeasConfigPtr = sensorPoseMeasConfigs_.at(sensorFrame.first);
+    std::shared_ptr<confusion::ErtMeasConfig> poseMeasConfigPtr = sensorPoseMeasConfigs_.at(sensorFrame.first);
     if (!poseMeasConfigPtr->optTranslationalExtrinsic)
       conFusor_.staticParameters_.getParameter(sensorFrame.second->trans.data())->setConstant();
     if (!poseMeasConfigPtr->optRotationalExtrinsic)

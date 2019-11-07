@@ -19,27 +19,9 @@
 
 #include "confusion/UpdateMeasurement.h"
 #include "confusion/utilities/Pose.h"
+#include "confusion/models/ErtMeasBase.h"
 
 namespace confusion {
-
-struct PoseMeasConfig {
-  double w_trans;                         // [m] Translational inverse standard deviation
-  double w_rot;                           // [rad] Rotational inverse standard deviation
-  bool useLossFunction = false;           // Use a Huber loss function for the residual
-  double lossCoefficient = 0.0;           // Huber loss coefficient
-  double sensorOffset_trans_init_stddev;  // [m] Initial certainty in the translational part of the extrinsic calibration
-  double sensorOffset_rot_init_stddev;    // [m] Initial certainty in the rotational part of the extrinsic calibration
-  bool optTranslationalExtrinsic = false; // Optimize the translational part of the extrinsic calibration online
-  bool optRotationalExtrinsic = false;    // Optimize the rotational part of the extrinsic calibration online
-  bool optScale = false;                  // Optimize scale online
-  bool maxRateSpecified = false;          // Indicates if measurements should only be accepted at a desired max rate
-  double minMeasInterval;                 // The minimum time interval between accepted measurements, to limit the max measurement rate.
-  double tLastMeas = 0.0;                 // Timestamp of the last measurement used in the estimator.
-  bool useRefeferenceFrameOffsetRwp = false;  //Use a random walk process on the reference frame
-  double refOffsetTransRwpProcessNoise;  // t_w_wref random walk process noise [m * sqrt(sec)]
-  double refOffsetRotRwpProcessNoise;  // q_w_wref random walk process noise [m * sqrt(sec)]
-  bool positionOnly_ = false;  // Only a position measurement is given
-};
 
 class PoseMeas;
 
@@ -80,65 +62,35 @@ class PoseCost {
 /**
  * Measurement from an external tracking system
  */
-class PoseMeas : public confusion::UpdateMeasurement {
+class PoseMeas : public ErtMeasBase {
  public:
   EIGEN_MAKE_ALIGNED_OPERATOR_NEW;
 
   PoseMeas(const double t, const std::string referenceFrameName,
            confusion::Pose<double>& T_imu_sensor, const confusion::Pose<double>& T_wa_ba,
-           const PoseMeasConfig& config, const int measurement_type = 0,
+           const ErtMeasConfig& config, const int measurement_type = 0,
            int starting_state_param_index = 0)
-      : confusion::UpdateMeasurement(measurement_type, t, "Pose", false),
+      : ErtMeasBase(t, referenceFrameName, config, "Pose", measurement_type, starting_state_param_index),
         T_imu_sensor_(T_imu_sensor),
         T_wa_ba_(T_wa_ba),
-        scale_(NULL),
-        config_(config),
-        starting_state_param_index_(starting_state_param_index) {
-    setReferenceFrameName(referenceFrameName);
-  }
+        scale_(NULL) { }
 
   PoseMeas(const double t, const std::string referenceFrameName,
            confusion::Pose<double>& T_imu_sensor, const confusion::Pose<double>& T_wa_ba,
-           const PoseMeasConfig& config, double* scale, const int measurement_type = 0,
+           const ErtMeasConfig& config, double* scale, const int measurement_type = 0,
            int starting_state_param_index = 0)
-      : confusion::UpdateMeasurement(measurement_type, t, "Pose", false),
+      : ErtMeasBase(t, referenceFrameName, config, "Pose", measurement_type, starting_state_param_index),
         T_imu_sensor_(T_imu_sensor),
         T_wa_ba_(T_wa_ba),
         scale_(scale),
-        optimize_scale_(true),
-        config_(config),
-        starting_state_param_index_(starting_state_param_index) {
-    setReferenceFrameName(referenceFrameName);
-  }
-
-  void setReferenceFrameName(const std::string referenceFrameName) {
-    // Make sure the reference name doesn't start with a slash
-    if (referenceFrameName.at(0) == '/') {
-      referenceFrameName_ = referenceFrameName.substr(1);
-    }
-    else {
-      referenceFrameName_ = referenceFrameName;
-    }
-  }
-
-  void assignExternalReferenceFrame(std::shared_ptr<confusion::Pose<double>> erf) {
-    if (T_w_ref_ptr_) {
-      std::cout << "ERROR: Trying to assign an externalReferenceFrame to a PoseMeas that already "
-                   "has one assigned to it!"
-                << std::endl;
-      return;
-    }
-    T_w_ref_ptr_ = erf;
-  }
-
-  ~PoseMeas() {}
+        optimize_scale_(true) { }
 
   bool createCostFunction(std::unique_ptr<ceres::CostFunction> &costFunctionPtr,
                           std::unique_ptr<ceres::LossFunction> &lossFunctionPtr,
                           std::vector<size_t> &stateParameterIndexVector,
                           std::vector<double *> &staticParameterDataVector) {
-    stateParameterIndexVector.push_back(0);
-    stateParameterIndexVector.push_back(1);
+    stateParameterIndexVector.push_back(starting_state_param_index_);
+    stateParameterIndexVector.push_back(starting_state_param_index_ + 1);
 
     staticParameterDataVector.push_back(T_w_ref_ptr_->trans.data());
     staticParameterDataVector.push_back(T_w_ref_ptr_->rot.coeffs().data());
@@ -160,6 +112,10 @@ class PoseMeas : public confusion::UpdateMeasurement {
     return true;
   }
 
+  std::shared_ptr<confusion::Pose<double>> initializeReferenceFrameOffset(const Pose<double> &T_w_body) final {
+    return std::make_shared<confusion::Pose<double>>(T_w_body * T_imu_sensor_ * T_wa_ba_.inverse());
+  }
+
   confusion::Pose<double> getMeasuredImuPose() {
     if (!T_w_ref_ptr_) {
       std::cout << "ERROR: PoseMeas::getMeasuredImuPose called with invalid T_w_ref_ptr_!"
@@ -173,28 +129,12 @@ class PoseMeas : public confusion::UpdateMeasurement {
 
   const confusion::Pose<double>& T_wa_ba() const { return T_wa_ba_; }
   const confusion::Pose<double>& T_imu_sensor() const { return T_imu_sensor_; }
-  const PoseMeasConfig& config() const { return config_; }
-  const std::string& referenceFrameName() const { return referenceFrameName_; }
 
  private:
-  // Name of the reference frame. Used to link the measurement to the correct external frame offset.
-  std::string referenceFrameName_;
-  // Measured pose
-  const confusion::Pose<double> T_wa_ba_;
-  // Target frame offset to IMU (only used to set the address of the parameters internally)
-  confusion::Pose<double>& T_imu_sensor_;
-  // Scale applied on translation. Usually 1.
-  double* scale_;
+  const confusion::Pose<double> T_wa_ba_; ///< Measured pose
+  confusion::Pose<double>& T_imu_sensor_; ///< Target frame offset to IMU (only used to set the address of the parameters internally)
+  double* scale_;  ///< Scale applied on translation. Usually 1.
   bool optimize_scale_ = false;
-  // Calibrations
-  const PoseMeasConfig& config_;
-
-  std::shared_ptr<confusion::Pose<double>> T_w_ref_ptr_;
-
-  // Indicates the index of the state parameters which contains the position of the measured body
-  // pose.
-  // The orientation must then be the next parameter.
-  const int starting_state_param_index_;
 };
 
 template <typename T>

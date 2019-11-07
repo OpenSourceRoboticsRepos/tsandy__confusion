@@ -19,7 +19,7 @@
 
 #include "confusion/UpdateMeasurement.h"
 #include "confusion/utilities/Pose.h"
-#include "confusion/models/PoseMeas.h"
+#include "confusion/models/ErtMeasBase.h"
 
 namespace confusion {
 
@@ -55,53 +55,34 @@ class PositionCost {
   PositionMeas* positionMeas_;
 };
 
+struct GpsRefFrameInitializer {
+  Eigen::Vector3d t_w_sensor0_, t_w_sensor1_; ///< Measurements
+  Eigen::Vector3d t_wa_ba0_, t_wa_ba1_; ///< Estimates
+  double t0_, t1_;
+  bool startStateSet_ = false;
+};
+
 /**
  * Measurement from an external tracking system
  */
-class PositionMeas : public confusion::UpdateMeasurement {
+class PositionMeas : public ErtMeasBase {
  public:
   EIGEN_MAKE_ALIGNED_OPERATOR_NEW;
 
   PositionMeas(const double t, const std::string &referenceFrameName,
            Eigen::Vector3d& t_imu_sensor, const Eigen::Vector3d& t_wa_ba,
-           const PoseMeasConfig& config, const int measurement_type = 0,
+           const ErtMeasConfig& config, const int measurement_type = 0,
            int starting_state_param_index = 0)
-      : confusion::UpdateMeasurement(measurement_type, t, "Position", false),
+      : ErtMeasBase(t, referenceFrameName, config, "Position", measurement_type, starting_state_param_index),
         t_imu_sensor_(t_imu_sensor),
-        t_wa_ba_(t_wa_ba),
-        config_(config),
-        starting_state_param_index_(starting_state_param_index) {
-    setReferenceFrameName(referenceFrameName);
-  }
-
-  void setReferenceFrameName(const std::string &referenceFrameName) {
-    // Make sure the reference name doesn't start with a slash
-    if (referenceFrameName.at(0) == '/') {
-      referenceFrameName_ = referenceFrameName.substr(1);
-    }
-    else {
-      referenceFrameName_ = referenceFrameName;
-    }
-  }
-
-  void assignExternalReferenceFrame(std::shared_ptr<confusion::Pose<double>> erf) {
-    if (T_w_ref_ptr_) {
-      std::cout << "ERROR: Trying to assign an externalReferenceFrame to a PositionMeas that already "
-                   "has one assigned to it!"
-                << std::endl;
-      return;
-    }
-    T_w_ref_ptr_ = erf;
-  }
-
-  ~PositionMeas() {}
+        t_wa_ba_(t_wa_ba) { }
 
   bool createCostFunction(std::unique_ptr<ceres::CostFunction> &costFunctionPtr,
                           std::unique_ptr<ceres::LossFunction> &lossFunctionPtr,
                           std::vector<size_t> &stateParameterIndexVector,
                           std::vector<double *> &staticParameterDataVector) {
-    stateParameterIndexVector.push_back(0);
-    stateParameterIndexVector.push_back(1);
+    stateParameterIndexVector.push_back(starting_state_param_index_);
+    stateParameterIndexVector.push_back(starting_state_param_index_ + 1);
 
     staticParameterDataVector.push_back(T_w_ref_ptr_->trans.data());
     staticParameterDataVector.push_back(T_w_ref_ptr_->rot.coeffs().data());
@@ -122,6 +103,31 @@ class PositionMeas : public confusion::UpdateMeasurement {
     return true;
   }
 
+  std::shared_ptr<confusion::Pose<double>> initializeReferenceFrameOffset(const double &t, const Pose<double> &T_w_body) final {
+    if (!gpsRefFrameInitializer_.startStateSet_) {
+      gpsRefFrameInitializer_.t0_ = t;
+      gpsRefFrameInitializer_.t_w_sensor0_ = T_w_body * t_imu_sensor_;
+      gpsRefFrameInitializer_.t_wa_ba0_ = t_wa_ba_;
+      gpsRefFrameInitializer_.startStateSet_ = true;
+    }
+    else if (t - gpsRefFrameInitializer_.t0_ > 60.0) {
+      // Reset the starting state if its been too long
+      gpsRefFrameInitializer_.t0_ = t;
+      gpsRefFrameInitializer_.t_w_sensor0_ = T_w_body * t_imu_sensor_;
+      gpsRefFrameInitializer_.t_wa_ba0_ = t_wa_ba_;
+    }
+    else {
+      // The robot needs to move one meter before the reference frame is initialized
+      if ((t_wa_ba_ - gpsRefFrameInitializer_.t_wa_ba0_).norm() > 1.0) {
+        Eigen::Vector3d t_w_sensor1 = T_w_body * t_imu_sensor_;
+        Eigen::Vector3d t_wa_ba1_ = t_wa_ba_;
+        initialize
+      }
+    }
+
+    return nullptr;
+  }
+
 //  Eigen::Vector3d getMeasuredImuPosition() {
 //    if (!T_w_ref_ptr_) {
 //      std::cout << "ERROR: PositionMeas::getMeasuredImuPose called with invalid T_w_ref_ptr_!"
@@ -135,26 +141,14 @@ class PositionMeas : public confusion::UpdateMeasurement {
 
   const Eigen::Vector3d& t_wa_ba() const { return t_wa_ba_; }
   const Eigen::Vector3d& t_imu_sensor() const { return t_imu_sensor_; }
-  const PoseMeasConfig& config() const { return config_; }
-  const std::string& referenceFrameName() const { return referenceFrameName_; }
 
  private:
-  // Name of the reference frame. Used to link the measurement to the correct external frame offset.
-  std::string referenceFrameName_;
-  // Measured pose
-  const Eigen::Vector3d t_wa_ba_;
-  // Target frame offset to IMU (only used to set the address of the parameters internally)
-  Eigen::Vector3d& t_imu_sensor_;
-  bool optimize_scale_ = false;
-  // Calibrations
-  const PoseMeasConfig& config_;
+  const Eigen::Vector3d t_wa_ba_; // Measured position
+  Eigen::Vector3d& t_imu_sensor_; // Target frame offset to IMU (only used to set the address of the parameters internally)
 
-  std::shared_ptr<confusion::Pose<double>> T_w_ref_ptr_;
-
-  // Indicates the index of the state parameters which contains the position of the measured body
-  // pose.
-  // The orientation must then be the next parameter.
-  const int starting_state_param_index_;
+  // For initializing the reference frame offset. Get two measurement and estimate pairs, then initialize the offset in 2D.
+  // Static so that each subsequent PositionMeas has a memory of the measurements seen before.
+  static GpsRefFrameInitializer gpsRefFrameInitializer_;
 };
 
 template <typename T>
