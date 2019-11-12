@@ -8,6 +8,13 @@
 
 namespace confusion {
 
+struct GpsRefFrameInitializer {
+  Eigen::Vector3d t_w_sensor0_, t_w_sensor1_; ///< Measurements
+  Eigen::Vector3d t_wa_ba0_, t_wa_ba1_; ///< Estimates
+  double t0_, t1_;
+  bool startStateSet_ = false;
+};
+
 struct ErtMeasConfig {
   double w_trans;                         // [m] Translational inverse standard deviation
   double w_rot;                           // [rad] Rotational inverse standard deviation
@@ -25,6 +32,8 @@ struct ErtMeasConfig {
   double refOffsetTransRwpProcessNoise;  // t_w_wref random walk process noise [m * sqrt(sec)]
   double refOffsetRotRwpProcessNoise;  // q_w_wref random walk process noise [m * sqrt(sec)]
   bool positionOnly_ = false;  // Only a position measurement is given
+
+  mutable GpsRefFrameInitializer gpsRefFrameInitializer_; // The PositionMeas needs to modify this to store information about the last measurements received before initialization.
 };
 
 } // namespace confusion

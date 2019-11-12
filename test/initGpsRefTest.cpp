@@ -14,7 +14,7 @@ void runTest(const Eigen::Vector3d &t_w_r0,
              const Eigen::Vector3d &t_g_r1,
              Eigen::Vector2d &t_w_g_expected,
              double &theta_w_g_expected) {
-  Eigen::Vector2d t_w_g;
+  Eigen::Vector3d t_w_g;
   double theta_w_g;
   double res = confusion::initializeGpsReferenceFrameOffset(t_w_r0, t_w_r1, t_g_r0, t_g_r1, t_w_g, theta_w_g);
 

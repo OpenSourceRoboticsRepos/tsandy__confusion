@@ -112,7 +112,7 @@ class PoseMeas : public ErtMeasBase {
     return true;
   }
 
-  std::shared_ptr<confusion::Pose<double>> initializeReferenceFrameOffset(const Pose<double> &T_w_body) final {
+  std::shared_ptr<confusion::Pose<double>> initializeReferenceFrameOffset(const double &t, const Pose<double> &T_w_body) final {
     return std::make_shared<confusion::Pose<double>>(T_w_body * T_imu_sensor_ * T_wa_ba_.inverse());
   }
 

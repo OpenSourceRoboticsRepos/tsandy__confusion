@@ -55,13 +55,6 @@ class PositionCost {
   PositionMeas* positionMeas_;
 };
 
-struct GpsRefFrameInitializer {
-  Eigen::Vector3d t_w_sensor0_, t_w_sensor1_; ///< Measurements
-  Eigen::Vector3d t_wa_ba0_, t_wa_ba1_; ///< Estimates
-  double t0_, t1_;
-  bool startStateSet_ = false;
-};
-
 /**
  * Measurement from an external tracking system
  */
@@ -104,24 +97,34 @@ class PositionMeas : public ErtMeasBase {
   }
 
   std::shared_ptr<confusion::Pose<double>> initializeReferenceFrameOffset(const double &t, const Pose<double> &T_w_body) final {
-    if (!gpsRefFrameInitializer_.startStateSet_) {
-      gpsRefFrameInitializer_.t0_ = t;
-      gpsRefFrameInitializer_.t_w_sensor0_ = T_w_body * t_imu_sensor_;
-      gpsRefFrameInitializer_.t_wa_ba0_ = t_wa_ba_;
-      gpsRefFrameInitializer_.startStateSet_ = true;
+    if (!config_.gpsRefFrameInitializer_.startStateSet_) {
+      config_.gpsRefFrameInitializer_.t0_ = t;
+      config_.gpsRefFrameInitializer_.t_w_sensor0_ = T_w_body * t_imu_sensor_;
+      config_.gpsRefFrameInitializer_.t_wa_ba0_ = t_wa_ba_;
+      config_.gpsRefFrameInitializer_.startStateSet_ = true;
     }
-    else if (t - gpsRefFrameInitializer_.t0_ > 60.0) {
+    else if (t - config_.gpsRefFrameInitializer_.t0_ > 60.0) {
       // Reset the starting state if its been too long
-      gpsRefFrameInitializer_.t0_ = t;
-      gpsRefFrameInitializer_.t_w_sensor0_ = T_w_body * t_imu_sensor_;
-      gpsRefFrameInitializer_.t_wa_ba0_ = t_wa_ba_;
+      config_.gpsRefFrameInitializer_.t0_ = t;
+      config_.gpsRefFrameInitializer_.t_w_sensor0_ = T_w_body * t_imu_sensor_;
+      config_.gpsRefFrameInitializer_.t_wa_ba0_ = t_wa_ba_;
     }
     else {
       // The robot needs to move one meter before the reference frame is initialized
-      if ((t_wa_ba_ - gpsRefFrameInitializer_.t_wa_ba0_).norm() > 1.0) {
+      if ((t_wa_ba_ - config_.gpsRefFrameInitializer_.t_wa_ba0_).norm() > 1.0) {
         Eigen::Vector3d t_w_sensor1 = T_w_body * t_imu_sensor_;
         Eigen::Vector3d t_wa_ba1_ = t_wa_ba_;
-        initialize
+
+        Eigen::Vector3d t_w_g;
+        Eigen::Vector3d rpy_w_g; rpy_w_g.setZero();
+        double res = initializeGpsReferenceFrameOffset(config_.gpsRefFrameInitializer_.t_w_sensor0_, config_.gpsRefFrameInitializer_.t_wa_ba0_, t_w_sensor1, t_wa_ba1_, t_w_g, rpy_w_g(2));
+        std::cout << "initializeGpsReferenceFrameOffset returned " << res << ". t_w_g=" << t_w_g.transpose() << ", theta_w_g=" << rpy_w_g(2) << std::endl;
+
+        if (res < 0.1) { // Make the threshold configurable. This is the discrepancy between the two aligned poses [m].
+          return std::make_shared<confusion::Pose<double>>(t_w_g, confusion::rpy_to_quat(rpy_w_g));
+        }
+
+        std::cout << "initializeGpsReferenceFrameOffset did not find a sufficnetly accurate solution. Will wait for more robot motion and try again..." << std::endl;
       }
     }
 
@@ -145,10 +148,6 @@ class PositionMeas : public ErtMeasBase {
  private:
   const Eigen::Vector3d t_wa_ba_; // Measured position
   Eigen::Vector3d& t_imu_sensor_; // Target frame offset to IMU (only used to set the address of the parameters internally)
-
-  // For initializing the reference frame offset. Get two measurement and estimate pairs, then initialize the offset in 2D.
-  // Static so that each subsequent PositionMeas has a memory of the measurements seen before.
-  static GpsRefFrameInitializer gpsRefFrameInitializer_;
 };
 
 template <typename T>

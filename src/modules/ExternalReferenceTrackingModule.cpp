@@ -409,13 +409,13 @@ void ExternalReferenceTrackingModule::initializeFirstRefFrameOffset(const std::s
   }
 }
 
-bool ExternalReferenceTrackingModule::processPoseMeasBeforeAssigningToState(const std::shared_ptr<ErtMeasBase> &ertMeasPtr, const Pose<double> &T_w_body) {
+bool ExternalReferenceTrackingModule::processPoseMeasBeforeAssigningToState(const std::shared_ptr<ErtMeasBase> &ertMeasPtr, const double &t, const Pose<double> &T_w_body) {
   std::shared_ptr<confusion::Pose<double>> T_w_ref;
   try {
     T_w_ref = referenceFrameOffsets_.at(ertMeasPtr->referenceFrameName());
   }
   catch (...) {
-    T_w_ref = ertMeasPtr->initializeReferenceFrameOffset(T_w_body);
+    T_w_ref = ertMeasPtr->initializeReferenceFrameOffset(t, T_w_body);
     if (!T_w_ref)
       return false;
 

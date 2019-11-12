@@ -83,7 +83,7 @@ class ExternalReferenceTrackingModule {
   void printParameters();
 
   void initializeFirstRefFrameOffset(const std::shared_ptr<ErtMeasBase> &ertMeasPtr, const confusion::Pose<double> &T_w_ref, GravityAlignmentStrategy grav);
-  bool processPoseMeasBeforeAssigningToState(const std::shared_ptr<ErtMeasBase> &ertMeasPtr, const Pose<double> &T_w_body);
+  bool processPoseMeasBeforeAssigningToState(const std::shared_ptr<ErtMeasBase> &ertMeasPtr, const double &t, const Pose<double> &T_w_body);
 
 
   //Used to configure the sensor frame offsets for extrinsic calibration

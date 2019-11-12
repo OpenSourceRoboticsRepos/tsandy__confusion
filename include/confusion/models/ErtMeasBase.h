@@ -59,7 +59,7 @@ public:
    * @param T_w_body Estimate of the body pose at the time of the measurement
    * @return Pointer to the initial value for T_w_ref. If the reference frame offset shouldn't be initialized, return a nullptr.
    */
-  virtual std::shared_ptr<confusion::Pose<double>> initializeReferenceFrameOffset(const Pose<double> &T_w_body) = 0;
+  virtual std::shared_ptr<confusion::Pose<double>> initializeReferenceFrameOffset(const double &t, const Pose<double> &T_w_body) = 0;
 
   const ErtMeasConfig& config() const { return config_; }
   const std::string& referenceFrameName() const { return referenceFrameName_; }
