@@ -62,11 +62,11 @@ class PositionMeas : public ErtMeasBase {
  public:
   EIGEN_MAKE_ALIGNED_OPERATOR_NEW;
 
-  PositionMeas(const double t, const std::string &referenceFrameName,
+  PositionMeas(const double t, const std::string &referenceFrameName, const std::string &sensorFrameName,
            Eigen::Vector3d& t_imu_sensor, const Eigen::Vector3d& t_wa_ba,
            const ErtMeasConfig& config, const int measurement_type = 0,
            int starting_state_param_index = 0)
-      : ErtMeasBase(t, referenceFrameName, config, "Position", measurement_type, starting_state_param_index),
+      : ErtMeasBase(t, referenceFrameName, sensorFrameName, config, "Position", measurement_type, starting_state_param_index),
         t_imu_sensor_(t_imu_sensor),
         t_wa_ba_(t_wa_ba) { }
 
@@ -117,18 +117,28 @@ class PositionMeas : public ErtMeasBase {
 
         Eigen::Vector3d t_w_g;
         Eigen::Vector3d rpy_w_g; rpy_w_g.setZero();
-        double res = initializeGpsReferenceFrameOffset(config_.gpsRefFrameInitializer_.t_w_sensor0_, config_.gpsRefFrameInitializer_.t_wa_ba0_, t_w_sensor1, t_wa_ba1_, t_w_g, rpy_w_g(2));
+        std::cout << "initializeGpsReferenceFrameOffset with:\nt_w_sensor0=" << config_.gpsRefFrameInitializer_.t_w_sensor0_.transpose() << ", t_w_sensor1=" << t_w_sensor1.transpose() << "\nt_g_sensor0=" <<  config_.gpsRefFrameInitializer_.t_wa_ba0_.transpose() << ", t_q_sensor1=" << t_wa_ba1_.transpose() << std::endl;
+        double res = initializeGpsReferenceFrameOffset(config_.gpsRefFrameInitializer_.t_w_sensor0_, t_w_sensor1, config_.gpsRefFrameInitializer_.t_wa_ba0_, t_wa_ba1_, t_w_g, rpy_w_g(2));
         std::cout << "initializeGpsReferenceFrameOffset returned " << res << ". t_w_g=" << t_w_g.transpose() << ", theta_w_g=" << rpy_w_g(2) << std::endl;
 
         if (res < 0.1) { // Make the threshold configurable. This is the discrepancy between the two aligned poses [m].
           return std::make_shared<confusion::Pose<double>>(t_w_g, confusion::rpy_to_quat(rpy_w_g));
         }
 
-        std::cout << "initializeGpsReferenceFrameOffset did not find a sufficnetly accurate solution. Will wait for more robot motion and try again..." << std::endl;
+        std::cout << "initializeGpsReferenceFrameOffset did not find a sufficiently accurate solution. Will wait for more robot motion and try again..." << std::endl;
+
+        // Reset the starting state
+        config_.gpsRefFrameInitializer_.t0_ = t;
+        config_.gpsRefFrameInitializer_.t_w_sensor0_ = T_w_body * t_imu_sensor_;
+        config_.gpsRefFrameInitializer_.t_wa_ba0_ = t_wa_ba_;
       }
     }
 
     return nullptr;
+  }
+
+  confusion::Pose<double> getMeasuredPose() const final {
+    return confusion::Pose<double>(t_wa_ba_, Eigen::Quaterniond::Identity());
   }
 
 //  Eigen::Vector3d getMeasuredImuPosition() {

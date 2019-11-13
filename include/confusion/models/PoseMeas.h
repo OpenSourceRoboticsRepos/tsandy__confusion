@@ -66,20 +66,20 @@ class PoseMeas : public ErtMeasBase {
  public:
   EIGEN_MAKE_ALIGNED_OPERATOR_NEW;
 
-  PoseMeas(const double t, const std::string referenceFrameName,
+  PoseMeas(const double t, const std::string referenceFrameName, const std::string &sensorFrameName,
            confusion::Pose<double>& T_imu_sensor, const confusion::Pose<double>& T_wa_ba,
            const ErtMeasConfig& config, const int measurement_type = 0,
            int starting_state_param_index = 0)
-      : ErtMeasBase(t, referenceFrameName, config, "Pose", measurement_type, starting_state_param_index),
+      : ErtMeasBase(t, referenceFrameName, sensorFrameName, config, "Pose", measurement_type, starting_state_param_index),
         T_imu_sensor_(T_imu_sensor),
         T_wa_ba_(T_wa_ba),
         scale_(NULL) { }
 
-  PoseMeas(const double t, const std::string referenceFrameName,
+  PoseMeas(const double t, const std::string referenceFrameName, const std::string &sensorFrameName,
            confusion::Pose<double>& T_imu_sensor, const confusion::Pose<double>& T_wa_ba,
            const ErtMeasConfig& config, double* scale, const int measurement_type = 0,
            int starting_state_param_index = 0)
-      : ErtMeasBase(t, referenceFrameName, config, "Pose", measurement_type, starting_state_param_index),
+      : ErtMeasBase(t, referenceFrameName, sensorFrameName, config, "Pose", measurement_type, starting_state_param_index),
         T_imu_sensor_(T_imu_sensor),
         T_wa_ba_(T_wa_ba),
         scale_(scale),
@@ -114,6 +114,10 @@ class PoseMeas : public ErtMeasBase {
 
   std::shared_ptr<confusion::Pose<double>> initializeReferenceFrameOffset(const double &t, const Pose<double> &T_w_body) final {
     return std::make_shared<confusion::Pose<double>>(T_w_body * T_imu_sensor_ * T_wa_ba_.inverse());
+  }
+
+  confusion::Pose<double> getMeasuredPose() const final {
+    return T_wa_ba_;
   }
 
   confusion::Pose<double> getMeasuredImuPose() {

@@ -52,6 +52,7 @@ class TestProcessChain : public ProcessChain {
                           std::unique_ptr<ceres::LossFunction> &lossFunctionPtr,
                           std::vector<size_t> &stateParameterIndexVector,
                           std::vector<double *> &staticParameterDataVector) {
+    stateParameterIndexVector.push_back(0);
     return true;
   }
 
@@ -121,7 +122,7 @@ class TestState : public State {
   Eigen::Vector3d param;
 };
 
-// Creates clean setup of Confusor, with one update measurements at t=0,1,2, and process measurements from 0:0.25:2.75
+// Creates clean setup of Confusor, with one update measurements at t=0,1,2, and process measurements from 0:0.25:2.0
 void setupConfusor(ConFusor &confusor, const int numProcessSensors, const int numUpdateSensors) {
   int freq = 4;
   for (int i = 0; i <= 2 * freq; i += 1) {
@@ -133,9 +134,9 @@ void setupConfusor(ConFusor &confusor, const int numProcessSensors, const int nu
       for (int sensor = 0; sensor < numUpdateSensors; ++sensor) {
         confusor.addUpdateMeasurement(std::make_shared<TestUpdateMeas>(sensor, t));
       }
-      confusor.assignMeasurements();
     }
   }
+  confusor.assignMeasurements();
 }
 
 TEST(SetupConfusorTest, ShouldPass) {
@@ -561,7 +562,7 @@ TEST(CreateIntermediateState, ShouldPass) {
   const int numUpdateSensors = 2;
   int tState = 0;
   ConFusor confusor(std::make_shared<TestState>(tState, numProcessSensors, numUpdateSensors));
-  setupConfusor(confusor, numProcessSensors, 1);
+  setupConfusor(confusor, numProcessSensors, numUpdateSensors);
 
   //Add one more process meas to set the process meas to ready
   confusor.addProcessMeasurement(std::make_shared<ProcessMeasurement>(0, 2.1));
@@ -598,7 +599,7 @@ TEST(CreateIntermediateStateNotReady, ShouldPass) {
   const int numUpdateSensors = 2;
   int tState = 0;
   ConFusor confusor(std::make_shared<TestState>(tState, numProcessSensors, numUpdateSensors));
-  setupConfusor(confusor, numProcessSensors, 1);
+  setupConfusor(confusor, numProcessSensors, numUpdateSensors);
 
   ASSERT_FALSE(confusor.stateVector_[2]->processChains_[0]->ready());
 
@@ -630,7 +631,7 @@ TEST(CreateIntermediateStateAssignNoProcessMeas, ShouldPass) {
   const int numUpdateSensors = 1;
   int tState = 0;
   ConFusor confusor(std::make_shared<TestState>(tState, numProcessSensors, numUpdateSensors));
-  setupConfusor(confusor, numProcessSensors, 1);
+  setupConfusor(confusor, numProcessSensors, numUpdateSensors);
 
   // Add update measurement of second type behind the last state
   confusor.addUpdateMeasurement(std::make_shared<TestUpdateMeas>(0, 3));
@@ -653,6 +654,184 @@ TEST(CreateIntermediateStateAssignNoProcessMeas, ShouldPass) {
   EXPECT_FALSE(confusor.stateVector_[2]->processChains_[0]->ready());
   EXPECT_FALSE(confusor.stateVector_[3]->processChains_[0]->ready());
   EXPECT_FALSE(confusor.stateVector_[4]->processChains_[0]->ready());
+}
+
+TEST(CreateIntermediateStateMultipleProcess, ShouldPass) {
+  const int numProcessSensors = 3;
+  const int numUpdateSensors = 1;
+  int tState = 0;
+  ConFusor confusor(std::make_shared<TestState>(tState, numProcessSensors, numUpdateSensors));
+  setupConfusor(confusor, numProcessSensors, numUpdateSensors);
+
+  // Add another state and process measurements with different latencies
+  confusor.addUpdateMeasurement(std::make_shared<TestUpdateMeas>(0, 3));
+  for (double t=2.25; t<3.5; t+=0.25)
+    confusor.addProcessMeasurement(std::make_shared<ProcessMeasurement>(0, t));
+  for (double t=2.25; t<2.5; t+=0.25)
+    confusor.addProcessMeasurement(std::make_shared<ProcessMeasurement>(1, t));
+  confusor.assignMeasurements();
+  EXPECT_EQ(confusor.stateVector_.size(), 4);
+  EXPECT_TRUE(confusor.stateVector_[2]->processChains_[0]->ready());
+  EXPECT_FALSE(confusor.stateVector_[2]->processChains_[1]->ready());
+  EXPECT_FALSE(confusor.stateVector_[3]->processChains_[0]->ready());
+  EXPECT_FALSE(confusor.stateVector_[3]->processChains_[1]->ready());
+  EXPECT_FALSE(confusor.stateVector_[3]->processChains_[2]->ready());
+  EXPECT_TRUE(confusor.stateVector_[3]->processChains_[1]->measurements_.empty());
+
+  // Add update measurement behind the last state
+  confusor.addUpdateMeasurement(std::make_shared<TestUpdateMeas>(0, 2.5));
+  confusor.assignMeasurements();
+
+  EXPECT_EQ(confusor.stateVector_.size(), 5);
+  EXPECT_TRUE(confusor.checkProblemSetup());
+
+  // Add the lagging process measurements
+  for (double t=2.5; t<3.5; t+=0.25)
+    confusor.addProcessMeasurement(std::make_shared<ProcessMeasurement>(1, t));
+  for (double t=2.0; t<3.5; t+=0.25)
+    confusor.addProcessMeasurement(std::make_shared<ProcessMeasurement>(2, t));
+
+  EXPECT_TRUE(confusor.stateVector_[1]->processChains_[0]->ready());
+  EXPECT_TRUE(confusor.checkProblemSetup());
+}
+
+TEST(CreateIntermediateStateSingleProcessMeasAfterAssign, ShouldPass) {
+  const int numProcessSensors = 3;
+  const int numUpdateSensors = 1;
+  int tState = 0;
+  ConFusor confusor(std::make_shared<TestState>(tState, numProcessSensors, numUpdateSensors));
+  setupConfusor(confusor, numProcessSensors, numUpdateSensors);
+
+  // Add another state and selected process measurements
+  confusor.addUpdateMeasurement(std::make_shared<TestUpdateMeas>(0, 3));
+  confusor.addProcessMeasurement(std::make_shared<ProcessMeasurement>(0, 3.25));
+
+  // Add update measurement behind the last state
+  confusor.addUpdateMeasurement(std::make_shared<TestUpdateMeas>(0, 2.5));
+  confusor.assignMeasurements();
+
+  EXPECT_EQ(confusor.stateVector_.size(), 5);
+  EXPECT_TRUE(confusor.checkProblemSetup());
+}
+
+TEST(CreateIntermediateStateSingleProcessMeasBeforeAssign, ShouldPass) {
+  const int numProcessSensors = 3;
+  const int numUpdateSensors = 1;
+  int tState = 0;
+  ConFusor confusor(std::make_shared<TestState>(tState, numProcessSensors, numUpdateSensors));
+  setupConfusor(confusor, numProcessSensors, numUpdateSensors);
+
+  // Add another state and selected process measurements
+  confusor.addUpdateMeasurement(std::make_shared<TestUpdateMeas>(0, 3));
+  confusor.addProcessMeasurement(std::make_shared<ProcessMeasurement>(0, 3.25));
+
+  // Add update measurement behind the last state
+  confusor.assignMeasurements();
+  confusor.addUpdateMeasurement(std::make_shared<TestUpdateMeas>(0, 2.5));
+  confusor.assignMeasurements();
+
+  EXPECT_EQ(confusor.stateVector_.size(), 5);
+  EXPECT_TRUE(confusor.checkProblemSetup());
+}
+
+TEST(CreateIntermediateStateTwoProcessBefore, ShouldPass) {
+  const int numProcessSensors = 3;
+  const int numUpdateSensors = 1;
+  int tState = 0;
+  ConFusor confusor(std::make_shared<TestState>(tState, numProcessSensors, numUpdateSensors));
+  setupConfusor(confusor, numProcessSensors, numUpdateSensors);
+
+  // Add another state and selected process measurements
+  confusor.addUpdateMeasurement(std::make_shared<TestUpdateMeas>(0, 3));
+  confusor.addProcessMeasurement(std::make_shared<ProcessMeasurement>(0, 2.1));
+  confusor.addProcessMeasurement(std::make_shared<ProcessMeasurement>(0, 3.25));
+
+  // Add update measurement behind the last state
+  confusor.addUpdateMeasurement(std::make_shared<TestUpdateMeas>(0, 2.5));
+  confusor.assignMeasurements();
+
+  EXPECT_EQ(confusor.stateVector_.size(), 5);
+  EXPECT_TRUE(confusor.checkProblemSetup());
+}
+
+TEST(CreateIntermediateStateTwoProcessBefore2, ShouldPass) {
+  const int numProcessSensors = 3;
+  const int numUpdateSensors = 1;
+  int tState = 0;
+  ConFusor confusor(std::make_shared<TestState>(tState, numProcessSensors, numUpdateSensors));
+  setupConfusor(confusor, numProcessSensors, numUpdateSensors);
+
+  // Add another state and selected process measurements
+  confusor.addUpdateMeasurement(std::make_shared<TestUpdateMeas>(0, 3));
+  confusor.addProcessMeasurement(std::make_shared<ProcessMeasurement>(1, 2.1));
+  confusor.addProcessMeasurement(std::make_shared<ProcessMeasurement>(1, 3.25));
+  confusor.assignMeasurements();
+  EXPECT_TRUE(confusor.stateVector_[2]->processChains_[1]->ready());
+  std::cout << "State 2 -- t_back_process: " << confusor.stateVector_[2]->processChains_[1]->measurements_.back()->t() << ", num_meas=" << confusor.stateVector_[2]->processChains_[1]->measurements_.size() << ", ready=" << confusor.stateVector_[2]->processChains_[1]->ready() << std::endl;
+//  std::cout << "State 3 -- t_back_process: " << confusor.stateVector_[3]->processChains_[1]->measurements_.back()->t() << ", num_meas=" << confusor.stateVector_[3]->processChains_[1]->measurements_.size() << std::endl;
+
+  // Add update measurement behind the last state
+  confusor.addUpdateMeasurement(std::make_shared<TestUpdateMeas>(0, 2.5));
+  confusor.assignMeasurements();
+  EXPECT_TRUE(confusor.stateVector_[2]->processChains_[1]->ready());
+  std::cout << "State 2 -- t_back_process: " << confusor.stateVector_[2]->processChains_[1]->measurements_.back()->t() << ", num_meas=" << confusor.stateVector_[2]->processChains_[1]->measurements_.size() << ", ready=" << confusor.stateVector_[2]->processChains_[1]->ready() << std::endl;
+  std::cout << "State 3 -- t_back_process: " << confusor.stateVector_[3]->processChains_[1]->measurements_.back()->t() << ", num_meas=" << confusor.stateVector_[3]->processChains_[1]->measurements_.size() << ", ready=" << confusor.stateVector_[2]->processChains_[1]->ready() << std::endl;
+
+  EXPECT_EQ(confusor.stateVector_.size(), 5);
+  EXPECT_TRUE(confusor.checkProblemSetup());
+std::cout << "here1" << std::endl;
+  // Add some more process measurements and a new state
+  confusor.addUpdateMeasurement(std::make_shared<TestUpdateMeas>(0, 4));
+  confusor.addProcessMeasurement(std::make_shared<ProcessMeasurement>(1, 4.25));
+std::cout << "here2" << std::endl;
+  confusor.assignMeasurements();
+std::cout << "here3" << std::endl;
+  std::cout << "State 2 -- t_back_process: " << confusor.stateVector_[2]->processChains_[1]->measurements_.back()->t() << ", num_meas=" << confusor.stateVector_[2]->processChains_[1]->measurements_.size() << ", ready=" << confusor.stateVector_[2]->processChains_[1]->ready() << std::endl;
+  std::cout << "State 3 -- t_back_process: " << confusor.stateVector_[3]->processChains_[1]->measurements_.back()->t() << ", num_meas=" << confusor.stateVector_[3]->processChains_[1]->measurements_.size() << ", ready=" << confusor.stateVector_[2]->processChains_[1]->ready() << std::endl;
+
+  EXPECT_EQ(confusor.stateVector_.size(), 6);
+  EXPECT_TRUE(confusor.checkProblemSetup());
+}
+
+TEST(CreateIntermediateStateTwoProcessAfter, ShouldPass) {
+  const int numProcessSensors = 3;
+  const int numUpdateSensors = 1;
+  int tState = 0;
+  ConFusor confusor(std::make_shared<TestState>(tState, numProcessSensors, numUpdateSensors));
+  setupConfusor(confusor, numProcessSensors, numUpdateSensors);
+
+  // Add another state and selected process measurements
+  confusor.addUpdateMeasurement(std::make_shared<TestUpdateMeas>(0, 3));
+  confusor.addProcessMeasurement(std::make_shared<ProcessMeasurement>(0, 2.6));
+  confusor.addProcessMeasurement(std::make_shared<ProcessMeasurement>(0, 3.25));
+
+  // Add update measurement behind the last state
+  confusor.addUpdateMeasurement(std::make_shared<TestUpdateMeas>(0, 2.5));
+  confusor.assignMeasurements();
+
+  EXPECT_EQ(confusor.stateVector_.size(), 5);
+  EXPECT_TRUE(confusor.checkProblemSetup());
+}
+
+TEST(CreateIntermediateStateTwoProcessAfter2, ShouldPass) {
+  const int numProcessSensors = 3;
+  const int numUpdateSensors = 1;
+  int tState = 0;
+  ConFusor confusor(std::make_shared<TestState>(tState, numProcessSensors, numUpdateSensors));
+  setupConfusor(confusor, numProcessSensors, numUpdateSensors);
+
+  // Add another state and selected process measurements
+  confusor.addUpdateMeasurement(std::make_shared<TestUpdateMeas>(0, 3));
+  confusor.addProcessMeasurement(std::make_shared<ProcessMeasurement>(0, 2.6));
+  confusor.addProcessMeasurement(std::make_shared<ProcessMeasurement>(0, 3.25));
+  confusor.assignMeasurements();
+
+  // Add update measurement behind the last state
+  confusor.addUpdateMeasurement(std::make_shared<TestUpdateMeas>(0, 2.5));
+  confusor.assignMeasurements();
+
+  EXPECT_EQ(confusor.stateVector_.size(), 5);
+  EXPECT_TRUE(confusor.checkProblemSetup());
 }
 
 int main(int argc, char **argv) {

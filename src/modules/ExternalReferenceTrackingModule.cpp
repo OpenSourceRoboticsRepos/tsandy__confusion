@@ -179,7 +179,7 @@ bool ExternalReferenceTrackingModule::initializeSensorframeOffset(std::string se
     pose_meas_config->maxRateSpecified = true;
     pose_meas_config->minMeasInterval = 1.0 / (double)maxRate;
   }
-  pose_meas_config->useRefeferenceFrameOffsetRwp = config.get<bool>("use_refeference_frame_offset_rwp", false);
+  pose_meas_config->useRefeferenceFrameOffsetRwp = config.get<bool>("use_reference_frame_offset_rwp", false);
   if (pose_meas_config->useRefeferenceFrameOffsetRwp) {
     pose_meas_config->refOffsetTransRwpProcessNoise = config.get<double>("ref_offset_trans_rwp_process_noise");
     pose_meas_config->refOffsetRotRwpProcessNoise = config.get<double>("ref_offset_rot_rwp_process_noise");
@@ -285,6 +285,7 @@ void ExternalReferenceTrackingModule::externalPoseMeasCallback(const MsgType &ms
 
     auto positionMeasPtr = std::make_shared<confusion::PositionMeas>(t,
                                                              msg->header.frame_id,
+                                                             msg->child_frame_id,
                                                              sensorOffsetPtr->trans,
                                                              T_wa_ba_meas.trans,
                                                              *poseMeasConfigPtr,
@@ -301,14 +302,16 @@ void ExternalReferenceTrackingModule::externalPoseMeasCallback(const MsgType &ms
 
     auto poseMeasPtr = std::make_shared<confusion::PoseMeas>(t,
                                                              msg->header.frame_id,
+                                                             msg->child_frame_id,
                                                              *sensorOffsetPtr,
                                                              T_wa_ba_meas,
                                                              *poseMeasConfigPtr,
                                                              poseMeasIndex_); //scalePtr.get(), poseMeasIndex_);
-    //std::cout << "Created pose meas at t=" << poseMeasPtr->t() <<
-    //      ", type: " << poseMeasPtr->measType() <<
-    //      ", refFrame: " << poseMeasPtr->referenceFrameName() <<
-    //      ", delay vs now time: " << ros::Time::now().toSec() - t << std::endl;
+    std::cout << "Created pose meas at t=" << poseMeasPtr->t() <<
+          ", type: " << poseMeasPtr->measType() <<
+          ", refFrame: " << poseMeasPtr->referenceFrameName() <<
+          ", delay vs now time: " << ros::Time::now().toSec() - t << std::endl;
+    T_wa_ba_meas.print("T_wa_ba_meas");
     conFusor_.addUpdateMeasurement(poseMeasPtr);
     *newMeasReceivedFlag_ = true;
   }
@@ -434,6 +437,10 @@ bool ExternalReferenceTrackingModule::processPoseMeasBeforeAssigningToState(cons
   }
 
   ertMeasPtr->assignExternalReferenceFrame(T_w_ref);
+
+  // Publish a tf just to see the raw measurement
+  tfBroadcaster_.sendTransform(tf::StampedTransform(getTfMsg(ertMeasPtr->getMeasuredPose()),
+                                                    ros::Time::now(), ertMeasPtr->referenceFrameName(), ertMeasPtr->sensorFrameName()+"_meas"));
 
   return true;
 }

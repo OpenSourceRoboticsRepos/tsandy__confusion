@@ -97,18 +97,7 @@ class ProcessChain {
   virtual bool check() {
     bool res = true;
 
-    if (initialized_) {
-      if (linkedStartStateParameters_.empty()) {
-        std::cout << "ERROR: Process chain of type " << name() << "  does not have any state parameters assigned to the starting state!"
-                  << std::endl;
-        res = false;
-      }
-      if (linkedEndStateParameters_.empty()) {
-        std::cout << "ERROR: Process chain of type " << name() << " does not have any state parameters assigned to the trailing state!"
-                  << std::endl;
-        res = false;
-      }
-
+    if (ready_) { //initialized_) {todo Is there a reason to stop doing this check when a ProcessChain that is ready is not initialized??
       //Check for process measurement at or before the leading state
       if (!measurements_.empty()) { //We allow there to be no associated process measurements to support purely random walk process models
         if (measurements_.front()->t() > tStart()) {
@@ -131,11 +120,25 @@ class ProcessChain {
           res = false;
         }
       }
+    }
+
+    if (initialized_) {
+      if (linkedStartStateParameters_.empty()) {
+        std::cout << "ERROR: Process chain of type " << name() << "  does not have any state parameters assigned to the starting state!"
+                  << std::endl;
+        res = false;
+      }
+
+      if (linkedEndStateParameters_.empty()) {
+        std::cout << "ERROR: Process chain of type " << name() << " does not have any state parameters assigned to the trailing state!"
+                  << std::endl;
+        res = false;
+      }
 
       if (linkedStartStateParameters_.size() + linkedEndStateParameters_.size() +
           linkedStaticParameters_.size() != parameterDataVector_.size()) {
         std::cout << "ERROR in ProcessChain of type " << name() << "! Mismatch between "
-                     " the number of linked parameters and parameter blocks!" << std::endl;
+                                                                   " the number of linked parameters and parameter blocks!" << std::endl;
       }
     }
 

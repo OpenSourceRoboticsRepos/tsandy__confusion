@@ -84,7 +84,7 @@ void MeasurementManager::assignMeasurementsInternal(StateVector &stateVector,
 
       //Assign measurements to the current state
       //Only assign process measurements when the next state has been created
-      //because we need to know when the next state will occur to assign the measurements properly
+      //because we need to know when the next state will occur to assign the measurements in the right place
       if (stateVector.processMeasStateIndex[i] < stateVector.states_.size() - 1) {
         while (processMeasBuffer_[i].size() > 1) {
           bool moveToNextState = false;
@@ -93,8 +93,7 @@ void MeasurementManager::assignMeasurementsInternal(StateVector &stateVector,
             stateVector.states_[stateVector.processMeasStateIndex[i]]->addProcessMeas(processMeasBuffer_[i].front());
             processMeasBuffer_[i].pop_front();
             addedProcessMeas = true;
-          } else if (stateVector.states_[stateVector.processMeasStateIndex[i] + 1]->t()
-              > processMeasBuffer_[i].front()->t()) {
+          } else if (stateVector.states_[stateVector.processMeasStateIndex[i] + 1]->t() > processMeasBuffer_[i].front()->t()) {
             //The front measurement is not aligned with the next state so the ProcessChains should overlap.
             //Add the measurement to the current state, but save it to assign to the next state later
             stateVector.states_[stateVector.processMeasStateIndex[i]]->addProcessMeas(processMeasBuffer_[i].front());
@@ -198,7 +197,7 @@ void MeasurementManager::assignMeasurementsInternal(StateVector &stateVector,
 
         continue;
       }
-      //todo Instead, create an intermediate state here
+      //Otherwise, create an intermediate state
       else if (stateVector.states_[stateVector.updateMeasStateIndex[i]]->t() > updateMeasBuffer_[i].front()->t()) {
         //Try to create an additional state, using this update measurement, between two existing ones
         std::shared_ptr<State> newStatePtr =
@@ -210,16 +209,18 @@ void MeasurementManager::assignMeasurementsInternal(StateVector &stateVector,
           //Make sure the timestamp of the new state makes sense
           if (newStatePtr->t() > stateVector.states_[stateVector.updateMeasStateIndex[i]-1]->t() &&
               newStatePtr->t() < stateVector.states_[stateVector.updateMeasStateIndex[i]]->t()) {
-            std::cout << "Creating intermediate state at t=" << newStatePtr->t() << " t_state_before=" << stateVector.states_[stateVector.updateMeasStateIndex[i]-1]->t() << ", t_state_after=" << stateVector.states_[stateVector.updateMeasStateIndex[i]]->t() << std::endl;
+//            std::cout << "Creating intermediate state at t=" << newStatePtr->t() <<
+//                " t_state_before=" << stateVector.states_[stateVector.updateMeasStateIndex[i]-1]->t() <<
+//                ", t_state_after=" << stateVector.states_[stateVector.updateMeasStateIndex[i]]->t() << std::endl;
 
             //Split the process chains of the preceding state up to the new state and assign the rest of the process measurements to the new state
             for (size_t j=0; j<numProcessSensors_; ++j) {
               if (!stateVector.states_[stateVector.updateMeasStateIndex[i]-1]->processChains_[j]->measurements_.empty()) {
                 bool prevChainWasReady = stateVector.states_[stateVector.updateMeasStateIndex[i]-1]->processChains_[j]->ready();
 
-                std::cout << "Prev state has process meas type " << j << " from " << stateVector.states_[stateVector.updateMeasStateIndex[i]-1]->processChains_[j]->measurements_.front()->t() << " to "
-                          << stateVector.states_[stateVector.updateMeasStateIndex[i]-1]->processChains_[j]->measurements_.back()->t() <<
-                          ". ready=" << prevChainWasReady << std::endl;
+//                std::cout << "Prev state has process meas type " << j << " from " << stateVector.states_[stateVector.updateMeasStateIndex[i]-1]->processChains_[j]->measurements_.front()->t() << " to "
+//                          << stateVector.states_[stateVector.updateMeasStateIndex[i]-1]->processChains_[j]->measurements_.back()->t() <<
+//                          ". ready=" << prevChainWasReady << std::endl;
 
                 //Get the process measurement at or directly before the new state timestamp
                 size_t processMeasIndex = 0;
@@ -227,20 +228,17 @@ void MeasurementManager::assignMeasurementsInternal(StateVector &stateVector,
                        stateVector.states_[stateVector.updateMeasStateIndex[i]-1]->processChains_[j]->measurements_[processMeasIndex+1]->t() <= newStatePtr->t()) {
                   ++processMeasIndex;
                 }
-                std::cout << "Targeted meas at t=" << stateVector.states_[stateVector.updateMeasStateIndex[i]-1]->processChains_[j]->measurements_[processMeasIndex]->t() <<
-                          " at index " << processMeasIndex << " of " << stateVector.states_[stateVector.updateMeasStateIndex[i]-1]->processChains_[j]->measurements_.size() << std::endl;
+//                std::cout << "Targeted meas at t=" << stateVector.states_[stateVector.updateMeasStateIndex[i]-1]->processChains_[j]->measurements_[processMeasIndex]->t() <<
+//                          " at index " << processMeasIndex << " of " << stateVector.states_[stateVector.updateMeasStateIndex[i]-1]->processChains_[j]->measurements_.size() << std::endl;
 
                 //Assign the appropriate process measurements to the new state
                 if (processMeasIndex+1 >= stateVector.states_[stateVector.updateMeasStateIndex[i]-1]->processChains_[j]->measurements_.size()) {
                   //There aren't any measurements to assign from the previous state
                   if (prevChainWasReady) {
                     //The new state should only copy in the first process measurement from the following state
-                    std::cout << "Copying measurement type " << j << " at t=" << stateVector.states_[stateVector.updateMeasStateIndex[i]-1]->processChains_[j]->measurements_.back()->t() << " to the intermediate state" << std::endl;
+//                    std::cout << "Copying measurement type " << j << " at t=" << stateVector.states_[stateVector.updateMeasStateIndex[i]-1]->processChains_[j]->measurements_.back()->t() << " to the intermediate state" << std::endl;
                     newStatePtr->processChains_[j]->measurements_.push_back(stateVector.states_[stateVector.updateMeasStateIndex[i]-1]->processChains_[j]->measurements_.back());
                   }
-                  else
-                    //todo Temp for debugging
-                    std::cout << "\n\nInteresting case in MeasurementManager!\n\n" << std::endl;
                 }
                 else {
                   // Copy the trailing chunk of process meas to the new state
@@ -249,9 +247,9 @@ void MeasurementManager::assignMeasurementsInternal(StateVector &stateVector,
                                                                                            1]->processChains_[j]->measurements_.begin() + processMeasIndex,
                                                                        stateVector.states_[stateVector.updateMeasStateIndex[i] -
                                                                                            1]->processChains_[j]->measurements_.end());
-                  std::cout << "New intermediate state adding process meas type " << j << " from " <<
-                            newStatePtr->processChains_[j]->measurements_.front()->t() << " to " <<
-                            newStatePtr->processChains_[j]->measurements_.back()->t() << ". prevChainWasReady=" << prevChainWasReady << std::endl;
+//                  std::cout << "New intermediate state adding process meas type " << j << " from " <<
+//                            newStatePtr->processChains_[j]->measurements_.front()->t() << " to " <<
+//                            newStatePtr->processChains_[j]->measurements_.back()->t() << ". prevChainWasReady=" << prevChainWasReady << std::endl;
                 }
 
                 if (prevChainWasReady) {
@@ -286,16 +284,16 @@ void MeasurementManager::assignMeasurementsInternal(StateVector &stateVector,
 
             //Add the new state and assign the update measurement
             stateVector.insertState(newStatePtr, stateVector.updateMeasStateIndex[i]);
-//#ifdef DEBUG_MEAS_MAN
+#ifdef DEBUG_MEAS_MAN
             std::cout << "Added an intermediate state at " << newStatePtr->t() << " for update measurement type " << i << std::endl;
-//#endif
+#endif
             if (stateVector.states_[stateVector.updateMeasStateIndex[i]]->addUpdateMeas(updateMeasBuffer_[i].front(),
                                                                                         staticParameters)) {
-//#ifdef DEBUG_MEAS_MAN
+#ifdef DEBUG_MEAS_MAN
               std::cout << "Added update measurement type " << i << " at t=" <<
                                 updateMeasBuffer_[i].front()->t() << " to state at t=" <<
                                 stateVector.states_[stateVector.updateMeasStateIndex[i]]->t() << std::endl;
-//#endif
+#endif
             }
           }
           else {

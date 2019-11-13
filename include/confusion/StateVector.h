@@ -70,15 +70,17 @@ public:
 
 	  states_.insert(states_.begin()+index, newState);
 
-      //We additionally need to shift the measurement assignment indices
-      for (auto& binIndex: updateMeasStateIndex) {
-        if (binIndex > index)
-          ++binIndex;
-      }
-      for (auto& binIndex: processMeasStateIndex) {
-        if (binIndex > index)
-          ++binIndex;
-      }
+		// We additionally need to shift the measurement assignment indices
+		// Note that we increment only if > index for update measurements (try to add more update measurements to the new intermediate state first
+		// but also if = for process measurements so that duplicate process measurements don't get assigned to the new state
+		for (auto& binIndex: updateMeasStateIndex) {
+			if (binIndex > index)
+				++binIndex;
+		}
+		for (auto& binIndex: processMeasStateIndex) {
+			if (binIndex >= index)
+				++binIndex;
+		}
 	}
 
 	void popState() {
@@ -110,45 +112,25 @@ public:
 		}
 	}
 
-	//todo Don't immediately return when there is a problem detected
 	bool check() {
 		bool res = true;
 		//todo Switch to iterator-based loops
 		for (size_t i=0; i<numProcessSensors_; ++i) {
 			for (size_t j=0; j<states_.size()-1; ++j) {
-//				if (!states_[j]->processChains_[i]->initialized_) {
-//					std::cout << "Process measurement " << i << " for the state at t=" << states_[j]->t() << " is not initialized!" << std::endl;
-//					return false;
-//				}
-//				else if (states_[j]->processChains_[i]->measurements_.empty()) {
-//					std::cout << "Process measurement " << i << " for the state at t=" << states_[j]->t() << " contains no measurments!" << std::endl;
-//					return false;
-//				}
-//
-//				//Check for process measurement at or before each state
-//				if (states_[j]->processChains_[i]->measurements_.front()->t() > states_[j]->t()) {
-//					std::cout << "There is no process measurement at or before the state at t=" << states_[j]->t() <<
-//							"; t_process_front=" << states_[j]->processChains_[i]->measurements_.front()->t() <<
-//							"; t_state-t_meas=" << states_[j]->t()-states_[j]->processChains_[i]->measurements_.front()->t() << std::endl;
-//					res = false;
-//				}
-//
-//				//Check for process measurements coming at or after the following state
-//				if (states_[j]->processChains_[i]->measurements_.back()->t() >= states_[j+1]->t()) {
-//					std::cout << "There is a process measurement assigned to the state at t=" <<
-//						states_[j]->t() << " which is at or after the following state at " << states_[j+1]->t() <<
-//						"; t_process_back=" << states_[j]->processChains_[i]->measurements_.back()->t() << std::endl;
-//					res = false;
-//				}
-
-				if (states_[j]->processChains_[i]->initialized()) {
+				if (states_[j]->processChains_[i]->ready()) {
 					if (states_[j]->processChains_[i]->tStart() != states_[j]->t()) {
-						std::cout << "ERROR: ProcessChain type " << i << " at t=" << states_[j]->processChains_[i]->tEnd() <<
+						std::cout << "ERROR: ProcessChain type " << i << " at t=" << states_[j]->processChains_[i]->tStart() <<
 								" incorrectly assigned to state at t=" << states_[j]->t() << std::endl;
 						res = false;
 					}
+          if (states_[j]->processChains_[i]->tEnd() != states_[j+1]->t()) {
+            std::cout << "ERROR: ProcessChain type " << i << " at t=" << states_[j]->processChains_[i]->tStart() <<
+                      " has incorrect tEnd=" << states_[j]->processChains_[i]->tEnd() << " with following state at t=" << states_[j+1]->t() << std::endl;
+            res = false;
+          }
 
-					states_[j]->processChains_[i]->check();
+					if (!states_[j]->processChains_[i]->check())
+						res = false;
 				}
 			}
 		}
@@ -161,7 +143,8 @@ public:
 							std::cout << "Update measurement type " << i << " at " << states_[j]->updateMeasurements_[i][k]->t() << " incorrectly assigned to state at " << states_[j]->t() << std::endl;
 							res = false;
 						}
-						states_[j]->updateMeasurements_[i][k]->check();
+						if (!states_[j]->updateMeasurements_[i][k]->check())
+							res = false;
 					}
 				}
 			}
@@ -208,17 +191,6 @@ public:
 	}
 
 	size_t size() const { return states_.size(); }
-
-	//todo Would be nicer if the user didn't need to pass a first state again, but then I need a method to clear the first state
-	//todo This isn't needed now that the reset function is there?
-//	void clear(std::shared_ptr<State> firstStatePtr) {
-//		states_.clear();
-//		states_.push_back(firstStatePtr);
-//		firstStateInitialized = false;
-//
-//		for (int i=0; i<numProcessSensors_; ++i) processMeasStateIndex[i] = 0;
-//		for (int i=0; i<numUpdateSensors_; ++i) updateMeasStateIndex[i] = 0;
-//	}
 
 	//This is used when tracking is stopped and restarted.
 	void reset() {

@@ -75,32 +75,32 @@ if (Ceres_FOUND)
       confusion_generate_messages_cpp
       ${confusion_EXPORTED_TARGETS})
 
-  catkin_add_gtest(parameterizationTest test/parameterizationTest.cpp)
-  target_link_libraries(parameterizationTest ${catkin_LIBRARIES} ${CERES_LIBRARIES})
+#  catkin_add_gtest(parameterizationTest test/parameterizationTest.cpp)
+#  target_link_libraries(parameterizationTest ${catkin_LIBRARIES} ${CERES_LIBRARIES})
 
   catkin_add_gtest(measurementManagerTest test/MeasurementManagerTest.cpp)
   target_link_libraries(measurementManagerTest ConFusor MeasurementManager ${catkin_LIBRARIES} ${CERES_LIBRARIES})
 
-  catkin_add_gtest(ImuChainTest test/ImuChainTest.cpp)
-  target_link_libraries(ImuChainTest ConFusor MeasurementManager ${catkin_LIBRARIES} ${CERES_LIBRARIES})
-
-  catkin_add_gtest(ConFusorTest test/ConFusorTest.cpp)
-  target_link_libraries(ConFusorTest BatchFusor ConFusor MeasurementManager Diagram Logger ${catkin_LIBRARIES} ${OpenCV_LIBRARIES} ${CERES_LIBRARIES})
-
-  catkin_add_gtest(PriorCostTest test/PriorCostTest.cpp)
-  target_link_libraries(PriorCostTest ${catkin_LIBRARIES} ${CERES_LIBRARIES})
-
-  catkin_add_gtest(marginalizationTest test/marginalizationTest.cpp)
-  target_link_libraries(marginalizationTest ${catkin_LIBRARIES} ${CERES_LIBRARIES})
-
-  catkin_add_gtest(distancesTest test/distancesTest.cpp)
-  target_link_libraries(distancesTest ${catkin_LIBRARIES} ${CERES_LIBRARIES})
-
-  catkin_add_gtest(rotationUtilsTest test/RotationUtilsTest.cpp)
-  target_link_libraries(rotationUtilsTest ${catkin_LIBRARIES} ${CERES_LIBRARIES})
-
-  catkin_add_gtest(initGpsRefTest test/initGpsRefTest.cpp)
-  target_link_libraries(initGpsRefTest ${catkin_LIBRARIES} ${CERES_LIBRARIES})
+#  catkin_add_gtest(ImuChainTest test/ImuChainTest.cpp)
+#  target_link_libraries(ImuChainTest ConFusor MeasurementManager ${catkin_LIBRARIES} ${CERES_LIBRARIES})
+#
+#  catkin_add_gtest(ConFusorTest test/ConFusorTest.cpp)
+#  target_link_libraries(ConFusorTest BatchFusor ConFusor MeasurementManager Diagram Logger ${catkin_LIBRARIES} ${OpenCV_LIBRARIES} ${CERES_LIBRARIES})
+#
+#  catkin_add_gtest(PriorCostTest test/PriorCostTest.cpp)
+#  target_link_libraries(PriorCostTest ${catkin_LIBRARIES} ${CERES_LIBRARIES})
+#
+#  catkin_add_gtest(marginalizationTest test/marginalizationTest.cpp)
+#  target_link_libraries(marginalizationTest ${catkin_LIBRARIES} ${CERES_LIBRARIES})
+#
+#  catkin_add_gtest(distancesTest test/distancesTest.cpp)
+#  target_link_libraries(distancesTest ${catkin_LIBRARIES} ${CERES_LIBRARIES})
+#
+#  catkin_add_gtest(rotationUtilsTest test/RotationUtilsTest.cpp)
+#  target_link_libraries(rotationUtilsTest ${catkin_LIBRARIES} ${CERES_LIBRARIES})
+#
+#  catkin_add_gtest(initGpsRefTest test/initGpsRefTest.cpp)
+#  target_link_libraries(initGpsRefTest ${catkin_LIBRARIES} ${CERES_LIBRARIES})
 
   if (OpenCV_FOUND)
     add_library(apriltag-common
