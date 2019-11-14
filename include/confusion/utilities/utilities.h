@@ -19,7 +19,7 @@
 
 #include <Eigen/Core>
 #include <ceres/ceres.h>
-#include <ros/ros.h>
+#include <chrono>
 
 namespace confusion {
 
@@ -52,24 +52,25 @@ public:
  * Pass a reference to the time when each optimization is started. This needs to
  * be set to the current time manually before calling ConFusor::optimize each time.
  */
-//class SolverTimeoutCallback: public ceres::IterationCallback {
-//public:
-//	SolverTimeoutCallback(const ros::Time& t_start, const double &maxOptimizationDuration, const int minIterations = 0)
-//			: t_start_(t_start), minIterations_(minIterations) { }
-//
-//	virtual ceres::CallbackReturnType operator()(const ceres::IterationSummary& summary) {
-//		//Allow the user to terminate the optimization if desired
-//		if ((ros::Time::now()) && summary.iteration >= minIterations_) {
-//			std::cout << "\n--------Solver stopping early because the next image is ready---------\n" << std::endl;
-//			return ceres::SOLVER_TERMINATE_SUCCESSFULLY;
-//		}
-//
-//		return ceres::SOLVER_CONTINUE;
-//	}
-//
-//	const ros::Time& t_start_;
-//	const int minIterations_;
-//};
+class SolverTimeoutCallback: public ceres::IterationCallback {
+public:
+	SolverTimeoutCallback(const std::chrono::time_point<std::chrono::high_resolution_clock>& t_start, const double &maxOptimizationDuration, const int minIterations = 0)
+			: t_start_(t_start), maxOptimizationDuration_(maxOptimizationDuration), minIterations_(minIterations) { }
+
+	virtual ceres::CallbackReturnType operator()(const ceres::IterationSummary& summary) {
+		//Allow the user to terminate the optimization if desired
+		if (std::chrono::high_resolution_clock::now() - t_start_ > maxOptimizationDuration_ && summary.iteration >= minIterations_) {
+			std::cout << "\n--------Solver stopping early because the next image is ready---------\n" << std::endl;
+			return ceres::SOLVER_TERMINATE_SUCCESSFULLY;
+		}
+
+		return ceres::SOLVER_CONTINUE;
+	}
+
+	const std::chrono::time_point<std::chrono::high_resolution_clock>& t_start_;
+  std::chrono::duration<double> maxOptimizationDuration_;  ///< [sec}
+	const int minIterations_;
+};
 
 //H and b should be passed in the order H = [H_marg_marg, H marg_stay; H_stay_marg, H_stay_stay]
 /**
