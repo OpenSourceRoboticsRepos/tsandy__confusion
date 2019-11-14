@@ -150,7 +150,7 @@ class PositionMeas : public ErtMeasBase {
 //    return (*T_w_ref_ptr_) * T_wa_ba_ * t_imu_sensor_.inverse();
 //  }
 
-  int residualDimension() { return 6; }
+  int residualDimension() { return 3; }
 
   const Eigen::Vector3d& t_wa_ba() const { return t_wa_ba_; }
   const Eigen::Vector3d& t_imu_sensor() const { return t_imu_sensor_; }

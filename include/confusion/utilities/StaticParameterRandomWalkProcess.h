@@ -99,7 +99,7 @@ bool StaticParameterRandomWalkProcess::Evaluate(double const* const* x, double* 
   }
 //  Eigen::Map<Eigen::Matrix<double, Eigen::Dynamic, Eigen::Dynamic, Eigen::RowMajor> > e_eigen(
 //      residuals, localSize_, 1);
-//  std::cout << "e_rwp for global size=" << globalSize_ << " : " << e_eigen.transpose() << std::endl;
+//  std::cout << "e_rwp for global size " << globalSize_ << " with weight " << w_ << ": " << e_eigen.transpose() << std::endl;
 
   if (jacobians) {
     if (jacobians[0]) {

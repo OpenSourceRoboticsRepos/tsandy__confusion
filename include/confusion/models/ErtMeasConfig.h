@@ -33,6 +33,10 @@ struct ErtMeasConfig {
   double refOffsetRotRwpProcessNoise;  // q_w_wref random walk process noise [m * sqrt(sec)]
   bool positionOnly_ = false;  // Only a position measurement is given
 
+  bool useRefOffsetInitStddev_ = false;  // Indicates if an initial constraint should be applied to the reference frame offset once created
+  double refOffsetTransInitStddev_;  // [m] Initial confidence in the translational part of the offset between the world and the sensor reference frame
+  double refOffsetRotInitStddev_;  // [m] Initial confidence in the rotational part of the offset between the world and the sensor reference frame
+
   mutable GpsRefFrameInitializer gpsRefFrameInitializer_; // The PositionMeas needs to modify this to store information about the last measurements received before initialization.
 };
 

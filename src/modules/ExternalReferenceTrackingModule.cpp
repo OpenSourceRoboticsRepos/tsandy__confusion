@@ -32,7 +32,7 @@ ExternalReferenceTrackingModule::ExternalReferenceTrackingModule(ros::NodeHandle
 
   confusionPath_ = ros::package::getPath("confusion");
   boost::property_tree::read_info(configFileName, pt);
-#ifdef OPT_GRAVITY
+#ifdef OPT_GRAVITY_ROT
   //	Eigen::MatrixXd gravityRotInitialWeighting(2,2);
   //	gravityRotInitialWeighting.setIdentity();
   //	gravityRotInitialWeighting /=
@@ -85,8 +85,7 @@ bool ExternalReferenceTrackingModule::initializeSensorframeOffset(std::string se
   if (positionOnly) {
     // We only need the position extrinsic, but it will be stored as a full pose to simplify the interface
     settings_key = "t_body_" + frame;
-    boost::optional<double> tx_body_sensor = config.get_optional<double>(
-        settings_key + ".px");
+    boost::optional<double> tx_body_sensor = config.get_optional<double>(settings_key + ".px");
     if (tx_body_sensor) {
       std::cout << "Found " << settings_key << std::endl;
       T_body_sensor->trans(0) = config.get<double>(settings_key + ".px");
@@ -174,17 +173,28 @@ bool ExternalReferenceTrackingModule::initializeSensorframeOffset(std::string se
         "optimize_q_body");
     pose_meas_config->optScale = config.get<bool>("optimize_scale", false);
   }
+
   auto maxRate = config.get<int>("max_rate", -1);
   if (maxRate > 0) {
     pose_meas_config->maxRateSpecified = true;
     pose_meas_config->minMeasInterval = 1.0 / (double)maxRate;
   }
+
   pose_meas_config->useRefeferenceFrameOffsetRwp = config.get<bool>("use_reference_frame_offset_rwp", false);
   if (pose_meas_config->useRefeferenceFrameOffsetRwp) {
     pose_meas_config->refOffsetTransRwpProcessNoise = config.get<double>("ref_offset_trans_rwp_process_noise");
     pose_meas_config->refOffsetRotRwpProcessNoise = config.get<double>("ref_offset_rot_rwp_process_noise");
+    std::cout << "Using a random walk process for the " << sensor_name << " reference frame offset" << std::endl;
   }
   pose_meas_config->positionOnly_ = positionOnly;
+
+  boost::optional<double> refOffsetTransInitStddev = config.get_optional<double>("ref_offset_trans_init_stddev");
+  if (refOffsetTransInitStddev) {
+    pose_meas_config->useRefOffsetInitStddev_ = true;
+    pose_meas_config->refOffsetTransInitStddev_ = config.get<double>("ref_offset_trans_init_stddev");
+    pose_meas_config->refOffsetRotInitStddev_ = config.get<double>("ref_offset_rot_init_stddev");
+    std::cout << "Will set an initial confidence on the " << sensor_name << " reference frame offset" << std::endl;
+  }
 
   sensorPoseMeasConfigs_[frame] = pose_meas_config;
 
@@ -391,7 +401,7 @@ void ExternalReferenceTrackingModule::initializeFirstRefFrameOffset(const std::s
   //Add the pose measurement reference frame to the static parameters
   conFusor_.staticParameters_.addParameter(confusion::Parameter(
       T_w_ref_ptr->trans.data(), 3, "t_world_"+ertMeasPtr->referenceFrameName(), true));
-  if (grav == NONE || grav == OPT_GRAVITY) {
+  if (grav == ERT_OPT_GRAVITY) {
     // Ref frame orientation is constant
     conFusor_.staticParameters_.addParameter(confusion::Parameter(
         T_w_ref_ptr->rot.coeffs().data(), 4, "q_world_"+ertMeasPtr->referenceFrameName(), true,
@@ -424,16 +434,31 @@ bool ExternalReferenceTrackingModule::processPoseMeasBeforeAssigningToState(cons
 
     referenceFrameOffsets_[ertMeasPtr->referenceFrameName()] = T_w_ref;
 
-    //Add the tag pose to the static parameters
-    conFusor_.staticParameters_.addParameter(confusion::Parameter(
-        T_w_ref->trans.data(), 3, "t_world_" + ertMeasPtr->referenceFrameName()));
-    conFusor_.staticParameters_.addParameter(confusion::Parameter(T_w_ref->rot.coeffs().data(),
-                                                       4,
-                                                       "q_world_" + ertMeasPtr->referenceFrameName(),
-                                                       std::make_shared<confusion::QuatParam>()));
+    confusion::Parameter t_offset_param(T_w_ref->trans.data(), 3, "t_world_" + ertMeasPtr->referenceFrameName());
+    confusion::Parameter q_offset_param(T_w_ref->rot.coeffs().data(), 4, "q_world_" + ertMeasPtr->referenceFrameName(), std::make_shared<confusion::QuatParam>());
+
+    if (ertMeasPtr->config().useRefOffsetInitStddev_) {
+      Eigen::MatrixXd t_init_cov(3, 3);
+      t_init_cov.setIdentity();
+      t_init_cov /= ertMeasPtr->config().refOffsetTransInitStddev_;
+      t_offset_param.setInitialConstraintWeighting(t_init_cov);
+
+      Eigen::MatrixXd q_init_cov(3, 3);
+      q_init_cov.setIdentity();
+      q_init_cov /= ertMeasPtr->config().refOffsetRotInitStddev_;
+      q_offset_param.setInitialConstraintWeighting(q_init_cov);
+    }
+
+    conFusor_.staticParameters_.addParameter(t_offset_param);
+    conFusor_.staticParameters_.addParameter(q_offset_param);
     std::cout << "Added external reference frame with name " << ertMeasPtr->referenceFrameName() <<
         " to the ExternalReferenceTrackingModule" << std::endl;
     T_w_ref->print("ref pose init");
+
+    if (ertMeasPtr->config().useRefeferenceFrameOffsetRwp) {
+      conFusor_.attachStaticParameterRandomWalkProcess(T_w_ref->trans.data(), ertMeasPtr->config().refOffsetTransRwpProcessNoise);
+      conFusor_.attachStaticParameterRandomWalkProcess(T_w_ref->rot.coeffs().data(), ertMeasPtr->config().refOffsetRotRwpProcessNoise);
+    }
   }
 
   ertMeasPtr->assignExternalReferenceFrame(T_w_ref);

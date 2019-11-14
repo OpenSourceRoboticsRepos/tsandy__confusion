@@ -55,9 +55,8 @@ namespace confusion {
 class ExternalReferenceTrackingModule {
  public:
   enum GravityAlignmentStrategy {
-    NONE = 0,       // The first initialized reference frame is constant. This alignment relative to the gravity direction will then remain fixed. Do not use this along with an IMU!
-    OPT_GRAVITY,    // Optimize the 2dim direction of the gravity vector
-    ROTATE_FRAME    // Optimize 2dim of the attitude of the first reference frame to give the gravity alignment
+    ERT_OPT_GRAVITY = 0,    // Optimize the 2dim direction of the gravity vector
+    ERT_ROTATE_FRAME    // Optimize 2dim of the attitude of the first reference frame to give the gravity alignment
   };
 
 

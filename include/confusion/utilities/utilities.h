@@ -19,6 +19,7 @@
 
 #include <Eigen/Core>
 #include <ceres/ceres.h>
+#include <ros/ros.h>
 
 namespace confusion {
 
@@ -44,6 +45,31 @@ public:
     const bool& abortSolver_;
     const int minIterations_;
 };
+
+/**
+ * Iteration callback to abort optimization if it had been running longer than a
+ * desired duration.
+ * Pass a reference to the time when each optimization is started. This needs to
+ * be set to the current time manually before calling ConFusor::optimize each time.
+ */
+//class SolverTimeoutCallback: public ceres::IterationCallback {
+//public:
+//	SolverTimeoutCallback(const ros::Time& t_start, const double &maxOptimizationDuration, const int minIterations = 0)
+//			: t_start_(t_start), minIterations_(minIterations) { }
+//
+//	virtual ceres::CallbackReturnType operator()(const ceres::IterationSummary& summary) {
+//		//Allow the user to terminate the optimization if desired
+//		if ((ros::Time::now()) && summary.iteration >= minIterations_) {
+//			std::cout << "\n--------Solver stopping early because the next image is ready---------\n" << std::endl;
+//			return ceres::SOLVER_TERMINATE_SUCCESSFULLY;
+//		}
+//
+//		return ceres::SOLVER_CONTINUE;
+//	}
+//
+//	const ros::Time& t_start_;
+//	const int minIterations_;
+//};
 
 //H and b should be passed in the order H = [H_marg_marg, H marg_stay; H_stay_marg, H_stay_stay]
 /**
