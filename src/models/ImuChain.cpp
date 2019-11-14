@@ -267,9 +267,10 @@ bool evaluateImuChainCost(ImuChain* imuChain, double const* const* x,
 
   //For unit testing, we set the weighting to the identity. This is because the assuption that the weighting is constant breaks the unit test.
   Eigen::Matrix<double,15,15> S;
-  if (imuChain->forUnitTest_)
-    //	std::cout << "\n\nIMU_UNIT_TEST turned ON. If you are not running a unit test, this is a problem.\n\n" << std::endl;
-    Eigen::Matrix<double,15,15> S(Eigen::Matrix<double,15,15>::Identity());
+  if (imuChain->forUnitTest_) {
+    std::cout << "\n\nIMU_UNIT_TEST turned ON. If you are not running a unit test, this is a problem.\n\n" << std::endl;
+    S.setIdentity();
+  }
   else {
     Eigen::Matrix<double,15,15> cov_e = de_dx1p * cov_x * de_dx1p.transpose();
 
@@ -277,7 +278,7 @@ bool evaluateImuChainCost(ImuChain* imuChain, double const* const* x,
     Eigen::Matrix<double, 15, 15> inf = cov_e.inverse();
     inf = 0.5 * inf + 0.5 * inf.transpose().eval();
     Eigen::LLT<Eigen::Matrix<double, 15, 15>> llt(inf);
-    Eigen::Matrix<double, 15, 15> S = llt.matrixL().transpose();
+    S = llt.matrixL().transpose();
     //	std::cout << "S:\n" << S << std::endl;
   }
 
