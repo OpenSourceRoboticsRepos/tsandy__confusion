@@ -602,7 +602,7 @@ bool integrate_no_jacob(Eigen::Matrix<T,3,1>& p_, Eigen::Quaternion<T>& q_,
 }
 
 //This is used in createNextState in ImuState and HyaState
-void forwardPropagateImuMeas(const std::deque<std::shared_ptr<ProcessMeasurement>>& imuMeasurements,
+inline void forwardPropagateImuMeas(const std::deque<std::shared_ptr<ProcessMeasurement>>& imuMeasurements,
 		const double& t_in, const double& t_des, const Eigen::Vector3d& g_w, Pose<double>& T_w_i,
 		Eigen::Vector3d& linVel, Eigen::Vector3d& accelBias, Eigen::Vector3d& gyroBias) {
 	//Do some timing checks
@@ -654,7 +654,7 @@ void forwardPropagateImuMeas(const std::deque<std::shared_ptr<ProcessMeasurement
 //Estimate the IMU attitude from the accelerometer measurement. Assumes that the
 //true acceleration is small relative to gravity. The yaw orientation is unobservable
 //from the accelerometer measurement alone.
-Eigen::Quaterniond estimateImuOrientation(Eigen::Vector3d accel) {
+inline Eigen::Quaterniond estimateImuOrientation(Eigen::Vector3d accel) {
 	return Eigen::Quaterniond::FromTwoVectors(accel,Eigen::Vector3d(0,0,1));
 }
 

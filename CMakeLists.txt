@@ -41,6 +41,7 @@ if (Ceres_FOUND)
     src/ConFusor.cpp
     src/BatchFusor.cpp
     src/MeasurementManager.cpp
+    src/models/ImuChain.cpp
     src/ImuPropagator.cpp
     src/Logger.cpp
     src/utilities/StaticParameterRandomWalkProcess.cpp)
