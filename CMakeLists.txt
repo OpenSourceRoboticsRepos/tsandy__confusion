@@ -128,6 +128,7 @@ if (Ceres_FOUND)
 
   catkin_add_gtest(ConFusorTest test/ConFusorTest.cpp)
   target_link_libraries(ConFusorTest ConFusion ${catkin_LIBRARIES} ${OpenCV_LIBRARIES} ${CERES_LIBRARIES})
+  add_dependencies(ConFusorTest confusion_generate_messages_cpp ${confusion_EXPORTED_TARGETS})
 
   catkin_add_gtest(PriorCostTest test/PriorCostTest.cpp)
   target_link_libraries(PriorCostTest ConFusion ${catkin_LIBRARIES} ${CERES_LIBRARIES})
