@@ -109,6 +109,7 @@ class ExternalReferenceTrackingModule {
 
 private:
   // Vector of offsets from external reference frames to the estimator world frame (T_world_ref)
+  //todo Put everything in one bin so that fewer lookups are required
   std::map<std::string, std::shared_ptr<confusion::Pose<double>>> referenceFrameOffsets_;
   // Vector of offsets from the body to other sensor frames (T_body_sensor)
   std::map<std::string, std::shared_ptr<confusion::Pose<double>>> sensorFrameOffsets_;

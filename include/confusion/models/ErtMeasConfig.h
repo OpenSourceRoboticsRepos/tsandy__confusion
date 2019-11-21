@@ -32,6 +32,7 @@ struct ErtMeasConfig {
   double refOffsetTransRwpProcessNoise;  // t_w_wref random walk process noise [m * sqrt(sec)]
   double refOffsetRotRwpProcessNoise;  // q_w_wref random walk process noise [m * sqrt(sec)]
   bool positionOnly_ = false;  // Only a position measurement is given
+  std::string sensorFrameNameForTf_;  // The user can optionally override the sensor frame name for the published tf. To be used if that tf is being published somewhere else.
 
   bool useRefOffsetInitStddev_ = false;  // Indicates if an initial constraint should be applied to the reference frame offset once created
   double refOffsetTransInitStddev_;  // [m] Initial confidence in the translational part of the offset between the world and the sensor reference frame

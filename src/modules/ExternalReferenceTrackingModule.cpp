@@ -166,6 +166,8 @@ bool ExternalReferenceTrackingModule::initializeSensorframeOffset(std::string se
   pose_meas_config->useLossFunction = config.get<bool>("use_loss_function");
   pose_meas_config->lossCoefficient = config.get<double>("loss_coefficient");
   pose_meas_config->optTranslationalExtrinsic = config.get<bool>("optimize_t_body");
+  pose_meas_config->sensorFrameNameForTf_ = config.get<std::string>("sensor_frame_name_for_tf", frame);
+
   if (!positionOnly) {
     pose_meas_config->w_rot = 1.0 / config.get<double>("pose_meas_rot_stddev");
     pose_meas_config->sensorOffset_rot_init_stddev = config.get<double>("q_init_stddev");
@@ -349,12 +351,19 @@ void ExternalReferenceTrackingModule::publishFrameOffsetTfs() {
   for (auto &externalReferenceFrame : referenceFrameOffsetsCopy_) {
     tfBroadcaster_.sendTransform(tf::StampedTransform(getTfMsg(externalReferenceFrame.second),
                                                       t_tf, "world", externalReferenceFrame.first));
-    //externalReferenceFrame.second.print(externalReferenceFrame.first);
   }
   for (auto &sensorFrame : sensorFrameOffsetsCopy_) {
+    std::string sensorFrameName;
+    try {
+      std::shared_ptr<confusion::ErtMeasConfig> poseMeasConfigPtr = sensorPoseMeasConfigs_.at(sensorFrame.first);
+      sensorFrameName = poseMeasConfigPtr->sensorFrameNameForTf_;
+    } catch (...) {
+      std::cerr << "ERROR: Sensor frame with unknown name " << sensorFrame.first <<
+          " found in ExternalReferenceTrackingModule::publishFrameOffsetTfs???" << std::endl;
+      continue;
+    }
     tfBroadcaster_.sendTransform(tf::StampedTransform(getTfMsg(sensorFrame.second),
-                                                      t_tf, "body", sensorFrame.first));
-    //sensorFrame.second.print(sensorFrame.first);
+                                                      t_tf, "body", sensorFrameName));
   }
 }
 
