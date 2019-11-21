@@ -107,7 +107,7 @@ if (Ceres_FOUND)
     target_link_libraries(tag_tracker_node april_tag_module ConFusion ${catkin_LIBRARIES} ${CERES_LIBRARIES} ${OpenCV_LIBRARIES})
 
     set(ConFusion_SOURCES ${ConFusion_SOURCES} src/Diagram.cpp)
-    set(ConFusion_LIBRARIES ${ConFusion_LIBRARIES} april_tag_detector april_tag_module)
+    set(ConFusion_LIBRARIES ${ConFusion_LIBRARIES} apriltag apriltag-common april_tag_detector april_tag_module)
     set(ConFusion_DEPENDS ${ConFusion_DEPENDS} OpenCV)
 
   else ()
