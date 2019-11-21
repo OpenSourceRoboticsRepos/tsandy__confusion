@@ -319,11 +319,11 @@ void ExternalReferenceTrackingModule::externalPoseMeasCallback(const MsgType &ms
                                                              T_wa_ba_meas,
                                                              *poseMeasConfigPtr,
                                                              poseMeasIndex_); //scalePtr.get(), poseMeasIndex_);
-    std::cout << "Created pose meas at t=" << poseMeasPtr->t() <<
-          ", type: " << poseMeasPtr->measType() <<
-          ", refFrame: " << poseMeasPtr->referenceFrameName() <<
-          ", delay vs now time: " << ros::Time::now().toSec() - t << std::endl;
-    T_wa_ba_meas.print("T_wa_ba_meas");
+    //std::cout << "Created pose meas at t=" << poseMeasPtr->t() <<
+    //      ", type: " << poseMeasPtr->measType() <<
+    //      ", refFrame: " << poseMeasPtr->referenceFrameName() <<
+    //      ", delay vs now time: " << ros::Time::now().toSec() - t << std::endl;
+    //T_wa_ba_meas.print("T_wa_ba_meas");
     conFusor_.addUpdateMeasurement(poseMeasPtr);
     *newMeasReceivedFlag_ = true;
   }
