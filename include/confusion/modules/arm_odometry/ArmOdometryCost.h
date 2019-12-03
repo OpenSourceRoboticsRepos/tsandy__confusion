@@ -105,6 +105,14 @@ void ArmOdometryCost<DOF>::computeResidual(const Eigen::Matrix<T, DOF, 1> &q,
   confusion::calc_de_dq_left(T_b_e_meas_double.rot, q_b_e_est_double, de_dqbe);
   de_dq.topRows(3) = de_dqbe * dTbe_dq.bottomRows(4);
   de_dq.bottomRows(3) = dTbe_dq.topRows(3);
+
+#ifdef COST_DEBUG
+  T_b_e_meas_double.print("T_b_e_meas");
+  confusion::getDoublesPose(T_b_e_est).print("T_b_e_est");
+  Eigen::Matrix<double,6,1> e_unweighed;
+  confusion::getDoubles(e.data(),6,e_unweighed.data());
+  std::cout << "e_unweighed: " << e_unweighed.transpose() << std::endl;
+#endif
 }
 
 template <int DOF>
@@ -123,17 +131,47 @@ void ArmOdometryCost<DOF>::computeWeightedResidual(const Eigen::Matrix<T, DOF, 1
   Eigen::Matrix<double, 6, 6> cov_Tbe = de_dq * odometryMeas_->jointOdometryConfig_.cov_q_ * de_dq.transpose();
 //  std::cout << "cov_Tbe:\n" << cov_Tbe << std::endl;
 
+
+  Eigen::Matrix<double, 6, 6> S;
+
+  // Eigendecomposition todo Drop singular directions
 //  Eigen::SelfAdjointEigenSolver<Eigen::Matrix<double,6,6>> solver(cov_Tbe);
 //  std::cout << "Eigenvalues: " << solver.eigenvalues().transpose() << std::endl;
 //  S = solver.operatorInverseSqrt();
 //  std::cout << "Solver info: " << solver.info() << std::endl;
 
-  Eigen::Matrix<double, 6, 6> information = cov_Tbe.inverse();
+  // LLT todo Should use U instead of L? Not working at singularities
+//  Eigen::Matrix<double, 6, 6> information = cov_Tbe.inverse();
+//  information = 0.5 * information + 0.5 * information.transpose().eval();
+//  Eigen::LLT<Eigen::Matrix<double, 6, 6>> llt(information);
+//  S = llt.matrixL().transpose();
+
+  // Pre-conditioned SVD matrix inversion
+  Eigen::MatrixXd p = (cov_Tbe.diagonal().array() > 1.0e-9).select(cov_Tbe.diagonal().cwiseSqrt(),1.0e-3);
+  Eigen::MatrixXd p_inv = p.cwiseInverse();
+
+  Eigen::SelfAdjointEigenSolver<Eigen::MatrixXd> saes(0.5  * p_inv.asDiagonal() * (cov_Tbe + cov_Tbe.transpose())  * p_inv.asDiagonal());
+  if (saes.info() != Eigen::Success) {
+    std::cout << "\n-----Eigendecomposition of cov_Tbe was not successful in ArmOdometryCost!" << std::endl;
+    std::cout << "cov_Tbe:\n" << cov_Tbe << std::endl;
+  }
+
+  //Pre-conditioned SVD matrix inversion
+  static const double epsilon = std::numeric_limits<double>::epsilon();
+  double tolerance = epsilon * 6 * saes.eigenvalues().array().maxCoeff();
+  Eigen::MatrixXd lambda = (saes.eigenvalues().array() > tolerance).select(saes.eigenvalues().array(), 0);
+  Eigen::MatrixXd lambda_sqrt = lambda.cwiseSqrt();
+//std::cout << "tolerance: " << tolerance << "; eigenvalues: " << saes.eigenvalues().transpose() << std::endl;
+//std::cout << "eigenvectors:\n" << saes.eigenvectors() << std::endl;
+//std::cout << "p:\n" << p << std::endl;
+//std::cout << "S_sqrt:\n" << S_sqrt << std::endl;
+  // Stiffness matrix from Cov = S^T S
+  S = (p.asDiagonal() * saes.eigenvectors() * (lambda_sqrt.asDiagonal())).transpose();
+
 //  std::cout << "information:\n" << information << std::endl;
-  information = 0.5 * information + 0.5 * information.transpose().eval();
-  Eigen::LLT<Eigen::Matrix<double, 6, 6>> llt(information);
-  Eigen::Matrix<double, 6, 6> S;
-  S = llt.matrixL().transpose();
+#ifdef COST_DEBUG
+  std::cout << "S:\n" << S << std::endl;
+#endif
 
 #ifndef UNIT_TEST
   e = S.cast<T>() * e; // Don't apply the weighting in the unit test since it adds inaccuracy to the derivatives
@@ -185,7 +223,6 @@ bool ArmOdometryCost<DOF>::operator()(
   computeWeightedResidual(q, T_b_e_est, e);
 
 #ifdef COST_DEBUG
-  //  std::cout << "Done OdometryCost" << std::endl;
     Eigen::Matrix<double,6,1> res;
     confusion::getDoubles(residual_,6,res.data());
     std::cout << "odometry cost: " << res.transpose() << std::endl;

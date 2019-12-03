@@ -50,9 +50,15 @@ public:
     staticParameterDataVector.push_back(jointOdometryConfig_.T_sensor_ee_.rot.coeffs().data());
     staticParameterDataVector.push_back(jointOdometryConfig_.jointAngleBias_.data());
     staticParameterDataVector.push_back(&jointOdometryConfig_.dt_);
+    std::cout << "t_a_b: " << jointOdometryConfig_.T_armbase_body_.trans.data()
+        << ", q_a_b: " << jointOdometryConfig_.T_armbase_body_.rot.coeffs().data()
+        << ", t_s_e: " << jointOdometryConfig_.T_sensor_ee_.trans.data()
+        << ", q_s_e: " << jointOdometryConfig_.T_sensor_ee_.rot.coeffs().data()
+        << ", b_a: " << jointOdometryConfig_.jointAngleBias_.data()
+        << ", dt: " << &jointOdometryConfig_.dt_ << std::endl;
 
     std::unique_ptr<ceres::CostFunction> costFunctionPtr_(
-        new ceres::AutoDiffCostFunction<ArmOdometryCost<DOF>, 6, 3, 4, 3, 4, 3, 4, 3, 4, 5, 1>(new ArmOdometryCost<DOF>(this)));
+        new ceres::AutoDiffCostFunction<ArmOdometryCost<DOF>, 6, 3, 4, 3, 4, 3, 4, 3, 4, DOF-2, 1>(new ArmOdometryCost<DOF>(this)));
     costFunctionPtr = std::move(costFunctionPtr_);
 
 //    lossFunctionPtr.reset();

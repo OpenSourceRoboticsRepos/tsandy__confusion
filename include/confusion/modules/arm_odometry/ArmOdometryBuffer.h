@@ -68,7 +68,8 @@ class ArmOdometryBuffer {
       if (!buffer_.empty() && pendingMeasurements_.front().t <= buffer_.back().t) {
         std::cout << "[ArmOdometryBuffer::pullInNewMeasurements] Measurement received not ordered in time. Dropping the measurement. t_meas=" << pendingMeasurements_.front().t << ", t_back="
                   << buffer_.back().t << std::endl;
-        return;
+        pendingMeasurements_.pop_front();
+        continue;
       }
       buffer_.push_back(pendingMeasurements_.front());
       pendingMeasurements_.pop_front();

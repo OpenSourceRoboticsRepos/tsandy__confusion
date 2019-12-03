@@ -27,7 +27,7 @@ struct ArmOdometryConfig {
     optJointAngleBias_ = pt.get<bool>("opt_jointAngleBias");
     if (optJointAngleBias_) {
       confusion::Parameter jointAngleBiasParam(jointAngleBias_.data(), DOF-2, "b_q");
-      Eigen::MatrixXd jointAngleBiasInitialWeighting(5, 5);
+      Eigen::MatrixXd jointAngleBiasInitialWeighting(DOF-2, DOF-2);
       jointAngleBiasInitialWeighting.setIdentity();
       jointAngleBiasInitialWeighting /= pt.get<double>("jointAngleBias_init_stddev");
       jointAngleBiasParam.setInitialConstraintWeighting(jointAngleBiasInitialWeighting);
