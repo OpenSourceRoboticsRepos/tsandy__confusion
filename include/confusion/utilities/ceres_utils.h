@@ -88,7 +88,7 @@ inline bool getCovariance(ceres::Problem& problem, const double* param1, const s
 // Return true if successful
 // Templates necessary to support static-dimensional eigen matrices.
 template <int dim_1, int dim_2, int dim_3, int dim_4>
-bool getCovariance(ceres::Problem& problem, const Eigen::Matrix<double, dim_1, 1>& param_1,
+inline bool getCovariance(ceres::Problem& problem, const Eigen::Matrix<double, dim_1, 1>& param_1,
                    const Eigen::Matrix<double, dim_2, 1>& param_2, const std::string ss = "",
                    Eigen::Matrix<double, dim_3, dim_4>* cov_out = nullptr) {
   ceres::Covariance::Options cov_options;
@@ -151,7 +151,7 @@ inline bool getCovariance(ceres::Problem &problem, const Pose<double> &p,
 
 //Build a dense eigen matrix from the ceres CRSMatrix datatype
 template <typename T>
-void buildDenseMatrix(const ceres::CRSMatrix Ain, Eigen::Matrix<T,Eigen::Dynamic,Eigen::Dynamic>& A) {
+inline void buildDenseMatrix(const ceres::CRSMatrix Ain, Eigen::Matrix<T,Eigen::Dynamic,Eigen::Dynamic>& A) {
 	A.resize(Ain.num_rows, Ain.num_cols);
 	A.setZero();
 	for (int r=0; r<Ain.num_rows; ++r) {
@@ -173,7 +173,7 @@ inline void safeSqrt(double& error) {
 		error = 1e-10;
 }
 template <int N>
-void safeSqrt(ceres::Jet<double,N>& error) {
+inline void safeSqrt(ceres::Jet<double,N>& error) {
 	if (error.a < 1e-10)
 		error.a = 1e-10;
 }

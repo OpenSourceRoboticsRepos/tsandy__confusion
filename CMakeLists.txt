@@ -44,7 +44,8 @@ if (Ceres_FOUND)
     src/models/ImuChain.cpp
     src/ImuPropagator.cpp
     src/Logger.cpp
-    src/utilities/StaticParameterRandomWalkProcess.cpp)
+    src/utilities/StaticParameterRandomWalkProcess.cpp
+    src/utilities/utilities.cpp)
 
   add_library(ExternalReferenceTrackingModule src/modules/ExternalReferenceTrackingModule.cpp)
   add_dependencies(ExternalReferenceTrackingModule
@@ -134,7 +135,7 @@ if (Ceres_FOUND)
   target_link_libraries(PriorCostTest ConFusion ${catkin_LIBRARIES} ${CERES_LIBRARIES})
 
   catkin_add_gtest(marginalizationTest test/marginalizationTest.cpp)
-  target_link_libraries(marginalizationTest ${catkin_LIBRARIES} ${CERES_LIBRARIES})
+  target_link_libraries(marginalizationTest ConFusion ${catkin_LIBRARIES} ${CERES_LIBRARIES})
 
   catkin_add_gtest(distancesTest test/distancesTest.cpp)
   target_link_libraries(distancesTest ${catkin_LIBRARIES} ${CERES_LIBRARIES})
