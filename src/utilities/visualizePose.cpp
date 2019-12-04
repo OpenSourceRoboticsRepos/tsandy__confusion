@@ -61,6 +61,8 @@ int main(int argc, char** argv) {
 		TabPub.publish(TabMsg);
 
 		T_a_b.print("T_a_b");
+		T_a_b.inverse().print("T_b_a");
+		std::cout << "-----------------------------" << std::endl;
 
 		ros::spinOnce();
 		r.sleep();

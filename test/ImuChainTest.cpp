@@ -14,9 +14,6 @@
  * limitations under the License.
  */
 
-//This tells the IMU cost function to use a constant weighting, since we are making an
-//approximation that this weighting doesn't change wrt the parameters, even though it does
-#define IMU_UNIT_TEST
 //#define IMU_COST_DEBUG
 
 #include <gtest/gtest.h>
@@ -166,6 +163,7 @@ TEST(imu_cost_jacob_test, ShouldPass) {
       imuChain.measurements_.push_back(meas4);
       imuChain.measurements_.push_back(meas5);
       imuChain.assignTimes(state0->t(), state1->t());
+      imuChain.setForUnitTestTrue();
 
       StaticParameterVector staticParameterVector;
       confusion::Parameter gravityRotParam(gwr.data(), 2, "g_rot");

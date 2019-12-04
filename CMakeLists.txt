@@ -28,29 +28,6 @@ generate_messages(DEPENDENCIES
   geometry_msgs)
 
 if (Ceres_FOUND)
-  if (OpenCV_FOUND)
-    add_definitions("-DOPENCV_FOUND=1")
-
-    catkin_package(
-        INCLUDE_DIRS include example
-        LIBRARIES ConFusor BatchFusor MeasurementManager Diagram ImuPropagator april_tag_detector Logger april_tag_module ExternalReferenceTrackingModule
-        CATKIN_DEPENDS roscpp image_transport cv_bridge message_runtime
-        DEPENDS CERES OpenCV
-    )
-    include_directories(${OpenCV_INCLUDE_DIRS})
-
-    add_library(Diagram src/Diagram.cpp)
-    target_link_libraries(Diagram ${OpenCV_LIBRARIES})
-  else ()
-    message(WARNING "OpenCV not found. Will not be able to use the MHE Diagram drawing functionality or the TagTracker example.")
-    catkin_package(
-        INCLUDE_DIRS include example
-        LIBRARIES ConFusor BatchFusor MeasurementManager Diagram ImuPropagator Logger ExternalReferenceTrackingModule
-        CATKIN_DEPENDS roscpp message_runtime
-        DEPENDS CERES
-    )
-  endif ()
-
   include_directories(
       include
       example
@@ -60,49 +37,29 @@ if (Ceres_FOUND)
       ${EIGEN3_INCLUDE_DIR}
       ${CERES_INCLUDE_DIR})
 
-  add_library(ConFusor src/ConFusor.cpp)
-  target_link_libraries(ConFusor ${CERES_LIBRARIES})
-
-  add_library(BatchFusor src/BatchFusor.cpp)
-  target_link_libraries(BatchFusor ${CERES_LIBRARIES})
-
-  add_library(MeasurementManager src/MeasurementManager.cpp)
-  add_library(ImuPropagator src/ImuPropagator.cpp)
-  add_library(Logger src/Logger.cpp)
+  set(ConFusion_SOURCES
+    src/ConFusor.cpp
+    src/BatchFusor.cpp
+    src/MeasurementManager.cpp
+    src/models/ImuChain.cpp
+    src/ImuPropagator.cpp
+    src/Logger.cpp
+    src/utilities/StaticParameterRandomWalkProcess.cpp)
 
   add_library(ExternalReferenceTrackingModule src/modules/ExternalReferenceTrackingModule.cpp)
   add_dependencies(ExternalReferenceTrackingModule
-      confusion_generate_messages_cpp
-      ${confusion_EXPORTED_TARGETS})
+    confusion_generate_messages_cpp
+    ${confusion_EXPORTED_TARGETS})
 
-#  catkin_add_gtest(parameterizationTest test/parameterizationTest.cpp)
-#  target_link_libraries(parameterizationTest ${catkin_LIBRARIES} ${CERES_LIBRARIES})
+  set(ConFusion_LIBRARIES ConFusion ExternalReferenceTrackingModule)
 
-  catkin_add_gtest(measurementManagerTest test/MeasurementManagerTest.cpp)
-  target_link_libraries(measurementManagerTest ConFusor MeasurementManager ${catkin_LIBRARIES} ${CERES_LIBRARIES})
-
-#  catkin_add_gtest(ImuChainTest test/ImuChainTest.cpp)
-#  target_link_libraries(ImuChainTest ConFusor MeasurementManager ${catkin_LIBRARIES} ${CERES_LIBRARIES})
-#
-#  catkin_add_gtest(ConFusorTest test/ConFusorTest.cpp)
-#  target_link_libraries(ConFusorTest BatchFusor ConFusor MeasurementManager Diagram Logger ${catkin_LIBRARIES} ${OpenCV_LIBRARIES} ${CERES_LIBRARIES})
-#
-#  catkin_add_gtest(PriorCostTest test/PriorCostTest.cpp)
-#  target_link_libraries(PriorCostTest ${catkin_LIBRARIES} ${CERES_LIBRARIES})
-#
-#  catkin_add_gtest(marginalizationTest test/marginalizationTest.cpp)
-#  target_link_libraries(marginalizationTest ${catkin_LIBRARIES} ${CERES_LIBRARIES})
-#
-#  catkin_add_gtest(distancesTest test/distancesTest.cpp)
-#  target_link_libraries(distancesTest ${catkin_LIBRARIES} ${CERES_LIBRARIES})
-#
-#  catkin_add_gtest(rotationUtilsTest test/RotationUtilsTest.cpp)
-#  target_link_libraries(rotationUtilsTest ${catkin_LIBRARIES} ${CERES_LIBRARIES})
-#
-#  catkin_add_gtest(initGpsRefTest test/initGpsRefTest.cpp)
-#  target_link_libraries(initGpsRefTest ${catkin_LIBRARIES} ${CERES_LIBRARIES})
+  set(ConFusion_DEPENDS CERES)
 
   if (OpenCV_FOUND)
+    add_definitions("-DOPENCV_FOUND=1")
+
+    include_directories(${OpenCV_INCLUDE_DIRS})
+
     add_library(apriltag-common
       include/confusion/modules/apriltag/external/common/g2d.c
       include/confusion/modules/apriltag/external/common/getopt.c
@@ -147,18 +104,60 @@ if (Ceres_FOUND)
     target_link_libraries(april_tag_module april_tag_detector ${catkin_LIBRARIES} ${OpenCV_LIBRARIES})
 
     add_executable(tag_tracker_node example/src/tag_tracker_node.cpp)
-    target_link_libraries(tag_tracker_node april_tag_module ConFusor MeasurementManager Diagram BatchFusor ImuPropagator Logger ${catkin_LIBRARIES} ${CERES_LIBRARIES} ${OpenCV_LIBRARIES})
+    target_link_libraries(tag_tracker_node april_tag_module ConFusion ${catkin_LIBRARIES} ${CERES_LIBRARIES} ${OpenCV_LIBRARIES})
 
-    install(DIRECTORY include/confusion/ example/confusion/
-      DESTINATION ${CATKIN_PACKAGE_INCLUDE_DESTINATION}
-      )
+    set(ConFusion_SOURCES ${ConFusion_SOURCES} src/Diagram.cpp)
+    set(ConFusion_LIBRARIES ${ConFusion_LIBRARIES} apriltag apriltag-common april_tag_detector april_tag_module)
+    set(ConFusion_DEPENDS ${ConFusion_DEPENDS} OpenCV)
 
-    install(TARGETS ConFusor BatchFusor MeasurementManager Diagram ImuPropagator apriltag-common apriltag april_tag_detector Logger april_tag_module ExternalReferenceTrackingModule
-      ARCHIVE DESTINATION ${CATKIN_PACKAGE_LIB_DESTINATION}
-      LIBRARY DESTINATION ${CATKIN_PACKAGE_LIB_DESTINATION}
-      RUNTIME DESTINATION ${CATKIN_PACKAGE_BIN_DESTINATION}
-      )
+  else ()
+    message(WARNING "OpenCV not found. Will not be able to use the MHE Diagram drawing functionality or the TagTracker example.")
   endif ()
+
+  add_library(ConFusion ${ConFusion_SOURCES})
+  target_link_libraries(ConFusion ${CERES_LIBRARIES})
+
+  catkin_add_gtest(parameterizationTest test/parameterizationTest.cpp)
+  target_link_libraries(parameterizationTest ${catkin_LIBRARIES} ${CERES_LIBRARIES})
+
+  catkin_add_gtest(measurementManagerTest test/MeasurementManagerTest.cpp)
+  target_link_libraries(measurementManagerTest ConFusion ${catkin_LIBRARIES} ${CERES_LIBRARIES})
+
+  catkin_add_gtest(ImuChainTest test/ImuChainTest.cpp)
+  target_link_libraries(ImuChainTest ConFusion ${catkin_LIBRARIES} ${CERES_LIBRARIES})
+
+  catkin_add_gtest(ConFusorTest test/ConFusorTest.cpp)
+  target_link_libraries(ConFusorTest ConFusion ${catkin_LIBRARIES} ${OpenCV_LIBRARIES} ${CERES_LIBRARIES})
+  add_dependencies(ConFusorTest confusion_generate_messages_cpp ${confusion_EXPORTED_TARGETS})
+
+  catkin_add_gtest(PriorCostTest test/PriorCostTest.cpp)
+  target_link_libraries(PriorCostTest ConFusion ${catkin_LIBRARIES} ${CERES_LIBRARIES})
+
+  catkin_add_gtest(marginalizationTest test/marginalizationTest.cpp)
+  target_link_libraries(marginalizationTest ${catkin_LIBRARIES} ${CERES_LIBRARIES})
+
+  catkin_add_gtest(distancesTest test/distancesTest.cpp)
+  target_link_libraries(distancesTest ${catkin_LIBRARIES} ${CERES_LIBRARIES})
+
+  catkin_add_gtest(rotationUtilsTest test/RotationUtilsTest.cpp)
+  target_link_libraries(rotationUtilsTest ${catkin_LIBRARIES} ${CERES_LIBRARIES})
+
+  install(DIRECTORY include/confusion/ example/confusion/
+    DESTINATION ${CATKIN_PACKAGE_INCLUDE_DESTINATION}
+    )
+
+  install(TARGETS ${ConFusion_LIBRARIES}
+    ARCHIVE DESTINATION ${CATKIN_PACKAGE_LIB_DESTINATION}
+    LIBRARY DESTINATION ${CATKIN_PACKAGE_LIB_DESTINATION}
+    RUNTIME DESTINATION ${CATKIN_PACKAGE_BIN_DESTINATION}
+    )
+
+  catkin_package(
+    INCLUDE_DIRS include example
+    LIBRARIES ${ConFusion_LIBRARIES}
+    CATKIN_DEPENDS roscpp image_transport cv_bridge message_runtime
+    DEPENDS ${ConFusion_DEPENDS}
+  )
 
 else ()
   message(WARNING "Ceres Solver not found. Will only build the ConFusion utilities.")

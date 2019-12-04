@@ -86,7 +86,7 @@ public:
  * \param HstarOut Optionally output the resulting Hstar matrix, which can be used later to later factor the prior constraint
  * \param bstarOut Optionally output the resulting bstar vector, which can be used later to later factor the prior constraint
  */
-bool schurMarginalize(const Eigen::MatrixXd& H, const Eigen::VectorXd& b, const size_t& margDim,
+inline bool schurMarginalize(const Eigen::MatrixXd& H, const Eigen::VectorXd& b, const size_t& margDim,
 		Eigen::MatrixXd& Wout, Eigen::VectorXd& eout,
 		Eigen::MatrixXd* HstarOut = nullptr, Eigen::VectorXd* bstarOut = nullptr) {
 	bool res = true;
@@ -164,7 +164,7 @@ bool schurMarginalize(const Eigen::MatrixXd& H, const Eigen::VectorXd& b, const 
 	return res;
 }
 
-Eigen::PermutationMatrix<Eigen::Dynamic> getPermutation(const int dim, const std::vector<std::pair<int,int>>& segmentPositionAndSize) {
+inline Eigen::PermutationMatrix<Eigen::Dynamic> getPermutation(const int dim, const std::vector<std::pair<int,int>>& segmentPositionAndSize) {
 	Eigen::PermutationMatrix<Eigen::Dynamic> perm(dim);
 	perm.indices().setConstant(-1);
 
@@ -188,7 +188,7 @@ Eigen::PermutationMatrix<Eigen::Dynamic> getPermutation(const int dim, const std
 	return perm;
 }
 
-void reorderNormalEquations(Eigen::MatrixXd& Hstar, Eigen::VectorXd& bstar, const std::vector<std::pair<int,int>>& segmentPositionAndSize) {
+inline void reorderNormalEquations(Eigen::MatrixXd& Hstar, Eigen::VectorXd& bstar, const std::vector<std::pair<int,int>>& segmentPositionAndSize) {
 	Eigen::PermutationMatrix<Eigen::Dynamic> perm = getPermutation(Hstar.rows(), segmentPositionAndSize);
 //std::cout << "perm: " << perm.indices().transpose() << std::endl;
 	Hstar = perm * Hstar * perm.transpose();
