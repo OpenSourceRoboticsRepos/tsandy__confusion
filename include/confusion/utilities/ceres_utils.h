@@ -26,28 +26,28 @@ namespace confusion {
 //A collection of random helper functions to use with Ceres Solver
 
 //Easy way to extract the raw double values of ceres::Jet types
-void getDouble(const double& in, double& out) {
+inline void getDouble(const double& in, double& out) {
 	out = in;
 }
 template <int N>
-void getDouble(const ceres::Jet<double,N>& in, double& out) {
+inline void getDouble(const ceres::Jet<double,N>& in, double& out) {
 	out = in.a;
 }
-double getDouble(const double in) {
+inline double getDouble(const double in) {
 	return in;
 }
 template <int N>
-double getDouble(const ceres::Jet<double,N> in) {
+inline double getDouble(const ceres::Jet<double,N> in) {
 	return in.a;
 }
 
-void getDoubles(const double* in, int dim, double* out) {
+inline void getDoubles(const double* in, int dim, double* out) {
 	for (int i=0; i<dim; ++i) {
 		out[i] = in[i];
 	}
 }
 template <int N>
-void getDoubles(const ceres::Jet<double,N>* in,
+inline void getDoubles(const ceres::Jet<double,N>* in,
 		int dim, double* out) {
 	for (int i=0; i<dim; ++i) {
 		out[i] = in[i].a;
@@ -55,12 +55,12 @@ void getDoubles(const ceres::Jet<double,N>* in,
 }
 
 //Easy way to extract the raw double values of a pose in a cost function (for example to print the values with std::cout)
-Pose<double> getDoublesPose(const Pose<double> P) {
+inline Pose<double> getDoublesPose(const Pose<double> P) {
 	return P;
 }
 
 template <int N>
-Pose<double> getDoublesPose(const Pose<ceres::Jet<double,N>> P) {
+inline Pose<double> getDoublesPose(const Pose<ceres::Jet<double,N>> P) {
 	Pose<double> Pout;
 	getDoubles(P.trans.data(), 3, Pout.trans.data());
 	getDoubles(P.rot.coeffs().data(), 4, Pout.rot.coeffs().data());
@@ -68,7 +68,7 @@ Pose<double> getDoublesPose(const Pose<ceres::Jet<double,N>> P) {
 }
 
 // Return true if successful
-bool getCovariance(ceres::Problem& problem, const double* param1, const size_t param1_size,
+inline bool getCovariance(ceres::Problem& problem, const double* param1, const size_t param1_size,
                    const double* param2, size_t param2_size, std::string ss,
                    Eigen::MatrixXd* cov_out = nullptr) {
   ceres::Covariance::Options cov_options;
@@ -88,7 +88,7 @@ bool getCovariance(ceres::Problem& problem, const double* param1, const size_t p
 // Return true if successful
 // Templates necessary to support static-dimensional eigen matrices.
 template <int dim_1, int dim_2, int dim_3, int dim_4>
-bool getCovariance(ceres::Problem& problem, const Eigen::Matrix<double, dim_1, 1>& param_1,
+inline bool getCovariance(ceres::Problem& problem, const Eigen::Matrix<double, dim_1, 1>& param_1,
                    const Eigen::Matrix<double, dim_2, 1>& param_2, const std::string ss = "",
                    Eigen::Matrix<double, dim_3, dim_4>* cov_out = nullptr) {
   ceres::Covariance::Options cov_options;
@@ -105,7 +105,7 @@ bool getCovariance(ceres::Problem& problem, const Eigen::Matrix<double, dim_1, 1
   return false;
 }
 
-bool getCovariance(ceres::Problem &problem, const Pose<double> &p,
+inline bool getCovariance(ceres::Problem &problem, const Pose<double> &p,
                    const std::string ss = "",
                    Eigen::Matrix<double, 6, 6> *cov_out = nullptr) {
   ceres::Covariance::Options cov_options;
@@ -151,7 +151,7 @@ bool getCovariance(ceres::Problem &problem, const Pose<double> &p,
 
 //Build a dense eigen matrix from the ceres CRSMatrix datatype
 template <typename T>
-void buildDenseMatrix(const ceres::CRSMatrix Ain, Eigen::Matrix<T,Eigen::Dynamic,Eigen::Dynamic>& A) {
+inline void buildDenseMatrix(const ceres::CRSMatrix Ain, Eigen::Matrix<T,Eigen::Dynamic,Eigen::Dynamic>& A) {
 	A.resize(Ain.num_rows, Ain.num_cols);
 	A.setZero();
 	for (int r=0; r<Ain.num_rows; ++r) {
@@ -168,12 +168,12 @@ void buildDenseMatrix(const ceres::CRSMatrix Ain, Eigen::Matrix<T,Eigen::Dynamic
  * The value of sqrt(x=0) is not impacted
  * @param error
  */
-void safeSqrt(double& error) {
+inline void safeSqrt(double& error) {
 	if (error < 1e-10)
 		error = 1e-10;
 }
 template <int N>
-void safeSqrt(ceres::Jet<double,N>& error) {
+inline void safeSqrt(ceres::Jet<double,N>& error) {
 	if (error.a < 1e-10)
 		error.a = 1e-10;
 }
