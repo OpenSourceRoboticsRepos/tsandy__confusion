@@ -210,7 +210,9 @@ bool ArmOdometryCost<DOF>::operator()(
 
   Eigen::Matrix<T, DOF, 1> q;
   if (!odometryMeas_->jointOdometryConfig_.armOdometryBuffer.get(t, odometryMeas_->bufferSeedIndex_, q)) {
-    std::cout << "ERROR: Getting odometry measurement failed while computing residual. dt=" << dt_[0] << std::endl;
+    std::cout << "ERROR: Getting odometry measurement failed while computing residual. t=" << odometryMeas_->t() << ", dt=" << dt_[0]
+          << ", t_front=" << odometryMeas_->jointOdometryConfig_.armOdometryBuffer.front().t
+          << ", t_back=" << odometryMeas_->jointOdometryConfig_.armOdometryBuffer.back().t << std::endl;
     return false;
   }
   q += b_q;
