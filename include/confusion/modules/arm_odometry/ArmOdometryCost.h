@@ -36,7 +36,7 @@ public:
 
   void computeForwardKinematics(const Eigen::Matrix<double, DOF, 1> &q,
                                 confusion::Pose<double> &T_b_e_meas,
-                                Eigen::Matrix<double, DOF, DOF> &dTbe_dq) const;
+                                Eigen::Matrix<double, 7, DOF> &dTbe_dq) const;
 
   template<typename T>
   void computeResidual(const Eigen::Matrix<T, DOF, 1> &q,
@@ -61,7 +61,7 @@ public:
 template <int DOF>
 void ArmOdometryCost<DOF>::computeForwardKinematics(const Eigen::Matrix<double, DOF, 1> &q,
                                                confusion::Pose<double> &T_b_e_meas,
-                                               Eigen::Matrix<double, DOF, DOF> &dTbe_dq) const {
+                                               Eigen::Matrix<double, 7, DOF> &dTbe_dq) const {
   T_b_e_meas = odometryMeas_->kinematics_.computeForwardKinematics(q);
 
   // The Jacobian gives us ddRot_dq.
@@ -87,7 +87,7 @@ void ArmOdometryCost<DOF>::computeResidual(const Eigen::Matrix<T, DOF, 1> &q,
   Eigen::Matrix<double, DOF, 1> q_double;
   confusion::getDoubles(q.data(), DOF, q_double.data());
   confusion::Pose<double> T_b_e_meas_double;
-  Eigen::Matrix<double, DOF, DOF> dTbe_dq;
+  Eigen::Matrix<double, 7, DOF> dTbe_dq;
   computeForwardKinematics(q_double, T_b_e_meas_double, dTbe_dq);
 
   // Fill in the Jacobians for Tbe
@@ -105,6 +105,13 @@ void ArmOdometryCost<DOF>::computeResidual(const Eigen::Matrix<T, DOF, 1> &q,
   confusion::calc_de_dq_left(T_b_e_meas_double.rot, q_b_e_est_double, de_dqbe);
   de_dq.topRows(3) = de_dqbe * dTbe_dq.bottomRows(4);
   de_dq.bottomRows(3) = dTbe_dq.topRows(3);
+
+  //todo Can we use the Jacobian directly for derivatives? Is de_dqbe * dqbe_ddRot always identity?
+//  Eigen::Matrix<double, 4, 3> dqbe_ddRot_temp = confusion::quaternionBoxPlusJacob(T_b_e_meas_double.rot);
+//  Eigen::Matrix<double, 4, 3> dqbe_ddRot;
+//  dqbe_ddRot.bottomRows(3) = dqbe_ddRot_temp.topRows(3); //todo The row ordering is different to QuatDistanceJacob!! Fix this??
+//  dqbe_ddRot.row(0) = dqbe_ddRot_temp.row(3);
+//  std::cout << "J_r multiplied by:\n" << de_dqbe * dqbe_ddRot << std::endl;
 
 #ifdef COST_DEBUG
   T_b_e_meas_double.print("T_b_e_meas");
@@ -134,39 +141,39 @@ void ArmOdometryCost<DOF>::computeWeightedResidual(const Eigen::Matrix<T, DOF, 1
 
   Eigen::Matrix<double, 6, 6> S;
 
-  // Eigendecomposition todo Drop singular directions
+  // [Option 1] Eigendecomposition todo Drop singular directions
 //  Eigen::SelfAdjointEigenSolver<Eigen::Matrix<double,6,6>> solver(cov_Tbe);
 //  std::cout << "Eigenvalues: " << solver.eigenvalues().transpose() << std::endl;
 //  S = solver.operatorInverseSqrt();
 //  std::cout << "Solver info: " << solver.info() << std::endl;
 
-  // LLT todo Should use U instead of L? Not working at singularities
-//  Eigen::Matrix<double, 6, 6> information = cov_Tbe.inverse();
-//  information = 0.5 * information + 0.5 * information.transpose().eval();
-//  Eigen::LLT<Eigen::Matrix<double, 6, 6>> llt(information);
-//  S = llt.matrixL().transpose();
+  // [Option 2] LLT todo Should use U instead of L? Not working at singularities?
+  Eigen::Matrix<double, 6, 6> information = cov_Tbe.inverse();
+  information = 0.5 * information + 0.5 * information.transpose().eval();
+  Eigen::LLT<Eigen::Matrix<double, 6, 6>> llt(information);
+  S = llt.matrixL().transpose();
 
-  // Pre-conditioned SVD matrix inversion
-  Eigen::MatrixXd p = (cov_Tbe.diagonal().array() > 1.0e-9).select(cov_Tbe.diagonal().cwiseSqrt(),1.0e-3);
-  Eigen::MatrixXd p_inv = p.cwiseInverse();
-
-  Eigen::SelfAdjointEigenSolver<Eigen::MatrixXd> saes(0.5  * p_inv.asDiagonal() * (cov_Tbe + cov_Tbe.transpose())  * p_inv.asDiagonal());
-  if (saes.info() != Eigen::Success) {
-    std::cout << "\n-----Eigendecomposition of cov_Tbe was not successful in ArmOdometryCost!" << std::endl;
-    std::cout << "cov_Tbe:\n" << cov_Tbe << std::endl;
-  }
-
-  //Pre-conditioned SVD matrix inversion
-  static const double epsilon = std::numeric_limits<double>::epsilon();
-  double tolerance = epsilon * 6 * saes.eigenvalues().array().maxCoeff();
-  Eigen::MatrixXd lambda = (saes.eigenvalues().array() > tolerance).select(saes.eigenvalues().array(), 0);
-  Eigen::MatrixXd lambda_sqrt = lambda.cwiseSqrt();
-//std::cout << "tolerance: " << tolerance << "; eigenvalues: " << saes.eigenvalues().transpose() << std::endl;
-//std::cout << "eigenvectors:\n" << saes.eigenvectors() << std::endl;
-//std::cout << "p:\n" << p << std::endl;
-//std::cout << "S_sqrt:\n" << S_sqrt << std::endl;
-  // Stiffness matrix from Cov = S^T S
-  S = (p.asDiagonal() * saes.eigenvectors() * (lambda_sqrt.asDiagonal())).transpose();
+  // [Option 3] Pre-conditioned SVD matrix inversion
+//  Eigen::MatrixXd p = (cov_Tbe.diagonal().array() > 1.0e-9).select(cov_Tbe.diagonal().cwiseSqrt(),1.0e-3);
+//  Eigen::MatrixXd p_inv = p.cwiseInverse();
+//
+//  Eigen::SelfAdjointEigenSolver<Eigen::MatrixXd> saes(0.5  * p_inv.asDiagonal() * (cov_Tbe + cov_Tbe.transpose())  * p_inv.asDiagonal());
+//  if (saes.info() != Eigen::Success) {
+//    std::cout << "\n-----Eigendecomposition of cov_Tbe was not successful in ArmOdometryCost!" << std::endl;
+//    std::cout << "cov_Tbe:\n" << cov_Tbe << std::endl;
+//  }
+//
+//  //Pre-conditioned SVD matrix inversion
+//  static const double epsilon = std::numeric_limits<double>::epsilon();
+//  double tolerance = epsilon * 6 * saes.eigenvalues().array().maxCoeff();
+//  Eigen::MatrixXd lambda = (saes.eigenvalues().array() > tolerance).select(saes.eigenvalues().array(), 0);
+//  Eigen::MatrixXd lambda_sqrt = lambda.cwiseSqrt();
+////std::cout << "tolerance: " << tolerance << "; eigenvalues: " << saes.eigenvalues().transpose() << std::endl;
+////std::cout << "eigenvectors:\n" << saes.eigenvectors() << std::endl;
+////std::cout << "p:\n" << p << std::endl;
+////std::cout << "S_sqrt:\n" << S_sqrt << std::endl;
+//  // Stiffness matrix from Cov = S^T S
+//  S = (p.asDiagonal() * saes.eigenvectors() * (lambda_sqrt.asDiagonal())).transpose();
 
 //  std::cout << "information:\n" << information << std::endl;
 #ifdef COST_DEBUG

@@ -91,12 +91,12 @@ public:
 private:
   template<int N>
   void setTbe(const confusion::Pose<double> &T_b_e_meas_double,
-              const Eigen::Matrix<double, DOF, DOF> &dTbe_dq,
+              const Eigen::Matrix<double, 7, DOF> &dTbe_dq,
               const Eigen::Matrix<ceres::Jet<double, N>, DOF, 1> &q,
               confusion::Pose<ceres::Jet<double, N>> &T_b_e_meas);
 
   void setTbe(const confusion::Pose<double> &T_b_e_meas_double,
-              const Eigen::Matrix<double, DOF, DOF> &dTbe_dq,
+              const Eigen::Matrix<double, 7, DOF> &dTbe_dq,
               const Eigen::Matrix<double, DOF, 1> &q,
               confusion::Pose<double> &T_b_e_meas);
 
@@ -107,7 +107,7 @@ private:
 template <int DOF>
 template<int N>
 void ArmOdometryMeas<DOF>::setTbe(const confusion::Pose<double> &T_b_e_meas_double,
-            const Eigen::Matrix<double, DOF, DOF> &dTbe_dq,
+            const Eigen::Matrix<double, 7, DOF> &dTbe_dq,
             const Eigen::Matrix<ceres::Jet<double, N>, DOF, 1> &q,
             confusion::Pose<ceres::Jet<double, N>> &T_b_e_meas) {
   // We need to manually fill in the partial derivatives of Tbe
@@ -119,7 +119,7 @@ void ArmOdometryMeas<DOF>::setTbe(const confusion::Pose<double> &T_b_e_meas_doub
     dq_dx.row(i) = q(i).v.transpose();
   }
 
-  Eigen::MatrixXd dTbe_dx(DOF, x_size);
+  Eigen::MatrixXd dTbe_dx(7, x_size);
   dTbe_dx = dTbe_dq * dq_dx;
 
   for (int i = 0; i < 3; ++i) {
@@ -140,7 +140,7 @@ void ArmOdometryMeas<DOF>::setTbe(const confusion::Pose<double> &T_b_e_meas_doub
 
 template <int DOF>
 void ArmOdometryMeas<DOF>::setTbe(const confusion::Pose<double> &T_b_e_meas_double,
-            const Eigen::Matrix<double, DOF, DOF> &dTbe_dq,
+            const Eigen::Matrix<double, 7, DOF> &dTbe_dq,
             const Eigen::Matrix<double, DOF, 1> &q,
             confusion::Pose<double> &T_b_e_meas) {
   T_b_e_meas = T_b_e_meas_double;
