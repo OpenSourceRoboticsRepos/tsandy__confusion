@@ -17,16 +17,16 @@
 namespace confusion {
 
 template <typename StateType>
-TagTracker<StateType>::TagTracker(ros::NodeHandle &node) : node_(node),
-                                                conFusor_(std::make_shared<StateType>()),
-                                                statesBatch_(NUM_PROCESS_SENSORS, NUM_UPDATE_SENSORS),
-                                                imuPropagator_(5000) {
+TagTracker<StateType>::TagTracker(std::string dataFilePath) :
+          conFusor_(std::make_shared<StateType>()),
+          statesBatch_(NUM_PROCESS_SENSORS, NUM_UPDATE_SENSORS),
+          imuPropagator_(5000) {
   // Load config parameters from the text file
-  confusionPath_ = ros::package::getPath("confusion");
+  confusionPath_ = dataFilePath;
   configFile = confusionPath_ + configFile;
   boost::property_tree::read_info(configFile, pt);
 
-  aprilTagInterface_ = std::unique_ptr<AprilTagModule>(new AprilTagModule(node, &conFusor_, configFile, TAG, &newTagMeasReady_));
+  aprilTagInterface_ = std::unique_ptr<AprilTagModule>(new AprilTagModule(&conFusor_, configFile, TAG, &newTagMeasReady_));
 
   // Link the states to the reference frame maps for adding new frames on the fly
   auto firstState = std::dynamic_pointer_cast<StateType>(conFusor_.stateVector_.front());
@@ -93,20 +93,6 @@ TagTracker<StateType>::TagTracker(ros::NodeHandle &node) : node_(node),
   auto callbackPtr = std::make_shared<confusion::SolverOverrunCallback>(newTagMeasReady_);
   conFusor_.setIterationCallback(callbackPtr);
 
-  pubStates_ = node_.advertise<geometry_msgs::PoseArray>("/states", 10);
-  pubState_ = node_.advertise<std_msgs::Float64MultiArray>("/pose_est_out", 10);
-  pubRtState_ = node_.advertise<std_msgs::Float64MultiArray>("/rt_est_out", 10);
-  pubPose_ = node_.advertise<geometry_msgs::PoseStamped>("/imu_pose", 10);
-  pubRtPose_ = node_.advertise<geometry_msgs::PoseStamped>("/imu_pose_prop", 10);
-
-  //Listen for other user triggers
-  subTriggerBatch_ = node_.subscribe("/trigger_batch", 1, &TagTracker<StateType>::triggerBatchCalCallback, this);
-  subDrawDiagram_ = node_.subscribe("/draw_confusion_diagram", 1, &TagTracker<StateType>::drawDiagramCallback, this);
-
-  //Start listening for measurements
-  subImu_ = node_.subscribe(pt.get<std::string>("imu_topic"), 1000, &TagTracker<StateType>::imuCallback,
-                            this, ros::TransportHints().tcpNoDelay());
-
   //Start the estimator on a separate thread
   estimatorThread_ = std::thread(&TagTracker<StateType>::runEstimator, this);
   estimatorThread_.detach();
@@ -115,7 +101,7 @@ TagTracker<StateType>::TagTracker(ros::NodeHandle &node) : node_(node),
 }
 
 template <typename StateType>
-void TagTracker<StateType>::imuCallback(const sensor_msgs::Imu::ConstPtr &imuMsg) {
+void TagTracker<StateType>::imuCallback(const double &t, const Eigen::Vector3d &linAccel, const Eigen::Vector3d &angVel) {
   if (!run_)
     return;
 
@@ -124,66 +110,58 @@ void TagTracker<StateType>::imuCallback(const sensor_msgs::Imu::ConstPtr &imuMsg
 //    firstMeasurement_ = false;
 //  }
 
-  double t_imu_source = imuMsg->header.stamp.toSec();
-  t_imu_latest_ = t_imu_source;
-
-  Eigen::Vector3d a(imuMsg->linear_acceleration.x,
-                    imuMsg->linear_acceleration.y,
-                    imuMsg->linear_acceleration.z);
-  Eigen::Vector3d w(imuMsg->angular_velocity.x,
-                    imuMsg->angular_velocity.y,
-                    imuMsg->angular_velocity.z);
+  t_imu_latest_ = t;
 
   conFusor_.addProcessMeasurement(std::make_shared<confusion::ImuMeas>(
-      t_imu_source, a, w, &tagTrackerParameters_.imuCalibration_, &gravity_rot_));
+      t, linAccel, angVel, &tagTrackerParameters_.imuCalibration_, &gravity_rot_));
 
   //Optionally publish the forward-propagated state at IMU rate
-  if (forwardPropagateState_) {
-    confusion::ImuMeas meas(t_imu_source, a, w, &tagTrackerParameters_.imuCalibration_, &gravity_rot_);
-    imuPropagator_.addImuMeasurement(meas);
-
-    if (tracking_) {
-      confusion::ImuStateParameters state = imuPropagator_.propagate(t_imu_source);
-
-      geometry_msgs::PoseStamped pose_msg = getMsg(state.T_w_i_, "/world", ros::Time(state.t()));
-      pubRtPose_.publish(pose_msg);
-
-      std_msgs::Float64MultiArray msg;
-      msg.layout.dim.resize(1);
-      msg.layout.dim[0].label = "state";
-      msg.layout.dim[0].size = 1;
-      msg.layout.dim[0].stride = 21;
-      msg.data.resize(21);
-      msg.data[0] = state.t_;
-      msg.data[1] = 0; //State index no longer used??
-      msg.data[2] = state.T_w_i_.trans.x();
-      msg.data[3] = state.T_w_i_.trans.y();
-      msg.data[4] = state.T_w_i_.trans.z();
-      msg.data[5] = state.T_w_i_.rot.w();
-      msg.data[6] = state.T_w_i_.rot.x();
-      msg.data[7] = state.T_w_i_.rot.y();
-      msg.data[8] = state.T_w_i_.rot.z();
-      msg.data[9] = state.angVel_.x();
-      msg.data[10] = state.angVel_.y();
-      msg.data[11] = state.angVel_.z();
-      msg.data[12] = state.linVel_.x();
-      msg.data[13] = state.linVel_.y();
-      msg.data[14] = state.linVel_.z();
-      msg.data[15] = state.accelBias_.x();
-      msg.data[16] = state.accelBias_.y();
-      msg.data[17] = state.accelBias_.z();
-      msg.data[18] = state.gyroBias_.x();
-      msg.data[19] = state.gyroBias_.y();
-      msg.data[20] = state.gyroBias_.z();
-      pubRtState_.publish(msg);
-
-      //Publish tf message
-      tfBroadcaster_.sendTransform(tf::StampedTransform(getTfMsg(state.T_w_i_), ros::Time::now(), "world", "imu"));
-    }
-  }
+//  if (forwardPropagateState_) {
+//    confusion::ImuMeas meas(t, linAccel, angVel, &tagTrackerParameters_.imuCalibration_, &gravity_rot_);
+//    imuPropagator_.addImuMeasurement(meas);
+//
+//    if (tracking_) {
+//      confusion::ImuStateParameters state = imuPropagator_.propagate(t);
+//
+//      geometry_msgs::PoseStamped pose_msg = getMsg(state.T_w_i_, "/world", ros::Time(state.t()));
+//      pubRtPose_.publish(pose_msg);
+//
+//      std_msgs::Float64MultiArray msg;
+//      msg.layout.dim.resize(1);
+//      msg.layout.dim[0].label = "state";
+//      msg.layout.dim[0].size = 1;
+//      msg.layout.dim[0].stride = 21;
+//      msg.data.resize(21);
+//      msg.data[0] = state.t_;
+//      msg.data[1] = 0; //State index no longer used??
+//      msg.data[2] = state.T_w_i_.trans.x();
+//      msg.data[3] = state.T_w_i_.trans.y();
+//      msg.data[4] = state.T_w_i_.trans.z();
+//      msg.data[5] = state.T_w_i_.rot.w();
+//      msg.data[6] = state.T_w_i_.rot.x();
+//      msg.data[7] = state.T_w_i_.rot.y();
+//      msg.data[8] = state.T_w_i_.rot.z();
+//      msg.data[9] = state.angVel_.x();
+//      msg.data[10] = state.angVel_.y();
+//      msg.data[11] = state.angVel_.z();
+//      msg.data[12] = state.linVel_.x();
+//      msg.data[13] = state.linVel_.y();
+//      msg.data[14] = state.linVel_.z();
+//      msg.data[15] = state.accelBias_.x();
+//      msg.data[16] = state.accelBias_.y();
+//      msg.data[17] = state.accelBias_.z();
+//      msg.data[18] = state.gyroBias_.x();
+//      msg.data[19] = state.gyroBias_.y();
+//      msg.data[20] = state.gyroBias_.z();
+//      pubRtState_.publish(msg);
+//
+//      //Publish tf message
+//      tfBroadcaster_.sendTransform(tf::StampedTransform(getTfMsg(state.T_w_i_), ros::Time::now(), "world", "imu"));
+//    }
+//  }
 
 #ifdef SYNC_DEBUG
-	std::cout << "Imu meas received with stamp " << t_imu_source << std::endl;
+	std::cout << "Imu meas received with stamp " << t << std::endl;
 #endif
 }
 
