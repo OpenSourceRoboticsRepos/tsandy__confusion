@@ -78,9 +78,9 @@ if (Ceres_FOUND)
         apriltag-common ${catkin_LIBRARIES})
     set_target_properties(apriltag PROPERTIES COMPILE_FLAGS "-std=gnu99 -Wall -Wno-unused-parameter -Wno-unused-function -pthread -O4 -fno-strict-overflow")
 
-#    add_library(april_tag_detector include/confusion/modules/apriltag/external/april_tag_detector.cpp)
-#    target_link_libraries(april_tag_detector apriltag ${catkin_LIBRARIES} ${OpenCV_LIBRARIES})
-#
+    add_library(april_tag_detector include/confusion/modules/apriltag/external/april_tag_detector.cpp)
+    target_link_libraries(april_tag_detector apriltag ${catkin_LIBRARIES} ${OpenCV_LIBRARIES})
+
 #    add_library(april_tag_module src/modules/AprilTagModule.cpp)
 #    target_link_libraries(april_tag_module april_tag_detector ${catkin_LIBRARIES} ${OpenCV_LIBRARIES})
 #
