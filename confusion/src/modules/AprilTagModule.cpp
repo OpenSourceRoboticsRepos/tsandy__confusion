@@ -19,16 +19,17 @@
 namespace confusion {
 
 AprilTagModule::AprilTagModule(ConFusor* conFusorPtr,
+                  std::string dataFilePath,
                   std::string configFileName,
                   int tagMeasIndex,
                   bool* newMeasReceivedFlag) :
-          node_(node), imageTransport_(node), tagDetector_("tag36h11", 2),
+          tagDetector_("tag36h11", 2),
           conFusorPtr_(conFusorPtr), tagMeasIndex_(tagMeasIndex) {
   if (newMeasReceivedFlag)
     newMeasReceivedFlag_ = newMeasReceivedFlag;
 
   // Load config parameters from the desired file
-  confusionPath_ = ros::package::getPath("confusion");
+  confusionPath_ = dataFilePath;
   boost::property_tree::ptree pt;
   boost::property_tree::read_info(configFileName, pt);
 
@@ -232,10 +233,10 @@ void AprilTagModule::processTagDetections(double t, std::vector<TagDetection> &t
 
 void AprilTagModule::imageCallback(const double &t, const cv::Mat &image) {
   // Only process images at the desired rate
-  if (msg->header.stamp.toSec() - t_last_image_ < maxImageDt_) {
+  if (t - t_last_image_ < maxImageDt_) {
     return;
   }
-  t_last_image_ = msg->header.stamp.toSec();
+  t_last_image_ = t;
 
   //Detect tags in the image
   if (tagDetectionRunning_) {
@@ -249,7 +250,7 @@ void AprilTagModule::imageCallback(const double &t, const cv::Mat &image) {
 }
 
 void AprilTagModule::tagDetection(const double &t, const cv::Mat &image) {
-  ros::Time t_start = ros::Time::now();
+//  ros::Time t_start = ros::Time::now();
   //todo Check/correct image format?
 
   std::vector<TagDetection> tagDetections;
@@ -270,10 +271,10 @@ void AprilTagModule::tagDetection(const double &t, const cv::Mat &image) {
 //    pubTagArray_.publish(tagArrayMsg);
 
     //Process the tag detections
-    processTagDetections(msg->header.stamp.toSec(), tagDetections);
+    processTagDetections(t, tagDetections);
   }
   tagDetectionRunning_ = false;
-  ros::Time t_end = ros::Time::now();
+//  ros::Time t_end = ros::Time::now();
   //std::cout << "Detected " << tagDetections.size() << " tags in " << (t_end - t_start).toSec() << " sec" << std::endl;
 }
 

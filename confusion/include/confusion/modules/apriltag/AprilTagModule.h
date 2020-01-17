@@ -23,25 +23,14 @@
 #include <boost/property_tree/ptree.hpp>
 #include <boost/property_tree/info_parser.hpp>
 #include <boost/circular_buffer.hpp>
-#include <ros/ros.h>
-#include <ros/package.h>
 
-#include <std_msgs/Float64MultiArray.h>
-#include <image_transport/image_transport.h>
-#include <cv_bridge/cv_bridge.h>
-#include <sensor_msgs/Image.h>
-#include <sensor_msgs/image_encodings.h>
-#include <visualization_msgs/MarkerArray.h>
 #include "confusion/modules/apriltag/AprilTagParameters.h"
 #include "confusion/modules/apriltag/external/april_tag_detector.hpp"
-#include <confusion/TagArray.h>
-#include <tf/transform_broadcaster.h>
 
 #include <confusion/utilities/utilities.h>
 
 #include "confusion/ConFusor.h"
 #include "confusion/models/TagMeas.h"
-#include "confusion/utilities/ros_conversions.h"
 
 namespace confusion {
 
@@ -49,8 +38,8 @@ class AprilTagModule {
  public:
   typedef std::map<std::string, std::shared_ptr<confusion::Pose<double>>> FrameOffsetMap;
 
-  AprilTagModule(ros::NodeHandle &node,
-                    ConFusor* conFusorPtr,
+  AprilTagModule(ConFusor* conFusorPtr,
+                 std::string dataFilePath,
                     std::string configFileName,
                     int tagMeasIndex_,
                     bool* newMeasReceivedFlag = nullptr);
