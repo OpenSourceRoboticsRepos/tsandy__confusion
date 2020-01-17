@@ -13,7 +13,6 @@ if (Ceres_FOUND)
       example
       include/confusion/modules/apriltag/external
       test
-      ${catkin_INCLUDE_DIRS}
       ${EIGEN3_INCLUDE_DIR}
       ${CERES_INCLUDE_DIR})
 
@@ -74,18 +73,17 @@ if (Ceres_FOUND)
       include/confusion/modules/apriltag/external/tag36h10.c
       include/confusion/modules/apriltag/external/tag36artoolkit.c
       include/confusion/modules/apriltag/external/tag36h11.c)
-    target_link_libraries(apriltag
-        apriltag-common ${catkin_LIBRARIES})
+    target_link_libraries(apriltag apriltag-common)
     set_target_properties(apriltag PROPERTIES COMPILE_FLAGS "-std=gnu99 -Wall -Wno-unused-parameter -Wno-unused-function -pthread -O4 -fno-strict-overflow")
 
     add_library(april_tag_detector include/confusion/modules/apriltag/external/april_tag_detector.cpp)
-    target_link_libraries(april_tag_detector apriltag ${catkin_LIBRARIES} ${OpenCV_LIBRARIES})
+    target_link_libraries(april_tag_detector apriltag ${OpenCV_LIBRARIES})
 
-#    add_library(april_tag_module src/modules/AprilTagModule.cpp)
-#    target_link_libraries(april_tag_module april_tag_detector ${catkin_LIBRARIES} ${OpenCV_LIBRARIES})
-#
+    add_library(april_tag_module src/modules/AprilTagModule.cpp)
+    target_link_libraries(april_tag_module april_tag_detector ${OpenCV_LIBRARIES})
+
 #    add_executable(tag_tracker_node example/src/tag_tracker_node.cpp)
-#    target_link_libraries(tag_tracker_node april_tag_module ConFusion ${catkin_LIBRARIES} ${CERES_LIBRARIES} ${OpenCV_LIBRARIES})
+#    target_link_libraries(tag_tracker_node april_tag_module ConFusion ${CERES_LIBRARIES} ${OpenCV_LIBRARIES})
 #
 #    set(ConFusion_SOURCES ${ConFusion_SOURCES} src/Diagram.cpp)
     set(ConFusion_LIBRARIES ${ConFusion_LIBRARIES} apriltag apriltag-common april_tag_detector april_tag_module)
@@ -99,29 +97,29 @@ if (Ceres_FOUND)
   target_link_libraries(ConFusion ${CERES_LIBRARIES})
 
 #  catkin_add_gtest(parameterizationTest test/parameterizationTest.cpp)
-#  target_link_libraries(parameterizationTest ${catkin_LIBRARIES} ${CERES_LIBRARIES})
+#  target_link_libraries(parameterizationTest ${CERES_LIBRARIES})
 #
 #  catkin_add_gtest(measurementManagerTest test/MeasurementManagerTest.cpp)
-#  target_link_libraries(measurementManagerTest ConFusion ${catkin_LIBRARIES} ${CERES_LIBRARIES})
+#  target_link_libraries(measurementManagerTest ConFusion ${CERES_LIBRARIES})
 #
 #  catkin_add_gtest(ImuChainTest test/ImuChainTest.cpp)
-#  target_link_libraries(ImuChainTest ConFusion ${catkin_LIBRARIES} ${CERES_LIBRARIES})
+#  target_link_libraries(ImuChainTest ConFusion ${CERES_LIBRARIES})
 #
 #  catkin_add_gtest(ConFusorTest test/ConFusorTest.cpp)
-#  target_link_libraries(ConFusorTest ConFusion ${catkin_LIBRARIES} ${OpenCV_LIBRARIES} ${CERES_LIBRARIES})
+#  target_link_libraries(ConFusorTest ConFusion ${OpenCV_LIBRARIES} ${CERES_LIBRARIES})
 #  add_dependencies(ConFusorTest confusion_generate_messages_cpp ${confusion_EXPORTED_TARGETS})
 #
 #  catkin_add_gtest(PriorCostTest test/PriorCostTest.cpp)
-#  target_link_libraries(PriorCostTest ConFusion ${catkin_LIBRARIES} ${CERES_LIBRARIES})
+#  target_link_libraries(PriorCostTest ConFusion ${CERES_LIBRARIES})
 #
 #  catkin_add_gtest(marginalizationTest test/marginalizationTest.cpp)
-#  target_link_libraries(marginalizationTest ConFusion ${catkin_LIBRARIES} ${CERES_LIBRARIES})
+#  target_link_libraries(marginalizationTest ConFusion ${CERES_LIBRARIES})
 #
 #  catkin_add_gtest(distancesTest test/distancesTest.cpp)
-#  target_link_libraries(distancesTest ${catkin_LIBRARIES} ${CERES_LIBRARIES})
+#  target_link_libraries(distancesTest ${CERES_LIBRARIES})
 #
 #  catkin_add_gtest(rotationUtilsTest test/RotationUtilsTest.cpp)
-#  target_link_libraries(rotationUtilsTest ${catkin_LIBRARIES} ${CERES_LIBRARIES})
+#  target_link_libraries(rotationUtilsTest ${CERES_LIBRARIES})
 #
 #  install(DIRECTORY include/confusion/ example/confusion/
 #    DESTINATION ${CATKIN_PACKAGE_INCLUDE_DESTINATION}

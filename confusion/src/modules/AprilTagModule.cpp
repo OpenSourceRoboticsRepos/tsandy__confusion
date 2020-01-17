@@ -18,8 +18,7 @@
 
 namespace confusion {
 
-AprilTagModule::AprilTagModule(ros::NodeHandle &node,
-                  ConFusor* conFusorPtr,
+AprilTagModule::AprilTagModule(ConFusor* conFusorPtr,
                   std::string configFileName,
                   int tagMeasIndex,
                   bool* newMeasReceivedFlag) :
@@ -116,8 +115,6 @@ AprilTagModule::AprilTagModule(ros::NodeHandle &node,
   T_c_i_ptr->rot.z() = pt.get<double>("T_c_i.qz");
   T_c_i_ptr->rot.normalize();
   sensorFrameOffsets_["cam"] = T_c_i_ptr;
-  tfBroadcaster_.sendTransform(confusion::getTfStampedMsg(T_c_i_ptr->inverse(),
-      aprilTagParameters_.imuFrameName, aprilTagParameters_.cameraFrameName));
 
   if (pt.get<bool>("optimizeTci")) {
     //Optimize Tci
@@ -146,18 +143,6 @@ AprilTagModule::AprilTagModule(ros::NodeHandle &node,
                              std::make_shared<confusion::QuatParam>()));
   }
 
-  pubTagMarkers_ = node_.advertise<visualization_msgs::MarkerArray>(
-      "/tag_markers", 10);
-  tagImagePub_ = imageTransport_.advertise("/detector_image", 1);
-  pubTagArray_ = node_.advertise<confusion::TagArray>("/tags_detected", 10);
-
-  //Start listening for the camera info message
-  subCameraCalibration_ = node_.subscribe(
-      pt.get<std::string>("camera_calibration_topic"), 10,
-      &AprilTagModule::camCalCallback, this);
-  cameraTopic_ = pt.get<std::string>("camera_topic");
-  tagArrayTopic_ = pt.get<std::string>("tag_array_topic");
-
   std::cout << "[AprilTagModule] Initialization complete. Waiting for the camera calibration." << std::endl;
 }
 
@@ -169,60 +154,13 @@ AprilTagModule::~AprilTagModule() {
   }
 }
 
-void AprilTagModule::camCalCallback(
-    const sensor_msgs::CameraInfo::ConstPtr &msg) {
-  subCameraCalibration_.shutdown();
-
-//  if (firstMeasurement_) {
-//    t_epoch_ = msg->header.stamp.toSec();
-//    firstMeasurement_ = false;
-//  }
-
+void AprilTagModule::setCameraCalibration(const Eigen::Matrix<double, 3, 4> &projMat) {
   //Set the projection matrix
-  aprilTagParameters_.tagMeasCalibration_.projMat_.setZero();
-  aprilTagParameters_.tagMeasCalibration_.projMat_(0, 0) = msg->P[0];
-  aprilTagParameters_.tagMeasCalibration_.projMat_(0, 2) = msg->P[2];
-  aprilTagParameters_.tagMeasCalibration_.projMat_(1, 1) = msg->P[5];
-  aprilTagParameters_.tagMeasCalibration_.projMat_(1, 2) = msg->P[6];
-  aprilTagParameters_.tagMeasCalibration_.projMat_(2, 2) = 1.0;
+  aprilTagParameters_.tagMeasCalibration_.projMat_ = projMat;
   std::cout << "projMat:\n"
             << aprilTagParameters_.tagMeasCalibration_.projMat_ << std::endl;
 
-  //Start listening for camera measurements
-  subImage_ = imageTransport_.subscribe(cameraTopic_, 2,
-                                        &AprilTagModule::imageCallback,
-                                        this);
-  subTagArray_ = node_.subscribe<confusion::TagArray>(
-      tagArrayTopic_,
-      2,
-      &AprilTagModule::tagArrayCallback,
-      this,
-      ros::TransportHints().tcpNoDelay());
-
-  // Clear any tag markers in rviz before starting
-  visualization_msgs::MarkerArray markerArray;
-  visualization_msgs::Marker marker;
-  marker.header.stamp = ros::Time::now();
-  marker.header.frame_id = "/world";
-  marker.type = visualization_msgs::Marker::CUBE;
-  marker.action = visualization_msgs::Marker::DELETEALL;
-//  marker.scale.x = 0.2;
-//  marker.scale.y = 0.2;
-//  marker.scale.z = 0.01;
-//  marker.color.a = 1.0; // Don't forget to set the alpha!
-//  marker.color.r = 1.0;
-//  marker.color.g = 1.0;
-//  marker.color.b = 1.0;
-//  int i = 0;
-//  for (auto &externalReferenceFrame: referenceFrameOffsets_) {
-//    marker.id = i;
-//    marker.pose = getMsg(*externalReferenceFrame.second);
-    markerArray.markers.push_back(marker);
-//    ++i;
-//  }
-  pubTagMarkers_.publish(markerArray);
-
-  std::cout << "Camera info received. Now listening for images..."
+  std::cout << "Camera info received. Ready to receive images..."
             << std::endl;
 }
 
@@ -269,7 +207,7 @@ void AprilTagModule::processTagDetections(double t, std::vector<TagDetection> &t
     addedTagMeas = true;
 
     // Publish the detected tag via TF
-    tfBroadcaster_.sendTransform(confusion::getTfStampedMsg(tagMeas->getTct(), aprilTagParameters_.cameraFrameName, referenceFrameName+"detection"));
+//    tfBroadcaster_.sendTransform(confusion::getTfStampedMsg(tagMeas->getTct(), aprilTagParameters_.cameraFrameName, referenceFrameName+"detection"));
   }
 
   if (newMeasReceivedFlag_)
@@ -281,18 +219,18 @@ void AprilTagModule::processTagDetections(double t, std::vector<TagDetection> &t
   }
 }
 
-void AprilTagModule::tagArrayCallback(const confusion::TagArray::ConstPtr &msg) {
-  std::cout << "tagArrayCallback" << std::endl;
-  if (!msg->tags.empty()) {
-    std::vector<TagDetection> tagDetections;
-    for (int i = 0; i < (msg->tags).size(); ++i) {
-      tagDetections.push_back(TagDetection(msg->tags[i]));
-    }
-    processTagDetections(msg->header.stamp.toSec(), tagDetections);
-  }
-}
+//void AprilTagModule::tagArrayCallback(const confusion::TagArray::ConstPtr &msg) {
+//  std::cout << "tagArrayCallback" << std::endl;
+//  if (!msg->tags.empty()) {
+//    std::vector<TagDetection> tagDetections;
+//    for (int i = 0; i < (msg->tags).size(); ++i) {
+//      tagDetections.push_back(TagDetection(msg->tags[i]));
+//    }
+//    processTagDetections(msg->header.stamp.toSec(), tagDetections);
+//  }
+//}
 
-void AprilTagModule::imageCallback(const sensor_msgs::ImageConstPtr &msg) {
+void AprilTagModule::imageCallback(const double &t, const cv::Mat &image) {
   // Only process images at the desired rate
   if (msg->header.stamp.toSec() - t_last_image_ < maxImageDt_) {
     return;
@@ -306,37 +244,30 @@ void AprilTagModule::imageCallback(const sensor_msgs::ImageConstPtr &msg) {
   }
 
   tagDetectionRunning_ = true;
-  std::thread tagDetectionThread(&AprilTagModule::tagDetection, this, msg);
+  std::thread tagDetectionThread(&AprilTagModule::tagDetection, this, t, image);
   tagDetectionThread.detach();
 }
 
-void AprilTagModule::tagDetection(const sensor_msgs::ImageConstPtr &msg) {
+void AprilTagModule::tagDetection(const double &t, const cv::Mat &image) {
   ros::Time t_start = ros::Time::now();
-  cv_bridge::CvImagePtr cv_ptr;
-  try {
-    cv_ptr = cv_bridge::toCvCopy(msg, sensor_msgs::image_encodings::MONO8);
-  } catch (cv_bridge::Exception &e) {
-    ROS_ERROR("AprilTagModule::imgaeCallback -- cv_bridge exception: %s",
-              e.what());
-    return;
-  }
+  //todo Check/correct image format?
 
   std::vector<TagDetection> tagDetections;
-  tagDetector_.detectTags(cv_ptr->image, tagDetections);
+  tagDetector_.detectTags(image, tagDetections);
 
   //Publish the image with the tags drawn on them
-  cv_bridge::CvImagePtr out_cv_img(new cv_bridge::CvImage);
-  out_cv_img->encoding = "rgb8";
-  out_cv_img->header = msg->header;
-  cv::cvtColor(cv_ptr->image, out_cv_img->image, CV_GRAY2RGB);
-  tagDetector_.drawTags(out_cv_img->image, tagDetections);
-  tagImagePub_.publish(out_cv_img->toImageMsg());
+//  cv_bridge::CvImagePtr out_cv_img(new cv_bridge::CvImage);
+//  out_cv_img->encoding = "rgb8";
+//  out_cv_img->header = msg->header;
+//  cv::cvtColor(cv_ptr->image, out_cv_img->image, CV_GRAY2RGB);
+//  tagDetector_.drawTags(out_cv_img->image, tagDetections);
+//  tagImagePub_.publish(out_cv_img->toImageMsg());
 
   if (!tagDetections.empty()) {
     //Publish a tagArray message for use in post-processing
-    confusion::TagArray tagArrayMsg = getTagArrayMessage(msg->header.stamp,
-                                                         tagDetections);
-    pubTagArray_.publish(tagArrayMsg);
+//    confusion::TagArray tagArrayMsg = getTagArrayMessage(msg->header.stamp,
+//                                                         tagDetections);
+//    pubTagArray_.publish(tagArrayMsg);
 
     //Process the tag detections
     processTagDetections(msg->header.stamp.toSec(), tagDetections);
@@ -346,40 +277,40 @@ void AprilTagModule::tagDetection(const sensor_msgs::ImageConstPtr &msg) {
   //std::cout << "Detected " << tagDetections.size() << " tags in " << (t_end - t_start).toSec() << " sec" << std::endl;
 }
 
-void AprilTagModule::publishTagMarkers() {
-  visualization_msgs::MarkerArray markerArray;
-  visualization_msgs::Marker marker;
-  marker.header.stamp = ros::Time::now();
-  marker.header.frame_id = "/world";
-  marker.type = visualization_msgs::Marker::CUBE;
-  marker.action = visualization_msgs::Marker::MODIFY;
-  marker.scale.x = 0.2;
-  marker.scale.y = 0.2;
-  marker.scale.z = 0.01;
-  marker.color.a = 1.0; // Don't forget to set the alpha!
-  marker.color.r = 1.0;
-  marker.color.g = 1.0;
-  marker.color.b = 1.0;
-  int i = 0;
-  for (auto &externalReferenceFrame: referenceFrameOffsets_) {
-    marker.id = i;
-    marker.pose = getMsg(*externalReferenceFrame.second);
-    markerArray.markers.push_back(marker);
-    ++i;
-  }
-  pubTagMarkers_.publish(markerArray);
-
-  // Publish T_c_i tf
-  std::shared_ptr<confusion::Pose<double>> T_c_i_ptr;
-  try {
-    T_c_i_ptr = sensorFrameOffsets_["cam"];
-    tfBroadcaster_.sendTransform(confusion::getTfStampedMsg(T_c_i_ptr->inverse(),
-        aprilTagParameters_.imuFrameName, aprilTagParameters_.cameraFrameName));
-  }
-  catch (const std::out_of_range &oor) {
-    std::cerr << "ERROR: T_c_i is not initialized in AprilTagModule::publishTagMarkers!" << std::endl;
-    return;
-  }
-}
+//void AprilTagModule::publishTagMarkers() {
+//  visualization_msgs::MarkerArray markerArray;
+//  visualization_msgs::Marker marker;
+//  marker.header.stamp = ros::Time::now();
+//  marker.header.frame_id = "/world";
+//  marker.type = visualization_msgs::Marker::CUBE;
+//  marker.action = visualization_msgs::Marker::MODIFY;
+//  marker.scale.x = 0.2;
+//  marker.scale.y = 0.2;
+//  marker.scale.z = 0.01;
+//  marker.color.a = 1.0; // Don't forget to set the alpha!
+//  marker.color.r = 1.0;
+//  marker.color.g = 1.0;
+//  marker.color.b = 1.0;
+//  int i = 0;
+//  for (auto &externalReferenceFrame: referenceFrameOffsets_) {
+//    marker.id = i;
+//    marker.pose = getMsg(*externalReferenceFrame.second);
+//    markerArray.markers.push_back(marker);
+//    ++i;
+//  }
+//  pubTagMarkers_.publish(markerArray);
+//
+//  // Publish T_c_i tf
+//  std::shared_ptr<confusion::Pose<double>> T_c_i_ptr;
+//  try {
+//    T_c_i_ptr = sensorFrameOffsets_["cam"];
+//    tfBroadcaster_.sendTransform(confusion::getTfStampedMsg(T_c_i_ptr->inverse(),
+//        aprilTagParameters_.imuFrameName, aprilTagParameters_.cameraFrameName));
+//  }
+//  catch (const std::out_of_range &oor) {
+//    std::cerr << "ERROR: T_c_i is not initialized in AprilTagModule::publishTagMarkers!" << std::endl;
+//    return;
+//  }
+//}
 
 } // namespace confusion
