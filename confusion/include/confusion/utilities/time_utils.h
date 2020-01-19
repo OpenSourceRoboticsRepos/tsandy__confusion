@@ -17,10 +17,6 @@ public:
   }
 
   void sleep() {
-//    auto t_now_ = std::chrono::high_resolution_clock::now();
-//    if (t_now_ - t_last_ < dt_)
-//      std::this_thread::sleep_for(t_now_ - t_last_);
-
     std::this_thread::sleep_until(t_last_ + dt_);
 
     t_last_ = std::chrono::high_resolution_clock::now();
@@ -35,12 +31,17 @@ public:
       std::cout << "ERROR: User set the confusion::Rate frequency <= 0. Not applying the change." << std::endl;
       return;
     }
+    if (freq_ > 1500_) {
+      std::cout << "WARNING: confusion::Rate will overrun considerably for rates higher than 1 kHz." << std::endl;
+    }
     freq_ = freq;
     double dt_double = 1.0 / freq_ * 1.0e9;
     dt_ = std::chrono::nanoseconds((long int)dt_double);
     std::cout << "Rate freq set to " << freq_ << "; dt_double=" << dt_double << "; dt nsecs=" << dt_.count() << std::endl;
     reset();
   }
+
+  const std::chrono::nanoseconds &dt() const { return dt_; }
 
 private:
   std::chrono::high_resolution_clock::time_point t_last_;
