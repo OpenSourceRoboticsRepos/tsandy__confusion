@@ -26,30 +26,16 @@
 #include <boost/property_tree/ptree.hpp>
 #include <boost/property_tree/info_parser.hpp>
 #include <boost/circular_buffer.hpp>
-#include <ros/ros.h>
-#include <ros/package.h>
-
-#include <std_msgs/Empty.h>
-#include <visualization_msgs/MarkerArray.h>
-#include <std_msgs/Float64MultiArray.h>
-#include <geometry_msgs/PoseStamped.h>
-#include <geometry_msgs/PoseArray.h>
-#include <image_transport/image_transport.h>
-#include <cv_bridge/cv_bridge.h>
-#include <sensor_msgs/Imu.h>
-#include <sensor_msgs/Image.h>
-#include <sensor_msgs/image_encodings.h>
-#include <tf/transform_broadcaster.h>
 
 #include <confusion/ConFusor.h>
 #include <confusion/BatchFusor.h>
 #include <confusion/Logger.h>
 #include <confusion/utilities/utilities.h>
+#include <confusion/utilities/time_utils.h>
 
 #include "confusion/models/PoseMeas.h"
 #include "confusion/TagTrackerParameters.h"
 #include "confusion/modules/apriltag/AprilTagModule.h"
-#include "confusion/utilities/ros_conversions.h"
 #include "confusion/utilities/ImuPropagator.h"
 #include "confusion/Diagram.h"
 
@@ -62,36 +48,18 @@ class TagTracker {
 
   TagTracker(std::string dataFilePath);
 
-  void imuCallback(const sensor_msgs::Imu::ConstPtr &msg);
+  void imuCallback(const double &t, const Eigen::Vector3d &linAccel, const Eigen::Vector3d &angVel);
 
-  void triggerBatchCalCallback(const std_msgs::Empty &msg);
-  void drawDiagramCallback(const std_msgs::Empty &msg);
+  void triggerBatchCalCallback();
+  void drawDiagramCallback();
 
   virtual void runEstimator();
-
-  void stopTracking(const std_msgs::Empty &msg);
-
-  void startTracking(const std_msgs::Empty &msg);
 
   void stopTracking();
 
   void startTracking();
 
-  void publish(std::shared_ptr<confusion::State> statePtr, const confusion::StateVector *stateVector);
-  virtual void publishDerived(std::shared_ptr<confusion::State> statePtr, const confusion::StateVector *stateVector) { }
-
-  ros::NodeHandle &node_;
-  ros::Subscriber subImu_;
-  ros::Subscriber subTriggerBatch_;
-  ros::Subscriber subDrawDiagram_;
-
-  image_transport::Publisher imagePub_;
-  ros::Publisher pubState_;
-  ros::Publisher pubRtState_;
-  ros::Publisher pubStates_;
-  ros::Publisher pubPose_;
-  ros::Publisher pubRtPose_;
-  tf::TransformBroadcaster tfBroadcaster_;
+  virtual void publish(std::shared_ptr<confusion::State> statePtr, const confusion::StateVector *stateVector) { }
 
   std::thread estimatorThread_;
 

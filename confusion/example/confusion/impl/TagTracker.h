@@ -26,7 +26,7 @@ TagTracker<StateType>::TagTracker(std::string dataFilePath) :
   configFile = confusionPath_ + configFile;
   boost::property_tree::read_info(configFile, pt);
 
-  aprilTagInterface_ = std::unique_ptr<AprilTagModule>(new AprilTagModule(&conFusor_, configFile, TAG, &newTagMeasReady_));
+  aprilTagInterface_ = std::unique_ptr<AprilTagModule>(new AprilTagModule(&conFusor_, confusionPath_, configFile, TAG, &newTagMeasReady_));
 
   // Link the states to the reference frame maps for adding new frames on the fly
   auto firstState = std::dynamic_pointer_cast<StateType>(conFusor_.stateVector_.front());
@@ -167,16 +167,11 @@ void TagTracker<StateType>::imuCallback(const double &t, const Eigen::Vector3d &
 
 template <typename StateType>
 void TagTracker<StateType>::runEstimator() {
-  ros::Rate loop_rate(loop_freq);
+  confusion::Rate loop_rate(loop_freq);
 
+  //todo Improve the run and tracking flags. Make sure the estimator is stopped for destruction.
   while (run_) {
-    if (!ros::ok()) {
-      run_ = false;
-      tracking_ = false;
-      break;
-    }
-
-    ros::Time t_start = ros::Time::now();
+//    ros::Time t_start = ros::Time::now();
 
     // This processes any new measurements that have been added to the ConFusor in the callbacks
     // and either assigns them to existing states or spawns new states if the measurements are
@@ -215,8 +210,8 @@ void TagTracker<StateType>::runEstimator() {
       drawDiagramRequest_ = false;
     }
 
-    ros::Time t_end = ros::Time::now();
-    double t_iter = (t_end - t_start).toSec();
+//    ros::Time t_end = ros::Time::now();
+//    double t_iter = (t_end - t_start).toSec();
 
 //    std::cout << "Estimate delayed from latest IMU measurement by " << t_imu_latest_-conFusor_.stateVector_.back()->t() << " sec. Solver time: " << t_iter << " sec" << std::endl;
 //    std::cout << "TagTracker run took " << t_iter << " sec\n" << std::endl;
@@ -247,8 +242,8 @@ void TagTracker<StateType>::stopTracking() {
   //Stop the estimator and wait for it to exit
   run_ = false;
   tracking_ = false;
-  while (ros::ok() && !runEstimatorLoopDone_)
-    ros::Rate(10).sleep();
+  while (!runEstimatorLoopDone_)
+    std::this_thread::sleep_for(std::chrono::milliseconds(100));
 
   //Stop tracking so that it can be started with the optimized parameters
   conFusor_.stopTracking(&statesBatch_);
@@ -272,23 +267,13 @@ void TagTracker<StateType>::startTracking() {
 }
 
 template <typename StateType>
-void TagTracker<StateType>::stopTracking(const std_msgs::Empty &msg) {
-  stopTracking();
-}
-
-template <typename StateType>
-void TagTracker<StateType>::startTracking(const std_msgs::Empty &msg) {
-  startTracking();
-}
-
-template <typename StateType>
-void TagTracker<StateType>::drawDiagramCallback(const std_msgs::Empty &msg) {
+void TagTracker<StateType>::drawDiagramCallback() {
   std::cout << "User requested for a MHE diagram to be drawn." << std::endl;
   drawDiagramRequest_ = true;
 }
 
 template <typename StateType>
-void TagTracker<StateType>::triggerBatchCalCallback(const std_msgs::Empty &msg) {
+void TagTracker<StateType>::triggerBatchCalCallback() {
   if (!runBatch_) {
     std::cout << "WARNING: User requested a batch calibration run even runBatch is not set in "
                  "the config file. Cannot perform the batch calibration." << std::endl;
@@ -346,68 +331,6 @@ void TagTracker<StateType>::triggerBatchCalCallback(const std_msgs::Empty &msg) 
 
   //Now restart the estimator
   startTracking();
-}
-
-template <typename StateType>
-void TagTracker<StateType>::publish(std::shared_ptr<confusion::State> statePtr, const confusion::StateVector *stateVector) {
-  //Publish the most recent state for use in SL
-  auto state = std::dynamic_pointer_cast<StateType>(statePtr);
-
-  if (forwardPropagateState_) {
-    imuPropagator_.update(state->getParameterStruct());
-  }
-
-  std_msgs::Float64MultiArray msg;
-  msg.layout.dim.resize(1);
-  msg.layout.dim[0].label = "state";
-  msg.layout.dim[0].size = 1;
-  msg.layout.dim[0].stride = 17;
-  msg.data.resize(17);
-  msg.data[0] = state->t_;
-  msg.data[1] = state->T_w_i_.trans.x();
-  msg.data[2] = state->T_w_i_.trans.y();
-  msg.data[3] = state->T_w_i_.trans.z();
-  msg.data[4] = state->T_w_i_.rot.w();
-  msg.data[5] = state->T_w_i_.rot.x();
-  msg.data[6] = state->T_w_i_.rot.y();
-  msg.data[7] = state->T_w_i_.rot.z();
-  msg.data[8] = state->linVel_.x();
-  msg.data[9] = state->linVel_.y();
-  msg.data[10] = state->linVel_.z();
-  msg.data[11] = state->accelBias_.x();
-  msg.data[12] = state->accelBias_.y();
-  msg.data[13] = state->accelBias_.z();
-  msg.data[14] = state->gyroBias_.x();
-  msg.data[15] = state->gyroBias_.y();
-  msg.data[16] = state->gyroBias_.z();
-  pubState_.publish(msg);
-
-  //Publish the latest T_w_i
-  geometry_msgs::PoseStamped pose_msg;
-  pose_msg.header.stamp = ros::Time(state->t_);
-  pose_msg.header.frame_id = "world";
-  pose_msg.pose.position.x = state->T_w_i_.trans.x();
-  pose_msg.pose.position.y = state->T_w_i_.trans.y();
-  pose_msg.pose.position.z = state->T_w_i_.trans.z();
-  pose_msg.pose.orientation.w = state->T_w_i_.rot.w();
-  pose_msg.pose.orientation.x = state->T_w_i_.rot.x();
-  pose_msg.pose.orientation.y = state->T_w_i_.rot.y();
-  pose_msg.pose.orientation.z = state->T_w_i_.rot.z();
-  pubPose_.publish(pose_msg);
-
-  //Publish a marker for each tag
-  aprilTagInterface_->publishTagMarkers();
-
-  //Publish an arrow for each state in the batch
-  geometry_msgs::PoseArray statesMsg;
-  statesMsg.header.frame_id = "/world";
-  for (int i = 0; i < stateVector->size(); ++i) {
-    auto state = std::dynamic_pointer_cast<const StateType>((*stateVector)[i]);
-    statesMsg.poses.push_back(getMsg(state->T_w_i_));
-  }
-  pubStates_.publish(statesMsg);
-
-  publishDerived(statePtr, stateVector);
 }
 
 } // namespace confusion

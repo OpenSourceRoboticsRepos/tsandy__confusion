@@ -31,13 +31,13 @@ public:
       std::cout << "ERROR: User set the confusion::Rate frequency <= 0. Not applying the change." << std::endl;
       return;
     }
-    if (freq_ > 1500_) {
+    if (freq_ > 1000) {
       std::cout << "WARNING: confusion::Rate will overrun considerably for rates higher than 1 kHz." << std::endl;
     }
     freq_ = freq;
     double dt_double = 1.0 / freq_ * 1.0e9;
     dt_ = std::chrono::nanoseconds((long int)dt_double);
-    std::cout << "Rate freq set to " << freq_ << "; dt_double=" << dt_double << "; dt nsecs=" << dt_.count() << std::endl;
+//    std::cout << "Rate freq set to " << freq_ << "; dt_double=" << dt_double << "; dt nsecs=" << dt_.count() << std::endl;
     reset();
   }
 

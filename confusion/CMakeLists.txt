@@ -82,6 +82,9 @@ if (Ceres_FOUND)
     add_library(april_tag_module src/modules/AprilTagModule.cpp)
     target_link_libraries(april_tag_module april_tag_detector ${OpenCV_LIBRARIES})
 
+    add_library(vi_tag_tracking_module example/src/ViTagTrackingModule.cpp)
+    target_link_libraries(vi_tag_tracking_module april_tag_module april_tag_detector ${OpenCV_LIBRARIES} ${CERES_LIBRARIES})
+
 #    add_executable(tag_tracker_node example/src/tag_tracker_node.cpp)
 #    target_link_libraries(tag_tracker_node april_tag_module ConFusion ${CERES_LIBRARIES} ${OpenCV_LIBRARIES})
 #
