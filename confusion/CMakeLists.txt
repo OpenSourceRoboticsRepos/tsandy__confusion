@@ -13,6 +13,8 @@ set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -std=c++11 -Wfatal-errors")
 include_directories(/home/tim/android_sanbdox/opencv-3.4.8-android-sdk/OpenCV-android-sdk/sdk/native/jni/include)
 add_library( lib_opencv SHARED IMPORTED )
 set_target_properties(lib_opencv PROPERTIES IMPORTED_LOCATION /home/tim/android_sanbdox/CameraPlayground/app/src/main/jniLibs/${ANDROID_ABI}/libopencv_java3.so)
+add_library(lib_ndk_log SHARED IMPORTED )
+set_target_properties(lib_ndk_log PROPERTIES IMPORTED_LOCATION /home/tim/Android/Sdk/ndk/20.1.5948944/platforms/android-24/arch-x86_64/usr/lib64/liblog.so)
 
 # Ceres solver from cmake build following github instructions
 include_directories(/home/tim/source/ceres-solver/include /home/tim/source/ceres-solver-android-build/config /home/tim/source/ceres-solver/internal/ceres/miniglog)
@@ -102,7 +104,7 @@ set(ConFusion_SOURCES ${ConFusion_SOURCES}
   example/src/ViTagTrackingModule.cpp)
 
   add_library(confusion ${ConFusion_SOURCES})
-  target_link_libraries(confusion lib_ceres lib_opencv)
+  target_link_libraries(confusion lib_ceres lib_opencv lib_ndk_log)
 
 #    add_executable(tag_tracker_node example/src/tag_tracker_node.cpp)
 #    target_link_libraries(tag_tracker_node april_tag_module ConFusion lib_ceres lib_opencv)
