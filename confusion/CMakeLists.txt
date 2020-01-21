@@ -63,8 +63,8 @@ find_package(Eigen3 REQUIRED)
     set(ConFusion_LIBRARIES ${ConFusion_LIBRARIES} apriltag apriltag-common april_tag_detector april_tag_module)
     set(ConFusion_DEPENDS ${ConFusion_DEPENDS} OpenCV)
 
-    add_library(lib_confusion ${ConFusion_SOURCES})
-    target_link_libraries(lib_confusion lib_ceres lib_opencv)
+    add_library(confusion ${ConFusion_SOURCES})
+    target_link_libraries(confusion lib_ceres lib_opencv)
 
     add_library(apriltag-common
       include/confusion/modules/apriltag/external/common/g2d.c
@@ -87,8 +87,8 @@ find_package(Eigen3 REQUIRED)
       include/confusion/modules/apriltag/external/common/zarray.c
       include/confusion/modules/apriltag/external/common/zhash.c
       include/confusion/modules/apriltag/external/common/zmaxheap.c)
-    target_link_libraries(apriltag-common m)
-    set_target_properties(apriltag-common PROPERTIES COMPILE_FLAGS "-std=gnu99 -Wall -Wno-unused-parameter -Wno-unused-function -O4 -fno-strict-overflow")
+#    target_link_libraries(apriltag-common m)
+#    set_target_properties(apriltag-common PROPERTIES COMPILE_FLAGS "-std=gnu99 -Wall -Wno-unused-parameter -Wno-unused-function -O3 -fno-strict-overflow")
 
     add_library(apriltag
       include/confusion/modules/apriltag/external/apriltag.c
@@ -100,16 +100,16 @@ find_package(Eigen3 REQUIRED)
       include/confusion/modules/apriltag/external/tag36artoolkit.c
       include/confusion/modules/apriltag/external/tag36h11.c)
     target_link_libraries(apriltag apriltag-common)
-    set_target_properties(apriltag PROPERTIES COMPILE_FLAGS "-std=gnu99 -Wall -Wno-unused-parameter -Wno-unused-function -O4 -fno-strict-overflow")
+#    set_target_properties(apriltag PROPERTIES COMPILE_FLAGS "-std=gnu99 -Wall -Wno-unused-parameter -Wno-unused-function -O3 -fno-strict-overflow")
 
     add_library(april_tag_detector include/confusion/modules/apriltag/external/april_tag_detector.cpp)
     target_link_libraries(april_tag_detector apriltag lib_opencv)
 
     add_library(april_tag_module src/modules/AprilTagModule.cpp)
-    target_link_libraries(april_tag_module april_tag_detector lib_opencv lib_confusion)
+    target_link_libraries(april_tag_module april_tag_detector lib_opencv confusion)
 
     add_library(vi_tag_tracking_module example/src/ViTagTrackingModule.cpp)
-    target_link_libraries(vi_tag_tracking_module april_tag_module) # april_tag_detector lib_opencv lib_ceres lib_confusion)
+    target_link_libraries(vi_tag_tracking_module april_tag_module) # april_tag_detector lib_opencv lib_ceres confusion)
 
 #    add_executable(tag_tracker_node example/src/tag_tracker_node.cpp)
 #    target_link_libraries(tag_tracker_node april_tag_module ConFusion lib_ceres lib_opencv)
