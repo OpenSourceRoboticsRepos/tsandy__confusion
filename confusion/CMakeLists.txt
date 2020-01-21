@@ -26,6 +26,10 @@ find_package(Eigen3 REQUIRED)
 #find_package(Ceres REQUIRED)
 #find_package(OpenCV QUIET)
 
+if (ANDROID)
+  MESSAGE(WARNING "Building for android")
+endif ()
+
 #if (Ceres_FOUND)
   include_directories(
       include
@@ -50,23 +54,14 @@ find_package(Eigen3 REQUIRED)
 #    confusion_generate_messages_cpp
 #    ${confusion_EXPORTED_TARGETS})
 
-  set(ConFusion_LIBRARIES ConFusion) # ExternalReferenceTrackingModule)
-
-  set(ConFusion_DEPENDS CERES)
-
 #  if (OpenCV_FOUND)
     add_definitions("-DOPENCV_FOUND=1")
 
 #    include_directories(${OpenCV_INCLUDE_DIRS})
 
-    set(ConFusion_SOURCES ${ConFusion_SOURCES} src/Diagram.cpp)
-    set(ConFusion_LIBRARIES ${ConFusion_LIBRARIES} apriltag apriltag-common april_tag_detector april_tag_module)
-    set(ConFusion_DEPENDS ${ConFusion_DEPENDS} OpenCV)
+#    set(ConFusion_SOURCES ${ConFusion_SOURCES} src/Diagram.cpp)
 
-    add_library(confusion ${ConFusion_SOURCES})
-    target_link_libraries(confusion lib_ceres lib_opencv)
-
-    add_library(apriltag-common
+set(ConFusion_SOURCES ${ConFusion_SOURCES}
       include/confusion/modules/apriltag/external/common/g2d.c
       include/confusion/modules/apriltag/external/common/getopt.c
       include/confusion/modules/apriltag/external/common/homography.c
@@ -90,8 +85,8 @@ find_package(Eigen3 REQUIRED)
 #    target_link_libraries(apriltag-common m)
 #    set_target_properties(apriltag-common PROPERTIES COMPILE_FLAGS "-std=gnu99 -Wall -Wno-unused-parameter -Wno-unused-function -O3 -fno-strict-overflow")
 
-    add_library(apriltag
-      include/confusion/modules/apriltag/external/apriltag.c
+set(ConFusion_SOURCES ${ConFusion_SOURCES}
+  include/confusion/modules/apriltag/external/apriltag.c
       include/confusion/modules/apriltag/external/apriltag_quad_thresh.c
       include/confusion/modules/apriltag/external/tag16h5.c
       include/confusion/modules/apriltag/external/tag25h9.c
@@ -99,17 +94,15 @@ find_package(Eigen3 REQUIRED)
       include/confusion/modules/apriltag/external/tag36h10.c
       include/confusion/modules/apriltag/external/tag36artoolkit.c
       include/confusion/modules/apriltag/external/tag36h11.c)
-    target_link_libraries(apriltag apriltag-common)
 #    set_target_properties(apriltag PROPERTIES COMPILE_FLAGS "-std=gnu99 -Wall -Wno-unused-parameter -Wno-unused-function -O3 -fno-strict-overflow")
 
-    add_library(april_tag_detector include/confusion/modules/apriltag/external/april_tag_detector.cpp)
-    target_link_libraries(april_tag_detector apriltag lib_opencv)
+set(ConFusion_SOURCES ${ConFusion_SOURCES}
+  include/confusion/modules/apriltag/external/april_tag_detector.cpp
+  src/modules/AprilTagModule.cpp
+  example/src/ViTagTrackingModule.cpp)
 
-    add_library(april_tag_module src/modules/AprilTagModule.cpp)
-    target_link_libraries(april_tag_module april_tag_detector lib_opencv confusion)
-
-    add_library(vi_tag_tracking_module example/src/ViTagTrackingModule.cpp)
-    target_link_libraries(vi_tag_tracking_module april_tag_module) # april_tag_detector lib_opencv lib_ceres confusion)
+  add_library(confusion ${ConFusion_SOURCES})
+  target_link_libraries(confusion lib_ceres lib_opencv)
 
 #    add_executable(tag_tracker_node example/src/tag_tracker_node.cpp)
 #    target_link_libraries(tag_tracker_node april_tag_module ConFusion lib_ceres lib_opencv)
