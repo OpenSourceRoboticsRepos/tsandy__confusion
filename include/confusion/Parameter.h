@@ -94,29 +94,32 @@ public:
 	 * @param problem Pointer to the ceres optimization problem
 	 */
 	void addToProblem(ceres::Problem* problem) {
-		if (constant_) {
-			//todo Remove this check once I am sure that its not needed
-			if (problem->HasParameterBlock(data_))
-				problem->SetParameterBlockConstant(data_);
-			else
-				std::cout << "Trying to set a parameter const that isn't in the ceres problem???" << std::endl;
-		}
-		else if (parameterization_) {
-//			std::cout << "Setting local parameterization for variable of size " << size_ << std::endl;
-			problem->SetParameterization(data_, parameterization_.get());
-		}
-
-		if (randomWalkProcessActive_) {
+		if (active_) {
 			if (constant_) {
 				//todo Remove this check once I am sure that its not needed
-				if (problem->HasParameterBlock(rwpPriorSideParameterValue_.data()))
-					problem->SetParameterBlockConstant(rwpPriorSideParameterValue_.data());
+				if (problem->HasParameterBlock(data_))
+					problem->SetParameterBlockConstant(data_);
 				else
-					std::cout << "Trying to set a rwp parameter const that isn't in the ceres problem???" << std::endl;
-			}
-			else if (parameterization_) {
+					std::cout << "Trying to set parameter " << name() << " const when it isn't in the ceres problem???" << std::endl;
+			} else if (parameterization_) {
 //			std::cout << "Setting local parameterization for variable of size " << size_ << std::endl;
-				problem->SetParameterization(rwpPriorSideParameterValue_.data(), parameterization_.get());
+				if (problem->HasParameterBlock(data_))
+					problem->SetParameterization(data_, parameterization_.get());
+				else
+					std::cout << "Trying to set parameterization for parameter " << name() << " when it isn't in the ceres problem???" << std::endl;
+			}
+
+			if (randomWalkProcessActive_) {
+				if (constant_) {
+					//todo Remove this check once I am sure that its not needed
+					if (problem->HasParameterBlock(rwpPriorSideParameterValue_.data()))
+						problem->SetParameterBlockConstant(rwpPriorSideParameterValue_.data());
+					else
+						std::cout << "Trying to set a rwp parameter const that isn't in the ceres problem???" << std::endl;
+				} else if (parameterization_) {
+//			std::cout << "Setting local parameterization for variable of size " << size_ << std::endl;
+					problem->SetParameterization(rwpPriorSideParameterValue_.data(), parameterization_.get());
+				}
 			}
 		}
 	}

@@ -45,6 +45,7 @@
 #include <confusion/ConFusor.h>
 #include <confusion/Logger.h>
 #include <confusion/utilities/utilities.h>
+#include <confusion/Diagram.h> // todo Temp
 
 #include "confusion/models/PoseMeas.h"
 #include "confusion/models/PositionMeas.h"
@@ -143,6 +144,11 @@ private:
   // For resetting sensors in a thread-safe manner
   std::mutex sensorResetMutex_;
   std::deque<std::string> sensorsToReset_;
+
+  // For handling which sensor/reference frame defines that static world reference
+  bool ertFrameDefinesStaticWorld_ = false;
+  std::string sensorThatDefinesStaticWorld_;
+  GravityAlignmentStrategy gravityAlignmentStrategy_;
 };
 
 }  // namespace confusion

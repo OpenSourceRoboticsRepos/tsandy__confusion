@@ -419,8 +419,20 @@ bool ExternalReferenceTrackingModule::getSensorScale(const std::string &frameNam
 }
 
 void ExternalReferenceTrackingModule::initializeFirstRefFrameOffset(const std::shared_ptr<ErtMeasBase> &ertMeasPtr, const confusion::Pose<double> &T_w_ref, GravityAlignmentStrategy grav) {
+  std::shared_ptr<confusion::ErtMeasConfig> poseMeasConfigPtr;
+  try {
+    poseMeasConfigPtr = sensorPoseMeasConfigs_.at(ertMeasPtr->sensorFrameName());
+  } catch (...) {
+    std::cerr << "WARNING: Trying to initialize a first reference frame offset for sensor " <<
+              ertMeasPtr->sensorFrameName() << " but no config found. Cannot use this sensor." << std::endl;
+    return;
+  }
+  poseMeasConfigPtr->referenceFrameName_ = ertMeasPtr->referenceFrameName();
+
   std::shared_ptr<confusion::Pose<double>> T_w_ref_ptr = std::make_shared<confusion::Pose<double>>(T_w_ref);
   referenceFrameOffsets_[ertMeasPtr->referenceFrameName()] = T_w_ref_ptr;
+  sensorThatDefinesStaticWorld_ = ertMeasPtr->sensorFrameName();
+  gravityAlignmentStrategy_ = grav;
 
   //Add the pose measurement reference frame to the static parameters
   conFusor_.staticParameters_.addParameter(confusion::Parameter(
@@ -433,16 +445,27 @@ void ExternalReferenceTrackingModule::initializeFirstRefFrameOffset(const std::s
   }
   else {
     // Ref frame orientation is optimized to align gravity
-    conFusor_.staticParameters_.addParameter(confusion::Parameter(
+    confusion::Parameter q_w_ref_param = confusion::Parameter(
         T_w_ref_ptr->rot.coeffs().data(), 4, "q_world_"+ertMeasPtr->referenceFrameName(),
-        std::make_shared<confusion::FixedYawParameterization>()));
+        std::make_shared<confusion::FixedYawParameterization>());
+
+    if (ertMeasPtr->config().useRefOffsetInitStddev_) {
+      Eigen::MatrixXd q_init_cov(2,2);
+      q_init_cov.setIdentity();
+      q_init_cov /= ertMeasPtr->config().refOffsetRotInitStddev_;
+      q_w_ref_param.setInitialConstraintWeighting(q_init_cov);
+    }
+
+    conFusor_.staticParameters_.addParameter(q_w_ref_param);
   }
 
   if (ertMeasPtr->config().useRefeferenceFrameOffsetRwp) {
-    std::cout << "WARNING: ERT Module is using a reference frame with a RWP attached as the "
-                 "first reference frame. This will allow the global reference frame to drift." << std::endl;
-    conFusor_.attachStaticParameterRandomWalkProcess(T_w_ref_ptr->trans.data(), ertMeasPtr->config().refOffsetTransRwpProcessNoise);
-    conFusor_.attachStaticParameterRandomWalkProcess(T_w_ref_ptr->rot.coeffs().data(), ertMeasPtr->config().refOffsetRotRwpProcessNoise);
+    std::cout << "ERT Module is using a reference frame with a RWP attached as the "
+                 "static world reference. Will try to switch to another static fram as more sensors come online." << std::endl;
+    ertFrameDefinesStaticWorld_ = true; // If another reference frame is added that does not have a RWP attached, we will switch that static world reference
+
+//    conFusor_.attachStaticParameterRandomWalkProcess(T_w_ref_ptr->trans.data(), ertMeasPtr->config().refOffsetTransRwpProcessNoise);
+//    conFusor_.attachStaticParameterRandomWalkProcess(T_w_ref_ptr->rot.coeffs().data(), ertMeasPtr->config().refOffsetRotRwpProcessNoise);
   }
 }
 
@@ -452,6 +475,7 @@ bool ExternalReferenceTrackingModule::processPoseMeasBeforeAssigningToState(cons
     T_w_ref = referenceFrameOffsets_.at(ertMeasPtr->referenceFrameName());
   }
   catch (...) {
+    // Try to initialize the reference frame offset for a new sensor
     // Make sure there is a corresponding config
     std::shared_ptr<confusion::ErtMeasConfig> poseMeasConfigPtr;
     try {
@@ -469,31 +493,85 @@ bool ExternalReferenceTrackingModule::processPoseMeasBeforeAssigningToState(cons
     referenceFrameOffsets_[ertMeasPtr->referenceFrameName()] = T_w_ref;
     poseMeasConfigPtr->referenceFrameName_ = ertMeasPtr->referenceFrameName();
 
-    confusion::Parameter t_offset_param(T_w_ref->trans.data(), 3, "t_world_" + ertMeasPtr->referenceFrameName());
-    confusion::Parameter q_offset_param(T_w_ref->rot.coeffs().data(), 4, "q_world_" + ertMeasPtr->referenceFrameName(), std::make_shared<confusion::QuatParam>());
+    if (ertFrameDefinesStaticWorld_ && !ertMeasPtr->config().useRefeferenceFrameOffsetRwp) {
+      confusion::Diagram diagram(conFusor_);
+      std::cout << "Swapping the static reference frame from that of sensor " << sensorThatDefinesStaticWorld_ << " to he new one without a RWP attached." << std::endl;
+      // We want to switch the static reference frame so that the RWP frame is free to move
+      // 1 - Reset the sensor which previously defined the static world
+      std::cout << "Step 1" << std::endl;
+      std::shared_ptr<confusion::ErtMeasConfig> oldRefPoseMeasConfig = sensorPoseMeasConfigs_.at(sensorThatDefinesStaticWorld_);
+      std::shared_ptr<confusion::Pose<double>> T_w_ref_old = referenceFrameOffsets_.at(oldRefPoseMeasConfig->referenceFrameName_);
+      resetSensorInternal(sensorThatDefinesStaticWorld_, nullptr);
 
-    if (ertMeasPtr->config().useRefOffsetInitStddev_) {
-      Eigen::MatrixXd t_init_cov(3, 3);
-      t_init_cov.setIdentity();
-      t_init_cov /= ertMeasPtr->config().refOffsetTransInitStddev_;
-      t_offset_param.setInitialConstraintWeighting(t_init_cov);
+      // 2 - Add the new reference frame as fixed
+      std::cout << "Step 2 adding params for ref frame " << ertMeasPtr->referenceFrameName() << std::endl;
+      conFusor_.staticParameters_.addParameter(confusion::Parameter(
+          T_w_ref->trans.data(), 3, "t_world_"+ertMeasPtr->referenceFrameName(), true));
+      if (gravityAlignmentStrategy_ == ERT_OPT_GRAVITY) {
+        // Ref frame orientation is constant
+        conFusor_.staticParameters_.addParameter(confusion::Parameter(
+            T_w_ref->rot.coeffs().data(), 4, "q_world_"+ertMeasPtr->referenceFrameName(), true,
+            std::make_shared<confusion::QuatParam>()));
+      }
+      else {
+        // Ref frame orientation is optimized to align gravity
+        confusion::Parameter q_w_ref_param = confusion::Parameter(
+            T_w_ref->rot.coeffs().data(), 4, "q_world_"+ertMeasPtr->referenceFrameName(),
+            std::make_shared<confusion::FixedYawParameterization>());
 
-      Eigen::MatrixXd q_init_cov(3, 3);
-      q_init_cov.setIdentity();
-      q_init_cov /= ertMeasPtr->config().refOffsetRotInitStddev_;
-      q_offset_param.setInitialConstraintWeighting(q_init_cov);
+        if (ertMeasPtr->config().useRefOffsetInitStddev_) {
+          Eigen::MatrixXd q_init_cov(2,2);
+          q_init_cov.setIdentity();
+          q_init_cov /= ertMeasPtr->config().refOffsetRotInitStddev_;
+          q_w_ref_param.setInitialConstraintWeighting(q_init_cov);
+        }
+
+        conFusor_.staticParameters_.addParameter(q_w_ref_param);
+      }
+
+      // 3 - Re-add the old reference frame with the RWP attached
+      std::cout << "Step 3" << std::endl;
+      referenceFrameOffsets_[oldRefPoseMeasConfig->referenceFrameName_] = T_w_ref_old;
+      conFusor_.staticParameters_.addParameter(confusion::Parameter(T_w_ref_old->trans.data(), 3, "t_world_" + oldRefPoseMeasConfig->referenceFrameName_));
+      conFusor_.staticParameters_.addParameter(confusion::Parameter(T_w_ref_old->rot.coeffs().data(), 4, "q_world_" + oldRefPoseMeasConfig->referenceFrameName_, std::make_shared<confusion::QuatParam>()));
+      conFusor_.attachStaticParameterRandomWalkProcess(T_w_ref_old->trans.data(), oldRefPoseMeasConfig->refOffsetTransRwpProcessNoise);
+      conFusor_.attachStaticParameterRandomWalkProcess(T_w_ref_old->rot.coeffs().data(), oldRefPoseMeasConfig->refOffsetRotRwpProcessNoise);
+
+      sensorThatDefinesStaticWorld_ = ertMeasPtr->sensorFrameName();
+      ertFrameDefinesStaticWorld_ = false;
+
+      std::cout << "Swapped the static reference frame to that of sensor " << ertMeasPtr->sensorFrameName() << ". Ready to continue." << std::endl;
+    }
+    else {
+      // Simply add the new reference frame
+      confusion::Parameter t_offset_param(T_w_ref->trans.data(), 3, "t_world_" + ertMeasPtr->referenceFrameName());
+      confusion::Parameter q_offset_param(T_w_ref->rot.coeffs().data(), 4, "q_world_" + ertMeasPtr->referenceFrameName(), std::make_shared<confusion::QuatParam>());
+
+      // Optionally use an intial constraint. This is needed for initiaizing the GPS reference frame since it isn't fully constrained by a single measurement.
+      if (ertMeasPtr->config().useRefOffsetInitStddev_) {
+        Eigen::MatrixXd t_init_cov(3, 3);
+        t_init_cov.setIdentity();
+        t_init_cov /= ertMeasPtr->config().refOffsetTransInitStddev_;
+        t_offset_param.setInitialConstraintWeighting(t_init_cov);
+
+        Eigen::MatrixXd q_init_cov(3, 3);
+        q_init_cov.setIdentity();
+        q_init_cov /= ertMeasPtr->config().refOffsetRotInitStddev_;
+        q_offset_param.setInitialConstraintWeighting(q_init_cov);
+      }
+
+      conFusor_.staticParameters_.addParameter(t_offset_param);
+      conFusor_.staticParameters_.addParameter(q_offset_param);
+      std::cout << "Added external reference frame with name " << ertMeasPtr->referenceFrameName() <<
+                " to the ExternalReferenceTrackingModule" << std::endl;
+
+      if (ertMeasPtr->config().useRefeferenceFrameOffsetRwp) {
+        conFusor_.attachStaticParameterRandomWalkProcess(T_w_ref->trans.data(), ertMeasPtr->config().refOffsetTransRwpProcessNoise);
+        conFusor_.attachStaticParameterRandomWalkProcess(T_w_ref->rot.coeffs().data(), ertMeasPtr->config().refOffsetRotRwpProcessNoise);
+      }
     }
 
-    conFusor_.staticParameters_.addParameter(t_offset_param);
-    conFusor_.staticParameters_.addParameter(q_offset_param);
-    std::cout << "Added external reference frame with name " << ertMeasPtr->referenceFrameName() <<
-        " to the ExternalReferenceTrackingModule" << std::endl;
-    T_w_ref->print("ref pose init");
-
-    if (ertMeasPtr->config().useRefeferenceFrameOffsetRwp) {
-      conFusor_.attachStaticParameterRandomWalkProcess(T_w_ref->trans.data(), ertMeasPtr->config().refOffsetTransRwpProcessNoise);
-      conFusor_.attachStaticParameterRandomWalkProcess(T_w_ref->rot.coeffs().data(), ertMeasPtr->config().refOffsetRotRwpProcessNoise);
-    }
+    T_w_ref->print("T_w_ref init");
   }
 
   ertMeasPtr->assignExternalReferenceFrame(T_w_ref);
@@ -521,12 +599,15 @@ void ExternalReferenceTrackingModule::resetSensor(const std::string &sensorName)
 }
 
 void ExternalReferenceTrackingModule::resetSensorInternal(const std::string &sensorName, const confusion::StateVector *stateVector) {
+  //todo Temp
+  printParameters();
+
   std::shared_ptr<confusion::ErtMeasConfig> poseMeasConfigPtr;
   try {
     poseMeasConfigPtr = sensorPoseMeasConfigs_.at(sensorName);
   }
   catch (...) {
-    std::cout << "[ExternalReferenceTrackingModule] WARNING: User requested to reset unknown sensor " << sensorName << ". Dropping the request." << std::endl;
+    std::cout << "[ExternalReferenceTrackingModule] WARNING: User requested to reset sensor " << sensorName << " with no linked config. Dropping the request." << std::endl;
     return;
   }
 
@@ -535,7 +616,7 @@ void ExternalReferenceTrackingModule::resetSensorInternal(const std::string &sen
     T_w_ref = referenceFrameOffsets_.at(poseMeasConfigPtr->referenceFrameName_);
   }
   catch (...) {
-    std::cout << "[ExternalReferenceTrackingModule] WARNING: User requested to reset unknown sensor " << sensorName << ". Dropping the request." << std::endl;
+    std::cout << "[ExternalReferenceTrackingModule] WARNING: User requested to reset sensor " << sensorName << " with no reference frame offset. Dropping the request." << std::endl;
     return;
   }
 
@@ -554,17 +635,19 @@ void ExternalReferenceTrackingModule::resetSensorInternal(const std::string &sen
     std::cout << "[ExternalReferenceTrackingModule] WARNING: Removing the requested reference frame actually removed " << res << " elements!?" << std::endl;
   }
 
-  // Disable all active measurements from that sensor
-  for (auto &state: *stateVector) {
-    for (auto &updateMeas: state->updateMeasurements_[poseMeasIndex_]) {
-      std::shared_ptr<confusion::ErtMeasBase> meas = std::dynamic_pointer_cast<confusion::ErtMeasBase>(updateMeas);
-      if (!meas) {
-        std::cout << "WARNING: Unexpected measurement type when parsing state vector??" << std::endl;
-        continue;
-      }
+  if (stateVector) {
+    // Disable all active measurements from that sensor
+    for (auto &state: *stateVector) {
+      for (auto &updateMeas: state->updateMeasurements_[poseMeasIndex_]) {
+        std::shared_ptr<confusion::ErtMeasBase> meas = std::dynamic_pointer_cast<confusion::ErtMeasBase>(updateMeas);
+        if (!meas) {
+          std::cout << "WARNING: Unexpected measurement type when parsing state vector??" << std::endl;
+          continue;
+        }
 
-      if (meas->sensorFrameName().compare(sensorName) == 0) {
-        meas->disable();
+        if (meas->sensorFrameName().compare(sensorName) == 0) {
+          meas->disable();
+        }
       }
     }
   }
