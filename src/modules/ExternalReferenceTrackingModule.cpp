@@ -494,8 +494,9 @@ bool ExternalReferenceTrackingModule::processPoseMeasBeforeAssigningToState(cons
     poseMeasConfigPtr->referenceFrameName_ = ertMeasPtr->referenceFrameName();
 
     if (ertFrameDefinesStaticWorld_ && !ertMeasPtr->config().useRefeferenceFrameOffsetRwp) {
-      confusion::Diagram diagram(conFusor_);
-      std::cout << "Swapping the static reference frame from that of sensor " << sensorThatDefinesStaticWorld_ << " to he new one without a RWP attached." << std::endl;
+      std::cout << "Swapping the static reference frame from that of sensor " << 
+            sensorThatDefinesStaticWorld_ << " to he new one without a RWP attached." << std::endl;
+      
       // We want to switch the static reference frame so that the RWP frame is free to move
       // 1 - Reset the sensor which previously defined the static world
       std::cout << "Step 1" << std::endl;
