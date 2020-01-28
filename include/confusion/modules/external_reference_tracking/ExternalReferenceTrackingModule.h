@@ -36,6 +36,7 @@
 #include <sensor_msgs/Imu.h>
 #include <sensor_msgs/image_encodings.h>
 #include <std_msgs/Bool.h>
+#include <std_msgs/String.h>
 #include <std_msgs/Float64MultiArray.h>
 #include <tf/transform_broadcaster.h>
 #include <visualization_msgs/MarkerArray.h>
@@ -59,7 +60,6 @@ class ExternalReferenceTrackingModule {
     ERT_ROTATE_FRAME    // Optimize 2dim of the attitude of the first reference frame to give the gravity alignment
   };
 
-
   ExternalReferenceTrackingModule(ros::NodeHandle &node,
                                   ConFusor &conFusor,
                                   std::string configFileName,
@@ -77,13 +77,18 @@ class ExternalReferenceTrackingModule {
 
   void externalPoseMeasOdomWithStateCallback(const confusion::OdomWithStatePtr &msg);
 
-  void copyOutParametersAfterOptimization();
+  //todo Careful! These can only be called from the Estimation thread. Is there a good way to ensure this?
+  void postprocessingAfterOptimization(const confusion::StateVector *stateVector);
+
   void publishFrameOffsetTfs();
   void printParameters();
 
   void initializeFirstRefFrameOffset(const std::shared_ptr<ErtMeasBase> &ertMeasPtr, const confusion::Pose<double> &T_w_ref, GravityAlignmentStrategy grav);
   bool processPoseMeasBeforeAssigningToState(const std::shared_ptr<ErtMeasBase> &ertMeasPtr, const double &t, const Pose<double> &T_w_body);
 
+  void resetSensorCallback(const std_msgs::StringPtr &msg);
+  void resetSensor(const std::string &sensorName);
+  void resetSensorInternal(const std::string &sensorName, const confusion::StateVector *stateVector); // Only call from estimator thread!
 
   //Used to configure the sensor frame offsets for extrinsic calibration
   //Note that this should not be called while sensor fusion is running, since it
@@ -95,6 +100,7 @@ class ExternalReferenceTrackingModule {
 
   ros::NodeHandle &node_;
   std::vector<ros::Subscriber> subsExternalPoseMeas_;
+  ros::Subscriber resetSensorSub_;
 
   tf::TransformBroadcaster tfBroadcaster_;
 
@@ -109,10 +115,12 @@ class ExternalReferenceTrackingModule {
 
 private:
   // Vector of offsets from external reference frames to the estimator world frame (T_world_ref)
+  // A new element is only added when that reference frame has been initialized and the sensor is being used for fusion
   //todo Put everything in one bin so that fewer lookups are required
-  std::map<std::string, std::shared_ptr<confusion::Pose<double>>> referenceFrameOffsets_;
+  std::map<std::string, std::shared_ptr<confusion::Pose<double>>> referenceFrameOffsets_; // Indexed by reference frame name
   // Vector of offsets from the body to other sensor frames (T_body_sensor)
-  std::map<std::string, std::shared_ptr<confusion::Pose<double>>> sensorFrameOffsets_;
+  // New elements are added when the first measurements are received, even if the sensor isn't yet being used
+  std::map<std::string, std::shared_ptr<confusion::Pose<double>>> sensorFrameOffsets_; // Indexed by sensor frame name
   std::map<std::string, std::shared_ptr<double>> sensorPoseMeasScales_;
   std::map<std::string, std::shared_ptr<confusion::ErtMeasConfig>> sensorPoseMeasConfigs_;
 
@@ -131,6 +139,10 @@ private:
 
   bool verbose_ = false;
   bool optGravity_ = false; ///< Determines if gravity alignment is achieved
+
+  // For resetting sensors in a thread-safe manner
+  std::mutex sensorResetMutex_;
+  std::deque<std::string> sensorsToReset_;
 };
 
 }  // namespace confusion

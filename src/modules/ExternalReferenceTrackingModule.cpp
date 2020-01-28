@@ -69,13 +69,16 @@ ExternalReferenceTrackingModule::ExternalReferenceTrackingModule(ros::NodeHandle
     }
   }
 
+  resetSensorSub_ = node_.subscribe("/reset_ert_sensor", 10,
+                                    &ExternalReferenceTrackingModule::resetSensorCallback, this);
+
   std::cout << "[ExternalReferenceTrackingModule] Initialization complete." << std::endl;
 }
 
 bool ExternalReferenceTrackingModule::initializeSensorframeOffset(std::string sensor_name) {
   // get the configuration subtree of this sensorframe
   boost::property_tree::ptree config = pt.get_child("external_pose_meas." + sensor_name);
-  std::string frame = config.get<std::string>("frame");
+  std::string frame = sensor_name;
 
   // create pose for initial offset. The user can specify T_body_sensor or T_sensor_body
   auto T_body_sensor = std::make_shared<confusion::Pose<double>>();
@@ -161,6 +164,7 @@ bool ExternalReferenceTrackingModule::initializeSensorframeOffset(std::string se
   sensorPoseMeasScales_[frame] = scale;
 
   auto pose_meas_config = std::make_shared<confusion::ErtMeasConfig>();
+  pose_meas_config->sensorFrameName_ = sensor_name;
   pose_meas_config->w_trans = 1.0 / config.get<double>("pose_meas_trans_stddev");
   pose_meas_config->sensorOffset_trans_init_stddev = config.get<double>("t_init_stddev");
   pose_meas_config->useLossFunction = config.get<bool>("use_loss_function");
@@ -334,8 +338,19 @@ void ExternalReferenceTrackingModule::externalPoseMeasCallback(const MsgType &ms
 }
 }
 
-//todo Is there a nice way to have this called automatically after solving?
-void ExternalReferenceTrackingModule::copyOutParametersAfterOptimization() {
+void ExternalReferenceTrackingModule::postprocessingAfterOptimization(const confusion::StateVector *stateVector) {
+  std::deque<std::string> sensorsToReset;
+  {
+    std::lock_guard<std::mutex> lg(sensorResetMutex_);
+    sensorsToReset.swap(sensorsToReset_);
+    sensorsToReset_.clear();
+  }
+
+  while (!sensorsToReset.empty()) {
+    resetSensorInternal(sensorsToReset.front(), stateVector);
+    sensorsToReset.pop_front();
+  }
+
   std::lock_guard<std::mutex> lg(parameterQueryMtx_);
   for (auto &externalReferenceFrame : referenceFrameOffsets_)
     referenceFrameOffsetsCopy_[externalReferenceFrame.first] = *externalReferenceFrame.second;
@@ -437,11 +452,22 @@ bool ExternalReferenceTrackingModule::processPoseMeasBeforeAssigningToState(cons
     T_w_ref = referenceFrameOffsets_.at(ertMeasPtr->referenceFrameName());
   }
   catch (...) {
+    // Make sure there is a corresponding config
+    std::shared_ptr<confusion::ErtMeasConfig> poseMeasConfigPtr;
+    try {
+      poseMeasConfigPtr = sensorPoseMeasConfigs_.at(ertMeasPtr->sensorFrameName());
+    } catch (...) {
+      std::cerr << "WARNING: Trying to initialize a reference frame offset for sensor " <<
+          ertMeasPtr->sensorFrameName() << " but no config found. Cannot use this sensor." << std::endl;
+      return false;
+    }
+
     T_w_ref = ertMeasPtr->initializeReferenceFrameOffset(t, T_w_body);
     if (!T_w_ref)
       return false;
 
     referenceFrameOffsets_[ertMeasPtr->referenceFrameName()] = T_w_ref;
+    poseMeasConfigPtr->referenceFrameName_ = ertMeasPtr->referenceFrameName();
 
     confusion::Parameter t_offset_param(T_w_ref->trans.data(), 3, "t_world_" + ertMeasPtr->referenceFrameName());
     confusion::Parameter q_offset_param(T_w_ref->rot.coeffs().data(), 4, "q_world_" + ertMeasPtr->referenceFrameName(), std::make_shared<confusion::QuatParam>());
@@ -477,6 +503,73 @@ bool ExternalReferenceTrackingModule::processPoseMeasBeforeAssigningToState(cons
                                                     ros::Time::now(), ertMeasPtr->referenceFrameName(), ertMeasPtr->sensorFrameName()+"_meas"));
 
   return true;
+}
+
+void ExternalReferenceTrackingModule::resetSensorCallback(const std_msgs::StringPtr &msg) {
+  resetSensor(msg->data);
+}
+
+void ExternalReferenceTrackingModule::resetSensor(const std::string &sensorName) {
+  // Make sure the sensor isn't already being reset
+  for (auto &nn: sensorsToReset_) {
+    if (nn.compare(sensorName) == 0) {
+      std::cout << "[ExternalReferenceTrackingModule] Received duplicate requests to reset sensor " << sensorName << ". Dropping the new request." << std::endl;
+      return;
+    }
+  }
+  sensorsToReset_.push_back(sensorName);
+}
+
+void ExternalReferenceTrackingModule::resetSensorInternal(const std::string &sensorName, const confusion::StateVector *stateVector) {
+  std::shared_ptr<confusion::ErtMeasConfig> poseMeasConfigPtr;
+  try {
+    poseMeasConfigPtr = sensorPoseMeasConfigs_.at(sensorName);
+  }
+  catch (...) {
+    std::cout << "[ExternalReferenceTrackingModule] WARNING: User requested to reset unknown sensor " << sensorName << ". Dropping the request." << std::endl;
+    return;
+  }
+
+  std::shared_ptr<confusion::Pose<double>> T_w_ref;
+  try {
+    T_w_ref = referenceFrameOffsets_.at(poseMeasConfigPtr->referenceFrameName_);
+  }
+  catch (...) {
+    std::cout << "[ExternalReferenceTrackingModule] WARNING: User requested to reset unknown sensor " << sensorName << ". Dropping the request." << std::endl;
+    return;
+  }
+
+  std::cout << "[ExternalReferenceTrackingModule] Resetting sensor " << sensorName << std::endl;
+
+  // Remove parameters from the sensor fusion problem
+  // The sensor frame stays in the problem so it can be used if the sensor is restarted
+  std::vector<double*> staticParamsToRemove;
+  staticParamsToRemove.push_back(T_w_ref->trans.data());
+  staticParamsToRemove.push_back(T_w_ref->rot.coeffs().data());
+  conFusor_.removeStaticParameters(staticParamsToRemove);
+
+  // Remove the referenceFrameOffset. That will tell the system to reinitialize the sensor when sufficient new measurements have been received.
+  size_t res = referenceFrameOffsets_.erase(poseMeasConfigPtr->referenceFrameName_);
+  if (res != 1) {
+    std::cout << "[ExternalReferenceTrackingModule] WARNING: Removing the requested reference frame actually removed " << res << " elements!?" << std::endl;
+  }
+
+  // Disable all active measurements from that sensor
+  for (auto &state: *stateVector) {
+    for (auto &updateMeas: state->updateMeasurements_[poseMeasIndex_]) {
+      std::shared_ptr<confusion::ErtMeasBase> meas = std::dynamic_pointer_cast<confusion::ErtMeasBase>(updateMeas);
+      if (!meas) {
+        std::cout << "WARNING: Unexpected measurement type when parsing state vector??" << std::endl;
+        continue;
+      }
+
+      if (meas->sensorFrameName().compare(sensorName) == 0) {
+        meas->disable();
+      }
+    }
+  }
+
+  std::cout << "[ExternalReferenceTrackingModule] Sensor " << sensorName << " reset" << std::endl;
 }
 
 void ExternalReferenceTrackingModule::setExtrinsicsUnconstForBatchSolve() {

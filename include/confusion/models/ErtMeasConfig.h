@@ -16,6 +16,9 @@ struct GpsRefFrameInitializer {
 };
 
 struct ErtMeasConfig {
+  std::string sensorFrameName_;
+  std::string referenceFrameName_;
+
   double w_trans;                         // [m] Translational inverse standard deviation
   double w_rot;                           // [rad] Rotational inverse standard deviation
   bool useLossFunction = false;           // Use a Huber loss function for the residual

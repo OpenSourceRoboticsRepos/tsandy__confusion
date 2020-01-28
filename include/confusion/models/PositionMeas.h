@@ -122,6 +122,7 @@ class PositionMeas : public ErtMeasBase {
         std::cout << "initializeGpsReferenceFrameOffset returned " << res << ". t_w_g=" << t_w_g.transpose() << ", theta_w_g=" << rpy_w_g(2) << std::endl;
 
         if (res < 0.1) { // Make the threshold configurable. This is the discrepancy between the two aligned poses [m].
+          config_.gpsRefFrameInitializer_.startStateSet_ = false; // So that we will start the search over if the sensor is reset
           return std::make_shared<confusion::Pose<double>>(t_w_g, confusion::rpy_to_quat(rpy_w_g));
         }
 
