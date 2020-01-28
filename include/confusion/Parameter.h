@@ -243,7 +243,7 @@ public:
 	double* data_; ///< Address of the associated parameter data. The Parameter does not take ownership of the data.
 	std::shared_ptr<LocalParameterizationBase> parameterization_ = nullptr; ///< Pointer to the parameter's local parameterization. Set to nullptr when no local parameterization is active.
 	bool active_ = false; ///< This flag indicates if the parameter is linked to any of the cost functions in the current optimization problem.
-							//todo It needs to be set by many different classes, so it is left public for now
+							//todo It needs to be set in many different places, so it is left public for now even though it shouldn't be set from outside of ConFusion
 
 protected:
 	/**
