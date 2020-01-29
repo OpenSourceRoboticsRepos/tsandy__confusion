@@ -89,7 +89,6 @@ class ExternalReferenceTrackingModule {
 
   void resetSensorCallback(const std_msgs::StringPtr &msg);
   void resetSensor(const std::string &sensorName);
-  void resetSensorInternal(const std::string &sensorName, const confusion::StateVector *stateVector); // Only call from estimator thread!
 
   //Used to configure the sensor frame offsets for extrinsic calibration
   //Note that this should not be called while sensor fusion is running, since it
@@ -115,6 +114,10 @@ class ExternalReferenceTrackingModule {
   std::map<std::string, std::shared_ptr<confusion::Pose<double>>>* getReferenceFrameOffsetsMapPointer() { return &referenceFrameOffsets_; }
 
 private:
+  void resetSensorInternal(const std::string &sensorName); // Only call from estimator thread!
+  void disableSensor(const std::string &sensorName);
+  void activateSensor(const std::string &sensorName, const std::string &referenceFrameName, const std::shared_ptr<confusion::Pose<double>> &T_w_ref_init, bool useWorldFixedParameterization = false);
+
   // Vector of offsets from external reference frames to the estimator world frame (T_world_ref)
   // A new element is only added when that reference frame has been initialized and the sensor is being used for fusion
   //todo Put everything in one bin so that fewer lookups are required
