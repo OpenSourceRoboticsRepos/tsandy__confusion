@@ -17,16 +17,15 @@
 namespace confusion {
 
 template <typename StateType>
-TagTracker<StateType>::TagTracker(std::string dataFilePath) :
+TagTracker<StateType>::TagTracker(const std::string &configFileName, const std::string &dataFilePath) :
           conFusor_(std::make_shared<StateType>()),
           statesBatch_(NUM_PROCESS_SENSORS, NUM_UPDATE_SENSORS),
           imuPropagator_(5000) {
   // Load config parameters from the text file
   confusionPath_ = dataFilePath;
-  configFile = confusionPath_ + configFile;
-  boost::property_tree::read_info(configFile, pt);
+  boost::property_tree::read_info(configFileName, pt);
 
-  aprilTagInterface_ = std::unique_ptr<AprilTagModule>(new AprilTagModule(&conFusor_, confusionPath_, configFile, TAG, &newTagMeasReady_));
+  aprilTagInterface_ = std::unique_ptr<AprilTagModule>(new AprilTagModule(&conFusor_, confusionPath_, configFileName, TAG, &newTagMeasReady_));
 
   // Link the states to the reference frame maps for adding new frames on the fly
   auto firstState = std::dynamic_pointer_cast<StateType>(conFusor_.stateVector_.front());
@@ -206,7 +205,8 @@ void TagTracker<StateType>::runEstimator() {
 
     // You can optionally draw a diagram of the current MHE problem structure
     if (drawDiagramRequest_) {
-      confusion::Diagram diagram(conFusor_);
+      //todo Not building Diagram for android
+      //confusion::Diagram diagram(conFusor_);
       drawDiagramRequest_ = false;
     }
 
@@ -233,6 +233,13 @@ void TagTracker<StateType>::runEstimator() {
   }
 
   runEstimatorLoopDone_ = true;
+}
+
+template <typename StateType>
+void TagTracker<StateType>::publish(std::shared_ptr<confusion::State> statePtr, const confusion::StateVector *stateVector) {
+  auto state = std::dynamic_pointer_cast<StateType>(statePtr);
+
+
 }
 
 template <typename StateType>

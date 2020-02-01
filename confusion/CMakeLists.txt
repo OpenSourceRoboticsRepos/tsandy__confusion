@@ -24,6 +24,13 @@ set_target_properties(lib_ceres PROPERTIES IMPORTED_LOCATION /home/tim/android_s
 # Boost (copied directory from /usr/include and can only use the header-only components)
 include_directories(/home/tim/source/boost-header-only)
 
+# Link to android NDK libs
+# todo Is this needed? How to link more intelligently?
+add_library(lib_jnigraphics SHARED IMPORTED )
+set_target_properties(lib_jnigraphics PROPERTIES IMPORTED_LOCATION /home/tim/Android/Sdk/ndk/20.1.5948944/platforms/android-27/arch-arm64/usr/lib/libjnigraphics.so)
+add_library(lib_z SHARED IMPORTED )
+set_target_properties(lib_z PROPERTIES IMPORTED_LOCATION /home/tim/Android/Sdk/ndk/20.1.5948944/platforms/android-27/arch-arm64/usr/lib/libz.so)
+
 find_package(Eigen3 REQUIRED)
 #find_package(Ceres REQUIRED)
 #find_package(OpenCV QUIET)
@@ -106,9 +113,9 @@ set(ConFusion_SOURCES ${ConFusion_SOURCES}
   add_library(confusion ${ConFusion_SOURCES})
   target_link_libraries(confusion lib_ceres lib_opencv lib_ndk_log)
 
-#    add_executable(tag_tracker_node example/src/tag_tracker_node.cpp)
-#    target_link_libraries(tag_tracker_node april_tag_module ConFusion lib_ceres lib_opencv)
-#
+  add_executable(tag_tracker_node example/src/tag_tracker_node.cpp)
+  target_link_libraries(tag_tracker_node confusion lib_ceres lib_opencv lib_ndk_log lib_jnigraphics lib_z)
+
 
 #  else ()
 #    message(WARNING "OpenCV not found. Will not be able to use the MHE Diagram drawing functionality or the TagTracker example.")

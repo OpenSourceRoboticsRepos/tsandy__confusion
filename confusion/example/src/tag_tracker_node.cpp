@@ -10,12 +10,12 @@
 int main(int argc, char** argv) {
   google::InitGoogleLogging(argv[0]);
 
-  ros::init(argc, argv, "TagTracker");
-  ros::NodeHandle nh;
+//  ros::init(argc, argv, "TagTracker");
+//  ros::NodeHandle nh;
 
-  confusion::TagTracker<ImuState> tagTracker(nh);
+  confusion::TagTracker<ImuState> tagTracker("temp.cfg","");
 
-  ros::spin();
+//  ros::spin();
 
   return 0;
 }

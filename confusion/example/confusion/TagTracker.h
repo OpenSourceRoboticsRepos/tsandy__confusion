@@ -37,7 +37,7 @@
 #include "confusion/TagTrackerParameters.h"
 #include "confusion/modules/apriltag/AprilTagModule.h"
 #include "confusion/utilities/ImuPropagator.h"
-#include "confusion/Diagram.h"
+//#include "confusion/Diagram.h"
 
 namespace confusion {
 
@@ -46,7 +46,7 @@ class TagTracker {
  public:
   EIGEN_MAKE_ALIGNED_OPERATOR_NEW;
 
-  TagTracker(std::string dataFilePath);
+  TagTracker(const std::string &configFileName, const std::string &dataFilePath);
 
   void imuCallback(const double &t, const Eigen::Vector3d &linAccel, const Eigen::Vector3d &angVel);
 
@@ -59,7 +59,7 @@ class TagTracker {
 
   void startTracking();
 
-  virtual void publish(std::shared_ptr<confusion::State> statePtr, const confusion::StateVector *stateVector) { }
+  virtual void publish(std::shared_ptr<confusion::State> statePtr, const confusion::StateVector *stateVector);
 
   std::thread estimatorThread_;
 
