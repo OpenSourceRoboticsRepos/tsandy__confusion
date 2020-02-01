@@ -14,7 +14,7 @@ int main(int argc, char** argv) {
 //  ros::NodeHandle nh;
 
   confusion::TagTracker<ImuState> tagTracker("temp.cfg","");
-
+  tagTracker.imuCallback(0.0, Eigen::Vector3d::Zero(), Eigen::Vector3d::Zero());
 //  ros::spin();
 
   return 0;

@@ -35,7 +35,7 @@ class ImuMeas : public ProcessMeasurement {
  public:
   ImuMeas(): ProcessMeasurement(0, 0.0) { }
 
-  ImuMeas(double t, Eigen::Vector3d& a_in, Eigen::Vector3d& w_in,
+  ImuMeas(double t, const Eigen::Vector3d& a_in, const Eigen::Vector3d& w_in,
           ImuCalibration* imuCalibration = nullptr, Eigen::Vector2d* gravity_rot = nullptr, int measurementType = 0):
       ProcessMeasurement(measurementType, t), a_(a_in), w_(w_in),
       imuCalibration_(imuCalibration), gravity_rot_(gravity_rot) { }
