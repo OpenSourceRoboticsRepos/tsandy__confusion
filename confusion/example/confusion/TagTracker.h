@@ -59,7 +59,9 @@ class TagTracker {
 
   void startTracking();
 
-  virtual void publish(std::shared_ptr<confusion::State> statePtr, const confusion::StateVector *stateVector);
+  virtual void publish(std::shared_ptr<confusion::State> statePtr, const confusion::StateVector *stateVector) { }
+
+  void visualizeInImage(const double &t, cv::Mat &image);
 
   std::thread estimatorThread_;
 

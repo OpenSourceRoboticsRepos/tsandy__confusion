@@ -375,10 +375,6 @@ void TagTracker<StateType>::publish(std::shared_ptr<confusion::State> statePtr, 
   //Publish the most recent state for use in SL
   auto state = std::dynamic_pointer_cast<StateType>(statePtr);
 
-  if (forwardPropagateState_) {
-    imuPropagator_.update(state->getParameterStruct());
-  }
-
   std_msgs::Float64MultiArray msg;
   msg.layout.dim.resize(1);
   msg.layout.dim[0].label = "state";

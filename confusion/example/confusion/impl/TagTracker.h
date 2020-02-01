@@ -115,10 +115,13 @@ void TagTracker<StateType>::imuCallback(const double &t, const Eigen::Vector3d &
       t, linAccel, angVel, &tagTrackerParameters_.imuCalibration_, &gravity_rot_));
 
   //Optionally publish the forward-propagated state at IMU rate
-//  if (forwardPropagateState_) {
-//    confusion::ImuMeas meas(t, linAccel, angVel, &tagTrackerParameters_.imuCalibration_, &gravity_rot_);
-//    imuPropagator_.addImuMeasurement(meas);
-//
+  if (forwardPropagateState_) {
+    confusion::ImuMeas meas(t, linAccel, angVel,
+                            &tagTrackerParameters_.imuCalibration_,
+                            &gravity_rot_);
+    imuPropagator_.addImuMeasurement(meas);
+  }
+
 //    if (tracking_) {
 //      confusion::ImuStateParameters state = imuPropagator_.propagate(t);
 //
@@ -202,6 +205,7 @@ void TagTracker<StateType>::runEstimator() {
     conFusor_.briefPrint();
 
     tracking_ = true;
+    aprilTagInterface_->copyOutEstimateAfterOptimization();
 
     // You can optionally draw a diagram of the current MHE problem structure
     if (drawDiagramRequest_) {
@@ -217,6 +221,11 @@ void TagTracker<StateType>::runEstimator() {
 //    std::cout << "TagTracker run took " << t_iter << " sec\n" << std::endl;
 
     publish(conFusor_.stateVector_.back(), &(conFusor_.stateVector_));
+
+    if (forwardPropagateState_) {
+      auto state = std::dynamic_pointer_cast<StateType>(conFusor_.stateVector_.back());
+      imuPropagator_.update(state->getParameterStruct());
+    }
 
     if (logData_) {
       Eigen::VectorXd priorResidual;
@@ -236,10 +245,11 @@ void TagTracker<StateType>::runEstimator() {
 }
 
 template <typename StateType>
-void TagTracker<StateType>::publish(std::shared_ptr<confusion::State> statePtr, const confusion::StateVector *stateVector) {
-  auto state = std::dynamic_pointer_cast<StateType>(statePtr);
+void TagTracker<StateType>::visualizeInImage(const double &t, cv::Mat &image) {
+  // Get the estimated state at the desired time
+  confusion::ImuStateParameters imuState = imuPropagator_.propagate(t);
 
-
+  aprilTagInterface_->projectTagsIntoImage(imuState.T_w_i_, "cam", image);
 }
 
 template <typename StateType>

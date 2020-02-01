@@ -59,6 +59,9 @@ class AprilTagModule {
 
   void setVerbose(bool verbose) { verbose_ = verbose; }
 
+  void copyOutEstimateAfterOptimization();
+  void projectTagsIntoImage(const confusion::Pose<double> &T_w_i, const std::string &cameraName, cv::Mat &image);
+
   std::map<std::string, std::shared_ptr<confusion::Pose<double>>>* getTagReferenceFrameOffsetsMapPointer() { return &referenceFrameOffsets_; }
 
   ConFusor* conFusorPtr_;
@@ -75,6 +78,11 @@ class AprilTagModule {
   bool *newMeasReceivedFlag_ = nullptr;
 
 private:
+  // Copy optimized parameters here for asynchonous queries (e.g. for visualization at high rate)
+  std::mutex estimateMutex_;
+  std::map<std::string, confusion::Pose<double>> referenceFrameOffsetsOut_;
+  std::map<std::string, confusion::Pose<double>> sensorFrameOffsetsOut_;
+
   std::string confusionPath_;
   std::string cameraTopic_;
   std::string tagArrayTopic_;
