@@ -22,12 +22,27 @@ template <int DOF>
 struct ArmOdometryConfig {
   void initialize(const boost::property_tree::ptree &pt, confusion::ConFusor &conFusor) {
     // Set up static parameters
-    // b_q
-    jointAngleBias_.setZero(); //todo Give an option to set an initial value from config file
+    // b_q. Optionally specify an inital value
+    if (pt.get<bool>("setBqInitialValue")) {
+      size_t numVals = 0;
+      for(const boost::property_tree::ptree::value_type &val : pt.get_child("bq.")) {
+        jointAngleBias_(numVals) = std::stod(val.second.data());
+        ++numVals;
+      }
+      if (numVals != DOF-2) {
+        std::cout << "ERROR: User requested to set bq from the config file but "
+                     "DOF-2 values were not given! Instead " << numVals <<
+                     " were found. Aborting" << std::endl;
+        abort();
+      }
+    }
+    else
+      jointAngleBias_.setZero();
+
     optJointAngleBias_ = pt.get<bool>("opt_jointAngleBias");
     if (optJointAngleBias_) {
       confusion::Parameter jointAngleBiasParam(jointAngleBias_.data(), DOF-2, "b_q");
-      Eigen::MatrixXd jointAngleBiasInitialWeighting(5, 5);
+      Eigen::MatrixXd jointAngleBiasInitialWeighting(DOF-2, DOF-2);
       jointAngleBiasInitialWeighting.setIdentity();
       jointAngleBiasInitialWeighting /= pt.get<double>("jointAngleBias_init_stddev");
       jointAngleBiasParam.setInitialConstraintWeighting(jointAngleBiasInitialWeighting);
