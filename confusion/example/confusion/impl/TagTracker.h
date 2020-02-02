@@ -29,7 +29,7 @@ TagTracker<StateType>::TagTracker(const std::string &configFileName, const std::
 
   aprilTagInterface_ = std::unique_ptr<AprilTagModule>(new AprilTagModule(&conFusor_, confusionPath_, configFileName, TAG, &newTagMeasReady_));
 #ifdef SYNC_DEBUG
-  aprilTagInterface_.setVerbose(true);
+  aprilTagInterface_->setVerbose(true);
 #endif
 
   // Link the states to the reference frame maps for adding new frames on the fly
