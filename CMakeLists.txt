@@ -45,7 +45,8 @@ if (Ceres_FOUND)
     src/ImuPropagator.cpp
     src/Logger.cpp
     src/utilities/StaticParameterRandomWalkProcess.cpp
-    src/utilities/utilities.cpp)
+    src/utilities/utilities.cpp
+    src/modules/ImuModule.cpp)
 
   add_library(ExternalReferenceTrackingModule src/modules/ExternalReferenceTrackingModule.cpp)
   add_dependencies(ExternalReferenceTrackingModule
