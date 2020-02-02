@@ -25,14 +25,16 @@ AprilTagModule::AprilTagModule(ConFusor* conFusorPtr,
                   bool* newMeasReceivedFlag) :
           tagDetector_("tag36h11", 2),
           conFusorPtr_(conFusorPtr), tagMeasIndex_(tagMeasIndex) {
+std::cout << "ATM start constructor" << std::endl;
   if (newMeasReceivedFlag)
     newMeasReceivedFlag_ = newMeasReceivedFlag;
 
   // Load config parameters from the desired file
   confusionPath_ = dataFilePath;
   boost::property_tree::ptree pt;
+std::cout << "ATM reading config file at " << configFileName << std::endl;
   boost::property_tree::read_info(configFileName, pt);
-
+std::cout << "ATM read pt" << std::endl;
   aprilTagParameters_.tagMeasCalibration_.ftr_init_stddev_ = pt.get<double>("ftr_init_stddev");
   aprilTagParameters_.t_c_i_init_stddev = pt.get<double>("tci_init_stddev");
   aprilTagParameters_.q_c_i_init_stddev = pt.get<double>("qci_init_stddev");
@@ -45,7 +47,7 @@ AprilTagModule::AprilTagModule(ConFusor* conFusorPtr,
   aprilTagParameters_.stateParameterIndex_ = pt.get<int>("stateParameterIndex", 0);
   aprilTagParameters_.initialize();
   maxImageDt_ = 1.0 / pt.get<double>("maxImageRate");
-
+  std::cout << "ATM after first chunk" << std::endl;
   //Read the tag map from the text file if desired
   if (pt.get<bool>("getTagMapFromFile")) {
     confusion::Pose<double> T_b_ib;
