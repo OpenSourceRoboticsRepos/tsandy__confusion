@@ -25,16 +25,14 @@ AprilTagModule::AprilTagModule(ConFusor* conFusorPtr,
                   bool* newMeasReceivedFlag) :
           tagDetector_("tag36h11", 2),
           conFusorPtr_(conFusorPtr), tagMeasIndex_(tagMeasIndex) {
-std::cout << "ATM start constructor" << std::endl;
   if (newMeasReceivedFlag)
     newMeasReceivedFlag_ = newMeasReceivedFlag;
 
   // Load config parameters from the desired file
   confusionPath_ = dataFilePath;
   boost::property_tree::ptree pt;
-std::cout << "ATM reading config file at " << configFileName << std::endl;
   boost::property_tree::read_info(configFileName, pt);
-std::cout << "ATM read pt" << std::endl;
+
   aprilTagParameters_.tagMeasCalibration_.ftr_init_stddev_ = pt.get<double>("ftr_init_stddev");
   aprilTagParameters_.t_c_i_init_stddev = pt.get<double>("tci_init_stddev");
   aprilTagParameters_.q_c_i_init_stddev = pt.get<double>("qci_init_stddev");
@@ -47,7 +45,7 @@ std::cout << "ATM read pt" << std::endl;
   aprilTagParameters_.stateParameterIndex_ = pt.get<int>("stateParameterIndex", 0);
   aprilTagParameters_.initialize();
   maxImageDt_ = 1.0 / pt.get<double>("maxImageRate");
-  std::cout << "ATM after first chunk" << std::endl;
+
   //Read the tag map from the text file if desired
   if (pt.get<bool>("getTagMapFromFile")) {
     confusion::Pose<double> T_b_ib;
@@ -252,7 +250,7 @@ void AprilTagModule::imageCallback(const double &t, const cv::Mat &image) {
 }
 
 void AprilTagModule::tagDetection(const double &t, const cv::Mat &image) {
-//  ros::Time t_start = ros::Time::now();
+  auto t_start = std::chrono::high_resolution_clock::now();
   //todo Check/correct image format?
 
   std::vector<TagDetection> tagDetections;
@@ -276,8 +274,8 @@ void AprilTagModule::tagDetection(const double &t, const cv::Mat &image) {
     processTagDetections(t, tagDetections);
   }
   tagDetectionRunning_ = false;
-//  ros::Time t_end = ros::Time::now();
-  //std::cout << "Detected " << tagDetections.size() << " tags in " << (t_end - t_start).toSec() << " sec" << std::endl;
+  auto t_stop = std::chrono::high_resolution_clock::now();
+  std::cout << "Detected " << tagDetections.size() << " tags in " << std::chrono::duration<double>(t_stop - t_start).count() << " sec" << std::endl;
 }
 
 void AprilTagModule::copyOutEstimateAfterOptimization() {

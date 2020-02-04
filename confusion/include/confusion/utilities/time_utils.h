@@ -49,6 +49,7 @@ private:
   std::chrono::nanoseconds dt_ = std::chrono::nanoseconds((long int)1e9);
 
 };
+
 } // namespace confusion
 
 #endif //CONFUSION_TIME_UTILS_H

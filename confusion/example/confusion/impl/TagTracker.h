@@ -167,9 +167,9 @@ void TagTracker<StateType>::imuCallback(const double &t, const Eigen::Vector3d &
 //    }
 //  }
 
-#ifdef SYNC_DEBUG
-	std::cout << "Imu meas received with stamp " << t << std::endl;
-#endif
+//#ifdef SYNC_DEBUG
+//	std::cout << "Imu meas received with stamp " << t << std::endl;
+//#endif
 }
 
 template <typename StateType>
@@ -178,7 +178,7 @@ void TagTracker<StateType>::runEstimator() {
 
   //todo Improve the run and tracking flags. Make sure the estimator is stopped for destruction.
   while (run_) {
-//    ros::Time t_start = ros::Time::now();
+    auto t_start = std::chrono::high_resolution_clock::now();
 
     // This processes any new measurements that have been added to the ConFusor in the callbacks
     // and either assigns them to existing states or spawns new states if the measurements are
@@ -207,7 +207,7 @@ void TagTracker<StateType>::runEstimator() {
 
     // Solve the MHE problem for the active batch of states
     conFusor_.optimize();
-    conFusor_.briefPrint();
+    conFusor_.verbosePrint(); //briefPrint();
 
     tracking_ = true;
     aprilTagInterface_->copyOutEstimateAfterOptimization();
@@ -221,9 +221,10 @@ void TagTracker<StateType>::runEstimator() {
 
 //    ros::Time t_end = ros::Time::now();
 //    double t_iter = (t_end - t_start).toSec();
+    auto t_stop = std::chrono::high_resolution_clock::now();
 
 //    std::cout << "Estimate delayed from latest IMU measurement by " << t_imu_latest_-conFusor_.stateVector_.back()->t() << " sec. Solver time: " << t_iter << " sec" << std::endl;
-//    std::cout << "TagTracker run took " << t_iter << " sec\n" << std::endl;
+    std::cout << ">>>>>>>>> TagTracker run took " << std::chrono::duration<double>(t_stop - t_start).count() << " sec\n" << std::endl;
 
     publish(conFusor_.stateVector_.back(), &(conFusor_.stateVector_));
 
