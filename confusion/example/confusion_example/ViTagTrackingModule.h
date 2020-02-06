@@ -5,9 +5,9 @@
 #ifndef CONFUSION_VITAGTRACKINGMODULE_H
 #define CONFUSION_VITAGTRACKINGMODULE_H
 
-#include "confusion/SensorEnumDefinition.h"
-#include "confusion/ImuState.h"
-#include "confusion/TagTracker.h"
+#include "confusion_example/SensorEnumDefinition.h"
+#include "confusion_example/ImuState.h"
+#include "confusion_example/TagTracker.h"
 
 namespace confusion {
 

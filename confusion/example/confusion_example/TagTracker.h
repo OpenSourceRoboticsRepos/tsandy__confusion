@@ -34,7 +34,7 @@
 #include <confusion/utilities/time_utils.h>
 
 #include "confusion/models/PoseMeas.h"
-#include "confusion/TagTrackerParameters.h"
+#include "confusion_example/TagTrackerParameters.h"
 #include "confusion/modules/apriltag/AprilTagModule.h"
 #include "confusion/utilities/ImuPropagator.h"
 //#include "confusion/Diagram.h"
@@ -103,6 +103,6 @@ class TagTracker {
 
 } //namespace confusion
 
-#include "confusion/impl/TagTracker.h"
+#include "confusion_example/impl/TagTracker.h"
 
 #endif /* INCLUDE_CONFUSION_EXAMPLES_TAGTRACKER_H_ */
