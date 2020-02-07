@@ -346,6 +346,72 @@ void AprilTagModule::tagDetection(const sensor_msgs::ImageConstPtr &msg) {
   //std::cout << "Detected " << tagDetections.size() << " tags in " << (t_end - t_start).toSec() << " sec" << std::endl;
 }
 
+void AprilTagModule::copyOutEstimateAfterOptimization() {
+  std::lock_guard<std::mutex> lg(estimateMutex_);
+  for (auto &externalReferenceFrame : referenceFrameOffsets_)
+    referenceFrameOffsetsOut_[externalReferenceFrame.first] = *externalReferenceFrame.second;
+  for (auto &sensorFrame : sensorFrameOffsets_)
+    sensorFrameOffsetsOut_[sensorFrame.first] = *sensorFrame.second;
+}
+
+void AprilTagModule::projectTagsIntoImage(const confusion::Pose<double> &T_w_i, const std::string &cameraName, cv::Mat &image) {
+  std::vector<confusion::Pose<double>> T_w_t_vec;
+  confusion::Pose<double> T_c_i;
+  {
+    std::lock_guard <std::mutex> lg(estimateMutex_);
+    for (const auto &tagFrame: referenceFrameOffsetsOut_) {
+      T_w_t_vec.push_back(tagFrame.second);
+    }
+    try{
+      T_c_i = sensorFrameOffsetsOut_[cameraName];
+    }
+    catch (const std::out_of_range &oor) {
+      std::cout << "ERROR: AprilTagModule::projectTagsIntoImage called for unknown camera name." << std::endl;
+      return;
+    }
+  }
+
+  confusion::Pose<double> T_c_w = T_c_i * T_w_i.inverse();
+
+  for (const auto &T_w_t: T_w_t_vec) {
+    std::array<cv::Point,4> corners;
+    std::array<bool,4> cornerVisible;
+
+    confusion::Pose<double> T_c_t = T_c_w * T_w_t;
+    for (int i = 0; i < 4; ++i) {
+      //Get the position of each tag corner in the camera frame
+      Eigen::Vector3d t_c_corner = T_c_t * aprilTagParameters_.tagMeasCalibration_.t_t_corner_[i];
+      std::cout << "t_c_corner: " << t_c_corner.transpose() << std::endl;
+
+      //Project the corner into the image plane
+      corners[i].x =
+          aprilTagParameters_.tagMeasCalibration_.projMat_(0, 0) *
+          (t_c_corner(0) / t_c_corner(2))
+          + aprilTagParameters_.tagMeasCalibration_.projMat_(0, 2);
+      corners[i].y =
+          aprilTagParameters_.tagMeasCalibration_.projMat_(1, 1) *
+          (t_c_corner(1) / t_c_corner(2))
+          + aprilTagParameters_.tagMeasCalibration_.projMat_(1, 2);
+      cornerVisible[i] = t_c_corner(2) > 0.05;
+
+      std::cout << "Tag corner at : " << corners[i].x << ", " << corners[i].y << std::endl;
+    }
+
+    // Draw the tag in the image
+    int count = 0;
+    static std::vector<int> firstCornerIndices = {0,1,2,3};
+    static std::vector<int> secondCornerIndices = {1,2,3,0};
+    for (int i = 0; i < 4; ++i) {
+      //todo Improve handling of partially visible tags. For now just thresholding on depth to corners.
+      if (cornerVisible[firstCornerIndices[i]] && cornerVisible[secondCornerIndices[i]]) {
+        cv::line(image, corners[firstCornerIndices[i]], corners[secondCornerIndices[i]], CV_RGB(0,255,0));
+        ++count;
+      }
+    }
+    std::cout << "Drew " << count << " lines for tag" << std::endl;
+  }
+}
+
 void AprilTagModule::publishTagMarkers() {
   visualization_msgs::MarkerArray markerArray;
   visualization_msgs::Marker marker;
