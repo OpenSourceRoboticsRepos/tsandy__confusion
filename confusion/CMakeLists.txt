@@ -3,26 +3,41 @@ project(confusion)
 
 set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -std=c++11 -Wfatal-errors")
 
-#add_subdirectory(external/ceres-solver)
-#
+
+# All external include directories should be symbolically linked to the path below
+# See android_notex.txt for more detailed instructions
+# (e.g. for eigen, do ln -s /usr/include/eigen3/Eigen)
+include_directories(${APP_SOURCE_DIR})
+include_directories(${APP_SOURCE_DIR}/external_includes)
+include_directories(${APP_SOURCE_DIR}/external_includes/config) # This is because the ceres config can't share the symbolic link to the base ceres includes
+
+# OpenCV
+#include_directories(${APP_SOURCE_DIR}/external_includes/include_opencv)
+add_library( lib_opencv SHARED IMPORTED )
+set_target_properties(lib_opencv PROPERTIES IMPORTED_LOCATION ${APP_SOURCE_DIR}/../external_native_libraries/${ANDROID_ABI}/libopencv_java3.so)
+
+# Ceres solver from cmake build following github instructions
+#include_directories(/home/tim/source/ceres-solver/include /home/tim/source/ceres-solver-android-build/config /home/tim/source/ceres-solver/internal/ceres/miniglog)
+add_library( lib_ceres SHARED IMPORTED )
+set_target_properties(lib_ceres PROPERTIES IMPORTED_LOCATION ${APP_SOURCE_DIR}/../external_native_libraries/${ANDROID_ABI}/libceres.so)
+
+
+
+
+## OpenCV
 #include_directories(/home/tim/android_sanbdox/opencv-3.4.8-android-sdk/OpenCV-android-sdk/sdk/native/jni/include)
 #add_library( lib_opencv SHARED IMPORTED )
 #set_target_properties(lib_opencv PROPERTIES IMPORTED_LOCATION /home/tim/android_sanbdox/CameraPlayground/app/src/main/jniLibs/${ANDROID_ABI}/libopencv_java3.so)
-
-# OpenCV
-include_directories(/home/tim/android_sanbdox/opencv-3.4.8-android-sdk/OpenCV-android-sdk/sdk/native/jni/include)
-add_library( lib_opencv SHARED IMPORTED )
-set_target_properties(lib_opencv PROPERTIES IMPORTED_LOCATION /home/tim/android_sanbdox/CameraPlayground/app/src/main/jniLibs/${ANDROID_ABI}/libopencv_java3.so)
 add_library(lib_ndk_log SHARED IMPORTED )
 set_target_properties(lib_ndk_log PROPERTIES IMPORTED_LOCATION /home/tim/Android/Sdk/ndk/20.1.5948944/platforms/android-24/arch-arm64/usr/lib/liblog.so) #${ANDROID_ABI}/usr/lib64/liblog.so)
 
 # Ceres solver from cmake build following github instructions
-include_directories(/home/tim/source/ceres-solver/include /home/tim/source/ceres-solver-android-build/config /home/tim/source/ceres-solver/internal/ceres/miniglog)
-add_library( lib_ceres SHARED IMPORTED )
-set_target_properties(lib_ceres PROPERTIES IMPORTED_LOCATION /home/tim/android_sanbdox/CameraPlayground/app/src/main/jniLibs/${ANDROID_ABI}/libceres.so)
+#include_directories(/home/tim/source/ceres-solver/include /home/tim/source/ceres-solver-android-build/config /home/tim/source/ceres-solver/internal/ceres/miniglog)
+#add_library( lib_ceres SHARED IMPORTED )
+#set_target_properties(lib_ceres PROPERTIES IMPORTED_LOCATION /home/tim/android_sanbdox/CameraPlayground/app/src/main/jniLibs/${ANDROID_ABI}/libceres.so)
 
 # Boost (copied directory from /usr/include and can only use the header-only components)
-include_directories(/home/tim/source/boost-header-only)
+#include_directories(/home/tim/source/boost-header-only)
 
 # Link to android NDK libs
 # todo Is this needed? How to link more intelligently?
@@ -31,7 +46,9 @@ set_target_properties(lib_jnigraphics PROPERTIES IMPORTED_LOCATION /home/tim/And
 add_library(lib_z SHARED IMPORTED )
 set_target_properties(lib_z PROPERTIES IMPORTED_LOCATION /home/tim/Android/Sdk/ndk/20.1.5948944/platforms/android-27/arch-arm64/usr/lib/libz.so)
 
-find_package(Eigen3 REQUIRED)
+#find_package(Eigen3 REQUIRED)
+
+
 #find_package(Ceres REQUIRED)
 #find_package(OpenCV QUIET)
 

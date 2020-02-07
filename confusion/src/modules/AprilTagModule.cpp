@@ -303,7 +303,7 @@ void AprilTagModule::projectTagsIntoImage(const confusion::Pose<double> &T_w_i, 
     }
   }
 
-  confusion::Pose<double> T_c_w = T_w_i * T_c_i.inverse();
+  confusion::Pose<double> T_c_w = T_c_i * T_w_i.inverse();
 
   for (const auto &T_w_t: T_w_t_vec) {
     std::array<cv::Point,4> corners;
