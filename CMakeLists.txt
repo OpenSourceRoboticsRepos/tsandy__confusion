@@ -16,29 +16,16 @@ if (ANDROID)
   include_directories(${APP_SOURCE_DIR}/external_includes/config) # This is because the ceres config can't share the symbolic link to the base ceres includes
 
   # OpenCV
-  #include_directories(${APP_SOURCE_DIR}/external_includes/include_opencv)
   add_library( lib_opencv SHARED IMPORTED )
   set_target_properties(lib_opencv PROPERTIES IMPORTED_LOCATION ${APP_SOURCE_DIR}/../external_native_libraries/${ANDROID_ABI}/libopencv_java3.so)
 
   # Ceres solver from cmake build following github instructions
-  #include_directories(/home/tim/source/ceres-solver/include /home/tim/source/ceres-solver-android-build/config /home/tim/source/ceres-solver/internal/ceres/miniglog)
   add_library( lib_ceres SHARED IMPORTED )
   set_target_properties(lib_ceres PROPERTIES IMPORTED_LOCATION ${APP_SOURCE_DIR}/../external_native_libraries/${ANDROID_ABI}/libceres.so)
 
-  ## OpenCV
-  #include_directories(/home/tim/android_sanbdox/opencv-3.4.8-android-sdk/OpenCV-android-sdk/sdk/native/jni/include)
-  #add_library( lib_opencv SHARED IMPORTED )
-  #set_target_properties(lib_opencv PROPERTIES IMPORTED_LOCATION /home/tim/android_sanbdox/CameraPlayground/app/src/main/jniLibs/${ANDROID_ABI}/libopencv_java3.so)
+  ## NdkLogging
   add_library(lib_ndk_log SHARED IMPORTED )
   set_target_properties(lib_ndk_log PROPERTIES IMPORTED_LOCATION /home/tim/Android/Sdk/ndk/20.1.5948944/platforms/android-24/arch-arm64/usr/lib/liblog.so) #${ANDROID_ABI}/usr/lib64/liblog.so)
-
-  # Ceres solver from cmake build following github instructions
-  #include_directories(/home/tim/source/ceres-solver/include /home/tim/source/ceres-solver-android-build/config /home/tim/source/ceres-solver/internal/ceres/miniglog)
-  #add_library( lib_ceres SHARED IMPORTED )
-  #set_target_properties(lib_ceres PROPERTIES IMPORTED_LOCATION /home/tim/android_sanbdox/CameraPlayground/app/src/main/jniLibs/${ANDROID_ABI}/libceres.so)
-
-  # Boost (copied directory from /usr/include and can only use the header-only components)
-  #include_directories(/home/tim/source/boost-header-only)
 
   # Link to android NDK libs
   # todo Is this needed? How to link more intelligently?
@@ -47,8 +34,6 @@ if (ANDROID)
   add_library(lib_z SHARED IMPORTED )
   set_target_properties(lib_z PROPERTIES IMPORTED_LOCATION /home/tim/Android/Sdk/ndk/20.1.5948944/platforms/android-27/arch-arm64/usr/lib/libz.so)
 else()
-  MESSAGE(WARNING "Building for this system")
-
   find_package(catkin REQUIRED COMPONENTS
     roscpp
     rosbag
@@ -73,14 +58,29 @@ else()
     ${CERES_INCLUDE_DIR}
     ${OpenCV_INCLUDE_DIRS}
   )
+
+  add_message_files(FILES
+    TagMsg.msg
+    TagArray.msg
+    OdomWithState.msg)
+  generate_messages(DEPENDENCIES
+    std_msgs
+    geometry_msgs)
+
+  catkin_package(
+    INCLUDE_DIRS include example include/confusion/modules/apriltag/external test
+    LIBRARIES confusion ExternalReferenceTrackingModule
+    CATKIN_DEPENDS roscpp image_transport cv_bridge message_runtime
+    DEPENDS CERES OpenCV
+  )
 endif ()
 
 
 include_directories(
-    include
-    example
-    include/confusion/modules/apriltag/external
-    test)
+  include
+  example
+  include/confusion/modules/apriltag/external
+  test)
 
 set(ConFusion_SOURCES
   src/ConFusor.cpp
@@ -139,25 +139,10 @@ set(ConFusion_SOURCES ${ConFusion_SOURCES}
   src/modules/AprilTagModule.cpp
   example/src/ViTagTrackingModule.cpp)
 
-  add_library(confusion ${ConFusion_SOURCES})
+add_library(confusion ${ConFusion_SOURCES})
 
 # Optionally build all of the ROS-dependent stuff
 if (NOT ANDROID)
-  add_message_files(FILES
-    TagMsg.msg
-    TagArray.msg
-    OdomWithState.msg)
-  generate_messages(DEPENDENCIES
-    std_msgs
-    geometry_msgs)
-
-  catkin_package(
-    INCLUDE_DIRS include example include/confusion/modules/apriltag/external test
-    LIBRARIES ${ConFusion_LIBRARIES}
-    CATKIN_DEPENDS roscpp image_transport cv_bridge message_runtime
-    DEPENDS ${ConFusion_DEPENDS}
-  )
-
   add_library(ExternalReferenceTrackingModule src/modules/ExternalReferenceTrackingModule.cpp)
   add_dependencies(ExternalReferenceTrackingModule
     confusion_generate_messages_cpp
