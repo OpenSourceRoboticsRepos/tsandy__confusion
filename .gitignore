@@ -10,3 +10,4 @@ doc/html/
 doc/latex/
 *MHEConnections.png
 tag_tracker_map.txt
+CMakeLists.txt.in
