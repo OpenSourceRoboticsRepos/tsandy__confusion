@@ -54,6 +54,7 @@ set_target_properties(lib_z PROPERTIES IMPORTED_LOCATION /home/tim/Android/Sdk/n
 
 if (ANDROID)
   MESSAGE(WARNING "Building for android")
+  MESSAGE(WARNING "CMAKE_BUILD_TYPE=" ${CMAKE_BUILD_TYPE})
 endif ()
 
 #if (Ceres_FOUND)
