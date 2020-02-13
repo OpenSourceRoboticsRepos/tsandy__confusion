@@ -3,6 +3,7 @@ project(confusion)
 
 set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -std=c++11 -Wfatal-errors")
 
+# Find and include external libraries
 if (ANDROID)
   MESSAGE(WARNING "Building for android")
   MESSAGE(WARNING "CMAKE_BUILD_TYPE=" ${CMAKE_BUILD_TYPE})
@@ -48,39 +49,48 @@ if (ANDROID)
 else()
   MESSAGE(WARNING "Building for this system")
 
+  find_package(catkin REQUIRED COMPONENTS
+    roscpp
+    rosbag
+    roslib
+    std_msgs
+    geometry_msgs
+    sensor_msgs
+    message_generation
+    image_transport
+    cv_bridge
+    tf)
+
   find_package(Eigen3 REQUIRED)
   find_package(Ceres REQUIRED)
   find_package(OpenCV QUIET)
 
+  MESSAGE(WARNING "Catkin includes: " ${catkin_INCLUDE_DIRS})
+
   include_directories(
+    ${catkin_INCLUDE_DIRS}
     ${EIGEN3_INCLUDE_DIR}
     ${CERES_INCLUDE_DIR}
     ${OpenCV_INCLUDE_DIRS}
   )
 endif ()
 
-#if (Ceres_FOUND)
-  include_directories(
-      include
-      example
-      include/confusion/modules/apriltag/external
-      test)
-#      ${CERES_INCLUDE_DIR})
 
-  set(ConFusion_SOURCES
-    src/ConFusor.cpp
-    src/BatchFusor.cpp
-    src/MeasurementManager.cpp
-    src/models/ImuChain.cpp
-    src/ImuPropagator.cpp
-    src/Logger.cpp
-    src/utilities/StaticParameterRandomWalkProcess.cpp
-    src/utilities/utilities.cpp)
+include_directories(
+    include
+    example
+    include/confusion/modules/apriltag/external
+    test)
 
-#  add_library(ExternalReferenceTrackingModule src/modules/ExternalReferenceTrackingModule.cpp)
-#  add_dependencies(ExternalReferenceTrackingModule
-#    confusion_generate_messages_cpp
-#    ${confusion_EXPORTED_TARGETS})
+set(ConFusion_SOURCES
+  src/ConFusor.cpp
+  src/BatchFusor.cpp
+  src/MeasurementManager.cpp
+  src/models/ImuChain.cpp
+  src/ImuPropagator.cpp
+  src/Logger.cpp
+  src/utilities/StaticParameterRandomWalkProcess.cpp
+  src/utilities/utilities.cpp)
 
 #  if (OpenCV_FOUND)
     add_definitions("-DOPENCV_FOUND=1")
@@ -130,6 +140,34 @@ set(ConFusion_SOURCES ${ConFusion_SOURCES}
   example/src/ViTagTrackingModule.cpp)
 
   add_library(confusion ${ConFusion_SOURCES})
+
+# Optionally build all of the ROS-dependent stuff
+if (NOT ANDROID)
+  add_message_files(FILES
+    TagMsg.msg
+    TagArray.msg
+    OdomWithState.msg)
+  generate_messages(DEPENDENCIES
+    std_msgs
+    geometry_msgs)
+
+  catkin_package(
+    INCLUDE_DIRS include example include/confusion/modules/apriltag/external test
+    LIBRARIES ${ConFusion_LIBRARIES}
+    CATKIN_DEPENDS roscpp image_transport cv_bridge message_runtime
+    DEPENDS ${ConFusion_DEPENDS}
+  )
+
+  add_library(ExternalReferenceTrackingModule src/modules/ExternalReferenceTrackingModule.cpp)
+  add_dependencies(ExternalReferenceTrackingModule
+    confusion_generate_messages_cpp
+    ${confusion_EXPORTED_TARGETS})
+
+  add_executable(visualize_pose src/utilities/visualizePose.cpp)
+  target_link_libraries(visualize_pose ${catkin_LIBRARIES})
+
+endif()
+
 #  target_link_libraries(confusion lib_ceres lib_opencv lib_ndk_log)
 #
 #  add_executable(tag_tracker_node example/src/tag_tracker_node.cpp)
