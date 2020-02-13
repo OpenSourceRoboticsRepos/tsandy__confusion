@@ -1,7 +1,11 @@
 cmake_minimum_required(VERSION 2.8.3)
-project(confusion)
+project(confusion_ros)
 
 set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -std=c++11 -Wfatal-errors")
+
+MESSAGE(WARNING "ConFusion directory: " ${CMAKE_SOURCE_DIR}/../confusion)
+
+add_subdirectory(${CMAKE_SOURCE_DIR}/../confusion)
 
 find_package(catkin REQUIRED COMPONENTS
     roscpp
@@ -37,22 +41,22 @@ if (Ceres_FOUND)
       ${EIGEN3_INCLUDE_DIR}
       ${CERES_INCLUDE_DIR})
 
-  set(ConFusion_SOURCES
-    src/ConFusor.cpp
-    src/BatchFusor.cpp
-    src/MeasurementManager.cpp
-    src/models/ImuChain.cpp
-    src/ImuPropagator.cpp
-    src/Logger.cpp
-    src/utilities/StaticParameterRandomWalkProcess.cpp
-    src/utilities/utilities.cpp)
+#  set(ConFusion_SOURCES
+#    src/ConFusor.cpp
+#    src/BatchFusor.cpp
+#    src/MeasurementManager.cpp
+#    src/models/ImuChain.cpp
+#    src/ImuPropagator.cpp
+#    src/Logger.cpp
+#    src/utilities/StaticParameterRandomWalkProcess.cpp
+#    src/utilities/utilities.cpp)
 
   add_library(ExternalReferenceTrackingModule src/modules/ExternalReferenceTrackingModule.cpp)
   add_dependencies(ExternalReferenceTrackingModule
     confusion_generate_messages_cpp
     ${confusion_EXPORTED_TARGETS})
 
-  set(ConFusion_LIBRARIES ConFusion ExternalReferenceTrackingModule)
+  set(ConFusion_LIBRARIES confusion ExternalReferenceTrackingModule)
 
   set(ConFusion_DEPENDS CERES)
 
@@ -105,7 +109,7 @@ if (Ceres_FOUND)
     target_link_libraries(april_tag_module april_tag_detector ${catkin_LIBRARIES} ${OpenCV_LIBRARIES})
 
     add_executable(tag_tracker_node example/src/tag_tracker_node.cpp)
-    target_link_libraries(tag_tracker_node april_tag_module ConFusion ${catkin_LIBRARIES} ${CERES_LIBRARIES} ${OpenCV_LIBRARIES})
+    target_link_libraries(tag_tracker_node april_tag_module confusion ${catkin_LIBRARIES} ${CERES_LIBRARIES} ${OpenCV_LIBRARIES})
 
     set(ConFusion_SOURCES ${ConFusion_SOURCES} src/Diagram.cpp)
     set(ConFusion_LIBRARIES ${ConFusion_LIBRARIES} apriltag apriltag-common april_tag_detector april_tag_module)
@@ -116,26 +120,26 @@ if (Ceres_FOUND)
   endif ()
 
   add_library(ConFusion ${ConFusion_SOURCES})
-  target_link_libraries(ConFusion ${CERES_LIBRARIES})
+  target_link_libraries(confusion ${CERES_LIBRARIES})
 
   catkin_add_gtest(parameterizationTest test/parameterizationTest.cpp)
   target_link_libraries(parameterizationTest ${catkin_LIBRARIES} ${CERES_LIBRARIES})
 
   catkin_add_gtest(measurementManagerTest test/MeasurementManagerTest.cpp)
-  target_link_libraries(measurementManagerTest ConFusion ${catkin_LIBRARIES} ${CERES_LIBRARIES})
+  target_link_libraries(measurementManagerTest confusion ${catkin_LIBRARIES} ${CERES_LIBRARIES})
 
   catkin_add_gtest(ImuChainTest test/ImuChainTest.cpp)
-  target_link_libraries(ImuChainTest ConFusion ${catkin_LIBRARIES} ${CERES_LIBRARIES})
+  target_link_libraries(ImuChainTest confusion ${catkin_LIBRARIES} ${CERES_LIBRARIES})
 
   catkin_add_gtest(ConFusorTest test/ConFusorTest.cpp)
-  target_link_libraries(ConFusorTest ConFusion ${catkin_LIBRARIES} ${OpenCV_LIBRARIES} ${CERES_LIBRARIES})
+  target_link_libraries(ConFusorTest confusion ${catkin_LIBRARIES} ${OpenCV_LIBRARIES} ${CERES_LIBRARIES})
   add_dependencies(ConFusorTest confusion_generate_messages_cpp ${confusion_EXPORTED_TARGETS})
 
   catkin_add_gtest(PriorCostTest test/PriorCostTest.cpp)
-  target_link_libraries(PriorCostTest ConFusion ${catkin_LIBRARIES} ${CERES_LIBRARIES})
+  target_link_libraries(PriorCostTest confusion ${catkin_LIBRARIES} ${CERES_LIBRARIES})
 
   catkin_add_gtest(marginalizationTest test/marginalizationTest.cpp)
-  target_link_libraries(marginalizationTest ConFusion ${catkin_LIBRARIES} ${CERES_LIBRARIES})
+  target_link_libraries(marginalizationTest confusion ${catkin_LIBRARIES} ${CERES_LIBRARIES})
 
   catkin_add_gtest(distancesTest test/distancesTest.cpp)
   target_link_libraries(distancesTest ${catkin_LIBRARIES} ${CERES_LIBRARIES})
