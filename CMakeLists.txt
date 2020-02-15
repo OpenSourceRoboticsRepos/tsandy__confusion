@@ -5,7 +5,7 @@ set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -std=c++11 -Wfatal-errors")
 
 # Find and include external libraries
 if (ANDROID)
-  MESSAGE(WARNING "Building for android")
+  MESSAGE(WARNING "Building for android. APP_SOURCE_DIR=" ${APP_SOURCE_DIR} ", ANDROID_ABI=" ${ANDROID_ABI})
   MESSAGE(WARNING "CMAKE_BUILD_TYPE=" ${CMAKE_BUILD_TYPE})
 
   # All external include directories should be symbolically linked to the path below
@@ -29,10 +29,10 @@ if (ANDROID)
 
   # Link to android NDK libs
   # todo Is this needed? How to link more intelligently?
-  add_library(lib_jnigraphics SHARED IMPORTED )
-  set_target_properties(lib_jnigraphics PROPERTIES IMPORTED_LOCATION /home/tim/Android/Sdk/ndk/20.1.5948944/platforms/android-27/arch-arm64/usr/lib/libjnigraphics.so)
-  add_library(lib_z SHARED IMPORTED )
-  set_target_properties(lib_z PROPERTIES IMPORTED_LOCATION /home/tim/Android/Sdk/ndk/20.1.5948944/platforms/android-27/arch-arm64/usr/lib/libz.so)
+#  add_library(lib_jnigraphics SHARED IMPORTED )
+#  set_target_properties(lib_jnigraphics PROPERTIES IMPORTED_LOCATION /home/tim/Android/Sdk/ndk/20.1.5948944/platforms/android-27/arch-arm64/usr/lib/libjnigraphics.so)
+#  add_library(lib_z SHARED IMPORTED )
+#  set_target_properties(lib_z PROPERTIES IMPORTED_LOCATION /home/tim/Android/Sdk/ndk/20.1.5948944/platforms/android-27/arch-arm64/usr/lib/libz.so)
 else()
   find_package(catkin REQUIRED COMPONENTS
     roscpp
@@ -140,6 +140,7 @@ set(ConFusion_SOURCES ${ConFusion_SOURCES}
   example/src/ViTagTrackingModule.cpp)
 
 add_library(confusion ${ConFusion_SOURCES})
+target_link_libraries(confusion lib_opencv lib_ceres)
 
 # Optionally build all of the ROS-dependent stuff
 if (NOT ANDROID)

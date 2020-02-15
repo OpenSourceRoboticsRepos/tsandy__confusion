@@ -27,11 +27,11 @@ public:
   }
 
   void setFreq(const double &freq) {
-    if (freq_ <=0) {
+    if (freq <=0) {
       std::cout << "ERROR: User set the confusion::Rate frequency <= 0. Not applying the change." << std::endl;
       return;
     }
-    if (freq_ > 1000) {
+    if (freq > 1000) {
       std::cout << "WARNING: confusion::Rate will overrun considerably for rates higher than 1 kHz." << std::endl;
     }
     freq_ = freq;
@@ -48,6 +48,61 @@ private:
   double freq_ = 1.0;
   std::chrono::nanoseconds dt_ = std::chrono::nanoseconds((long int)1e9);
 
+};
+
+class Timer {
+public:
+  Timer() {
+    t_start_ = std::chrono::high_resolution_clock::now();
+  }
+
+  double getDuration() {
+    return std::chrono::duration<double>(std::chrono::high_resolution_clock::now() - t_start_).count();
+  }
+
+  void reset() {
+    t_start_ = std::chrono::high_resolution_clock::now();
+  }
+
+private:
+  std::chrono::high_resolution_clock::time_point t_start_;
+};
+
+class RateLimiter {
+public:
+  RateLimiter(const double &freq) {
+    setFrequency(freq);
+  }
+
+  void setFrequency(const double &freq) {
+    if (freq <=0) {
+      std::cout << "ERROR: User set the confusion::RateLimiter frequency <= 0. Not applying the change." << std::endl;
+      return;
+    }
+    if (freq > 1000) {
+      std::cout << "WARNING: confusion::RateLimiter will overrun considerably for rates higher than 1 kHz." << std::endl;
+    }
+    dt_ = 1.0 / freq;
+//    std::cout << "Rate freq set to " << freq_ << "; dt_double=" << dt_double << "; dt nsecs=" << dt_.count() << std::endl;
+    timer_.reset();
+  }
+
+  // Return true if there has been enough time since the last accepted cycle
+  bool check() {
+    if (timer_.getDuration() >= dt_) {
+      timer_.reset();
+      return true;
+    }
+    return false;
+  }
+
+  void reset() {
+    timer_.reset();
+  }
+
+private:
+  Timer timer_;
+  double dt_; // [sec]
 };
 
 } // namespace confusion
