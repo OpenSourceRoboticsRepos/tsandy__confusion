@@ -23,12 +23,13 @@ if (ANDROID)
   add_library( lib_ceres SHARED IMPORTED )
   set_target_properties(lib_ceres PROPERTIES IMPORTED_LOCATION ${APP_SOURCE_DIR}/../external_native_libraries/${ANDROID_ABI}/libceres.so)
 
+  set(external_libraries lib_opencv lib_ceres)
   ## NdkLogging
-  add_library(lib_ndk_log SHARED IMPORTED )
-  set_target_properties(lib_ndk_log PROPERTIES IMPORTED_LOCATION /home/tim/Android/Sdk/ndk/20.1.5948944/platforms/android-24/arch-arm64/usr/lib/liblog.so) #${ANDROID_ABI}/usr/lib64/liblog.so)
-
-  # Link to android NDK libs
-  # todo Is this needed? How to link more intelligently?
+#  add_library(lib_ndk_log SHARED IMPORTED )
+#  set_target_properties(lib_ndk_log PROPERTIES IMPORTED_LOCATION /home/tim/Android/Sdk/ndk/20.1.5948944/platforms/android-24/arch-arm64/usr/lib/liblog.so) #${ANDROID_ABI}/usr/lib64/liblog.so)
+#
+#  # Link to android NDK libs
+#  # todo Is this needed? How to link more intelligently?
 #  add_library(lib_jnigraphics SHARED IMPORTED )
 #  set_target_properties(lib_jnigraphics PROPERTIES IMPORTED_LOCATION /home/tim/Android/Sdk/ndk/20.1.5948944/platforms/android-27/arch-arm64/usr/lib/libjnigraphics.so)
 #  add_library(lib_z SHARED IMPORTED )
@@ -50,7 +51,7 @@ else()
   find_package(Ceres REQUIRED)
   find_package(OpenCV QUIET)
 
-  MESSAGE(WARNING "Catkin includes: " ${catkin_INCLUDE_DIRS})
+#  MESSAGE(WARNING "Catkin includes: " ${catkin_INCLUDE_DIRS})
 
   include_directories(
     ${catkin_INCLUDE_DIRS}
@@ -73,6 +74,8 @@ else()
     CATKIN_DEPENDS roscpp image_transport cv_bridge message_runtime
     DEPENDS CERES OpenCV
   )
+
+  set(external_libraries ${catkin_LIBRARIES} ${CERES_LIBRARIES})
 endif ()
 
 
@@ -140,7 +143,7 @@ set(ConFusion_SOURCES ${ConFusion_SOURCES}
   example/src/ViTagTrackingModule.cpp)
 
 add_library(confusion ${ConFusion_SOURCES})
-target_link_libraries(confusion lib_opencv lib_ceres)
+target_link_libraries(confusion ${external_libraries})
 
 # Optionally build all of the ROS-dependent stuff
 if (NOT ANDROID)
