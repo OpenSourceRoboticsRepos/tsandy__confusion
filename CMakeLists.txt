@@ -5,7 +5,7 @@ set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -std=c++11 -Wfatal-errors")
 
 # Find and include external libraries
 if (ANDROID)
-  MESSAGE(WARNING "Building for android. APP_SOURCE_DIR=" ${APP_SOURCE_DIR} ", ANDROID_ABI=" ${ANDROID_ABI})
+  MESSAGE(WARNING "Building for android. APP_SOURCE_DIR=" ${APP_SOURCE_DIR} " ANDROID_ABI=" ${ANDROID_ABI})
   MESSAGE(WARNING "CMAKE_BUILD_TYPE=" ${CMAKE_BUILD_TYPE})
 
   # All external include directories should be symbolically linked to the path below

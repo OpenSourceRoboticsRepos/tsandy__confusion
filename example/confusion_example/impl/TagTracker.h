@@ -37,7 +37,7 @@ TagTracker<StateType>::TagTracker(const std::string &configFileName, const std::
   firstState->setTagReferenceFrameOffsets(aprilTagInterface_->getTagReferenceFrameOffsetsMapPointer());
 
   // Set up the logger
-  std::string logFileName = confusionPath_ + "/data/tagtracker_log.txt";
+  std::string logFileName = confusionPath_ + "/tagtracker_log.txt";
   logger_ = std::unique_ptr<confusion::Logger>(new confusion::Logger(logFileName,
                                                                      *conFusor_.stateVector_.front()));
   logData_ = pt.get<bool>("logData");
@@ -225,6 +225,9 @@ void TagTracker<StateType>::runEstimator() {
 
 //    std::cout << "Estimate delayed from latest IMU measurement by " << t_imu_latest_-conFusor_.stateVector_.back()->t() << " sec. Solver time: " << t_iter << " sec" << std::endl;
     std::cout << ">>>>>>>>> TagTracker run took " << std::chrono::duration<double>(t_stop - t_start).count() << " sec\n" << std::endl;
+
+//    auto state = std::dynamic_pointer_cast<StateType>(conFusor_.stateVector_.back());
+//    std::cout << "linVel: " << state->linVel_.transpose() << ", accel bias: " << state->accelBias_.transpose() << ", gyro bias: " << state->gyroBias_.transpose() << std::endl;
 
     publish(conFusor_.stateVector_.back(), &(conFusor_.stateVector_));
 
