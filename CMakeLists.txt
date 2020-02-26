@@ -70,7 +70,7 @@ else()
 
   catkin_package(
     INCLUDE_DIRS include example include/confusion/modules/apriltag/external test
-    LIBRARIES confusion ExternalReferenceTrackingModule
+    LIBRARIES confusion ExternalReferenceTrackingModuleRos
     CATKIN_DEPENDS roscpp image_transport cv_bridge message_runtime
     DEPENDS CERES OpenCV
   )
@@ -140,6 +140,7 @@ set(ConFusion_SOURCES ${ConFusion_SOURCES}
 set(ConFusion_SOURCES ${ConFusion_SOURCES}
   include/confusion/modules/apriltag/external/april_tag_detector.cpp
   src/modules/AprilTagModule.cpp
+  src/modules/ExternalReferenceTrackingModule.cpp
   example/src/ViTagTrackingModule.cpp)
 
 add_library(confusion ${ConFusion_SOURCES})
@@ -147,8 +148,8 @@ target_link_libraries(confusion ${external_libraries})
 
 # Optionally build all of the ROS-dependent stuff
 if (NOT ANDROID)
-  add_library(ExternalReferenceTrackingModule src/modules/ExternalReferenceTrackingModule.cpp)
-  add_dependencies(ExternalReferenceTrackingModule
+  add_library(ExternalReferenceTrackingModuleRos src/modules/ExternalReferenceTrackingModuleRos.cpp)
+  add_dependencies(ExternalReferenceTrackingModuleRos
     confusion_generate_messages_cpp
     ${confusion_EXPORTED_TARGETS})
 
