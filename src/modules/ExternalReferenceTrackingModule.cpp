@@ -39,6 +39,15 @@ ExternalReferenceTrackingModule::ExternalReferenceTrackingModule(ConFusor &conFu
       confusion::Parameter(gravity_rot_.data(), 2, "g_r"));  //, gravityRotInitialWeighting);
 #endif
 
+  // Initialize external posemeas sources and (optionally) ROS subscribers.
+  for (const std::pair<const std::string, boost::property_tree::ptree> &child : pt.get_child("external_pose_meas")) {
+    std::string sensor_name = child.first.data();
+    if (!initializeSensorframeOffset(sensor_name))
+      continue;
+
+    initializeSensorframeOffserDerived(child); // For ROS subscribers
+  }
+
   std::cout << "[ExternalReferenceTrackingModule] Initialization complete." << std::endl;
 }
 
@@ -259,7 +268,8 @@ void ExternalReferenceTrackingModule::addMeasurement(const double &t, const std:
     //      ", refFrame: " << poseMeasPtr->referenceFrameName() <<
     //      ", delay vs now time: " << ros::Time::now().toSec() - t << std::endl;
     conFusor_.addUpdateMeasurement(positionMeasPtr);
-    *newMeasReceivedFlag_ = true;
+    if (newMeasReceivedFlag_)
+      *newMeasReceivedFlag_ = true;
   } else {
     auto poseMeasPtr = std::make_shared<confusion::PoseMeas>(t,
                                                              referenceFrameName,
@@ -274,7 +284,8 @@ void ExternalReferenceTrackingModule::addMeasurement(const double &t, const std:
     //      ", delay vs now time: " << ros::Time::now().toSec() - t << std::endl;
     //T_wa_ba_meas.print("T_wa_ba_meas");
     conFusor_.addUpdateMeasurement(poseMeasPtr);
-    *newMeasReceivedFlag_ = true;
+    if (newMeasReceivedFlag_)
+      *newMeasReceivedFlag_ = true;
   }
 
   if (verbose_) {

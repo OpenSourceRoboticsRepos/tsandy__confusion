@@ -44,10 +44,12 @@ class ExternalReferenceTrackingModule {
   ExternalReferenceTrackingModule(ConFusor &conFusor,
                                   std::string configFileName,
                                   int poseMeasIndex,
-                                  bool* newMeasReceivedFlag);
+                                  bool* newMeasReceivedFlag = nullptr);
   ~ExternalReferenceTrackingModule() { }
 
   bool initializeSensorframeOffset(std::string sensorname);
+  // Used to initialize ROS subscribers in the derived class
+  virtual void initializeSensorframeOffserDerived(const std::pair<const std::string, boost::property_tree::ptree> &subTree) { }
 
   void addMeasurement(const double &t, const std::string &referenceFrameName, const std::string &sensorFrameName,
                                                        const confusion::Pose<double> &T_wa_ba);

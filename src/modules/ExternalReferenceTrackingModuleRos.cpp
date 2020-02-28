@@ -23,36 +23,30 @@ ExternalReferenceTrackingModuleRos::ExternalReferenceTrackingModuleRos(ros::Node
                                                                  std::string configFileName,
                                                                  int poseMeasIndex,
                                                                  bool* newMeasReceivedFlag)
-    : ExternalReferenceTrackingModule(conFusor, configFileName, poseMeasIndex, newMeasReceivedFlag), node_(node) {
-  // Initialize external posemeas sources and subscribers.
-  for (auto &child : pt.get_child("external_pose_meas")) {
-    std::string sensor_name = child.first.data();
-    if (!initializeSensorframeOffset(sensor_name))
-      continue;
+    : ExternalReferenceTrackingModule(conFusor, configFileName, poseMeasIndex, newMeasReceivedFlag), node_(node) { }
 
-    // Check for msg types and initialize subscribers.
-    std::string msg_type = child.second.get<std::string>("msg_type");
-    if (msg_type == "geometry_msgs::TransformStamped") {
-      subsExternalPoseMeas_.push_back(
-          node_.subscribe(child.second.get<std::string>("ros_topic"), 10,
-                          &ExternalReferenceTrackingModuleRos::externalPoseMeasTFStampedCallback, this,
-                          ros::TransportHints().tcpNoDelay()));
-    } else if (msg_type == "nav_msgs::Odometry") {
-      subsExternalPoseMeas_.push_back(
-          node_.subscribe(child.second.get<std::string>("ros_topic"), 10,
-                          &ExternalReferenceTrackingModuleRos::externalPoseMeasOdomCallback, this,
-                          ros::TransportHints().tcpNoDelay()));
-    } else if (msg_type == "OdomWithState") {
-      subsExternalPoseMeas_.push_back(
-          node_.subscribe(child.second.get<std::string>("ros_topic"), 10,
-                          &ExternalReferenceTrackingModuleRos::externalPoseMeasOdomWithStateCallback, this,
-                          ros::TransportHints().tcpNoDelay()));
-    } else {
-      std::cerr << " unknown message type: " << msg_type;
-    }
+void ExternalReferenceTrackingModuleRos::initializeSensorframeOffserDerived(
+    const std::pair<const std::string, boost::property_tree::ptree> &subTree) {
+  // Check for msg types and initialize subscribers.
+  std::string msg_type = subTree.second.get<std::string>("msg_type");
+  if (msg_type == "geometry_msgs::TransformStamped") {
+    subsExternalPoseMeas_.push_back(
+        node_.subscribe(subTree.second.get<std::string>("ros_topic"), 10,
+                        &ExternalReferenceTrackingModuleRos::externalPoseMeasTFStampedCallback, this,
+                        ros::TransportHints().tcpNoDelay()));
+  } else if (msg_type == "nav_msgs::Odometry") {
+    subsExternalPoseMeas_.push_back(
+        node_.subscribe(subTree.second.get<std::string>("ros_topic"), 10,
+                        &ExternalReferenceTrackingModuleRos::externalPoseMeasOdomCallback, this,
+                        ros::TransportHints().tcpNoDelay()));
+  } else if (msg_type == "OdomWithState") {
+    subsExternalPoseMeas_.push_back(
+        node_.subscribe(subTree.second.get<std::string>("ros_topic"), 10,
+                        &ExternalReferenceTrackingModuleRos::externalPoseMeasOdomWithStateCallback, this,
+                        ros::TransportHints().tcpNoDelay()));
+  } else {
+    std::cerr << " unknown message type: " << msg_type << std::endl;
   }
-
-  std::cout << "[ExternalReferenceTrackingModuleRos] Initialization complete." << std::endl;
 }
 
 void ExternalReferenceTrackingModuleRos::externalPoseMeasTFStampedCallback(

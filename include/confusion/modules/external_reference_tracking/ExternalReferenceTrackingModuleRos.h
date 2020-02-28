@@ -48,6 +48,8 @@ class ExternalReferenceTrackingModuleRos: public ExternalReferenceTrackingModule
                                   int poseMeasIndex,
                                   bool* newMeasReceivedFlag);
 
+  void initializeSensorframeOffserDerived(const std::pair<const std::string, boost::property_tree::ptree> &subTree) final;
+
   template <typename MsgType>
   void externalPoseMeasCallback(const MsgType &msg);
 
