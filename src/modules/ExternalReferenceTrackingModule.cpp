@@ -19,7 +19,7 @@
 namespace confusion {
 
 ExternalReferenceTrackingModule::ExternalReferenceTrackingModule(ConFusor &conFusor,
-                                                                 std::string configFileName,
+                                                                 const boost::property_tree::ptree &ptree,
                                                                  int poseMeasIndex,
                                                                  bool* newMeasReceivedFlag)
     : conFusor_(conFusor),
@@ -28,8 +28,8 @@ ExternalReferenceTrackingModule::ExternalReferenceTrackingModule(ConFusor &conFu
   if (newMeasReceivedFlag)
     newMeasReceivedFlag_ = newMeasReceivedFlag;
 
+  pt = ptree;
 //  confusionPath_ = ros::package::getPath("confusion");
-  boost::property_tree::read_info(configFileName, pt);
 #ifdef OPT_GRAVITY_ROT
   //	Eigen::MatrixXd gravityRotInitialWeighting(2,2);
   //	gravityRotInitialWeighting.setIdentity();

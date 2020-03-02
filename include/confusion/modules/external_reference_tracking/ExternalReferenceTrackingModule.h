@@ -42,9 +42,10 @@ class ExternalReferenceTrackingModule {
   };
 
   ExternalReferenceTrackingModule(ConFusor &conFusor,
-                                  std::string configFileName,
+                                  const boost::property_tree::ptree &pt,
                                   int poseMeasIndex,
                                   bool* newMeasReceivedFlag = nullptr);
+
   ~ExternalReferenceTrackingModule() { }
 
   bool initializeSensorframeOffset(std::string sensorname);
@@ -81,6 +82,8 @@ class ExternalReferenceTrackingModule {
   std::map<std::string, std::shared_ptr<confusion::Pose<double>>>* getReferenceFrameOffsetsMapPointer() { return &referenceFrameOffsets_; }
 
 protected:
+  void initialize();
+
   boost::property_tree::ptree pt;
 
   // Copy of the optimized parameters for asynchronous queries during optimization
