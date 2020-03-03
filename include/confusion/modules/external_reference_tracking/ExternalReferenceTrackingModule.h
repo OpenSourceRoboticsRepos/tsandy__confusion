@@ -81,6 +81,10 @@ class ExternalReferenceTrackingModule {
 
   std::map<std::string, std::shared_ptr<confusion::Pose<double>>>* getReferenceFrameOffsetsMapPointer() { return &referenceFrameOffsets_; }
 
+  // Can be used to update the initial guess of a sensor frame offset at run time. Will only be accepted if that sensor isn't already active.
+  void setSensorFrameOffsetInitialGuess(const std::string &sensorFrameName, const confusion::Pose<double> &T_body_sensor);
+  std::vector<std::string> getSensorFrameNames();
+
 protected:
   void initialize();
 

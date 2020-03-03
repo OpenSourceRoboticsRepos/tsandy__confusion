@@ -221,7 +221,32 @@ bool ExternalReferenceTrackingModule::initializeSensorframeOffset(std::string se
   }
 
   return true;
-};
+}
+
+void ExternalReferenceTrackingModule::setSensorFrameOffsetInitialGuess(
+    const std::string &sensorFrameName, const confusion::Pose<double> &T_body_sensor) {
+  //todo Make sure that the sensor isn't already being used for tracking
+  //todo I should merge the latest changes in master to easily check if the sensor is active
+  std::shared_ptr<confusion::Pose<double>> sensorOffsetPtr;
+  try {
+    sensorOffsetPtr = sensorFrameOffsets_.at(sensorFrameName);
+  } catch (...) {
+    std::cerr << "ERROR: ExternalReferenceTrackingModule::setSensorFrameOffsetInitialGuess called for unknown sensor frame"
+              << sensorFrameName << std::endl;
+    return;
+  }
+
+  *sensorOffsetPtr = T_body_sensor;
+}
+
+std::vector<std::string> ExternalReferenceTrackingModule::getSensorFrameNames() {
+  std::vector<std::string> sensorFrameNames;
+  for (auto sf: sensorFrameOffsets_) {
+    sensorFrameNames.push_back(sf.first);
+  }
+
+  return sensorFrameNames;
+}
 
 void ExternalReferenceTrackingModule::addMeasurement(const double &t, const std::string &referenceFrameName, const std::string &sensorFrameName,
                                                      const confusion::Pose<double> &T_wa_ba) {
