@@ -133,6 +133,7 @@ bool ExternalReferenceTrackingModule::initializeSensorframeOffset(std::string se
   }
   T_body_sensor->print(settings_key);
   sensorFrameOffsets_[frame] = T_body_sensor;
+  sensorFrameOffsetsCopy_[frame] = *T_body_sensor; // These are set here already so the offset can be queried for e.g. setting the first state pose for tracking
   std::cout << "Sensor frame offset for " << sensor_name << " at addresses " << T_body_sensor->trans.data() << " and " << T_body_sensor->rot.coeffs().data() << std::endl;
 
   // scale defaults to 1
@@ -248,7 +249,7 @@ std::vector<std::string> ExternalReferenceTrackingModule::getSensorFrameNames() 
   return sensorFrameNames;
 }
 
-void ExternalReferenceTrackingModule::addMeasurement(const double &t, const std::string &referenceFrameName, const std::string &sensorFrameName,
+bool ExternalReferenceTrackingModule::addMeasurement(const double &t, const std::string &referenceFrameName, const std::string &sensorFrameName,
                                                      const confusion::Pose<double> &T_wa_ba) {
   // Get the sensor configuration
   std::shared_ptr<confusion::ErtMeasConfig> poseMeasConfigPtr;
@@ -257,13 +258,13 @@ void ExternalReferenceTrackingModule::addMeasurement(const double &t, const std:
   } catch (...) {
     std::cerr << "ERROR: PoseMeas received message with unknown childframe '"
               << sensorFrameName << "'. Throwing out the measurement." << std::endl;
-    return;
+    return false;
   }
 
   if (poseMeasConfigPtr->maxRateSpecified) {
     // Drop the measurement if it is too close to the last accepted measurement
     if (t - poseMeasConfigPtr->tLastMeas < poseMeasConfigPtr->minMeasInterval)
-      return;
+      return false;
 
     poseMeasConfigPtr->tLastMeas = t;
   }
@@ -277,7 +278,7 @@ void ExternalReferenceTrackingModule::addMeasurement(const double &t, const std:
   } catch (...) {
     std::cerr << "ERROR: PoseMeas received message with unknown child_frame_id '"
               << sensorFrameName << "'. Throwing out the measurement." << std::endl;
-    return;
+    return false;
   }
 
   if (poseMeasConfigPtr->positionOnly_) {
@@ -316,7 +317,10 @@ void ExternalReferenceTrackingModule::addMeasurement(const double &t, const std:
   if (verbose_) {
     std::cout << "PoesMeas received with stamp " << t << " from frame " << referenceFrameName
               << " to frame " << sensorFrameName << std::endl;
+    T_wa_ba.print("T_wa_ba");
   }
+
+  return true;
 }
 
 //todo Is there a nice way to have this called automatically after solving?

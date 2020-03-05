@@ -52,7 +52,8 @@ class ExternalReferenceTrackingModule {
   // Used to initialize ROS subscribers in the derived class
   virtual void initializeSensorframeOffserDerived(const std::pair<const std::string, boost::property_tree::ptree> &subTree) { }
 
-  void addMeasurement(const double &t, const std::string &referenceFrameName, const std::string &sensorFrameName,
+  // Return true if the measurement is added for fusion
+  bool addMeasurement(const double &t, const std::string &referenceFrameName, const std::string &sensorFrameName,
                                                        const confusion::Pose<double> &T_wa_ba);
   void copyOutParametersAfterOptimization();
   void printParameters();
