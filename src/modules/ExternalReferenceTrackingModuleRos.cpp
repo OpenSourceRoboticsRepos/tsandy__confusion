@@ -20,10 +20,10 @@ namespace confusion {
 
 ExternalReferenceTrackingModuleRos::ExternalReferenceTrackingModuleRos(ros::NodeHandle &node,
                                                                  ConFusor &conFusor,
-                                                                 std::string configFileName,
+                                                                 const boost::property_tree::ptree &pt,
                                                                  int poseMeasIndex,
                                                                  bool* newMeasReceivedFlag)
-    : ExternalReferenceTrackingModule(conFusor, configFileName, poseMeasIndex, newMeasReceivedFlag), node_(node) { }
+    : ExternalReferenceTrackingModule(conFusor, pt, poseMeasIndex, newMeasReceivedFlag), node_(node) { }
 
 void ExternalReferenceTrackingModuleRos::initializeSensorframeOffserDerived(
     const std::pair<const std::string, boost::property_tree::ptree> &subTree) {

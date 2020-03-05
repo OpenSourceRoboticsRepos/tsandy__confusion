@@ -44,7 +44,7 @@ class ExternalReferenceTrackingModuleRos: public ExternalReferenceTrackingModule
  public:
   ExternalReferenceTrackingModuleRos(ros::NodeHandle &node,
                                   ConFusor &conFusor,
-                                  std::string configFileName,
+                                  const boost::property_tree::ptree &pt,
                                   int poseMeasIndex,
                                   bool* newMeasReceivedFlag);
 
