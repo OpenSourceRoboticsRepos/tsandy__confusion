@@ -381,7 +381,7 @@ void AprilTagModule::projectTagsIntoImage(const confusion::Pose<double> &T_w_i, 
     for (int i = 0; i < 4; ++i) {
       //Get the position of each tag corner in the camera frame
       Eigen::Vector3d t_c_corner = T_c_t * aprilTagParameters_.tagMeasCalibration_.t_t_corner_[i];
-      std::cout << "t_c_corner: " << t_c_corner.transpose() << std::endl;
+//      std::cout << "t_c_corner: " << t_c_corner.transpose() << std::endl;
 
       //Project the corner into the image plane
       corners[i].x =
@@ -394,7 +394,7 @@ void AprilTagModule::projectTagsIntoImage(const confusion::Pose<double> &T_w_i, 
           + aprilTagParameters_.tagMeasCalibration_.projMat_(1, 2);
       cornerVisible[i] = t_c_corner(2) > 0.05;
 
-      std::cout << "Tag corner at : " << corners[i].x << ", " << corners[i].y << std::endl;
+//      std::cout << "Tag corner at : " << corners[i].x << ", " << corners[i].y << std::endl;
     }
 
     // Draw the tag in the image
@@ -408,7 +408,7 @@ void AprilTagModule::projectTagsIntoImage(const confusion::Pose<double> &T_w_i, 
         ++count;
       }
     }
-    std::cout << "Drew " << count << " lines for tag" << std::endl;
+//    std::cout << "Drew " << count << " lines for tag" << std::endl;
   }
 }
 
