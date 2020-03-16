@@ -69,13 +69,16 @@ ExternalReferenceTrackingModule::ExternalReferenceTrackingModule(ros::NodeHandle
     }
   }
 
+  resetSensorSub_ = node_.subscribe("/reset_ert_sensor", 10,
+                                    &ExternalReferenceTrackingModule::resetSensorCallback, this);
+
   std::cout << "[ExternalReferenceTrackingModule] Initialization complete." << std::endl;
 }
 
 bool ExternalReferenceTrackingModule::initializeSensorframeOffset(std::string sensor_name) {
   // get the configuration subtree of this sensorframe
   boost::property_tree::ptree config = pt.get_child("external_pose_meas." + sensor_name);
-  std::string frame = config.get<std::string>("frame");
+  std::string frame = sensor_name;
 
   // create pose for initial offset. The user can specify T_body_sensor or T_sensor_body
   auto T_body_sensor = std::make_shared<confusion::Pose<double>>();
@@ -161,6 +164,7 @@ bool ExternalReferenceTrackingModule::initializeSensorframeOffset(std::string se
   sensorPoseMeasScales_[frame] = scale;
 
   auto pose_meas_config = std::make_shared<confusion::ErtMeasConfig>();
+  pose_meas_config->sensorFrameName_ = sensor_name;
   pose_meas_config->w_trans = 1.0 / config.get<double>("pose_meas_trans_stddev");
   pose_meas_config->sensorOffset_trans_init_stddev = config.get<double>("t_init_stddev");
   pose_meas_config->useLossFunction = config.get<bool>("use_loss_function");
@@ -334,8 +338,19 @@ void ExternalReferenceTrackingModule::externalPoseMeasCallback(const MsgType &ms
 }
 }
 
-//todo Is there a nice way to have this called automatically after solving?
-void ExternalReferenceTrackingModule::copyOutParametersAfterOptimization() {
+void ExternalReferenceTrackingModule::postprocessingAfterOptimization(const confusion::StateVector *stateVector) {
+  std::deque<std::string> sensorsToReset;
+  {
+    std::lock_guard<std::mutex> lg(sensorResetMutex_);
+    sensorsToReset.swap(sensorsToReset_);
+    sensorsToReset_.clear();
+  }
+
+  while (!sensorsToReset.empty()) {
+    resetSensorInternal(sensorsToReset.front());
+    sensorsToReset.pop_front();
+  }
+
   std::lock_guard<std::mutex> lg(parameterQueryMtx_);
   for (auto &externalReferenceFrame : referenceFrameOffsets_)
     referenceFrameOffsetsCopy_[externalReferenceFrame.first] = *externalReferenceFrame.second;
@@ -405,30 +420,7 @@ bool ExternalReferenceTrackingModule::getSensorScale(const std::string &frameNam
 
 void ExternalReferenceTrackingModule::initializeFirstRefFrameOffset(const std::shared_ptr<ErtMeasBase> &ertMeasPtr, const confusion::Pose<double> &T_w_ref, GravityAlignmentStrategy grav) {
   std::shared_ptr<confusion::Pose<double>> T_w_ref_ptr = std::make_shared<confusion::Pose<double>>(T_w_ref);
-  referenceFrameOffsets_[ertMeasPtr->referenceFrameName()] = T_w_ref_ptr;
-
-  //Add the pose measurement reference frame to the static parameters
-  conFusor_.staticParameters_.addParameter(confusion::Parameter(
-      T_w_ref_ptr->trans.data(), 3, "t_world_"+ertMeasPtr->referenceFrameName(), true));
-  if (grav == ERT_OPT_GRAVITY) {
-    // Ref frame orientation is constant
-    conFusor_.staticParameters_.addParameter(confusion::Parameter(
-        T_w_ref_ptr->rot.coeffs().data(), 4, "q_world_"+ertMeasPtr->referenceFrameName(), true,
-        std::make_shared<confusion::QuatParam>()));
-  }
-  else {
-    // Ref frame orientation is optimized to align gravity
-    conFusor_.staticParameters_.addParameter(confusion::Parameter(
-        T_w_ref_ptr->rot.coeffs().data(), 4, "q_world_"+ertMeasPtr->referenceFrameName(),
-        std::make_shared<confusion::FixedYawParameterization>()));
-  }
-
-  if (ertMeasPtr->config().useRefeferenceFrameOffsetRwp) {
-    std::cout << "WARNING: ERT Module is using a reference frame with a RWP attached as the "
-                 "first reference frame. This will allow the global reference frame to drift." << std::endl;
-    conFusor_.attachStaticParameterRandomWalkProcess(T_w_ref_ptr->trans.data(), ertMeasPtr->config().refOffsetTransRwpProcessNoise);
-    conFusor_.attachStaticParameterRandomWalkProcess(T_w_ref_ptr->rot.coeffs().data(), ertMeasPtr->config().refOffsetRotRwpProcessNoise);
-  }
+  activateSensor(ertMeasPtr->sensorFrameName(), ertMeasPtr->referenceFrameName(), T_w_ref_ptr, true);
 }
 
 bool ExternalReferenceTrackingModule::processPoseMeasBeforeAssigningToState(const std::shared_ptr<ErtMeasBase> &ertMeasPtr, const double &t, const Pose<double> &T_w_body) {
@@ -437,37 +429,37 @@ bool ExternalReferenceTrackingModule::processPoseMeasBeforeAssigningToState(cons
     T_w_ref = referenceFrameOffsets_.at(ertMeasPtr->referenceFrameName());
   }
   catch (...) {
+    // Try to initialize the reference frame offset for a new sensor
     T_w_ref = ertMeasPtr->initializeReferenceFrameOffset(t, T_w_body);
     if (!T_w_ref)
       return false;
 
-    referenceFrameOffsets_[ertMeasPtr->referenceFrameName()] = T_w_ref;
+    if (ertFrameDefinesStaticWorld_ && !ertMeasPtr->config().useRefeferenceFrameOffsetRwp) {
+      std::cout << "Swapping the static reference frame from that of sensor " <<
+            sensorThatDefinesStaticWorld_ << " to the new one without a RWP attached." << std::endl;
 
-    confusion::Parameter t_offset_param(T_w_ref->trans.data(), 3, "t_world_" + ertMeasPtr->referenceFrameName());
-    confusion::Parameter q_offset_param(T_w_ref->rot.coeffs().data(), 4, "q_world_" + ertMeasPtr->referenceFrameName(), std::make_shared<confusion::QuatParam>());
+      // We want to switch the static reference frame so that the RWP frame is free to move
+      // 1 - Reset the sensor which previously defined the static world
+      std::cout << "Step 1" << std::endl;
+      std::shared_ptr<confusion::ErtMeasConfig> oldRefPoseMeasConfig = sensorPoseMeasConfigs_.at(sensorThatDefinesStaticWorld_);
+      std::shared_ptr<confusion::Pose<double>> T_w_ref_old = referenceFrameOffsets_.at(oldRefPoseMeasConfig->referenceFrameName_);
+      disableSensor(sensorThatDefinesStaticWorld_);
 
-    if (ertMeasPtr->config().useRefOffsetInitStddev_) {
-      Eigen::MatrixXd t_init_cov(3, 3);
-      t_init_cov.setIdentity();
-      t_init_cov /= ertMeasPtr->config().refOffsetTransInitStddev_;
-      t_offset_param.setInitialConstraintWeighting(t_init_cov);
+      // 2 - Add the new reference frame as fixed
+      std::cout << "Step 2 adding params for ref frame " << ertMeasPtr->referenceFrameName() << " fixed to static world" << std::endl;
+      activateSensor(ertMeasPtr->sensorFrameName(), ertMeasPtr->referenceFrameName(), T_w_ref, true);
 
-      Eigen::MatrixXd q_init_cov(3, 3);
-      q_init_cov.setIdentity();
-      q_init_cov /= ertMeasPtr->config().refOffsetRotInitStddev_;
-      q_offset_param.setInitialConstraintWeighting(q_init_cov);
+      // 3 - Re-add the old reference frame with the RWP attached
+      std::cout << "Step 3" << std::endl;
+      activateSensor(oldRefPoseMeasConfig->sensorFrameName_, oldRefPoseMeasConfig->referenceFrameName_, T_w_ref_old);
+
+      std::cout << "Swapped the static reference frame to that of sensor " << ertMeasPtr->sensorFrameName() << ". Ready to continue." << std::endl;
+    }
+    else {
+      activateSensor(ertMeasPtr->sensorFrameName(), ertMeasPtr->referenceFrameName(), T_w_ref);
     }
 
-    conFusor_.staticParameters_.addParameter(t_offset_param);
-    conFusor_.staticParameters_.addParameter(q_offset_param);
-    std::cout << "Added external reference frame with name " << ertMeasPtr->referenceFrameName() <<
-        " to the ExternalReferenceTrackingModule" << std::endl;
-    T_w_ref->print("ref pose init");
-
-    if (ertMeasPtr->config().useRefeferenceFrameOffsetRwp) {
-      conFusor_.attachStaticParameterRandomWalkProcess(T_w_ref->trans.data(), ertMeasPtr->config().refOffsetTransRwpProcessNoise);
-      conFusor_.attachStaticParameterRandomWalkProcess(T_w_ref->rot.coeffs().data(), ertMeasPtr->config().refOffsetRotRwpProcessNoise);
-    }
+    T_w_ref->print("T_w_ref init");
   }
 
   ertMeasPtr->assignExternalReferenceFrame(T_w_ref);
@@ -477,6 +469,215 @@ bool ExternalReferenceTrackingModule::processPoseMeasBeforeAssigningToState(cons
                                                     ros::Time::now(), ertMeasPtr->referenceFrameName(), ertMeasPtr->sensorFrameName()+"_meas"));
 
   return true;
+}
+
+void ExternalReferenceTrackingModule::resetSensorCallback(const std_msgs::StringPtr &msg) {
+  resetSensor(msg->data);
+}
+
+void ExternalReferenceTrackingModule::resetSensor(const std::string &sensorName) {
+  // Make sure the sensor isn't already being reset
+  for (auto &nn: sensorsToReset_) {
+    if (nn.compare(sensorName) == 0) {
+      std::cout << "[ExternalReferenceTrackingModule] Received duplicate requests to reset sensor " << sensorName << ". Dropping the new request." << std::endl;
+      return;
+    }
+  }
+  sensorsToReset_.push_back(sensorName);
+}
+
+void ExternalReferenceTrackingModule::resetSensorInternal(const std::string &sensorName) {
+  std::cout << "[ExternalReferenceTrackingModule] Resetting sensor " << sensorName << std::endl;
+
+  // Check if the linked reference frame is currently setting the static world reference
+  // If it is, we will need to move the static reference to another sensor reference frame
+  bool setNewSensorThatDefinesStaticWorld = false;
+  std::string newSensorThatDefinesStaticWorld;
+  if (sensorName == sensorThatDefinesStaticWorld_) {
+    // We need to switch the static frame. Look for another reference frame without a RWP attached.
+    for (auto &sensorConfig: sensorPoseMeasConfigs_) {
+      if (sensorConfig.first.compare(sensorName) != 0 &&
+          sensorConfig.second->active_ &&
+          !sensorConfig.second->useRefeferenceFrameOffsetRwp) {
+        // Set this sensor for the next static reference
+        newSensorThatDefinesStaticWorld = sensorConfig.first;
+        setNewSensorThatDefinesStaticWorld = true;
+        break;
+      }
+    }
+
+    if (!setNewSensorThatDefinesStaticWorld) {
+      // Use the first active sensor found, even if it has a RWP attached
+      for (auto &sensorConfig: sensorPoseMeasConfigs_) {
+        if (sensorConfig.first.compare(sensorName) != 0 &&
+            sensorConfig.second->active_) {
+          // Set this sensor for the next static reference
+          newSensorThatDefinesStaticWorld = sensorConfig.first;
+          setNewSensorThatDefinesStaticWorld = true;
+          break;
+        }
+      }
+    }
+
+    if (!setNewSensorThatDefinesStaticWorld) {
+      std::cout << "[ExternalReferenceTrackingModule] ERROR: User requeted to reset "
+                   "the only active sensor. Doing this is not yet supported. Would be "
+                   "better just to stop and restart the ConFusor." << std::endl;
+      return;
+    }
+  }
+
+  disableSensor(sensorName);
+
+  std::cout << "[ExternalReferenceTrackingModule] Sensor " << sensorName << " reset" << std::endl;
+
+  // Set the new static world reference if needed
+  if (setNewSensorThatDefinesStaticWorld) {
+    std::cout << "[ExternalReferenceTrackingModule] Using the reference frame of sensor " <<
+        newSensorThatDefinesStaticWorld << " as the static world reference." << std::endl;
+
+    // Remove the reference frame for the targeted sensor
+    std::shared_ptr<confusion::ErtMeasConfig> poseMeasConfigPtr = sensorPoseMeasConfigs_.at(newSensorThatDefinesStaticWorld);
+    std::shared_ptr<confusion::Pose<double>> T_w_ref_old = referenceFrameOffsets_.at(poseMeasConfigPtr->referenceFrameName_);
+    std::cout << "New static ref frame param addresses: " << T_w_ref_old->trans.data() << ", " << T_w_ref_old->rot.coeffs().data() << std::endl;
+    disableSensor(newSensorThatDefinesStaticWorld);
+
+    // Add the reference again with the world-fixed parameterization
+    activateSensor(newSensorThatDefinesStaticWorld, poseMeasConfigPtr->referenceFrameName_, T_w_ref_old, true);
+  }
+}
+
+void ExternalReferenceTrackingModule::disableSensor(const std::string &sensorName) {
+  //todo Temp
+  printParameters();
+
+  std::shared_ptr<confusion::ErtMeasConfig> poseMeasConfigPtr;
+  try {
+    poseMeasConfigPtr = sensorPoseMeasConfigs_.at(sensorName);
+  }
+  catch (...) {
+    std::cout << "[ExternalReferenceTrackingModule] WARNING: User requested to reset sensor " << sensorName << " with no linked config. Dropping the request." << std::endl;
+    return;
+  }
+
+  std::shared_ptr<confusion::Pose<double>> T_w_ref;
+  try {
+    T_w_ref = referenceFrameOffsets_.at(poseMeasConfigPtr->referenceFrameName_);
+  }
+  catch (...) {
+    std::cout << "[ExternalReferenceTrackingModule] WARNING: User requested to reset sensor " << sensorName << " with no reference frame offset. Dropping the request." << std::endl;
+    return;
+  }
+
+  // Remove parameters from the sensor fusion problem
+  // The sensor frame stays in the problem so it can be used if the sensor is restarted
+  std::vector<double*> staticParamsToRemove;
+  staticParamsToRemove.push_back(T_w_ref->trans.data());
+  staticParamsToRemove.push_back(T_w_ref->rot.coeffs().data());
+  conFusor_.removeStaticParameters(staticParamsToRemove);
+
+  // Remove the referenceFrameOffset. That will tell the system to reinitialize the sensor when sufficient new measurements have been received.
+  size_t res = referenceFrameOffsets_.erase(poseMeasConfigPtr->referenceFrameName_);
+  poseMeasConfigPtr->active_ = false;
+  if (res != 1) {
+    std::cout << "[ExternalReferenceTrackingModule] WARNING: Removing the requested reference frame actually removed " << res << " elements!?" << std::endl;
+  }
+
+  // Disable all active measurements from that sensor
+  for (auto &state: conFusor_.stateVector_) {
+    for (auto &updateMeas: state->updateMeasurements_[poseMeasIndex_]) {
+      std::shared_ptr<confusion::ErtMeasBase> meas = std::dynamic_pointer_cast<confusion::ErtMeasBase>(updateMeas);
+      if (!meas) {
+        std::cout << "WARNING: Unexpected measurement type when parsing state vector??" << std::endl;
+        continue;
+      }
+
+      if (meas->sensorFrameName().compare(sensorName) == 0) {
+        meas->disable();
+      }
+    }
+  }
+}
+
+void ExternalReferenceTrackingModule::activateSensor(const std::string &sensorName, const std::string &referenceFrameName,
+                                                     const std::shared_ptr<confusion::Pose<double>> &T_w_ref_init,
+                                                     bool useWorldFixedParameterization) {
+  std::shared_ptr<confusion::ErtMeasConfig> poseMeasConfigPtr;
+  try {
+    poseMeasConfigPtr = sensorPoseMeasConfigs_.at(sensorName);
+  }
+  catch (...) {
+    std::cout << "[ExternalReferenceTrackingModule] WARNING: User requested to reset sensor " << sensorName << " with no linked config. Dropping the request." << std::endl;
+    return;
+  }
+  poseMeasConfigPtr->referenceFrameName_ = referenceFrameName;
+  poseMeasConfigPtr->active_ = true;
+  referenceFrameOffsets_[poseMeasConfigPtr->referenceFrameName_] = T_w_ref_init;
+
+  //todo Do some sanity checks on the sensor state?
+
+  // Add the reference frame parameters to the sensor fusion problem
+  if (useWorldFixedParameterization) {
+    conFusor_.staticParameters_.addParameter(confusion::Parameter(
+        T_w_ref_init->trans.data(), 3, "t_world_"+poseMeasConfigPtr->referenceFrameName_, true));
+    if (gravityAlignmentStrategy_ == ERT_OPT_GRAVITY) {
+      // Ref frame orientation is constant
+      conFusor_.staticParameters_.addParameter(confusion::Parameter(
+          T_w_ref_init->rot.coeffs().data(), 4, "q_world_"+poseMeasConfigPtr->referenceFrameName_, true,
+          std::make_shared<confusion::QuatParam>()));
+    }
+    else {
+      // Ref frame orientation is optimized to align gravity
+      confusion::Parameter q_w_ref_param = confusion::Parameter(
+          T_w_ref_init->rot.coeffs().data(), 4, "q_world_"+poseMeasConfigPtr->referenceFrameName_,
+          std::make_shared<confusion::FixedYawParameterization>());
+
+      if (poseMeasConfigPtr->useRefOffsetInitStddev_) {
+        Eigen::MatrixXd q_init_cov(2,2);
+        q_init_cov.setIdentity();
+        q_init_cov /= poseMeasConfigPtr->refOffsetRotInitStddev_;
+        q_w_ref_param.setInitialConstraintWeighting(q_init_cov);
+      }
+
+      conFusor_.staticParameters_.addParameter(q_w_ref_param);
+    }
+
+    // Set the reference frame and status flags
+    sensorThatDefinesStaticWorld_ = sensorName;
+    ertFrameDefinesStaticWorld_ = poseMeasConfigPtr->useRefeferenceFrameOffsetRwp;
+
+    if (ertFrameDefinesStaticWorld_)
+      std::cout << "ERT Module is using a reference frame with a RWP attached as the "
+                   "static world reference. Will try to switch to another static fram as more sensors come online." << std::endl;
+  }
+  else {
+    confusion::Parameter t_offset_param(T_w_ref_init->trans.data(), 3, "t_world_" + poseMeasConfigPtr->referenceFrameName_);
+    confusion::Parameter q_offset_param(T_w_ref_init->rot.coeffs().data(), 4, "q_world_" + poseMeasConfigPtr->referenceFrameName_,
+                                        std::make_shared<confusion::QuatParam>());
+
+    // Optionally use an intial constraint. This is needed for initiaizing the GPS reference frame since it isn't fully constrained by a single measurement.
+    if (poseMeasConfigPtr->useRefOffsetInitStddev_) {
+      Eigen::MatrixXd t_init_cov(3, 3);
+      t_init_cov.setIdentity();
+      t_init_cov /= poseMeasConfigPtr->refOffsetTransInitStddev_;
+      t_offset_param.setInitialConstraintWeighting(t_init_cov);
+
+      Eigen::MatrixXd q_init_cov(3, 3);
+      q_init_cov.setIdentity();
+      q_init_cov /= poseMeasConfigPtr->refOffsetRotInitStddev_;
+      q_offset_param.setInitialConstraintWeighting(q_init_cov);
+    }
+
+    conFusor_.staticParameters_.addParameter(t_offset_param);
+    conFusor_.staticParameters_.addParameter(q_offset_param);
+    std::cout << "Added external reference frame with name " << poseMeasConfigPtr->referenceFrameName_ <<
+              " to the ExternalReferenceTrackingModule" << std::endl;
+
+    if (poseMeasConfigPtr->useRefeferenceFrameOffsetRwp) {
+      conFusor_.attachStaticParameterRandomWalkProcess(T_w_ref_init->trans.data(), poseMeasConfigPtr->refOffsetTransRwpProcessNoise);
+      conFusor_.attachStaticParameterRandomWalkProcess(T_w_ref_init->rot.coeffs().data(), poseMeasConfigPtr->refOffsetRotRwpProcessNoise);
+    }
+  }
 }
 
 void ExternalReferenceTrackingModule::setExtrinsicsUnconstForBatchSolve() {

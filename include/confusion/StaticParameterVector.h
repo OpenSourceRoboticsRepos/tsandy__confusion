@@ -88,7 +88,7 @@ public:
 		}
 	}
 
-    void attachStaticParameterRandomWalkProcess(double* data, const double &processNoise) {
+	void attachStaticParameterRandomWalkProcess(double* data, const double &processNoise) {
 	  confusion::Parameter* parameter = getParameter(data);
 	  if (!parameter) {
 	  	std::cout << "ERROR: Could not find desired parameter for StaticParameterVector::setStaticParameterRandomWalkProcess." << std::endl;

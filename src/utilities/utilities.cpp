@@ -24,7 +24,7 @@ SolverOverrunCallback::SolverOverrunCallback(const bool& abortSolver, const int 
 ceres::CallbackReturnType SolverOverrunCallback::operator()(const ceres::IterationSummary& summary) {
   //Allow the user to terminate the optimization if desired
   if (abortSolver_ && summary.iteration >= minIterations_) {
-    std::cout << "\n--------Solver stopping early because the next image is ready---------\n" << std::endl;
+    std::cout << "--------Solver stopping early because a new update measurement was received---------" << std::endl;
     return ceres::SOLVER_TERMINATE_SUCCESSFULLY;
   }
 
@@ -38,7 +38,7 @@ SolverTimeoutCallback::SolverTimeoutCallback(const std::chrono::time_point<std::
 ceres::CallbackReturnType SolverTimeoutCallback::operator()(const ceres::IterationSummary& summary) {
   //Allow the user to terminate the optimization if desired
   if (std::chrono::high_resolution_clock::now() - t_start_ > maxOptimizationDuration_ && summary.iteration >= minIterations_) {
-    std::cout << "\n--------Solver stopping early because the next image is ready---------\n" << std::endl;
+    std::cout << "--------Solver stopping early because solving took long---------" << std::endl;
     return ceres::SOLVER_TERMINATE_SUCCESSFULLY;
   }
 
