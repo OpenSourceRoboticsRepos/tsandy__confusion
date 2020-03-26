@@ -57,10 +57,10 @@ class AprilTagModule {
 
 //  void publishTagMarkers();
 
-  void setVerbose(bool verbose) { verbose_ = verbose; }
-
   void copyOutEstimateAfterOptimization();
   void projectTagsIntoImage(const confusion::Pose<double> &T_w_i, const std::string &cameraName, cv::Mat &image);
+
+  void setVerbose(bool verbose) { verbose_ = verbose; }
 
   std::map<std::string, std::shared_ptr<confusion::Pose<double>>>* getTagReferenceFrameOffsetsMapPointer() { return &referenceFrameOffsets_; }
 

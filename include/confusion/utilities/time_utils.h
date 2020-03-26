@@ -27,7 +27,7 @@ public:
   }
 
   void setFreq(const double &freq) {
-    if (freq <=0) {
+    if (freq <= 0) {
       std::cout << "ERROR: User set the confusion::Rate frequency <= 0. Not applying the change." << std::endl;
       return;
     }

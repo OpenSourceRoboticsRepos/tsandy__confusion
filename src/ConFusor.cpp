@@ -477,7 +477,7 @@ int ConFusor::buildPriorProblem(size_t numStatesToMarginalize, std::vector<doubl
 #endif
   }
 
-  // Add prior-side rwp-contrained static parameters (cost functions were already added along with the prior constraint)
+  // Add prior-side rwp-constrained static parameters (cost functions were already added along with the prior constraint)
   int numRwpParameters = 0;
   for (const auto& p: priorConstraint_.staticPriorParameters_) {
     if (p->isRandomWalkProcessActive()) {

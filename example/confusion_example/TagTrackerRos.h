@@ -64,6 +64,9 @@ class TagTracker {
 
   void imuCallback(const sensor_msgs::Imu::ConstPtr &msg);
 
+  //todo Temp just for seeing the tag visualization on images
+  void imageCallback(const sensor_msgs::ImageConstPtr &msg);
+
   void triggerBatchCalCallback(const std_msgs::Empty &msg);
   void drawDiagramCallback(const std_msgs::Empty &msg);
 
@@ -84,7 +87,9 @@ class TagTracker {
   ros::Subscriber subImu_;
   ros::Subscriber subTriggerBatch_;
   ros::Subscriber subDrawDiagram_;
+  image_transport::Subscriber subImage_;
 
+  image_transport::ImageTransport imageTransport_;
   image_transport::Publisher imagePub_;
   ros::Publisher pubState_;
   ros::Publisher pubRtState_;

@@ -537,7 +537,7 @@ inline double initializeGpsReferenceFrameOffset(const Eigen::Vector3d &t_w_r0,
   t_w_g.head<2>() = (t_w_g0 + t_w_g1) / 2.0;
 
   // Get the height offset from the average of the measurements
-  t_w_g(2) = (t_g_r0(2) + t_g_r1(2) - t_w_r0(2) - t_w_r1(2)) / 2.0;
+  t_w_g(2) = (t_w_r0(2) + t_w_r1(2) - t_g_r0(2) - t_g_r1(2)) / 2.0;
 
   double agreement = (t_w_g0 - t_w_g1).norm(); // Distance [m] between the aigned measurements
 

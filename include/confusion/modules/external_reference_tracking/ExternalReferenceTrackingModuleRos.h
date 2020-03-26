@@ -30,6 +30,7 @@
 #include <sensor_msgs/Imu.h>
 #include <sensor_msgs/image_encodings.h>
 #include <std_msgs/Bool.h>
+#include <std_msgs/String.h>
 #include <std_msgs/Float64MultiArray.h>
 #include <tf/transform_broadcaster.h>
 #include <visualization_msgs/MarkerArray.h>
@@ -59,8 +60,11 @@ class ExternalReferenceTrackingModuleRos: public ExternalReferenceTrackingModule
 
   void externalPoseMeasOdomWithStateCallback(const confusion::OdomWithStatePtr &msg);
 
+  void resetSensorCallback(const std_msgs::StringPtr &msg);
+
   void publishFrameOffsetTfs();
 
+private:
   void processPoseMeasBeforeAssigningToStateDerived(
       const std::shared_ptr<ErtMeasBase> &ertMeasPtr,
       const double &t, const Pose<double> &T_w_body) override;
@@ -69,6 +73,7 @@ class ExternalReferenceTrackingModuleRos: public ExternalReferenceTrackingModule
   std::vector<ros::Subscriber> subsExternalPoseMeas_;
 
   tf::TransformBroadcaster tfBroadcaster_;
+  ros::Subscriber resetSensorSub_;
 };
 
 }  // namespace confusion

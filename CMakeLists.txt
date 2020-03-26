@@ -93,7 +93,8 @@ set(ConFusion_SOURCES
   src/ImuPropagator.cpp
   src/Logger.cpp
   src/utilities/StaticParameterRandomWalkProcess.cpp
-  src/utilities/utilities.cpp)
+  src/utilities/utilities.cpp
+  src/modules/ImuModule.cpp)
 
 #  if (OpenCV_FOUND)
     add_definitions("-DOPENCV_FOUND=1")

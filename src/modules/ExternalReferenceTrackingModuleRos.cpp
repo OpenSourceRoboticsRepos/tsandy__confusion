@@ -23,7 +23,10 @@ ExternalReferenceTrackingModuleRos::ExternalReferenceTrackingModuleRos(ros::Node
                                                                  const boost::property_tree::ptree &pt,
                                                                  int poseMeasIndex,
                                                                  bool* newMeasReceivedFlag)
-    : ExternalReferenceTrackingModule(conFusor, pt, poseMeasIndex, newMeasReceivedFlag), node_(node) { }
+    : ExternalReferenceTrackingModule(conFusor, pt, poseMeasIndex, newMeasReceivedFlag), node_(node) {
+  resetSensorSub_ = node_.subscribe("/reset_ert_sensor", 10,
+                                    &ExternalReferenceTrackingModuleRos::resetSensorCallback, this);
+}
 
 void ExternalReferenceTrackingModuleRos::initializeSensorframeOffserDerived(
     const std::pair<const std::string, boost::property_tree::ptree> &subTree) {
@@ -95,6 +98,10 @@ void ExternalReferenceTrackingModuleRos::processPoseMeasBeforeAssigningToStateDe
     // Publish a tf just to see the raw measurement
   tfBroadcaster_.sendTransform(tf::StampedTransform(getTfMsg(ertMeasPtr->getMeasuredPose()),
                                                     ros::Time::now(), ertMeasPtr->referenceFrameName(), ertMeasPtr->sensorFrameName()+"_meas"));
+}
+
+void ExternalReferenceTrackingModuleRos::resetSensorCallback(const std_msgs::StringPtr &msg) {
+  resetSensor(msg->data);
 }
 
 }  // namespace confusion
