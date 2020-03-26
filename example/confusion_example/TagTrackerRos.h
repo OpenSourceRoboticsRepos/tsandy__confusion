@@ -60,7 +60,7 @@ class TagTrackerRos {
  public:
   EIGEN_MAKE_ALIGNED_OPERATOR_NEW;
 
-  TagTrackerRos(ros::NodeHandle &node, const std::string &configFileName, const std::string &dataFilePath);
+  TagTrackerRos(ros::NodeHandle &node);
 
   void imuCallback(const sensor_msgs::Imu::ConstPtr &msg);
 

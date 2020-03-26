@@ -35,7 +35,7 @@
 
 namespace confusion {
 
-class AprilTagModuleRos : AprilTagModule {
+class AprilTagModuleRos : public AprilTagModule {
  public:
   AprilTagModuleRos(ros::NodeHandle &node,
                     ConFusor* conFusorPtr,
@@ -46,12 +46,9 @@ class AprilTagModuleRos : AprilTagModule {
 
   void camCalCallback(const sensor_msgs::CameraInfo::ConstPtr &msg);
 
-  void processTagDetections(double t, std::vector<TagDetection> &tagDetections);
-
   void tagArrayCallback(const confusion::TagArray::ConstPtr &msg);
 
-  void imageCallback(const sensor_msgs::ImageConstPtr &msg);
-  void tagDetection(const sensor_msgs::ImageConstPtr &msg);
+  void imageMsgCallback(const sensor_msgs::ImageConstPtr &msg);
 
   void publishTagMarkers();
 

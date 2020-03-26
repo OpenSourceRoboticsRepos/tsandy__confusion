@@ -60,7 +60,7 @@ void AprilTagModuleRos::camCalCallback(
 
   //Start listening for camera measurements
   subImage_ = imageTransport_.subscribe(cameraTopic_, 2,
-                                        &AprilTagModuleRos::imageCallback,
+                                        &AprilTagModuleRos::imageMsgCallback,
                                         this);
   subTagArray_ = node_.subscribe<confusion::TagArray>(
       tagArrayTopic_,
@@ -84,22 +84,21 @@ void AprilTagModuleRos::tagArrayCallback(const confusion::TagArray::ConstPtr &ms
   std::cout << "tagArrayCallback" << std::endl;
   if (!msg->tags.empty()) {
     std::vector<TagDetection> tagDetections;
-    for (int i = 0; i < (msg->tags).size(); ++i) {
-      tagDetections.push_back(TagDetection(msg->tags[i], msg->header.seq));
-
+    for (const auto &tagMsg: msg->tags) {
       TagDetection td;
       td.id = (int)(tagMsg.id);
-        for (int i=0; i<4; ++i) {
-          corners[i][0] = tagMsg.corners[i].x;
-          corners[i][1] = tagMsg.corners[i].y;
-        }
+      for (int i=0; i<4; ++i) {
+        td.corners[i][0] = tagMsg.corners[i].x;
+        td.corners[i][1] = tagMsg.corners[i].y;
       }
+
+      tagDetections.push_back(td);
     }
     processTagDetections(msg->header.stamp.toSec(), tagDetections);
   }
 }
 
-void AprilTagModuleRos::imageCallback(const sensor_msgs::ImageConstPtr &msg) {
+void AprilTagModuleRos::imageMsgCallback(const sensor_msgs::ImageConstPtr &msg) {
   cv_bridge::CvImagePtr cv_ptr;
   try {
     cv_ptr = cv_bridge::toCvCopy(msg, sensor_msgs::image_encodings::MONO8);
