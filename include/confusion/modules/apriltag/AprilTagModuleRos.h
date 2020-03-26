@@ -39,11 +39,10 @@ class AprilTagModuleRos : AprilTagModule {
  public:
   AprilTagModuleRos(ros::NodeHandle &node,
                     ConFusor* conFusorPtr,
+                    std::string dataFilePath,
                     std::string configFileName,
                     int tagMeasIndex_,
                     bool* newMeasReceivedFlag = nullptr);
-
-  ~AprilTagModuleRos();
 
   void camCalCallback(const sensor_msgs::CameraInfo::ConstPtr &msg);
 
@@ -64,6 +63,8 @@ private:
   ros::Subscriber subTagArray_;
   ros::Subscriber subCameraCalibration_;
 
+  std::string cameraTopic_;
+  std::string tagArrayTopic_;
   image_transport::Publisher imagePub_;
   image_transport::Publisher tagImagePub_;
   ros::Publisher pubTagMarkers_;

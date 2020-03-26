@@ -26,7 +26,9 @@ TagTrackerRos<StateType>::TagTrackerRos(ros::NodeHandle &node) : node_(node), im
   configFile = confusionPath_ + configFile;
   boost::property_tree::read_info(configFile, pt);
 
-  apriltag_module_ = std::unique_ptr<AprilTagModule>(new AprilTagModule(node, &conFusor_, configFile, TAG, &newTagMeasReady_));
+  std::string datafilePath = confusionPath_ + "/data";
+  apriltag_module_ = std::unique_ptr<AprilTagModuleRos>(
+      new AprilTagModuleRos(node, &conFusor_, datafilePath, configFile, TAG, &newTagMeasReady_));
 
   // Link the states to the reference frame maps for adding new frames on the fly
   auto firstState = std::dynamic_pointer_cast<StateType>(conFusor_.stateVector_.front());

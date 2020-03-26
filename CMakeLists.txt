@@ -3,6 +3,25 @@ project(confusion)
 
 set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -std=c++11 -Wfatal-errors")
 
+include_directories(
+  include
+  example
+  include/confusion/modules/apriltag/external
+  test)
+
+set(ConFusion_SOURCES
+  src/ConFusor.cpp
+  src/BatchFusor.cpp
+  src/MeasurementManager.cpp
+  src/models/ImuChain.cpp
+  src/ImuPropagator.cpp
+  src/Logger.cpp
+  src/Diagram.cpp
+  src/utilities/StaticParameterRandomWalkProcess.cpp
+  src/utilities/utilities.cpp
+  src/modules/ImuModule.cpp
+  src/modules/ExternalReferenceTrackingModule.cpp)
+
 # Find and include external libraries
 if (ANDROID)
   MESSAGE(WARNING "Building for android. APP_SOURCE_DIR=" ${APP_SOURCE_DIR} " ANDROID_ABI=" ${ANDROID_ABI})
@@ -65,28 +84,12 @@ else()
     DEPENDS CERES OpenCV
   )
 
+  #TODO(Tim) Clean this up. Separate library for apriltag stuff?
+  set(ConFusion_SOURCES ${ConFusion_SOURCES}
+    src/modules/AprilTagModuleRos.cpp)
+
   set(external_libraries ${catkin_LIBRARIES} ${CERES_LIBRARIES} ${OpenCV_LIBRARIES})
 endif ()
-
-
-include_directories(
-  include
-  example
-  include/confusion/modules/apriltag/external
-  test)
-
-set(ConFusion_SOURCES
-  src/ConFusor.cpp
-  src/BatchFusor.cpp
-  src/MeasurementManager.cpp
-  src/models/ImuChain.cpp
-  src/ImuPropagator.cpp
-  src/Logger.cpp
-  src/Diagram.cpp
-  src/utilities/StaticParameterRandomWalkProcess.cpp
-  src/utilities/utilities.cpp
-  src/modules/ImuModule.cpp
-  src/modules/ExternalReferenceTrackingModule.cpp)
 
 # Also build apriltag stuff
 set(ConFusion_SOURCES ${ConFusion_SOURCES}

@@ -220,17 +220,6 @@ void AprilTagModule::processTagDetections(double t, std::vector<TagDetection> &t
   }
 }
 
-//void AprilTagModule::tagArrayCallback(const confusion::TagArray::ConstPtr &msg) {
-//  std::cout << "tagArrayCallback" << std::endl;
-//  if (!msg->tags.empty()) {
-//    std::vector<TagDetection> tagDetections;
-//    for (int i = 0; i < (msg->tags).size(); ++i) {
-//      tagDetections.push_back(TagDetection(msg->tags[i]));
-//    }
-//    processTagDetections(msg->header.stamp.toSec(), tagDetections);
-//  }
-//}
-
 void AprilTagModule::imageCallback(const double &t, const cv::Mat &image) {
   // Only process images at the desired rate
   if (t - t_last_image_ < maxImageDt_) {
@@ -337,41 +326,5 @@ void AprilTagModule::projectTagsIntoImage(const confusion::Pose<double> &T_w_i, 
     }
   }
 }
-
-//void AprilTagModule::publishTagMarkers() {
-//  visualization_msgs::MarkerArray markerArray;
-//  visualization_msgs::Marker marker;
-//  marker.header.stamp = ros::Time::now();
-//  marker.header.frame_id = "/world";
-//  marker.type = visualization_msgs::Marker::CUBE;
-//  marker.action = visualization_msgs::Marker::MODIFY;
-//  marker.scale.x = 0.2;
-//  marker.scale.y = 0.2;
-//  marker.scale.z = 0.01;
-//  marker.color.a = 1.0; // Don't forget to set the alpha!
-//  marker.color.r = 1.0;
-//  marker.color.g = 1.0;
-//  marker.color.b = 1.0;
-//  int i = 0;
-//  for (auto &externalReferenceFrame: referenceFrameOffsets_) {
-//    marker.id = i;
-//    marker.pose = getMsg(*externalReferenceFrame.second);
-//    markerArray.markers.push_back(marker);
-//    ++i;
-//  }
-//  pubTagMarkers_.publish(markerArray);
-//
-//  // Publish T_c_i tf
-//  std::shared_ptr<confusion::Pose<double>> T_c_i_ptr;
-//  try {
-//    T_c_i_ptr = sensorFrameOffsets_["cam"];
-//    tfBroadcaster_.sendTransform(confusion::getTfStampedMsg(T_c_i_ptr->inverse(),
-//        aprilTagParameters_.imuFrameName, aprilTagParameters_.cameraFrameName));
-//  }
-//  catch (const std::out_of_range &oor) {
-//    std::cerr << "ERROR: T_c_i is not initialized in AprilTagModule::publishTagMarkers!" << std::endl;
-//    return;
-//  }
-//}
 
 } // namespace confusion
