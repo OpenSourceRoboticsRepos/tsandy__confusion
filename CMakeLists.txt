@@ -16,16 +16,23 @@ set(ConFusion_SOURCES
   src/models/ImuChain.cpp
   src/ImuPropagator.cpp
   src/Logger.cpp
-  src/Diagram.cpp
+  #src/Diagram.cpp TODO(Tim)
   src/utilities/StaticParameterRandomWalkProcess.cpp
   src/utilities/utilities.cpp
   src/modules/ImuModule.cpp
   src/modules/ExternalReferenceTrackingModule.cpp)
 
+# We build for either android, catkin, or neither
+if (NOT ANDROID)
+  # We check first here so that if catkin is found, we can make sure later
+  # that all required dependencies are found
+  find_package(catkin QUIET)
+endif()
+
 # Find and include external libraries
 if (ANDROID)
-  MESSAGE(WARNING "Building for android. APP_SOURCE_DIR=" ${APP_SOURCE_DIR} " ANDROID_ABI=" ${ANDROID_ABI})
-  MESSAGE(WARNING "CMAKE_BUILD_TYPE=" ${CMAKE_BUILD_TYPE})
+  MESSAGE("Building for android. APP_SOURCE_DIR=" ${APP_SOURCE_DIR} " ANDROID_ABI=" ${ANDROID_ABI})
+  MESSAGE("CMAKE_BUILD_TYPE=" ${CMAKE_BUILD_TYPE})
 
   # All external include directories should be symbolically linked to the path below
   # See android_notex.txt for more detailed instructions
@@ -37,7 +44,6 @@ if (ANDROID)
   # OpenCV
   add_library( lib_opencv SHARED IMPORTED )
   set_target_properties(lib_opencv PROPERTIES IMPORTED_LOCATION ${APP_SOURCE_DIR}/../external_native_libraries/${ANDROID_ABI}/libopencv_java3.so)
-  set(OpenCV_FOUND)
 
   # Ceres solver from cmake build following github instructions
   add_library( lib_ceres SHARED IMPORTED )
@@ -45,7 +51,24 @@ if (ANDROID)
 
   set(external_libraries lib_opencv lib_ceres)
 
-else()
+    #TODO(Tim) Only when not subdirectory
+  ## NdkLogging
+  add_library(lib_ndk_log SHARED IMPORTED )
+  set_target_properties(lib_ndk_log PROPERTIES IMPORTED_LOCATION ${ANDROID_NDK}/platforms/android-${ANDROID_NATIVE_API_LEVEL}/arch-arm64/usr/lib/liblog.so) #${ANDROID_ABI}/usr/lib64/liblog.so)
+
+  #  # Link to android NDK libs
+  # todo Is this needed? How to link more intelligently?
+  add_library(lib_jnigraphics SHARED IMPORTED )
+  set_target_properties(lib_jnigraphics PROPERTIES IMPORTED_LOCATION /home/tim/Android/Sdk/ndk/20.1.5948944/platforms/android-27/arch-arm64/usr/lib/libjnigraphics.so)
+  add_library(lib_z SHARED IMPORTED )
+  set_target_properties(lib_z PROPERTIES IMPORTED_LOCATION /home/tim/Android/Sdk/ndk/20.1.5948944/platforms/android-27/arch-arm64/usr/lib/libz.so)
+
+  set(external_libraries ${external_libraries} lib_ndk_log lib_jnigraphics lib_z)
+
+elseif(catkin_FOUND)
+  MESSAGE("Building for ROS.")
+
+  # If catkin is found, but these packages are not, the build should fail
   find_package(catkin REQUIRED COMPONENTS
     roscpp
     rosbag
@@ -89,6 +112,22 @@ else()
     src/modules/AprilTagModuleRos.cpp)
 
   set(external_libraries ${catkin_LIBRARIES} ${CERES_LIBRARIES} ${OpenCV_LIBRARIES})
+else ()
+  MESSAGE(WARNING "Building for standalone.")
+  set(BUILD_STANDALONE ON)
+
+  find_package(Eigen3 REQUIRED)
+  find_package(Ceres REQUIRED)
+  find_package(OpenCV REQUIRED) # TODO(Tim) OpenCV could be an optional dependency
+
+  include_directories(
+    ${catkin_INCLUDE_DIRS}
+    ${EIGEN3_INCLUDE_DIR}
+    ${CERES_INCLUDE_DIR}
+    ${OpenCV_INCLUDE_DIRS}
+  )
+
+  set(external_libraries ${catkin_LIBRARIES} ${CERES_LIBRARIES} ${OpenCV_LIBRARIES})
 endif ()
 
 # Also build apriltag stuff
@@ -129,9 +168,8 @@ add_library(confusion ${ConFusion_SOURCES})
 target_link_libraries(confusion ${external_libraries})
 
 
-
-# Optionally build all of the ROS-dependent stuff and install targets for the RSL build server
-if (NOT ANDROID)
+# Build all of the ROS-dependent stuff and install targets for the RSL build server
+if (catkin_FOUND)
   add_library(ExternalReferenceTrackingModuleRos src/modules/ExternalReferenceTrackingModuleRos.cpp)
   add_dependencies(ExternalReferenceTrackingModuleRos
     confusion_generate_messages_cpp
@@ -155,9 +193,11 @@ if (NOT ANDROID)
 endif()
 
 # Unit tests
-if (ANDROID)
+if (BUILD_STANDALONE)
   # Integration of gtest taken from example at
   # https://github.com/google/googletest/blob/master/googletest/README.md
+
+  enable_testing()
 
   # Download and unpack googletest at configure time
   configure_file(CMakeLists.txt.in googletest-download/CMakeLists.txt)
@@ -192,15 +232,40 @@ if (ANDROID)
   endif()
 
   # Link runTests with what we want to test and the GTest and pthread library
-  add_executable(parameterization_test test/parameterizationTest.cpp)
-  target_link_libraries(parameterization_test gtest_main ${external_libraries})
-  add_test(NAME parameterization_test_test COMMAND parameterization_test)
+  add_executable(parameterizationTest test/parameterizationTest.cpp)
+  target_link_libraries(parameterizationTest gtest_main confusion ${external_libraries})
+  add_test(NAME parameterizationTest_test COMMAND parameterizationTest)
+
+  add_executable(MeasurementManagerTest test/MeasurementManagerTest.cpp)
+  target_link_libraries(MeasurementManagerTest gtest_main confusion ${external_libraries})
+  add_test(NAME MeasurementManagerTest_test COMMAND MeasurementManagerTest)
+
+  add_executable(ImuChainTest test/ImuChainTest.cpp)
+  target_link_libraries(ImuChainTest gtest_main confusion ${external_libraries})
+  add_test(NAME ImuChainTest_test COMMAND ImuChainTest)
+
+  add_executable(PriorCostTest test/PriorCostTest.cpp)
+  target_link_libraries(PriorCostTest gtest_main confusion ${external_libraries})
+  add_test(NAME PriorCostTest_test COMMAND PriorCostTest)
+
+  add_executable(marginalizationTest test/marginalizationTest.cpp)
+  target_link_libraries(marginalizationTest gtest_main confusion ${external_libraries})
+  add_test(NAME marginalizationTest_test COMMAND marginalizationTest)
+
+  add_executable(distancesTest test/distancesTest.cpp)
+  target_link_libraries(distancesTest gtest_main confusion ${external_libraries})
+  add_test(NAME distancesTest_test COMMAND distancesTest)
+
+  add_executable(RotationUtilsTest test/RotationUtilsTest.cpp)
+  target_link_libraries(RotationUtilsTest gtest_main confusion ${external_libraries})
+  add_test(NAME RotationUtilsTest_test COMMAND RotationUtilsTest)
 
   add_executable(rate_test test/RateTest.cpp)
   target_link_libraries(rate_test gtest_main)
-  add_test(NAME rate_teset_test COMMAND rate_test)
+  add_test(NAME rate_test_test COMMAND rate_test)
+endif()
 
-else ()
+if (catkin_FOUND)
   # Use gtest macros packaged with catkin
   catkin_add_gtest(parameterizationTest test/parameterizationTest.cpp)
   target_link_libraries(parameterizationTest ${external_libraries})
