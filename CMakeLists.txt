@@ -16,7 +16,6 @@ set(ConFusion_SOURCES
   src/models/ImuChain.cpp
   src/ImuPropagator.cpp
   src/Logger.cpp
-  #src/Diagram.cpp TODO(Tim)
   src/utilities/StaticParameterRandomWalkProcess.cpp
   src/utilities/utilities.cpp
   src/modules/ImuModule.cpp
@@ -51,19 +50,19 @@ if (ANDROID)
 
   set(external_libraries lib_opencv lib_ceres)
 
-    #TODO(Tim) Only when not subdirectory
+  #TODO(Tim) It looks like these are only required when building an executable for android, which we never have to do.
+  #Remove if we are never going to run unit tests for android.
   ## NdkLogging
-  add_library(lib_ndk_log SHARED IMPORTED )
-  set_target_properties(lib_ndk_log PROPERTIES IMPORTED_LOCATION ${ANDROID_NDK}/platforms/android-${ANDROID_NATIVE_API_LEVEL}/arch-arm64/usr/lib/liblog.so) #${ANDROID_ABI}/usr/lib64/liblog.so)
-
-  #  # Link to android NDK libs
-  # todo Is this needed? How to link more intelligently?
-  add_library(lib_jnigraphics SHARED IMPORTED )
-  set_target_properties(lib_jnigraphics PROPERTIES IMPORTED_LOCATION /home/tim/Android/Sdk/ndk/20.1.5948944/platforms/android-27/arch-arm64/usr/lib/libjnigraphics.so)
-  add_library(lib_z SHARED IMPORTED )
-  set_target_properties(lib_z PROPERTIES IMPORTED_LOCATION /home/tim/Android/Sdk/ndk/20.1.5948944/platforms/android-27/arch-arm64/usr/lib/libz.so)
-
-  set(external_libraries ${external_libraries} lib_ndk_log lib_jnigraphics lib_z)
+#  add_library(lib_ndk_log SHARED IMPORTED )
+#  set_target_properties(lib_ndk_log PROPERTIES IMPORTED_LOCATION ${ANDROID_NDK}/platforms/android-${ANDROID_NATIVE_API_LEVEL}/arch-arm64/usr/lib/liblog.so) #${ANDROID_ABI}/usr/lib64/liblog.so)
+#
+#  #  # Link to android NDK libs
+#  add_library(lib_jnigraphics SHARED IMPORTED )
+#  set_target_properties(lib_jnigraphics PROPERTIES IMPORTED_LOCATION /home/tim/Android/Sdk/ndk/20.1.5948944/platforms/android-27/arch-arm64/usr/lib/libjnigraphics.so)
+#  add_library(lib_z SHARED IMPORTED )
+#  set_target_properties(lib_z PROPERTIES IMPORTED_LOCATION /home/tim/Android/Sdk/ndk/20.1.5948944/platforms/android-27/arch-arm64/usr/lib/libz.so)
+#
+#  set(external_libraries ${external_libraries} lib_ndk_log lib_jnigraphics lib_z)
 
 elseif(catkin_FOUND)
   MESSAGE("Building for ROS.")
@@ -83,7 +82,7 @@ elseif(catkin_FOUND)
 
   find_package(Eigen3 REQUIRED)
   find_package(Ceres REQUIRED)
-  find_package(OpenCV REQUIRED) # TODO(Tim) OpenCV could be an optional dependency
+  find_package(OpenCV REQUIRED) # TODO(Tim) OpenCV could be an optional dependency. Diagram.cpp and apriltag stuff are the only things that depend.
 
   include_directories(
     ${catkin_INCLUDE_DIRS}
@@ -107,8 +106,8 @@ elseif(catkin_FOUND)
     DEPENDS CERES OpenCV
   )
 
-  #TODO(Tim) Clean this up. Separate library for apriltag stuff?
   set(ConFusion_SOURCES ${ConFusion_SOURCES}
+    src/Diagram.cpp
     src/modules/AprilTagModuleRos.cpp)
 
   set(external_libraries ${catkin_LIBRARIES} ${CERES_LIBRARIES} ${OpenCV_LIBRARIES})
@@ -118,7 +117,7 @@ else ()
 
   find_package(Eigen3 REQUIRED)
   find_package(Ceres REQUIRED)
-  find_package(OpenCV REQUIRED) # TODO(Tim) OpenCV could be an optional dependency
+  find_package(OpenCV REQUIRED) # TODO(Tim) OpenCV could be an optional dependency. Just requires more
 
   include_directories(
     ${catkin_INCLUDE_DIRS}
@@ -126,6 +125,9 @@ else ()
     ${CERES_INCLUDE_DIR}
     ${OpenCV_INCLUDE_DIRS}
   )
+
+  set(ConFusion_SOURCES ${ConFusion_SOURCES}
+    src/Diagram.cpp)
 
   set(external_libraries ${catkin_LIBRARIES} ${CERES_LIBRARIES} ${OpenCV_LIBRARIES})
 endif ()
