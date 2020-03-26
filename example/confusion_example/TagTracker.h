@@ -51,7 +51,6 @@ class TagTracker {
 
   void addImuMeasurement(const double &t, const Eigen::Vector3d &linAccel, const Eigen::Vector3d &angVel);
 
-
   void triggerBatchCalCallback();
   void drawDiagramCallback();
 
@@ -61,7 +60,8 @@ class TagTracker {
 
   void startTracking();
 
-  virtual void publish(std::shared_ptr<confusion::State> statePtr, const confusion::StateVector *stateVector) { }
+  virtual void publish(std::shared_ptr<confusion::State> statePtr,
+                       const confusion::StateVector *stateVector) { }
 
   void visualizeInImage(const double &t, cv::Mat &image);
 

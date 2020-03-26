@@ -193,7 +193,7 @@ if (ANDROID)
 
   # Link runTests with what we want to test and the GTest and pthread library
   add_executable(parameterization_test test/parameterizationTest.cpp)
-  target_link_libraries(parameterization_test gtest_main external_libraries)
+  target_link_libraries(parameterization_test gtest_main ${external_libraries})
   add_test(NAME parameterization_test_test COMMAND parameterization_test)
 
   add_executable(rate_test test/RateTest.cpp)
@@ -203,29 +203,29 @@ if (ANDROID)
 else ()
   # Use gtest macros packaged with catkin
   catkin_add_gtest(parameterizationTest test/parameterizationTest.cpp)
-  target_link_libraries(parameterizationTest external_libraries)
+  target_link_libraries(parameterizationTest ${external_libraries})
 
   catkin_add_gtest(measurementManagerTest test/MeasurementManagerTest.cpp)
-  target_link_libraries(measurementManagerTest confusion external_libraries)
+  target_link_libraries(measurementManagerTest confusion ${external_libraries})
 
   catkin_add_gtest(ImuChainTest test/ImuChainTest.cpp)
-  target_link_libraries(ImuChainTest confusion external_libraries)
+  target_link_libraries(ImuChainTest confusion ${external_libraries})
 
   catkin_add_gtest(ConFusorTest test/ConFusorTest.cpp)
-  target_link_libraries(ConFusorTest confusion external_libraries)
+  target_link_libraries(ConFusorTest confusion ${external_libraries})
   add_dependencies(ConFusorTest confusion_generate_messages_cpp ${confusion_EXPORTED_TARGETS})
 
   catkin_add_gtest(PriorCostTest test/PriorCostTest.cpp)
-  target_link_libraries(PriorCostTest confusion external_libraries)
+  target_link_libraries(PriorCostTest confusion ${external_libraries})
 
   catkin_add_gtest(marginalizationTest test/marginalizationTest.cpp)
-  target_link_libraries(marginalizationTest confusion external_libraries)
+  target_link_libraries(marginalizationTest confusion ${external_libraries})
 
   catkin_add_gtest(distancesTest test/distancesTest.cpp)
-  target_link_libraries(distancesTest external_libraries)
+  target_link_libraries(distancesTest ${external_libraries})
 
   catkin_add_gtest(rotationUtilsTest test/RotationUtilsTest.cpp)
-  target_link_libraries(rotationUtilsTest external_libraries)
+  target_link_libraries(rotationUtilsTest ${external_libraries})
 
   catkin_add_gtest(RateTest test/RateTest.cpp)
 
