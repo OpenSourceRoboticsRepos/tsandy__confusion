@@ -22,6 +22,7 @@
 
 #include <thread>
 #include <mutex>
+#include <string>
 #include <Eigen/Core>
 #include <boost/property_tree/ptree.hpp>
 #include <boost/property_tree/info_parser.hpp>
@@ -48,7 +49,8 @@ class TagTracker {
 
   TagTracker(const std::string &configFileName, const std::string &dataFilePath);
 
-  void imuCallback(const double &t, const Eigen::Vector3d &linAccel, const Eigen::Vector3d &angVel);
+  void addImuMeasurement(const double &t, const Eigen::Vector3d &linAccel, const Eigen::Vector3d &angVel);
+
 
   void triggerBatchCalCallback();
   void drawDiagramCallback();

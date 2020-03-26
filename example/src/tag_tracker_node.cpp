@@ -4,18 +4,18 @@
 
 #include "confusion_example/SensorEnumDefinition.h"
 #include "confusion_example/ImuState.h"
-#include "confusion_example/TagTracker.h"
+#include "confusion_example/TagTrackerRos.h"
 
 
 int main(int argc, char** argv) {
   google::InitGoogleLogging(argv[0]);
 
-//  ros::init(argc, argv, "TagTracker");
-//  ros::NodeHandle nh;
+  ros::init(argc, argv, "TagTrackerRos");
+  ros::NodeHandle nh;
 
-  confusion::TagTracker<ImuState> tagTracker("temp.cfg","");
-  tagTracker.imuCallback(0.0, Eigen::Vector3d::Zero(), Eigen::Vector3d::Zero());
-//  ros::spin();
+  confusion::TagTrackerRos<ImuState> tagTracker(nh);
+
+  ros::spin();
 
   return 0;
 }

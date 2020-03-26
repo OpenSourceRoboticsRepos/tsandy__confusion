@@ -55,8 +55,6 @@ class AprilTagModule {
   void imageCallback(const double &t, const cv::Mat &image);
   void tagDetection(const double &t, const cv::Mat &image);
 
-//  void publishTagMarkers();
-
   void copyOutEstimateAfterOptimization();
   void projectTagsIntoImage(const confusion::Pose<double> &T_w_i, const std::string &cameraName, cv::Mat &image);
 

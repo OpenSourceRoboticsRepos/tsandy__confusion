@@ -17,7 +17,7 @@
 namespace confusion {
 
 template <typename StateType>
-TagTracker<StateType>::TagTracker(ros::NodeHandle &node) : node_(node), imageTransport_(node),
+TagTrackerRos<StateType>::TagTrackerRos(ros::NodeHandle &node) : node_(node), imageTransport_(node),
                                                 conFusor_(std::make_shared<StateType>()),
                                                 statesBatch_(NUM_PROCESS_SENSORS, NUM_UPDATE_SENSORS),
                                                 imuPropagator_(5000) {
@@ -26,11 +26,11 @@ TagTracker<StateType>::TagTracker(ros::NodeHandle &node) : node_(node), imageTra
   configFile = confusionPath_ + configFile;
   boost::property_tree::read_info(configFile, pt);
 
-  aprilTagInterface_ = std::unique_ptr<AprilTagModule>(new AprilTagModule(node, &conFusor_, configFile, TAG, &newTagMeasReady_));
+  apriltag_module_ = std::unique_ptr<AprilTagModule>(new AprilTagModule(node, &conFusor_, configFile, TAG, &newTagMeasReady_));
 
   // Link the states to the reference frame maps for adding new frames on the fly
   auto firstState = std::dynamic_pointer_cast<StateType>(conFusor_.stateVector_.front());
-  firstState->setTagReferenceFrameOffsets(aprilTagInterface_->getTagReferenceFrameOffsetsMapPointer());
+  firstState->setTagReferenceFrameOffsets(apriltag_module_->getTagReferenceFrameOffsetsMapPointer());
 
   // Set up the logger
   std::string logFileName = confusionPath_ + "/data/tagtracker_log.txt";
@@ -101,26 +101,26 @@ TagTracker<StateType>::TagTracker(ros::NodeHandle &node) : node_(node), imageTra
   imagePub_ = imageTransport_.advertise("/visualization_image", 1);
 
   //Listen for other user triggers
-  subTriggerBatch_ = node_.subscribe("/trigger_batch", 1, &TagTracker<StateType>::triggerBatchCalCallback, this);
-  subDrawDiagram_ = node_.subscribe("/draw_confusion_diagram", 1, &TagTracker<StateType>::drawDiagramCallback, this);
+  subTriggerBatch_ = node_.subscribe("/trigger_batch", 1, &TagTrackerRos<StateType>::triggerBatchCalCallback, this);
+  subDrawDiagram_ = node_.subscribe("/draw_confusion_diagram", 1, &TagTrackerRos<StateType>::drawDiagramCallback, this);
 
   //Start listening for measurements
-  subImu_ = node_.subscribe(pt.get<std::string>("imu_topic"), 1000, &TagTracker<StateType>::imuCallback,
+  subImu_ = node_.subscribe(pt.get<std::string>("imu_topic"), 1000, &TagTrackerRos<StateType>::imuCallback,
                             this, ros::TransportHints().tcpNoDelay());
 
   subImage_ = imageTransport_.subscribe(pt.get<std::string>("camera_topic"), 2,
-                                        &TagTracker<StateType>::imageCallback,
+                                        &TagTrackerRos<StateType>::imageCallback,
                                         this);
 
   //Start the estimator on a separate thread
-  estimatorThread_ = std::thread(&TagTracker<StateType>::runEstimator, this);
+  estimatorThread_ = std::thread(&TagTrackerRos<StateType>::runEstimator, this);
   estimatorThread_.detach();
 
-  std::cout << "[TagTracker] Initialization complete." << std::endl;
+  std::cout << "[TagTrackerRos] Initialization complete." << std::endl;
 }
 
 template <typename StateType>
-void TagTracker<StateType>::imuCallback(const sensor_msgs::Imu::ConstPtr &imuMsg) {
+void TagTrackerRos<StateType>::imuCallback(const sensor_msgs::Imu::ConstPtr &imuMsg) {
   if (!run_)
     return;
 
@@ -193,19 +193,19 @@ void TagTracker<StateType>::imuCallback(const sensor_msgs::Imu::ConstPtr &imuMsg
 }
 
 template <typename StateType>
-void TagTracker<StateType>::imageCallback(const sensor_msgs::ImageConstPtr &msg) {
+void TagTrackerRos<StateType>::imageCallback(const sensor_msgs::ImageConstPtr &msg) {
   if (tracking_) {
     confusion::ImuStateParameters state = imuPropagator_.propagate(msg->header.stamp.toSec());
 
     cv_bridge::CvImagePtr cv_ptr = cv_bridge::toCvCopy(msg, sensor_msgs::image_encodings::RGB8);
-    aprilTagInterface_->projectTagsIntoImage(state.T_w_i_, "cam", cv_ptr->image);
+    apriltag_module_->projectTagsIntoImage(state.T_w_i_, "cam", cv_ptr->image);
 
     imagePub_.publish(cv_ptr->toImageMsg());
   }
 }
 
 template <typename StateType>
-void TagTracker<StateType>::runEstimator() {
+void TagTrackerRos<StateType>::runEstimator() {
   ros::Rate loop_rate(loop_freq);
 
   while (run_) {
@@ -247,7 +247,7 @@ void TagTracker<StateType>::runEstimator() {
     conFusor_.briefPrint();
 
     tracking_ = true;
-    aprilTagInterface_->copyOutEstimateAfterOptimization();
+    apriltag_module_->copyOutEstimateAfterOptimization();
 
     // You can optionally draw a diagram of the current MHE problem structure
     if (drawDiagramRequest_) {
@@ -259,7 +259,7 @@ void TagTracker<StateType>::runEstimator() {
     double t_iter = (t_end - t_start).toSec();
 
 //    std::cout << "Estimate delayed from latest IMU measurement by " << t_imu_latest_-conFusor_.stateVector_.back()->t() << " sec. Solver time: " << t_iter << " sec" << std::endl;
-//    std::cout << "TagTracker run took " << t_iter << " sec\n" << std::endl;
+//    std::cout << "TagTrackerRos run took " << t_iter << " sec\n" << std::endl;
 
     publish(conFusor_.stateVector_.back(), &(conFusor_.stateVector_));
 
@@ -281,7 +281,7 @@ void TagTracker<StateType>::runEstimator() {
 }
 
 template <typename StateType>
-void TagTracker<StateType>::stopTracking() {
+void TagTrackerRos<StateType>::stopTracking() {
   std::cout << "Stopping tracking" << std::endl;
 
   //Stop the estimator and wait for it to exit
@@ -297,7 +297,7 @@ void TagTracker<StateType>::stopTracking() {
 }
 
 template <typename StateType>
-void TagTracker<StateType>::startTracking() {
+void TagTrackerRos<StateType>::startTracking() {
   if (run_) {
     std::cout << "TagTracker is already running." << std::endl;
     return;
@@ -307,28 +307,28 @@ void TagTracker<StateType>::startTracking() {
 
   std::cout << "Starting tracking" << std::endl;
   run_ = true;
-  estimatorThread_ = std::thread(&TagTracker<StateType>::runEstimator, this);
+  estimatorThread_ = std::thread(&TagTrackerRos<StateType>::runEstimator, this);
   estimatorThread_.detach();
 }
 
 template <typename StateType>
-void TagTracker<StateType>::stopTracking(const std_msgs::Empty &msg) {
+void TagTrackerRos<StateType>::stopTracking(const std_msgs::Empty &msg) {
   stopTracking();
 }
 
 template <typename StateType>
-void TagTracker<StateType>::startTracking(const std_msgs::Empty &msg) {
+void TagTrackerRos<StateType>::startTracking(const std_msgs::Empty &msg) {
   startTracking();
 }
 
 template <typename StateType>
-void TagTracker<StateType>::drawDiagramCallback(const std_msgs::Empty &msg) {
+void TagTrackerRos<StateType>::drawDiagramCallback(const std_msgs::Empty &msg) {
   std::cout << "User requested for a MHE diagram to be drawn." << std::endl;
   drawDiagramRequest_ = true;
 }
 
 template <typename StateType>
-void TagTracker<StateType>::triggerBatchCalCallback(const std_msgs::Empty &msg) {
+void TagTrackerRos<StateType>::triggerBatchCalCallback(const std_msgs::Empty &msg) {
   if (!runBatch_) {
     std::cout << "WARNING: User requested a batch calibration run even runBatch is not set in "
                  "the config file. Cannot perform the batch calibration." << std::endl;
@@ -341,7 +341,7 @@ void TagTracker<StateType>::triggerBatchCalCallback(const std_msgs::Empty &msg) 
   std::cout << "Starting a batch calibration run for " << statesBatch_.size() << " states" << std::endl;
 
   //Activate the extrinsic calibrations
-  auto &T_c_i_ptr = aprilTagInterface_->sensorFrameOffsets_["cam"];
+  auto &T_c_i_ptr = apriltag_module_->sensorFrameOffsets_["cam"];
   conFusor_.staticParameters_.getParameter(T_c_i_ptr->trans.data())->unsetConstant();
   conFusor_.staticParameters_.getParameter(T_c_i_ptr->rot.coeffs().data())->unsetConstant();
 
@@ -389,7 +389,7 @@ void TagTracker<StateType>::triggerBatchCalCallback(const std_msgs::Empty &msg) 
 }
 
 template <typename StateType>
-void TagTracker<StateType>::publish(std::shared_ptr<confusion::State> statePtr, const confusion::StateVector *stateVector) {
+void TagTrackerRos<StateType>::publish(std::shared_ptr<confusion::State> statePtr, const confusion::StateVector *stateVector) {
   //Publish the most recent state for use in SL
   auto state = std::dynamic_pointer_cast<StateType>(statePtr);
 
@@ -432,7 +432,7 @@ void TagTracker<StateType>::publish(std::shared_ptr<confusion::State> statePtr, 
   pubPose_.publish(pose_msg);
 
   //Publish a marker for each tag
-  aprilTagInterface_->publishTagMarkers();
+  apriltag_module_->publishTagMarkers();
 
   //Publish an arrow for each state in the batch
   geometry_msgs::PoseArray statesMsg;

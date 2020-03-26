@@ -18,22 +18,14 @@ if (ANDROID)
   # OpenCV
   add_library( lib_opencv SHARED IMPORTED )
   set_target_properties(lib_opencv PROPERTIES IMPORTED_LOCATION ${APP_SOURCE_DIR}/../external_native_libraries/${ANDROID_ABI}/libopencv_java3.so)
+  set(OpenCV_FOUND)
 
   # Ceres solver from cmake build following github instructions
   add_library( lib_ceres SHARED IMPORTED )
   set_target_properties(lib_ceres PROPERTIES IMPORTED_LOCATION ${APP_SOURCE_DIR}/../external_native_libraries/${ANDROID_ABI}/libceres.so)
 
   set(external_libraries lib_opencv lib_ceres)
-  ## NdkLogging
-#  add_library(lib_ndk_log SHARED IMPORTED )
-#  set_target_properties(lib_ndk_log PROPERTIES IMPORTED_LOCATION /home/tim/Android/Sdk/ndk/20.1.5948944/platforms/android-24/arch-arm64/usr/lib/liblog.so) #${ANDROID_ABI}/usr/lib64/liblog.so)
-#
-#  # Link to android NDK libs
-#  # todo Is this needed? How to link more intelligently?
-#  add_library(lib_jnigraphics SHARED IMPORTED )
-#  set_target_properties(lib_jnigraphics PROPERTIES IMPORTED_LOCATION /home/tim/Android/Sdk/ndk/20.1.5948944/platforms/android-27/arch-arm64/usr/lib/libjnigraphics.so)
-#  add_library(lib_z SHARED IMPORTED )
-#  set_target_properties(lib_z PROPERTIES IMPORTED_LOCATION /home/tim/Android/Sdk/ndk/20.1.5948944/platforms/android-27/arch-arm64/usr/lib/libz.so)
+
 else()
   find_package(catkin REQUIRED COMPONENTS
     roscpp
@@ -49,9 +41,7 @@ else()
 
   find_package(Eigen3 REQUIRED)
   find_package(Ceres REQUIRED)
-  find_package(OpenCV QUIET)
-
-#  MESSAGE(WARNING "Catkin includes: " ${catkin_INCLUDE_DIRS})
+  find_package(OpenCV REQUIRED) # TODO(Tim) OpenCV could be an optional dependency
 
   include_directories(
     ${catkin_INCLUDE_DIRS}
@@ -75,7 +65,7 @@ else()
     DEPENDS CERES OpenCV
   )
 
-  set(external_libraries ${catkin_LIBRARIES} ${CERES_LIBRARIES})
+  set(external_libraries ${catkin_LIBRARIES} ${CERES_LIBRARIES} ${OpenCV_LIBRARIES})
 endif ()
 
 
@@ -92,62 +82,52 @@ set(ConFusion_SOURCES
   src/models/ImuChain.cpp
   src/ImuPropagator.cpp
   src/Logger.cpp
+  src/Diagram.cpp
   src/utilities/StaticParameterRandomWalkProcess.cpp
   src/utilities/utilities.cpp
-  src/modules/ImuModule.cpp)
+  src/modules/ImuModule.cpp
+  src/modules/ExternalReferenceTrackingModule.cpp)
 
-#  if (OpenCV_FOUND)
-    add_definitions("-DOPENCV_FOUND=1")
-
-#    include_directories(${OpenCV_INCLUDE_DIRS})
-
-#    set(ConFusion_SOURCES ${ConFusion_SOURCES} src/Diagram.cpp)
-
+# Also build apriltag stuff
 set(ConFusion_SOURCES ${ConFusion_SOURCES}
-      include/confusion/modules/apriltag/external/common/g2d.c
-      include/confusion/modules/apriltag/external/common/getopt.c
-      include/confusion/modules/apriltag/external/common/homography.c
-      include/confusion/modules/apriltag/external/common/image_f32.c
-      include/confusion/modules/apriltag/external/common/image_u8.c
-      include/confusion/modules/apriltag/external/common/image_u8x3.c
-      include/confusion/modules/apriltag/external/common/image_u8x4.c
-      include/confusion/modules/apriltag/external/common/matd.c
-      include/confusion/modules/apriltag/external/common/pam.c
-      include/confusion/modules/apriltag/external/common/pjpeg.c
-      include/confusion/modules/apriltag/external/common/pjpeg-idct.c
-      include/confusion/modules/apriltag/external/common/pnm.c
-      include/confusion/modules/apriltag/external/common/string_util.c
-      include/confusion/modules/apriltag/external/common/svd22.c
-      include/confusion/modules/apriltag/external/common/time_util.c
-      include/confusion/modules/apriltag/external/common/unionfind.c
-      include/confusion/modules/apriltag/external/common/workerpool.c
-      include/confusion/modules/apriltag/external/common/zarray.c
-      include/confusion/modules/apriltag/external/common/zhash.c
-      include/confusion/modules/apriltag/external/common/zmaxheap.c)
-#    target_link_libraries(apriltag-common m)
-#    set_target_properties(apriltag-common PROPERTIES COMPILE_FLAGS "-std=gnu99 -Wall -Wno-unused-parameter -Wno-unused-function -O3 -fno-strict-overflow")
-
-set(ConFusion_SOURCES ${ConFusion_SOURCES}
+  include/confusion/modules/apriltag/external/common/g2d.c
+  include/confusion/modules/apriltag/external/common/getopt.c
+  include/confusion/modules/apriltag/external/common/homography.c
+  include/confusion/modules/apriltag/external/common/image_f32.c
+  include/confusion/modules/apriltag/external/common/image_u8.c
+  include/confusion/modules/apriltag/external/common/image_u8x3.c
+  include/confusion/modules/apriltag/external/common/image_u8x4.c
+  include/confusion/modules/apriltag/external/common/matd.c
+  include/confusion/modules/apriltag/external/common/pam.c
+  include/confusion/modules/apriltag/external/common/pjpeg.c
+  include/confusion/modules/apriltag/external/common/pjpeg-idct.c
+  include/confusion/modules/apriltag/external/common/pnm.c
+  include/confusion/modules/apriltag/external/common/string_util.c
+  include/confusion/modules/apriltag/external/common/svd22.c
+  include/confusion/modules/apriltag/external/common/time_util.c
+  include/confusion/modules/apriltag/external/common/unionfind.c
+  include/confusion/modules/apriltag/external/common/workerpool.c
+  include/confusion/modules/apriltag/external/common/zarray.c
+  include/confusion/modules/apriltag/external/common/zhash.c
+  include/confusion/modules/apriltag/external/common/zmaxheap.c
   include/confusion/modules/apriltag/external/apriltag.c
-      include/confusion/modules/apriltag/external/apriltag_quad_thresh.c
-      include/confusion/modules/apriltag/external/tag16h5.c
-      include/confusion/modules/apriltag/external/tag25h9.c
-      include/confusion/modules/apriltag/external/tag25h7.c
-      include/confusion/modules/apriltag/external/tag36h10.c
-      include/confusion/modules/apriltag/external/tag36artoolkit.c
-      include/confusion/modules/apriltag/external/tag36h11.c)
-#    set_target_properties(apriltag PROPERTIES COMPILE_FLAGS "-std=gnu99 -Wall -Wno-unused-parameter -Wno-unused-function -O3 -fno-strict-overflow")
-
-set(ConFusion_SOURCES ${ConFusion_SOURCES}
+  include/confusion/modules/apriltag/external/apriltag_quad_thresh.c
+  include/confusion/modules/apriltag/external/tag16h5.c
+  include/confusion/modules/apriltag/external/tag25h9.c
+  include/confusion/modules/apriltag/external/tag25h7.c
+  include/confusion/modules/apriltag/external/tag36h10.c
+  include/confusion/modules/apriltag/external/tag36artoolkit.c
+  include/confusion/modules/apriltag/external/tag36h11.c
   include/confusion/modules/apriltag/external/april_tag_detector.cpp
-  src/modules/AprilTagModule.cpp
-  src/modules/ExternalReferenceTrackingModule.cpp
-  example/src/ViTagTrackingModule.cpp)
+  src/modules/AprilTagModule.cpp)
+#    set_target_properties(apriltag PROPERTIES COMPILE_FLAGS "-std=gnu99 -Wall -Wno-unused-parameter -Wno-unused-function -O3 -fno-strict-overflow")
 
 add_library(confusion ${ConFusion_SOURCES})
 target_link_libraries(confusion ${external_libraries})
 
-# Optionally build all of the ROS-dependent stuff
+
+
+# Optionally build all of the ROS-dependent stuff and install targets for the RSL build server
 if (NOT ANDROID)
   add_library(ExternalReferenceTrackingModuleRos src/modules/ExternalReferenceTrackingModuleRos.cpp)
   add_dependencies(ExternalReferenceTrackingModuleRos
@@ -157,118 +137,101 @@ if (NOT ANDROID)
   add_executable(visualize_pose src/utilities/visualizePose.cpp)
   target_link_libraries(visualize_pose ${catkin_LIBRARIES})
 
+  add_executable(tag_tracker_node example/src/tag_tracker_node.cpp)
+  target_link_libraries(tag_tracker_node confusion ${catkin_LIBRARIES} ${CERES_LIBRARIES} ${OpenCV_LIBRARIES})
+
+  install(DIRECTORY include/confusion/ example/confusion/
+    DESTINATION ${CATKIN_PACKAGE_INCLUDE_DESTINATION}
+    )
+
+  install(TARGETS ${ConFusion_LIBRARIES}
+    ARCHIVE DESTINATION ${CATKIN_PACKAGE_LIB_DESTINATION}
+    LIBRARY DESTINATION ${CATKIN_PACKAGE_LIB_DESTINATION}
+    RUNTIME DESTINATION ${CATKIN_PACKAGE_BIN_DESTINATION}
+    )
 endif()
 
-#  target_link_libraries(confusion lib_ceres lib_opencv lib_ndk_log)
-#
-#  add_executable(tag_tracker_node example/src/tag_tracker_node.cpp)
-#  target_link_libraries(tag_tracker_node confusion lib_ceres lib_opencv lib_ndk_log lib_jnigraphics lib_z)
+# Unit tests
+if (ANDROID)
+  # Integration of gtest taken from example at
+  # https://github.com/google/googletest/blob/master/googletest/README.md
+
+  # Download and unpack googletest at configure time
+  configure_file(CMakeLists.txt.in googletest-download/CMakeLists.txt)
+  execute_process(COMMAND ${CMAKE_COMMAND} -G "${CMAKE_GENERATOR}" .
+    RESULT_VARIABLE result
+    WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/googletest-download )
+  if(result)
+    message(FATAL_ERROR "CMake step for googletest failed: ${result}")
+  endif()
+  execute_process(COMMAND ${CMAKE_COMMAND} --build .
+    RESULT_VARIABLE result
+    WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/googletest-download )
+  if(result)
+    message(FATAL_ERROR "Build step for googletest failed: ${result}")
+  endif()
+
+  # Prevent overriding the parent project's compiler/linker
+  # settings on Windows
+  set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
+
+  # Add googletest directly to our build. This defines
+  # the gtest and gtest_main targets.
+  add_subdirectory(${CMAKE_CURRENT_BINARY_DIR}/googletest-src
+    ${CMAKE_CURRENT_BINARY_DIR}/googletest-build
+    EXCLUDE_FROM_ALL)
+
+  # The gtest/gtest_main targets carry header search path
+  # dependencies automatically when using CMake 2.8.11 or
+  # later. Otherwise we have to add them here ourselves.
+  if (CMAKE_VERSION VERSION_LESS 2.8.11)
+    include_directories("${gtest_SOURCE_DIR}/include")
+  endif()
+
+  # Link runTests with what we want to test and the GTest and pthread library
+  add_executable(parameterization_test test/parameterizationTest.cpp)
+  target_link_libraries(parameterization_test gtest_main external_libraries)
+  add_test(NAME parameterization_test_test COMMAND parameterization_test)
+
+  add_executable(rate_test test/RateTest.cpp)
+  target_link_libraries(rate_test gtest_main)
+  add_test(NAME rate_teset_test COMMAND rate_test)
+
+else ()
+  # Use gtest macros packaged with catkin
+  catkin_add_gtest(parameterizationTest test/parameterizationTest.cpp)
+  target_link_libraries(parameterizationTest external_libraries)
+
+  catkin_add_gtest(measurementManagerTest test/MeasurementManagerTest.cpp)
+  target_link_libraries(measurementManagerTest confusion external_libraries)
+
+  catkin_add_gtest(ImuChainTest test/ImuChainTest.cpp)
+  target_link_libraries(ImuChainTest confusion external_libraries)
+
+  catkin_add_gtest(ConFusorTest test/ConFusorTest.cpp)
+  target_link_libraries(ConFusorTest confusion external_libraries)
+  add_dependencies(ConFusorTest confusion_generate_messages_cpp ${confusion_EXPORTED_TARGETS})
+
+  catkin_add_gtest(PriorCostTest test/PriorCostTest.cpp)
+  target_link_libraries(PriorCostTest confusion external_libraries)
+
+  catkin_add_gtest(marginalizationTest test/marginalizationTest.cpp)
+  target_link_libraries(marginalizationTest confusion external_libraries)
+
+  catkin_add_gtest(distancesTest test/distancesTest.cpp)
+  target_link_libraries(distancesTest external_libraries)
+
+  catkin_add_gtest(rotationUtilsTest test/RotationUtilsTest.cpp)
+  target_link_libraries(rotationUtilsTest external_libraries)
+
+  catkin_add_gtest(RateTest test/RateTest.cpp)
+
+endif ()
 
 
-#  else ()
-#    message(WARNING "OpenCV not found. Will not be able to use the MHE Diagram drawing functionality or the TagTracker example.")
-#add_library(ConFusion ${ConFusion_SOURCES})
-#target_link_libraries(ConFusion lib_ceres)
-#  endif ()
 
 
 
-#  catkin_add_gtest(parameterizationTest test/parameterizationTest.cpp)
-#  target_link_libraries(parameterizationTest ${CERES_LIBRARIES})
-#
-#  catkin_add_gtest(measurementManagerTest test/MeasurementManagerTest.cpp)
-#  target_link_libraries(measurementManagerTest ConFusion ${CERES_LIBRARIES})
-#
-#  catkin_add_gtest(ImuChainTest test/ImuChainTest.cpp)
-#  target_link_libraries(ImuChainTest ConFusion ${CERES_LIBRARIES})
-#
-#  catkin_add_gtest(ConFusorTest test/ConFusorTest.cpp)
-#  target_link_libraries(ConFusorTest ConFusion ${OpenCV_LIBRARIES} ${CERES_LIBRARIES})
-#  add_dependencies(ConFusorTest confusion_generate_messages_cpp ${confusion_EXPORTED_TARGETS})
-#
-#  catkin_add_gtest(PriorCostTest test/PriorCostTest.cpp)
-#  target_link_libraries(PriorCostTest ConFusion ${CERES_LIBRARIES})
-#
-#  catkin_add_gtest(marginalizationTest test/marginalizationTest.cpp)
-#  target_link_libraries(marginalizationTest ConFusion ${CERES_LIBRARIES})
-#
-#  catkin_add_gtest(distancesTest test/distancesTest.cpp)
-#  target_link_libraries(distancesTest ${CERES_LIBRARIES})
-#
-#  catkin_add_gtest(rotationUtilsTest test/RotationUtilsTest.cpp)
-#  target_link_libraries(rotationUtilsTest ${CERES_LIBRARIES})
-#
-#  install(DIRECTORY include/confusion/ example/confusion/
-#    DESTINATION ${CATKIN_PACKAGE_INCLUDE_DESTINATION}
-#    )
-#
-#  install(TARGETS ${ConFusion_LIBRARIES}
-#    ARCHIVE DESTINATION ${CATKIN_PACKAGE_LIB_DESTINATION}
-#    LIBRARY DESTINATION ${CATKIN_PACKAGE_LIB_DESTINATION}
-#    RUNTIME DESTINATION ${CATKIN_PACKAGE_BIN_DESTINATION}
-#    )
 
-#  catkin_package(
-#    INCLUDE_DIRS include example
-#    LIBRARIES ${ConFusion_LIBRARIES}
-#    CATKIN_DEPENDS roscpp image_transport cv_bridge message_runtime
-#    DEPENDS ${ConFusion_DEPENDS}
-#  )
 
-#else ()
-#  message(WARNING "Ceres Solver not found. Will only build the ConFusion utilities.")
-#
-##  catkin_package(
-##      INCLUDE_DIRS include
-##      LIBRARIES ImuPropagator
-##      CATKIN_DEPENDS roscpp message_runtime
-##  )
-#
-#  include_directories(
-#      include
-#      test
-#      ${catkin_INCLUDE_DIRS}
-#      ${EIGEN3_INCLUDE_DIR}
-#  )
-#
-#  add_library(ImuPropagator src/ImuPropagator.cpp)
-#
-#endif ()
 
-## Integration of gtest taken from example at https://github.com/google/googletest/blob/master/googletest/README.md
-## Download and unpack googletest at configure time
-#configure_file(CMakeLists.txt.in googletest-download/CMakeLists.txt)
-#execute_process(COMMAND ${CMAKE_COMMAND} -G "${CMAKE_GENERATOR}" .
-#  RESULT_VARIABLE result
-#  WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/googletest-download )
-#if(result)
-#  message(FATAL_ERROR "CMake step for googletest failed: ${result}")
-#endif()
-#execute_process(COMMAND ${CMAKE_COMMAND} --build .
-#  RESULT_VARIABLE result
-#  WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/googletest-download )
-#if(result)
-#  message(FATAL_ERROR "Build step for googletest failed: ${result}")
-#endif()
-#
-## Prevent overriding the parent project's compiler/linker
-## settings on Windows
-#set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
-#
-## Add googletest directly to our build. This defines
-## the gtest and gtest_main targets.
-#add_subdirectory(${CMAKE_CURRENT_BINARY_DIR}/googletest-src
-#  ${CMAKE_CURRENT_BINARY_DIR}/googletest-build
-#  EXCLUDE_FROM_ALL)
-#
-## The gtest/gtest_main targets carry header search path
-## dependencies automatically when using CMake 2.8.11 or
-## later. Otherwise we have to add them here ourselves.
-#if (CMAKE_VERSION VERSION_LESS 2.8.11)
-#  include_directories("${gtest_SOURCE_DIR}/include")
-#endif()
-#
-## Link runTests with what we want to test and the GTest and pthread library
-#add_executable(rate_test test/RateTest.cpp)
-#target_link_libraries(rate_test gtest_main)
-#add_test(NAME rate_teset_test COMMAND rate_test)

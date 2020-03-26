@@ -105,7 +105,7 @@ TagTracker<StateType>::TagTracker(const std::string &configFileName, const std::
 }
 
 template <typename StateType>
-void TagTracker<StateType>::imuCallback(const double &t, const Eigen::Vector3d &linAccel, const Eigen::Vector3d &angVel) {
+void TagTracker<StateType>::addImuMeasurement(const double &t, const Eigen::Vector3d &linAccel, const Eigen::Vector3d &angVel) {
   if (!run_)
     return;
 
