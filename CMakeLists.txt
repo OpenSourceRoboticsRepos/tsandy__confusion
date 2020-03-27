@@ -30,8 +30,8 @@ endif()
 
 # Find and include external libraries
 if (ANDROID)
-  MESSAGE("Building for android. APP_SOURCE_DIR=" ${APP_SOURCE_DIR} " ANDROID_ABI=" ${ANDROID_ABI})
-  MESSAGE("CMAKE_BUILD_TYPE=" ${CMAKE_BUILD_TYPE})
+  MESSAGE(STATUS "Building ConFusion for android. APP_SOURCE_DIR=" ${APP_SOURCE_DIR} " ANDROID_ABI=" ${ANDROID_ABI})
+  MESSAGE(STATUS "CMAKE_BUILD_TYPE=" ${CMAKE_BUILD_TYPE})
 
   # All external include directories should be symbolically linked to the path below
   # See android_notex.txt for more detailed instructions
@@ -65,7 +65,7 @@ if (ANDROID)
 #  set(external_libraries ${external_libraries} lib_ndk_log lib_jnigraphics lib_z)
 
 elseif(catkin_FOUND)
-  MESSAGE("Building for ROS.")
+  MESSAGE(STATUS "Building ConFusion for ROS.")
 
   # If catkin is found, but these packages are not, the build should fail
   find_package(catkin REQUIRED COMPONENTS
@@ -112,7 +112,7 @@ elseif(catkin_FOUND)
 
   set(external_libraries ${catkin_LIBRARIES} ${CERES_LIBRARIES} ${OpenCV_LIBRARIES})
 else ()
-  MESSAGE(WARNING "Building for standalone.")
+  MESSAGE(STATUS "Building ConFusion standalone")
   set(BUILD_STANDALONE ON)
 
   find_package(Eigen3 REQUIRED)
