@@ -443,6 +443,10 @@ void ExternalReferenceTrackingModule::resetSensor(const std::string &sensorName)
   sensorsToReset_.push_back(sensorName);
 }
 
+void ExternalReferenceTrackingModule::resetSensorNow(const std::string &sensorName) {
+  resetSensorInternal(sensorName);
+}
+
 void ExternalReferenceTrackingModule::resetSensorInternal(const std::string &sensorName) {
   std::cout << "[ExternalReferenceTrackingModule] Resetting sensor " << sensorName << std::endl;
 
@@ -526,6 +530,10 @@ void ExternalReferenceTrackingModule::disableSensor(const std::string &sensorNam
     return;
   }
 
+  if (verbose_) {
+    std::cout << "[ExternalReferenceTrackingModule] Disabling sensor " << sensorName << std::endl;
+  }
+
   // Remove parameters from the sensor fusion problem
   // The sensor frame stays in the problem so it can be used if the sensor is restarted
   std::vector<double*> staticParamsToRemove;
@@ -572,6 +580,11 @@ void ExternalReferenceTrackingModule::activateSensor(const std::string &sensorNa
   referenceFrameOffsets_[poseMeasConfigPtr->referenceFrameName_] = T_w_ref_init;
 
   //todo Do some sanity checks on the sensor state?
+
+  if (verbose_) {
+    std::cout << "[ExternalReferenceTrackingModule] Activating sensor " << sensorName <<
+        "; useWorldFixedParameterization=" << useWorldFixedParameterization << std::endl;
+  }
 
   // Add the reference frame parameters to the sensor fusion problem
   if (useWorldFixedParameterization) {

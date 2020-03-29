@@ -67,7 +67,8 @@ class ExternalReferenceTrackingModule {
   // This is just here to allow the derived Ros version to publish a tf for the raw measurements
   virtual void processPoseMeasBeforeAssigningToStateDerived(const std::shared_ptr<ErtMeasBase> &ertMeasPtr, const double &t, const Pose<double> &T_w_body) { }
 
-  void resetSensor(const std::string &sensorName);
+  void resetSensor(const std::string &sensorName); // Can be called asynchronously to ConFusor
+  void resetSensorNow(const std::string &sensorName); // WARNING: Only call from estimator thread!
 
   //Used to configure the sensor frame offsets for extrinsic calibration
   //Note that this should not be called while sensor fusion is running, since it

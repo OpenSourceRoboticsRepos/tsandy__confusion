@@ -105,6 +105,12 @@ private:
   double dt_; // [sec]
 };
 
+inline double cpuTimeNow() {
+  auto current_time = std::chrono::system_clock::now();
+  auto duration_in_seconds = std::chrono::duration<double>(current_time.time_since_epoch());
+  return duration_in_seconds.count();
+}
+
 } // namespace confusion
 
 #endif //CONFUSION_TIME_UTILS_H
