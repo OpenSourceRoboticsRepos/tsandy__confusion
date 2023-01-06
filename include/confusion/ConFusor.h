@@ -22,7 +22,6 @@
 //#define PRINT_PRIOR_COST
 
 #include <ceres/ceres.h>
-#include <ros/ros.h>
 #include "confusion/StateVector.h"
 #include "confusion/MeasurementManager.h"
 #include "confusion/ProcessChain.h"

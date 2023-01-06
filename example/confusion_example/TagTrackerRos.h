@@ -47,8 +47,8 @@
 #include <confusion/utilities/utilities.h>
 
 #include "confusion/models/PoseMeas.h"
-#include "confusion/TagTrackerParameters.h"
-#include "confusion/modules/apriltag/AprilTagModule.h"
+#include "confusion_example/TagTrackerParameters.h"
+#include "confusion/modules/apriltag/AprilTagModuleRos.h"
 #include "confusion/utilities/ros_conversions.h"
 #include "confusion/utilities/ImuPropagator.h"
 #include "confusion/Diagram.h"
@@ -56,11 +56,11 @@
 namespace confusion {
 
 template <typename StateType>
-class TagTracker {
+class TagTrackerRos {
  public:
   EIGEN_MAKE_ALIGNED_OPERATOR_NEW;
 
-  TagTracker(ros::NodeHandle &node);
+  TagTrackerRos(ros::NodeHandle &node);
 
   void imuCallback(const sensor_msgs::Imu::ConstPtr &msg);
 
@@ -102,7 +102,7 @@ class TagTracker {
 
   ConFusor conFusor_;
 
-  std::unique_ptr<AprilTagModule> aprilTagInterface_;
+  std::unique_ptr<AprilTagModuleRos> apriltag_module_;
   TagTrackerParameters tagTrackerParameters_;
 
   Eigen::Vector2d gravity_rot_;
@@ -138,6 +138,6 @@ class TagTracker {
 
 } //namespace confusion
 
-#include "confusion/impl/TagTracker.h"
+#include "confusion_example/impl/TagTrackerRos.h"
 
 #endif /* INCLUDE_CONFUSION_EXAMPLES_TAGTRACKER_H_ */

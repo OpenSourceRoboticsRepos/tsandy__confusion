@@ -41,7 +41,7 @@ tot_plot_index = 1;
 page_tot_plot_index = 1;
 set(0,'defaultAxesColorOrder', [0 0 1; 1 0 0; 0 1 0; 0 1 1], ...
       'defaultAxesLineStyleOrder','-|--|:')
-if not(separate_figures) 
+if ~separate_figures
     figure('name','ConFusion Analysis');
 end
 
@@ -180,7 +180,7 @@ if plot_residuals
 end
 
 % Plot user data. todo Only doing this in a separate plot for now.
-if plot_user_data
+if plot_user_data && size(confusion_data.userData,1) > 0
     figure('name','ConFusion Analysis - User Data'); hold on;
     for i=1:size(confusion_data.userData, 2)
         plot(1:size(confusion_data.userData, 1),confusion_data.userData(:,i));
@@ -190,4 +190,3 @@ end
 linkaxes(axes,'x');
 
 end
-

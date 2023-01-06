@@ -18,20 +18,17 @@
 
 namespace confusion {
 
-ExternalReferenceTrackingModule::ExternalReferenceTrackingModule(ros::NodeHandle &node,
-                                                                 ConFusor &conFusor,
-                                                                 std::string configFileName,
+ExternalReferenceTrackingModule::ExternalReferenceTrackingModule(ConFusor &conFusor,
+                                                                 const boost::property_tree::ptree &ptree,
                                                                  int poseMeasIndex,
                                                                  bool* newMeasReceivedFlag)
-    : node_(node),
-      conFusor_(conFusor),
+    : conFusor_(conFusor),
       poseMeasIndex_(poseMeasIndex) {
   std::cout << "[ExternalReferenceTrackingModule] PoseMeas index is " << poseMeasIndex_ << std::endl;
   if (newMeasReceivedFlag)
     newMeasReceivedFlag_ = newMeasReceivedFlag;
 
-  confusionPath_ = ros::package::getPath("confusion");
-  boost::property_tree::read_info(configFileName, pt);
+  pt_ = ptree;
 #ifdef OPT_GRAVITY_ROT
   //	Eigen::MatrixXd gravityRotInitialWeighting(2,2);
   //	gravityRotInitialWeighting.setIdentity();
@@ -41,43 +38,21 @@ ExternalReferenceTrackingModule::ExternalReferenceTrackingModule(ros::NodeHandle
       confusion::Parameter(gravity_rot_.data(), 2, "g_r"));  //, gravityRotInitialWeighting);
 #endif
 
-  // Initialize external posemeas sources and subscribers.
-  for (auto &child : pt.get_child("external_pose_meas")) {
+  // Initialize external posemeas sources and (optionally) ROS subscribers.
+  for (const std::pair<const std::string, boost::property_tree::ptree> &child : pt_.get_child("external_pose_meas")) {
     std::string sensor_name = child.first.data();
     if (!initializeSensorframeOffset(sensor_name))
       continue;
 
-    // Check for msg types and initialize subscribers.
-    std::string msg_type = child.second.get<std::string>("msg_type");
-    if (msg_type == "geometry_msgs::TransformStamped") {
-      subsExternalPoseMeas_.push_back(
-          node_.subscribe(child.second.get<std::string>("ros_topic"), 10,
-                          &ExternalReferenceTrackingModule::externalPoseMeasTFStampedCallback, this,
-                          ros::TransportHints().tcpNoDelay()));
-    } else if (msg_type == "nav_msgs::Odometry") {
-      subsExternalPoseMeas_.push_back(
-          node_.subscribe(child.second.get<std::string>("ros_topic"), 10,
-                          &ExternalReferenceTrackingModule::externalPoseMeasOdomCallback, this,
-                          ros::TransportHints().tcpNoDelay()));
-    } else if (msg_type == "OdomWithState") {
-      subsExternalPoseMeas_.push_back(
-          node_.subscribe(child.second.get<std::string>("ros_topic"), 10,
-                          &ExternalReferenceTrackingModule::externalPoseMeasOdomWithStateCallback, this,
-                          ros::TransportHints().tcpNoDelay()));
-    } else {
-      std::cerr << " unknown message type: " << msg_type;
-    }
+    initializeSensorframeOffserDerived(child); // For ROS subscribers
   }
-
-  resetSensorSub_ = node_.subscribe("/reset_ert_sensor", 10,
-                                    &ExternalReferenceTrackingModule::resetSensorCallback, this);
 
   std::cout << "[ExternalReferenceTrackingModule] Initialization complete." << std::endl;
 }
 
 bool ExternalReferenceTrackingModule::initializeSensorframeOffset(std::string sensor_name) {
   // get the configuration subtree of this sensorframe
-  boost::property_tree::ptree config = pt.get_child("external_pose_meas." + sensor_name);
+  boost::property_tree::ptree config = pt_.get_child("external_pose_meas." + sensor_name);
   std::string frame = sensor_name;
 
   // create pose for initial offset. The user can specify T_body_sensor or T_sensor_body
@@ -157,6 +132,7 @@ bool ExternalReferenceTrackingModule::initializeSensorframeOffset(std::string se
   }
   T_body_sensor->print(settings_key);
   sensorFrameOffsets_[frame] = T_body_sensor;
+  sensorFrameOffsetsCopy_[frame] = *T_body_sensor; // These are set here already so the offset can be queried for e.g. setting the first state pose for tracking
   std::cout << "Sensor frame offset for " << sensor_name << " at addresses " << T_body_sensor->trans.data() << " and " << T_body_sensor->rot.coeffs().data() << std::endl;
 
   // scale defaults to 1
@@ -246,40 +222,49 @@ bool ExternalReferenceTrackingModule::initializeSensorframeOffset(std::string se
   }
 
   return true;
-};
-
-void ExternalReferenceTrackingModule::externalPoseMeasTFStampedCallback(
-    const geometry_msgs::TransformStampedPtr &msg) {
-  externalPoseMeasCallback(msg);
 }
 
-void ExternalReferenceTrackingModule::externalPoseMeasOdomCallback(const nav_msgs::OdometryPtr &msg) {
-  externalPoseMeasCallback(msg);
+void ExternalReferenceTrackingModule::setSensorFrameOffsetInitialGuess(
+    const std::string &sensorFrameName, const confusion::Pose<double> &T_body_sensor) {
+  //todo Make sure that the sensor isn't already being used for tracking
+  //todo I should merge the latest changes in master to easily check if the sensor is active
+  std::shared_ptr<confusion::Pose<double>> sensorOffsetPtr;
+  try {
+    sensorOffsetPtr = sensorFrameOffsets_.at(sensorFrameName);
+  } catch (...) {
+    std::cerr << "ERROR: ExternalReferenceTrackingModule::setSensorFrameOffsetInitialGuess called for unknown sensor frame"
+              << sensorFrameName << std::endl;
+    return;
+  }
+
+  *sensorOffsetPtr = T_body_sensor;
 }
 
-void ExternalReferenceTrackingModule::externalPoseMeasOdomWithStateCallback(const confusion::OdomWithStatePtr &msg) {
-  externalPoseMeasCallback(msg);
+std::vector<std::string> ExternalReferenceTrackingModule::getSensorFrameNames() {
+  std::vector<std::string> sensorFrameNames;
+  for (auto sf: sensorFrameOffsets_) {
+    sensorFrameNames.push_back(sf.first);
+  }
+
+  return sensorFrameNames;
 }
 
-//todo Can you set the callbacks using the templated function directly?
-template <typename MsgType>
-void ExternalReferenceTrackingModule::externalPoseMeasCallback(const MsgType &msg) {
-  double t = msg->header.stamp.toSec();
-
+bool ExternalReferenceTrackingModule::addMeasurement(const double &t, const std::string &referenceFrameName, const std::string &sensorFrameName,
+                                                     const confusion::Pose<double> &T_wa_ba) {
   // Get the sensor configuration
   std::shared_ptr<confusion::ErtMeasConfig> poseMeasConfigPtr;
   try {
-    poseMeasConfigPtr = sensorPoseMeasConfigs_.at(msg->child_frame_id);
+    poseMeasConfigPtr = sensorPoseMeasConfigs_.at(sensorFrameName);
   } catch (...) {
     std::cerr << "ERROR: PoseMeas received message with unknown childframe '"
-              << msg->child_frame_id << "'. Throwing out the measurement." << std::endl;
-    return;
+              << sensorFrameName << "'. Throwing out the measurement." << std::endl;
+    return false;
   }
 
   if (poseMeasConfigPtr->maxRateSpecified) {
     // Drop the measurement if it is too close to the last accepted measurement
     if (t - poseMeasConfigPtr->tLastMeas < poseMeasConfigPtr->minMeasInterval)
-      return;
+      return false;
 
     poseMeasConfigPtr->tLastMeas = t;
   }
@@ -287,40 +272,36 @@ void ExternalReferenceTrackingModule::externalPoseMeasCallback(const MsgType &ms
   std::shared_ptr<confusion::Pose<double>> sensorOffsetPtr;
   std::shared_ptr<double> scalePtr;
   try {
-    sensorOffsetPtr = sensorFrameOffsets_.at(msg->child_frame_id);
-    poseMeasConfigPtr = sensorPoseMeasConfigs_.at(msg->child_frame_id);
-    scalePtr = sensorPoseMeasScales_.at(msg->child_frame_id);
+    sensorOffsetPtr = sensorFrameOffsets_.at(sensorFrameName);
+    poseMeasConfigPtr = sensorPoseMeasConfigs_.at(sensorFrameName);
+    scalePtr = sensorPoseMeasScales_.at(sensorFrameName);
   } catch (...) {
     std::cerr << "ERROR: PoseMeas received message with unknown child_frame_id '"
-              << msg->child_frame_id << "'. Throwing out the measurement." << std::endl;
-    return;
+              << sensorFrameName << "'. Throwing out the measurement." << std::endl;
+    return false;
   }
 
   if (poseMeasConfigPtr->positionOnly_) {
-    confusion::Pose<double> T_wa_ba_meas = confusion::getPoseFromMsg(msg);
-
     auto positionMeasPtr = std::make_shared<confusion::PositionMeas>(t,
-                                                             msg->header.frame_id,
-                                                             msg->child_frame_id,
-                                                             sensorOffsetPtr->trans,
-                                                             T_wa_ba_meas.trans,
-                                                             *poseMeasConfigPtr,
-                                                             poseMeasIndex_); //scalePtr.get(), poseMeasIndex_);
+                                                                     referenceFrameName,
+                                                                     sensorFrameName,
+                                                                     sensorOffsetPtr->trans,
+                                                                     T_wa_ba.trans,
+                                                                     *poseMeasConfigPtr,
+                                                                     poseMeasIndex_); //scalePtr.get(), poseMeasIndex_);
     //std::cout << "Created pose meas at t=" << poseMeasPtr->t() <<
     //      ", type: " << poseMeasPtr->measType() <<
     //      ", refFrame: " << poseMeasPtr->referenceFrameName() <<
     //      ", delay vs now time: " << ros::Time::now().toSec() - t << std::endl;
     conFusor_.addUpdateMeasurement(positionMeasPtr);
-    *newMeasReceivedFlag_ = true;
-  }
-  else {
-    confusion::Pose<double> T_wa_ba_meas = confusion::getPoseFromMsg(msg);
-
+    if (newMeasReceivedFlag_)
+      *newMeasReceivedFlag_ = true;
+  } else {
     auto poseMeasPtr = std::make_shared<confusion::PoseMeas>(t,
-                                                             msg->header.frame_id,
-                                                             msg->child_frame_id,
+                                                             referenceFrameName,
+                                                             sensorFrameName,
                                                              *sensorOffsetPtr,
-                                                             T_wa_ba_meas,
+                                                             T_wa_ba,
                                                              *poseMeasConfigPtr,
                                                              poseMeasIndex_); //scalePtr.get(), poseMeasIndex_);
     //std::cout << "Created pose meas at t=" << poseMeasPtr->t() <<
@@ -329,13 +310,17 @@ void ExternalReferenceTrackingModule::externalPoseMeasCallback(const MsgType &ms
     //      ", delay vs now time: " << ros::Time::now().toSec() - t << std::endl;
     //T_wa_ba_meas.print("T_wa_ba_meas");
     conFusor_.addUpdateMeasurement(poseMeasPtr);
-    *newMeasReceivedFlag_ = true;
+    if (newMeasReceivedFlag_)
+      *newMeasReceivedFlag_ = true;
   }
 
   if (verbose_) {
-    std::cout << "PoesMeas received with stamp " << t << " from frame " << msg->header.frame_id
-              << " to frame " << msg->child_frame_id << std::endl;
-}
+    std::cout << "PoesMeas received with stamp " << t << " from frame " << referenceFrameName
+              << " to frame " << sensorFrameName << std::endl;
+    T_wa_ba.print("T_wa_ba");
+  }
+
+  return true;
 }
 
 void ExternalReferenceTrackingModule::postprocessingAfterOptimization(const confusion::StateVector *stateVector) {
@@ -358,28 +343,6 @@ void ExternalReferenceTrackingModule::postprocessingAfterOptimization(const conf
     sensorFrameOffsetsCopy_[sensorFrame.first] = *sensorFrame.second;
   for (auto &scaleParam : sensorPoseMeasScales_)
     sensorPoseMeasScalesCopy_[scaleParam.first] = *scaleParam.second;
-}
-
-void ExternalReferenceTrackingModule::publishFrameOffsetTfs() {
-  ros::Time t_tf = ros::Time::now();
-  std::lock_guard<std::mutex> lg(parameterQueryMtx_);
-  for (auto &externalReferenceFrame : referenceFrameOffsetsCopy_) {
-    tfBroadcaster_.sendTransform(tf::StampedTransform(getTfMsg(externalReferenceFrame.second),
-                                                      t_tf, "world", externalReferenceFrame.first));
-  }
-  for (auto &sensorFrame : sensorFrameOffsetsCopy_) {
-    std::string sensorFrameName;
-    try {
-      std::shared_ptr<confusion::ErtMeasConfig> poseMeasConfigPtr = sensorPoseMeasConfigs_.at(sensorFrame.first);
-      sensorFrameName = poseMeasConfigPtr->sensorFrameNameForTf_;
-    } catch (...) {
-      std::cerr << "ERROR: Sensor frame with unknown name " << sensorFrame.first <<
-          " found in ExternalReferenceTrackingModule::publishFrameOffsetTfs???" << std::endl;
-      continue;
-    }
-    tfBroadcaster_.sendTransform(tf::StampedTransform(getTfMsg(sensorFrame.second),
-                                                      t_tf, "body", sensorFrameName));
-  }
 }
 
 bool ExternalReferenceTrackingModule::getReferenceFrameOffset(const std::string &frameName, confusion::Pose<double> &T_world_ref) const {
@@ -464,15 +427,9 @@ bool ExternalReferenceTrackingModule::processPoseMeasBeforeAssigningToState(cons
 
   ertMeasPtr->assignExternalReferenceFrame(T_w_ref);
 
-  // Publish a tf just to see the raw measurement
-  tfBroadcaster_.sendTransform(tf::StampedTransform(getTfMsg(ertMeasPtr->getMeasuredPose()),
-                                                    ros::Time::now(), ertMeasPtr->referenceFrameName(), ertMeasPtr->sensorFrameName()+"_meas"));
+  processPoseMeasBeforeAssigningToStateDerived(ertMeasPtr, t, T_w_body);
 
   return true;
-}
-
-void ExternalReferenceTrackingModule::resetSensorCallback(const std_msgs::StringPtr &msg) {
-  resetSensor(msg->data);
 }
 
 void ExternalReferenceTrackingModule::resetSensor(const std::string &sensorName) {
@@ -484,6 +441,10 @@ void ExternalReferenceTrackingModule::resetSensor(const std::string &sensorName)
     }
   }
   sensorsToReset_.push_back(sensorName);
+}
+
+void ExternalReferenceTrackingModule::resetSensorNow(const std::string &sensorName) {
+  resetSensorInternal(sensorName);
 }
 
 void ExternalReferenceTrackingModule::resetSensorInternal(const std::string &sensorName) {
@@ -569,6 +530,10 @@ void ExternalReferenceTrackingModule::disableSensor(const std::string &sensorNam
     return;
   }
 
+  if (verbose_) {
+    std::cout << "[ExternalReferenceTrackingModule] Disabling sensor " << sensorName << std::endl;
+  }
+
   // Remove parameters from the sensor fusion problem
   // The sensor frame stays in the problem so it can be used if the sensor is restarted
   std::vector<double*> staticParamsToRemove;
@@ -615,6 +580,11 @@ void ExternalReferenceTrackingModule::activateSensor(const std::string &sensorNa
   referenceFrameOffsets_[poseMeasConfigPtr->referenceFrameName_] = T_w_ref_init;
 
   //todo Do some sanity checks on the sensor state?
+
+  if (verbose_) {
+    std::cout << "[ExternalReferenceTrackingModule] Activating sensor " << sensorName <<
+        "; useWorldFixedParameterization=" << useWorldFixedParameterization << std::endl;
+  }
 
   // Add the reference frame parameters to the sensor fusion problem
   if (useWorldFixedParameterization) {

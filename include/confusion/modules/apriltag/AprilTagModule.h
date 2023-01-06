@@ -23,25 +23,14 @@
 #include <boost/property_tree/ptree.hpp>
 #include <boost/property_tree/info_parser.hpp>
 #include <boost/circular_buffer.hpp>
-#include <ros/ros.h>
-#include <ros/package.h>
 
-#include <std_msgs/Float64MultiArray.h>
-#include <image_transport/image_transport.h>
-#include <cv_bridge/cv_bridge.h>
-#include <sensor_msgs/Image.h>
-#include <sensor_msgs/image_encodings.h>
-#include <visualization_msgs/MarkerArray.h>
 #include "confusion/modules/apriltag/AprilTagParameters.h"
 #include "confusion/modules/apriltag/external/april_tag_detector.hpp"
-#include <confusion/TagArray.h>
-#include <tf/transform_broadcaster.h>
 
 #include <confusion/utilities/utilities.h>
 
 #include "confusion/ConFusor.h"
 #include "confusion/models/TagMeas.h"
-#include "confusion/utilities/ros_conversions.h"
 
 namespace confusion {
 
@@ -49,24 +38,22 @@ class AprilTagModule {
  public:
   typedef std::map<std::string, std::shared_ptr<confusion::Pose<double>>> FrameOffsetMap;
 
-  AprilTagModule(ros::NodeHandle &node,
-                    ConFusor* conFusorPtr,
+  AprilTagModule(ConFusor* conFusorPtr,
+                 std::string dataFilePath,
                     std::string configFileName,
                     int tagMeasIndex_,
                     bool* newMeasReceivedFlag = nullptr);
 
   ~AprilTagModule();
 
-  void camCalCallback(const sensor_msgs::CameraInfo::ConstPtr &msg);
+  void setCameraCalibration(const Eigen::Matrix<double, 3, 4> &projMat);
 
   void processTagDetections(double t, std::vector<TagDetection> &tagDetections);
 
-  void tagArrayCallback(const confusion::TagArray::ConstPtr &msg);
+//  void tagArrayCallback(const confusion::TagArray::ConstPtr &msg);
 
-  void imageCallback(const sensor_msgs::ImageConstPtr &msg);
-  void tagDetection(const sensor_msgs::ImageConstPtr &msg);
-
-  void publishTagMarkers();
+  void imageCallback(const double &t, const cv::Mat &image);
+  void tagDetection(const double &t, const cv::Mat &image);
 
   void copyOutEstimateAfterOptimization();
   void projectTagsIntoImage(const confusion::Pose<double> &T_w_i, const std::string &cameraName, cv::Mat &image);
@@ -74,17 +61,6 @@ class AprilTagModule {
   void setVerbose(bool verbose) { verbose_ = verbose; }
 
   std::map<std::string, std::shared_ptr<confusion::Pose<double>>>* getTagReferenceFrameOffsetsMapPointer() { return &referenceFrameOffsets_; }
-
-  ros::NodeHandle &node_;
-  image_transport::ImageTransport imageTransport_;
-  image_transport::Subscriber subImage_;
-  ros::Subscriber subTagArray_;
-  ros::Subscriber subCameraCalibration_;
-
-  image_transport::Publisher imagePub_;
-  image_transport::Publisher tagImagePub_;
-  ros::Publisher pubTagMarkers_;
-  ros::Publisher pubTagArray_;
 
   ConFusor* conFusorPtr_;
 
@@ -113,7 +89,6 @@ private:
   bool verbose_ = false;
   double maxImageDt_ = 0.1; //[Hz]
   double t_last_image_ = 0.0;
-  tf::TransformBroadcaster tfBroadcaster_;
 };
 
 } //namespace confusion

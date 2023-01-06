@@ -18,7 +18,7 @@
 #define INCLUDE_CONFUSION_EXAMPLES_APRILTAGPARAMETERSH_
 
 #include <Eigen/Core>
-#include "../../models/TagMeas.h"
+#include "confusion/models/TagMeas.h"
 
 struct AprilTagParameters {
   EIGEN_MAKE_ALIGNED_OPERATOR_NEW;
@@ -49,7 +49,7 @@ struct AprilTagParameters {
   confusion::TagMeasCalibration tagMeasCalibration_;
 };
 
-bool readTagPoses(const std::string &fname,
+inline bool readTagPoses(const std::string &fname,
                   std::map<std::string, std::shared_ptr<confusion::Pose<double>>> &externalReferenceFrames) {
   std::cout << "Reading tag map from " << fname << std::endl;
   std::ifstream file(fname, std::ios::in);
@@ -100,7 +100,7 @@ bool readTagPoses(const std::string &fname,
 }
 
 //Note that this does not write the gravity vector orientation when OPT_GRAVITY is defined in ImuState.h
-void writeTagPoses(const std::string &fname,
+inline void writeTagPoses(const std::string &fname,
                    const std::map<std::string,
                                   std::shared_ptr<confusion::Pose<double>>> &externalReferenceFrames) {
   std::ofstream file(fname);

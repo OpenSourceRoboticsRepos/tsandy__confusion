@@ -17,8 +17,6 @@
 #ifndef INCLUDE_CONFUSION_ERTMODULE_H_
 #define INCLUDE_CONFUSION_ERTMODULE_H_
 
-#include <ros/package.h>
-#include <ros/ros.h>
 #include <Eigen/Core>
 #include <boost/circular_buffer.hpp>
 #include <boost/property_tree/info_parser.hpp>
@@ -26,31 +24,13 @@
 #include <mutex>
 #include <thread>
 
-#include <confusion/OdomWithState.h>
-#include <confusion/TagArray.h>
-#include <cv_bridge/cv_bridge.h>
-#include <geometry_msgs/PoseArray.h>
-#include <geometry_msgs/PoseStamped.h>
-#include <image_transport/image_transport.h>
-#include <sensor_msgs/Image.h>
-#include <sensor_msgs/Imu.h>
-#include <sensor_msgs/image_encodings.h>
-#include <std_msgs/Bool.h>
-#include <std_msgs/String.h>
-#include <std_msgs/Float64MultiArray.h>
-#include <tf/transform_broadcaster.h>
-#include <visualization_msgs/MarkerArray.h>
-
 #include <confusion/BatchFusor.h>
 #include <confusion/ConFusor.h>
 #include <confusion/Logger.h>
 #include <confusion/utilities/utilities.h>
-#include <confusion/Diagram.h> // todo Temp
 
 #include "confusion/models/PoseMeas.h"
 #include "confusion/models/PositionMeas.h"
-#include "confusion/utilities/ros_conversions.h"
-#include "confusion/modules/external_reference_tracking/ertUtilities.h"
 
 namespace confusion {
 
@@ -61,34 +41,34 @@ class ExternalReferenceTrackingModule {
     ERT_ROTATE_FRAME    // Optimize 2dim of the attitude of the first reference frame to give the gravity alignment
   };
 
-  ExternalReferenceTrackingModule(ros::NodeHandle &node,
-                                  ConFusor &conFusor,
-                                  std::string configFileName,
+  ExternalReferenceTrackingModule(ConFusor &conFusor,
+                                  const boost::property_tree::ptree &pt,
                                   int poseMeasIndex,
-                                  bool* newMeasReceivedFlag);
+                                  bool* newMeasReceivedFlag = nullptr);
+
+  ~ExternalReferenceTrackingModule() { }
 
   bool initializeSensorframeOffset(std::string sensorname);
+  // Used to initialize ROS subscribers in the derived class
+  virtual void initializeSensorframeOffserDerived(const std::pair<const std::string, boost::property_tree::ptree> &subTree) { }
 
-  template <typename MsgType>
-  void externalPoseMeasCallback(const MsgType &msg);
-
-  void externalPoseMeasTFStampedCallback(const geometry_msgs::TransformStampedPtr &msg);
-
-  void externalPoseMeasOdomCallback(const nav_msgs::OdometryPtr &msg);
-
-  void externalPoseMeasOdomWithStateCallback(const confusion::OdomWithStatePtr &msg);
+  // Return true if the measurement is added for fusion
+  bool addMeasurement(const double &t, const std::string &referenceFrameName, const std::string &sensorFrameName,
+                                                       const confusion::Pose<double> &T_wa_ba);
 
   //todo Careful! These can only be called from the Estimation thread. Is there a good way to ensure this?
   void postprocessingAfterOptimization(const confusion::StateVector *stateVector);
 
-  void publishFrameOffsetTfs();
   void printParameters();
 
   void initializeFirstRefFrameOffset(const std::shared_ptr<ErtMeasBase> &ertMeasPtr, const confusion::Pose<double> &T_w_ref, GravityAlignmentStrategy grav);
   bool processPoseMeasBeforeAssigningToState(const std::shared_ptr<ErtMeasBase> &ertMeasPtr, const double &t, const Pose<double> &T_w_body);
 
-  void resetSensorCallback(const std_msgs::StringPtr &msg);
-  void resetSensor(const std::string &sensorName);
+  // This is just here to allow the derived Ros version to publish a tf for the raw measurements
+  virtual void processPoseMeasBeforeAssigningToStateDerived(const std::shared_ptr<ErtMeasBase> &ertMeasPtr, const double &t, const Pose<double> &T_w_body) { }
+
+  void resetSensor(const std::string &sensorName); // Can be called asynchronously to ConFusor
+  void resetSensorNow(const std::string &sensorName); // WARNING: Only call from estimator thread!
 
   //Used to configure the sensor frame offsets for extrinsic calibration
   //Note that this should not be called while sensor fusion is running, since it
@@ -97,12 +77,6 @@ class ExternalReferenceTrackingModule {
   void resetExtrinsicsConstAfterBatchSolve();
 
   void setVerbose(bool verbose) { verbose_ = verbose; }
-
-  ros::NodeHandle &node_;
-  std::vector<ros::Subscriber> subsExternalPoseMeas_;
-  ros::Subscriber resetSensorSub_;
-
-  tf::TransformBroadcaster tfBroadcaster_;
 
   confusion::ConFusor &conFusor_;
 
@@ -113,7 +87,19 @@ class ExternalReferenceTrackingModule {
 
   std::map<std::string, std::shared_ptr<confusion::Pose<double>>>* getReferenceFrameOffsetsMapPointer() { return &referenceFrameOffsets_; }
 
-private:
+// Can be used to update the initial guess of a sensor frame offset at run time. Will only be accepted if that sensor isn't already active.
+  void setSensorFrameOffsetInitialGuess(const std::string &sensorFrameName, const confusion::Pose<double> &T_body_sensor);
+  std::vector<std::string> getSensorFrameNames();
+
+protected:
+  boost::property_tree::ptree pt_;
+
+  // Copy of the optimized parameters for asynchronous queries during optimization
+  mutable std::mutex parameterQueryMtx_;
+  std::map<std::string, confusion::Pose<double>> referenceFrameOffsetsCopy_;
+  std::map<std::string, confusion::Pose<double>> sensorFrameOffsetsCopy_;
+  std::map<std::string, double> sensorPoseMeasScalesCopy_;
+
   void resetSensorInternal(const std::string &sensorName); // Only call from estimator thread!
   void disableSensor(const std::string &sensorName);
   void activateSensor(const std::string &sensorName, const std::string &referenceFrameName, const std::shared_ptr<confusion::Pose<double>> &T_w_ref_init, bool useWorldFixedParameterization = false);
@@ -127,15 +113,6 @@ private:
   std::map<std::string, std::shared_ptr<confusion::Pose<double>>> sensorFrameOffsets_; // Indexed by sensor frame name
   std::map<std::string, std::shared_ptr<double>> sensorPoseMeasScales_;
   std::map<std::string, std::shared_ptr<confusion::ErtMeasConfig>> sensorPoseMeasConfigs_;
-
-  // Copy of the optimized parameters for asynchronous queries during optimization
-  mutable std::mutex parameterQueryMtx_;
-  std::map<std::string, confusion::Pose<double>> referenceFrameOffsetsCopy_;
-  std::map<std::string, confusion::Pose<double>> sensorFrameOffsetsCopy_;
-  std::map<std::string, double> sensorPoseMeasScalesCopy_;
-
-  std::string confusionPath_;
-  boost::property_tree::ptree pt;
 
   // This can be used to indicate when new tag measurements have been added to the ConFusor to tell ongoing optimizations to stop early
   bool *newMeasReceivedFlag_ = nullptr;

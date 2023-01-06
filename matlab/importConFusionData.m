@@ -118,16 +118,18 @@ while ischar(line)
             end
         case 'BP'
             numBatch = sscanf(line(4:end), '%i');
-            processResidualBatches{end+1} = [];
-            for i = 1:numBatch
+            if numBatch > 0
+                processResidualBatches{end+1} = [];
+                for i = 1:numBatch
+                    line = fgetl(file);
+                    processResidualBatches{end} = readLogFileLine(processResidualBatches{end}, line);
+                end
                 line = fgetl(file);
-                processResidualBatches{end} = readLogFileLine(processResidualBatches{end}, line);
-            end
-            line = fgetl(file);
-            type = line(1:2);
-            code = line(4:5);
-            if ~strcmp(type, 'BP') || ~strcmp(code, '-1')
-                error('Batch ended in wrong order');
+                type = line(1:2);
+                code = line(4:5);
+                if ~strcmp(type, 'BP') || ~strcmp(code, '-1')
+                    error('Batch ended in wrong order');
+                end
             end
         case 'UU'
             userData = readLogFileLine(userData, line);
@@ -138,6 +140,8 @@ while ischar(line)
     line = fgetl(file);
 end
 toc
+
+disp(['Imported ' num2str(size(batches,2)) ' state batches, ' num2str(size(updateResidualBatches,2)) ' update residual batches, and ' num2str(size(processResidualBatches,2)) ' process residual batches']);
 
 conFusionData.stateNames = stateNames;
 conFusionData.stateLengths = stateLengths;

@@ -42,11 +42,11 @@
 #include "confusion/StaticParameterVector.h"
 
 #include "confusion/modules/apriltag/apriltag_utils.h"
-#include "confusion/SensorEnumDefinition.h"
-#include "confusion/ImuState.h"
+#include "confusion_example/SensorEnumDefinition.h"
+#include "confusion_example/ImuState.h"
 #include "confusion/models/TagMeas.h"
 #include "include_test/io_utils.h"
-#include "confusion/TagTrackerParameters.h"
+#include "confusion_example/TagTrackerParameters.h"
 
 using namespace confusion;
 
