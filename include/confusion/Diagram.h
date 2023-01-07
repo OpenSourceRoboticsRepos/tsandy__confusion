@@ -64,6 +64,8 @@ private:
 	// Diagram
 	// Settings
 	const int x0 = 100;
+	const int height = 1000;
+	const int width = 1500;
 	int dx;
 	int dxStatic;
 	int y0State;

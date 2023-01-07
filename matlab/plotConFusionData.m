@@ -9,6 +9,14 @@
 % figure currently
 % * separate_figures: Separating the plots of the three options above into multiple figures (boolean)
 function [confusion_data] = plotConFusionData(bag_name, plot_state, plot_static_parameters, plot_residuals, plot_user_data, separate_figures)
+if nargin < 2
+    plot_state = true;
+    plot_static_parameters = true;
+    plot_residuals = true;
+    plot_user_data = true;
+    separate_figures = true;
+end
+
 % Import data
 confusion_data = importConFusionData(bag_name);
 disp('Finished importing data.');
@@ -33,7 +41,7 @@ tot_plot_index = 1;
 page_tot_plot_index = 1;
 set(0,'defaultAxesColorOrder', [0 0 1; 1 0 0; 0 1 0; 0 1 1], ...
       'defaultAxesLineStyleOrder','-|--|:')
-if not(separate_figures) 
+if ~separate_figures
     figure('name','ConFusion Analysis');
 end
 
@@ -172,7 +180,7 @@ if plot_residuals
 end
 
 % Plot user data. todo Only doing this in a separate plot for now.
-if plot_user_data
+if plot_user_data && size(confusion_data.userData,1) > 0
     figure('name','ConFusion Analysis - User Data'); hold on;
     for i=1:size(confusion_data.userData, 2)
         plot(1:size(confusion_data.userData, 1),confusion_data.userData(:,i));
@@ -182,4 +190,3 @@ end
 linkaxes(axes,'x');
 
 end
-

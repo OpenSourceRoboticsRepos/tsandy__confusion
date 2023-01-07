@@ -22,7 +22,7 @@
 #include "confusion/UpdateMeasurement.h"
 #include "confusion/utilities/Pose.h"
 #include "confusion/utilities/ceres_utils.h"
-#include "confusion/utilities/apriltag_utils.h"
+#include "confusion/modules/apriltag/apriltag_utils.h"
 
 namespace confusion {
 
@@ -73,7 +73,10 @@ class TagMeas : public UpdateMeasurement {
   ~TagMeas() {}
 
   //Used for state initialization
-  Pose<double> getTct() {
+  Pose<double> getTct() const {
+//    std::cout << "[getTct]: fx=" << tagMeasCalibration_.projMat_(0, 0) << ", fy=" << tagMeasCalibration_.projMat_(1, 1) << ", cx=" << tagMeasCalibration_.projMat_(0, 2) <<", cy=" << tagMeasCalibration_.projMat_(1, 2) << ", tagSize=" << tagMeasCalibration_.tagSize_ << std::endl;
+//    for (int i=0; i<4; ++i)
+//      std::cout << "Corner: " << corners_[i][0] << "," << corners_[i][1] << std::endl;
     Eigen::Matrix4d T_c_t_mat = getRelativeTransform(corners_,
                                                      tagMeasCalibration_.tagSize_,
                                                      tagMeasCalibration_.projMat_(0, 0),
@@ -87,8 +90,8 @@ class TagMeas : public UpdateMeasurement {
                           std::unique_ptr<ceres::LossFunction> &lossFunctionPtr,
                           std::vector<size_t> &stateParameterIndexVector,
                           std::vector<double *> &staticParameterDataVector) {
-    stateParameterIndexVector.push_back(0);
-    stateParameterIndexVector.push_back(1);
+    stateParameterIndexVector.push_back(startingStateParamIndex_);
+    stateParameterIndexVector.push_back(startingStateParamIndex_ + 1);
     staticParameterDataVector.push_back(T_c_i_.trans.data());
     staticParameterDataVector.push_back(T_c_i_.rot.coeffs().data());
     staticParameterDataVector.push_back(T_w_ref_ptr_->trans.data());
@@ -132,17 +135,16 @@ class TagMeas : public UpdateMeasurement {
 
   std::shared_ptr<confusion::Pose<double>> T_w_ref_ptr_;
 
-  const int
-      startingStateParamIndex_; ///< Indicates the index of the state parameters which contains the position of the measured body pose. It is assumed that the orientation is then the next parameter.
+  const int startingStateParamIndex_; ///< Indicates the index of the state parameters which contains the position of the measured body pose. It is assumed that the orientation is then the next parameter.
 };
 
 template<typename T>
 bool TagCost::operator()(T const *t_w_i_, T const *q_w_i_,
                          T const *t_c_i_, T const *q_c_i_,
                          T const *t_w_t_, T const *q_w_t_, T *residual_) const {
-//#ifdef COST_DEBUG
-//	std::cout << "Start tag cost computation for t=" << t_ << std::endl;
-//#endif
+#ifdef COST_DEBUG
+	std::cout << "Start tag cost computation for t=" << tagMeas_->t() << std::endl;
+#endif
   Eigen::Matrix<T, 3, 1> t_w_i(t_w_i_);
   Eigen::Quaternion<T> q_w_i = Eigen::Map<const Eigen::Quaternion<T>>(q_w_i_);
   Pose<T> T_w_i(t_w_i, q_w_i);

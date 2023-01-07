@@ -114,8 +114,6 @@ std::vector<std::size_t> Diagram::processStaticParameterVector(const std::vector
 
 
 void Diagram::drawDiagram() {
-	const int height = 1000;
-	const int width = 1500;
 	cv::Mat image(height, width, CV_8UC3, cv::Scalar(255, 255, 255));
 
 	// Compute dimensions
@@ -148,9 +146,9 @@ void Diagram::drawDiagram() {
 	drawStates(image, parameterPointerLocations);
 	drawStaticParameters(image, confusor.staticParameters_);
 
-	cv::putText(image, "Update sensors", cv::Point(width/2, height - 110),  cv::FONT_HERSHEY_SIMPLEX, 1, updateColor);
-	cv::putText(image, "Process sensors", cv::Point(width/2, height - 60),  cv::FONT_HERSHEY_SIMPLEX, 1, processColor);
-	cv::putText(image, "Prior", cv::Point(width/2, height - 10), cv::FONT_HERSHEY_SIMPLEX, 1, priorColor);
+	cv::putText(image, "Update sensors", cv::Point(width/2, height - 110),  cv::FONT_HERSHEY_SIMPLEX, 0.5, updateColor);
+	cv::putText(image, "Process sensors", cv::Point(width/2, height - 60),  cv::FONT_HERSHEY_SIMPLEX, 0.5, processColor);
+	cv::putText(image, "Prior", cv::Point(width/2, height - 10), cv::FONT_HERSHEY_SIMPLEX, 0.5, priorColor);
 
 	cv::imwrite(fname, image);
 	std::cout << "Wrote Confusor diagram to " << fname << std::endl;
@@ -188,7 +186,10 @@ void Diagram::drawLinesToTargets(cv::Mat& image, const cv::Point& source,
 		const std::vector<std::size_t>& targets, const cv::Scalar& color) const {
 	for (auto&& target : targets) {
 		const int xTarget = x0 + target * dxStatic;
-		cv::line(image, source, cv::Point(xTarget, y0Static), color, 1);
+		int y_end = y0Static;
+		if (target % 2 != 0) // Every second static param is lowered
+			y_end += dy;
+		cv::line(image, source, cv::Point(xTarget, y_end), color, 1);
 	}
 }
 
@@ -208,29 +209,44 @@ void Diagram::drawStates(cv::Mat& image, const std::map<const confusion::Paramet
 		cv::putText(image, parameter.first->name(), cv::Point(x + 5, y + 3), cv::FONT_HERSHEY_SIMPLEX, 0.5, color);
 	}
 
-	cv::Point legendOrigin(100, 900);
+	cv::Point legendOrigin(100, height - 110);
 	cv::circle(image, legendOrigin, radius, color, -1);
-	cv::putText(image, "State parameters", legendOrigin + cv::Point(20, 10),  cv::FONT_HERSHEY_SIMPLEX, 1, color);
+	cv::putText(image, "State parameters", legendOrigin + cv::Point(20, 10),  cv::FONT_HERSHEY_SIMPLEX, 0.5, color);
 }
 
 void Diagram::drawStaticParameters(cv::Mat& image, const StaticParameterVector& staticParameters) const {
 
-	const cv::Scalar color(255, 0, 0);
+	const cv::Scalar staticParamColor(255, 0, 0);
+	const cv::Scalar constantColor(125, 0, 0);
 	const int radius = 5;
 
 	std::size_t i = 0;
+	bool dropLocation = false; // Every second parameter will be slightly lower to make it more readable when there are a lot of parameters
 	for (std::map<double*, confusion::Parameter>::const_iterator it = staticParameters.begin();
 			it != staticParameters.end(); ++it) {
-		const int x = x0 + i * dxStatic;
-		cv::circle(image, cv::Point(x0 + i * dxStatic, y0Static), radius, color, -1);
-		cv::putText(image, it->second.name(), cv::Point(x + 5, y0Static + 3), cv::FONT_HERSHEY_SIMPLEX, 0.5, color);
+		cv::Scalar color;
+		if (it->second.isConstant())
+			color = constantColor;
+		else
+			color = staticParamColor;
+
+		int x = x0 + i * dxStatic;
+		int y = y0Static;
+		if (dropLocation)
+			y += dy;
+		cv::circle(image, cv::Point(x0 + i * dxStatic, y), radius, color, -1);
+		cv::putText(image, it->second.name(), cv::Point(x + 5, y + 3), cv::FONT_HERSHEY_SIMPLEX, 0.5, color);
 
 		++i;
+		dropLocation = !dropLocation;
 	}
 
-	cv::Point legendOrigin(100, 950);
-	cv::circle(image, legendOrigin, radius, color, -1);
-	cv::putText(image, "Static parameters", legendOrigin + cv::Point(20, 10),  cv::FONT_HERSHEY_SIMPLEX, 1, color);
+	cv::Point legendOrigin(100, height - 60);
+	cv::circle(image, legendOrigin, radius, staticParamColor, -1);
+	cv::putText(image, "Static parameters", legendOrigin + cv::Point(20, 10),  cv::FONT_HERSHEY_SIMPLEX, 0.5, staticParamColor);
+	cv::Point legendOrigin2(100, height - 10);
+	cv::circle(image, legendOrigin2, radius, constantColor, -1);
+	cv::putText(image, "Constant static parameters", legendOrigin2 + cv::Point(20, 10),  cv::FONT_HERSHEY_SIMPLEX, 0.5, constantColor);
 }
 
 void Diagram::drawPrior(cv::Mat& image, const cv::Scalar& color) const {
@@ -253,7 +269,11 @@ void Diagram::drawPrior(cv::Mat& image, const cv::Scalar& color) const {
 		const int y = 25;
 		const cv::Point source(x, y);
 
-		cv::line(image, source, cv::Point(x, y0Static), color, 1);
+		int y_end = y0Static;
+		if (staticTarget % 2 != 0) // Every second static param is lowered
+			y_end += dy;
+
+		cv::line(image, source, cv::Point(x, y_end), color, 1);
 		cv::circle(image, source, radius, color, -1);
 	}
 }

@@ -281,6 +281,11 @@ private:
 	}
 
 	/**
+	 * Derived behavior when resetting a state
+	 */
+	virtual void derivedReset() { }
+
+	/**
 	 * Reset the state. This is only used when tracking is stopped and restarted.
 	 */
 	void reset() {
@@ -290,6 +295,8 @@ private:
 		//Reset the process chains
 		for (size_t i=0; i<numProcessSensors_; ++i)
 			processChains_[i]->reset();
+
+		derivedReset();
 	}
 
 	/**

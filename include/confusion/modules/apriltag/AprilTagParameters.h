@@ -1,5 +1,5 @@
 /*
- * Copyright 2018 ETH Zurich, Timothy Sandy
+ * Copyright 2018 Timothy Sandy
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -14,60 +14,42 @@
  * limitations under the License.
  */
 
-#ifndef INCLUDE_CONFUSION_EXAMPLES_TAGTRACKERPARAMETERS_H_
-#define INCLUDE_CONFUSION_EXAMPLES_TAGTRACKERPARAMETERS_H_
+#ifndef INCLUDE_CONFUSION_EXAMPLES_APRILTAGPARAMETERSH_
+#define INCLUDE_CONFUSION_EXAMPLES_APRILTAGPARAMETERSH_
 
 #include <Eigen/Core>
-#include <confusion/utilities/imu_utils.h>
 #include "confusion/models/TagMeas.h"
 
-struct TagTrackerParameters {
+struct AprilTagParameters {
   EIGEN_MAKE_ALIGNED_OPERATOR_NEW;
 
   void initialize() {
-    imuCalibration_.cov_imu_nominal_.setIdentity();
-    imuCalibration_.cov_imu_nominal_.block<3, 3>(0, 0) *= wi_stddev_ * wi_stddev_;
-    imuCalibration_.cov_imu_nominal_.block<3, 3>(3, 3) *= ai_stddev_ * ai_stddev_;
-    imuCalibration_.cov_imu_nominal_.block<3, 3>(6, 6) *= bg_stddev_ * bg_stddev_;
-    imuCalibration_.cov_imu_nominal_.block<3, 3>(9, 9) *= ba_stddev_ * ba_stddev_;
-
-    imuCalibration_.g_w_ << 0.0, 0.0, imuCalibration_.gravityMagnitude_;
-
     tagMeasCalibration_.w_cx_ = 1.0 / tag_corner_stddev_;
     tagMeasCalibration_.w_cy_ = 1.0 / tag_corner_stddev_;
-
-    initialized_ = true;
 
     double s = tagMeasCalibration_.tagSize_ / 2.0;
     tagMeasCalibration_.t_t_corner_[0] = Eigen::Vector3d(-s, -s, 0.0);
     tagMeasCalibration_.t_t_corner_[1] = Eigen::Vector3d(s, -s, 0.0);
     tagMeasCalibration_.t_t_corner_[2] = Eigen::Vector3d(s, s, 0.0);
     tagMeasCalibration_.t_t_corner_[3] = Eigen::Vector3d(-s, s, 0.0);
+
+    initialized_ = true;
   }
 
   bool initialized_ = false;
-
-  double wi_stddev_;
-  double ai_stddev_;
-  double bg_stddev_;
-  double ba_stddev_;
+  int stateParameterIndex_ = 0; // The index of the transational parameter tied to the imu frame rigidly connected to the camera used to observe the tags
   double tag_corner_stddev_;
-  double odometry_stddev_;
 
-  double twi_init_stddev; //[m]
-  double qwi_init_stddev; //[rad]
-  double vwi_init_stddev; //[m/s]
-  double ba_init_stddev; //[m/s2]
-  double bg_init_stddev; //[rad/s]
-//	double ftr_init_stddev; //[rad]
   double t_c_i_init_stddev; //[m]
   double q_c_i_init_stddev; //[rad]
 
+  std::string imuFrameName;
+  std::string cameraFrameName;
+
   confusion::TagMeasCalibration tagMeasCalibration_;
-  confusion::ImuCalibration imuCalibration_;
 };
 
-bool readTagPoses(const std::string &fname,
+inline bool readTagPoses(const std::string &fname,
                   std::map<std::string, std::shared_ptr<confusion::Pose<double>>> &externalReferenceFrames) {
   std::cout << "Reading tag map from " << fname << std::endl;
   std::ifstream file(fname, std::ios::in);
@@ -118,7 +100,7 @@ bool readTagPoses(const std::string &fname,
 }
 
 //Note that this does not write the gravity vector orientation when OPT_GRAVITY is defined in ImuState.h
-void writeTagPoses(const std::string &fname,
+inline void writeTagPoses(const std::string &fname,
                    const std::map<std::string,
                                   std::shared_ptr<confusion::Pose<double>>> &externalReferenceFrames) {
   std::ofstream file(fname);
@@ -140,4 +122,4 @@ void writeTagPoses(const std::string &fname,
   std::cout << "Wrote tag map to " << fname << std::endl;
 }
 
-#endif /* INCLUDE_CONFUSION_EXAMPLES_TAGTRACKERPARAMETERS_H_ */
+#endif /* INCLUDE_CONFUSION_EXAMPLES_APRILTAGPARAMETERSH_ */

@@ -22,7 +22,6 @@
 //#define PRINT_PRIOR_COST
 
 #include <ceres/ceres.h>
-#include <ros/ros.h>
 #include "confusion/StateVector.h"
 #include "confusion/MeasurementManager.h"
 #include "confusion/ProcessChain.h"
@@ -122,7 +121,39 @@ public:
 		const double* param2, size_t param2_size, std::string ss,
 		Eigen::MatrixXd* cov_out = nullptr);
 
-	int numStates() { return stateVector_.size(); }
+  /**
+   * @brief Get the covariance between two estimated parameters after solving
+   * @param param_1
+   * @param param_2
+   * @param ss
+   * @param cov_out
+   * @return True if the covariance was successfully computed
+   */
+  // Return true if successful
+  template <int dim_1, int dim_2, int dim_3, int dim_4>
+  bool checkCovariance(const Eigen::Matrix<double, dim_1, 1>& param_1,
+                       const Eigen::Matrix<double, dim_2, 1>& param_2, const std::string ss,
+                       Eigen::Matrix<double, dim_3, dim_4>* cov_out) {
+    if (problem_)
+      return getCovariance(*problem_, param_1, param_2, ss, cov_out);
+    else
+      std::cout << "ERROR: User must call optimize() before checkCovariance!" << std::endl;
+    return false;
+  };
+
+  /**
+   * @brief Get the covariance matrix of a pose. Covariance is a 7x7 matrix with first
+   * translational
+   * components and then quaternion components.
+   * @param p
+   * @param ss
+   * @param cov_out
+   * @return True if the covariance was successfully computed
+   */
+  bool checkCovariance(const Pose<double> &p, const std::string ss = "",
+                       Eigen::Matrix<double, 6, 6> *cov_out = nullptr);
+
+  int numStates() { return stateVector_.size(); };
 
 	/**
 	 * @brief Add a static parameter to the current MHE problem. The static parameter
@@ -283,7 +314,7 @@ public:
 	void fixFirstStateAndStaticParameters();
 
 	size_t priorConstraintSize() const { return priorConstraint_.priorCostWeighting_.rows(); }
-
+	size_t numPriorStaticParameters() const { return priorConstraint_.staticPriorParameters_.size(); }
 
 	StateVector stateVector_;
 	StaticParameterVector staticParameters_;

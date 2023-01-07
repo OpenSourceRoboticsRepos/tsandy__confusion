@@ -91,7 +91,7 @@ class UpdateMeasurement {
 
     if (initialized_) {
       if (linkedStateParameters_.empty()) {
-        std::cout << "ERROR: Update measurement at t=" << t_ <<
+        std::cout << "ERROR: Update measurement type " << measType() << " at t=" << t_ <<
                   " does not have any state parameters assigned to it!" << std::endl;
         res = false;
       }
@@ -171,6 +171,7 @@ class UpdateMeasurement {
       parameterDataVector_.clear();
       linkedStateParameters_.clear();
       linkedStaticParameters_.clear();
+      initialized_ = false;
 
       std::vector<size_t> stateParameterIndexVector;
       std::vector<double *> staticParameterDataVector;

@@ -27,7 +27,7 @@
 
 #include "confusion/utilities/imu_utils.h"
 #include "confusion/models/TagMeas.h"
-#include "confusion/ImuState.h"
+#include "confusion_example/ImuState.h"
 #include "confusion/TagArray.h"
 
 

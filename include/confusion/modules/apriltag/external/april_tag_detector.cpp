@@ -11,6 +11,62 @@
 
 #include "april_tag_detector.hpp"
 
+TagDetection::TagDetection(): id(-1), image_seq(-1) { }
+
+TagDetection::TagDetection(const apriltag_detection_t& det, int seq_): image_seq(seq_) {
+	id = det.id;
+	for (int i=0; i<4; ++i) {
+		corners[i][0] = det.p[i][0];
+		corners[i][1] = det.p[i][1];
+	}
+}
+
+void convertTagDetections(zarray_t* detections, std::vector<TagDetection>& tagDetections, int seq) {
+	for (int i=0; i < zarray_size(detections); i++) {
+		apriltag_detection_t* det;
+		zarray_get(detections, i, &det);
+
+		TagDetection td(*det, seq);
+		tagDetections.push_back(td);
+	}
+}
+
+//This is copied from the external version used in rcars because it was easier to understand
+Eigen::Matrix4d getRelativeTransform(TagDetection td, double tag_size,
+																		 double fx, double fy, double cx, double cy) {
+	std::vector<cv::Point3d> objPts;
+	std::vector<cv::Point2d> imgPts;
+	double s = tag_size/2.;
+	objPts.push_back(cv::Point3d(-s,-s, 0)); // bottom left
+	objPts.push_back(cv::Point3d( s,-s, 0)); // bottom right
+	objPts.push_back(cv::Point3d( s, s, 0)); // top right
+	objPts.push_back(cv::Point3d(-s, s, 0)); // top left
+
+	imgPts.push_back(cv::Point2d(td.corners[0][0], td.corners[0][1]));
+	imgPts.push_back(cv::Point2d(td.corners[1][0], td.corners[1][1]));
+	imgPts.push_back(cv::Point2d(td.corners[2][0], td.corners[2][1]));
+	imgPts.push_back(cv::Point2d(td.corners[3][0], td.corners[3][1]));
+
+	cv::Mat rvec, tvec;
+	cv::Matx33d cameraMatrix(
+			fx, 0, cx,
+			0, fy, cy,
+			0,  0,  1);
+	cv::Vec4d distParam(0,0,0,0); // all 0?
+
+	cv::solvePnP(objPts, imgPts, cameraMatrix, distParam, rvec, tvec);
+	cv::Matx33d r;
+	cv::Rodrigues(rvec, r);
+	Eigen::Matrix3d wRo;
+	wRo << r(0,0), r(0,1), r(0,2), r(1,0), r(1,1), r(1,2), r(2,0), r(2,1), r(2,2);
+
+	Eigen::Matrix4d T;
+	T.topLeftCorner(3,3) = wRo;
+	T.col(3).head(3) << tvec.at<double>(0), tvec.at<double>(1), tvec.at<double>(2);
+	T.row(3) << 0,0,0,1;
+
+	return T;
+}
 
 AprilTagDetector::AprilTagDetector(const std::string& tagFamily, int numThreads) {
 	//Set the tag family
@@ -51,7 +107,7 @@ AprilTagDetector::~AprilTagDetector() {
 
 //This assumes that the image is in mono8 format!
 void AprilTagDetector::detectTags(const cv::Mat& img, std::vector<TagDetection>& tagDetections, int seq) {
-	//Put the image in an apriltag-friendly bin
+	//Put the image in an external-friendly bin
 	image_u8_t im =
 	{
 		.width = img.cols,

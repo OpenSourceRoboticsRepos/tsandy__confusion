@@ -26,8 +26,8 @@
 
 namespace confusion {
 
-//This is copied from the apriltag implementation
-Eigen::Matrix4d getRelativeTransform(const std::array<std::array<double,2>,4> corners, double tag_size,
+//This is copied from the external implementation
+inline Eigen::Matrix4d getRelativeTransform(const std::array<std::array<double,2>,4> corners, double tag_size,
 		double fx, double fy, double cx, double cy) {
 	std::vector<cv::Point3d> objPts;
 	std::vector<cv::Point2d> imgPts;

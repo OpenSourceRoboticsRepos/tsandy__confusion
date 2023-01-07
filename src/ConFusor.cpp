@@ -113,15 +113,22 @@ bool ConFusor::checkProblemSetup() {
 
 bool ConFusor::checkCovariance(const double* param1, const size_t param1_size,
 		const double* param2, size_t param2_size, std::string ss, Eigen::MatrixXd* cov_out) {
-	if (problem_) {
-      if (getCovariance(*problem_, param1, param1_size, param2, param2_size, ss, cov_out))
-        return true;
-    }
-	else
-		std::cout << "ERROR: User must call optimize() before checkCovariance!" << std::endl;
-
-	return false;
+	if (problem_)
+      return getCovariance(*problem_, param1, param1_size, param2, param2_size, ss, cov_out);
+  else
+    std::cout << "ERROR: User must call optimize() before checkCovariance!" << std::endl;
+  return false;
 }
+
+bool ConFusor::checkCovariance(const Pose<double> &p, const std::string ss,
+                               Eigen::Matrix<double, 6, 6> *cov_out) {
+  if (problem_)
+    return getCovariance(*problem_, p, ss, cov_out);
+  else
+    std::cout << "ERROR: User must call optimize() before checkCovariance!"
+              << std::endl;
+  return false;
+};
 
 void ConFusor::buildProblem() {
   //Remove the old problem and set up the new one
@@ -178,8 +185,7 @@ void ConFusor::buildProblem() {
   if (!priorConstraint_.initialized()) {
     //Set up the prior constraint for the first problem
     for (int i=0; i<stateVector_.front()->parameters_.size(); ++i) {
-      if (stateVector_.front()->parameters_[i].isActive() &&
-          stateVector_.front()->parameters_[i].immediatelyAddToPrior() &&
+      if (stateVector_.front()->parameters_[i].immediatelyAddToPrior() &&
           !stateVector_.front()->parameters_[i].priorConstraintActive()) {
 //std::cout << "initializing state parameter prior constraint. i=" << i << std::endl;
         priorConstraint_.addStateParameterAndActivate(stateVector_.front()->parameters_[i]);
@@ -249,6 +255,7 @@ void ConFusor::optimize() {
 	//todo Fail gracefully if this fails?
 	if (!checkProblemSetup()) {
       std::cout << "ERROR: ConFusor::checkProblemSetup failed!" << std::endl;
+      abort();
 	}
 
 	//Add all measurement cost functions
@@ -470,7 +477,7 @@ int ConFusor::buildPriorProblem(size_t numStatesToMarginalize, std::vector<doubl
 #endif
   }
 
-  // Add prior-side rwp-contrained static parameters (cost functions were already added along with the prior constraint)
+  // Add prior-side rwp-constrained static parameters (cost functions were already added along with the prior constraint)
   int numRwpParameters = 0;
   for (const auto& p: priorConstraint_.staticPriorParameters_) {
     if (p->isRandomWalkProcessActive()) {
@@ -640,7 +647,10 @@ void ConFusor::removeIntermediateState(int index) {
 	//Remove the desired state
 	stateVector_.removeState(index);
 
-	checkProblemSetup();
+	if (!checkProblemSetup()) {
+		std::cout << "ERROR: ConFusor::checkProblemSetup failed after removing intermediate state!" << std::endl;
+		abort();
+	}
 }
 
 void ConFusor::stopTracking(StateVector* statesOut) {

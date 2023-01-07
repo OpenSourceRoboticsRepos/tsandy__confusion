@@ -93,9 +93,6 @@ public:
 	template <typename OtherT>
 	Pose& operator=(const Pose<OtherT>& p)
 	{
-		if(this == &p)
-			return *this;
-		
 		trans = Eigen::Matrix<T,3,1>(T(p.trans.x()), T(p.trans.y()), T(p.trans.z()));
 		rot = Eigen::Quaternion<T>(T(p.rot.w()), T(p.rot.x()), T(p.rot.y()), T(p.rot.z()));
 		
