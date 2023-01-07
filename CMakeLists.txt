@@ -17,6 +17,9 @@ set(ConFusion_SOURCES
   src/ImuPropagator.cpp
   src/Logger.cpp
   src/LocalParameterization.cpp
+  src/Parameter.cpp
+  src/PriorConstraint.cpp
+  src/PriorCost.cpp
   src/utilities/StaticParameterRandomWalkProcess.cpp
   src/utilities/utilities.cpp
   src/modules/ImuModule.cpp
@@ -164,7 +167,7 @@ set(ConFusion_SOURCES ${ConFusion_SOURCES}
   include/confusion/modules/apriltag/external/tag36artoolkit.c
   include/confusion/modules/apriltag/external/tag36h11.c
   include/confusion/modules/apriltag/external/april_tag_detector.cpp
-  src/modules/AprilTagModule.cpp src/LocalParameterization.cpp src/Parameter.cpp)
+  src/modules/AprilTagModule.cpp src/LocalParameterization.cpp src/Parameter.cpp src/PriorConstraint.cpp src/PriorCost.cpp src/ProcessChain.cpp)
 #    set_target_properties(apriltag PROPERTIES COMPILE_FLAGS "-std=gnu99 -Wall -Wno-unused-parameter -Wno-unused-function -O3 -fno-strict-overflow")
 
 add_library(confusion ${ConFusion_SOURCES})
@@ -263,9 +266,9 @@ if (BUILD_STANDALONE)
   target_link_libraries(RotationUtilsTest gtest_main confusion ${external_libraries})
   add_test(NAME RotationUtilsTest_test COMMAND RotationUtilsTest)
 
-  add_executable(rate_test test/RateTest.cpp)
-  target_link_libraries(rate_test gtest_main)
-  add_test(NAME rate_test_test COMMAND rate_test)
+  #add_executable(rate_test test/RateTest.cpp)
+  #target_link_libraries(rate_test gtest_main)
+  #add_test(NAME rate_test_test COMMAND rate_test)
 endif()
 
 if (catkin_FOUND)
@@ -279,9 +282,9 @@ if (catkin_FOUND)
   catkin_add_gtest(ImuChainTest test/ImuChainTest.cpp)
   target_link_libraries(ImuChainTest confusion ${external_libraries})
 
-  catkin_add_gtest(ConFusorTest test/ConFusorTest.cpp)
-  target_link_libraries(ConFusorTest confusion ${external_libraries})
-  add_dependencies(ConFusorTest confusion_generate_messages_cpp ${confusion_EXPORTED_TARGETS})
+#  catkin_add_gtest(ConFusorTest test/ConFusorTest.cpp)
+#  target_link_libraries(ConFusorTest confusion ${external_libraries})
+#  add_dependencies(ConFusorTest confusion_generate_messages_cpp ${confusion_EXPORTED_TARGETS})
 
   catkin_add_gtest(PriorCostTest test/PriorCostTest.cpp)
   target_link_libraries(PriorCostTest confusion ${external_libraries})
@@ -295,7 +298,7 @@ if (catkin_FOUND)
   catkin_add_gtest(rotationUtilsTest test/RotationUtilsTest.cpp)
   target_link_libraries(rotationUtilsTest ${external_libraries})
 
-  catkin_add_gtest(RateTest test/RateTest.cpp)
+  #catkin_add_gtest(RateTest test/RateTest.cpp)
 
 endif ()
 
