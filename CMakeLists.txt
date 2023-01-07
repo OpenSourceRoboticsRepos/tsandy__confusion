@@ -16,6 +16,7 @@ set(ConFusion_SOURCES
   src/models/ImuChain.cpp
   src/ImuPropagator.cpp
   src/Logger.cpp
+  src/LocalParameterization.cpp
   src/utilities/StaticParameterRandomWalkProcess.cpp
   src/utilities/utilities.cpp
   src/modules/ImuModule.cpp
@@ -163,7 +164,7 @@ set(ConFusion_SOURCES ${ConFusion_SOURCES}
   include/confusion/modules/apriltag/external/tag36artoolkit.c
   include/confusion/modules/apriltag/external/tag36h11.c
   include/confusion/modules/apriltag/external/april_tag_detector.cpp
-  src/modules/AprilTagModule.cpp)
+  src/modules/AprilTagModule.cpp src/LocalParameterization.cpp src/Parameter.cpp)
 #    set_target_properties(apriltag PROPERTIES COMPILE_FLAGS "-std=gnu99 -Wall -Wno-unused-parameter -Wno-unused-function -O3 -fno-strict-overflow")
 
 add_library(confusion ${ConFusion_SOURCES})
@@ -270,7 +271,7 @@ endif()
 if (catkin_FOUND)
   # Use gtest macros packaged with catkin
   catkin_add_gtest(parameterizationTest test/parameterizationTest.cpp)
-  target_link_libraries(parameterizationTest ${external_libraries})
+  target_link_libraries(parameterizationTest confusion ${external_libraries})
 
   catkin_add_gtest(measurementManagerTest test/MeasurementManagerTest.cpp)
   target_link_libraries(measurementManagerTest confusion ${external_libraries})
