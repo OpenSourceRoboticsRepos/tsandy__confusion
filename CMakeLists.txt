@@ -183,7 +183,7 @@ if (catkin_FOUND)
   add_executable(tag_tracker_node example/src/tag_tracker_node.cpp)
   target_link_libraries(tag_tracker_node confusion ${catkin_LIBRARIES} ${CERES_LIBRARIES} ${OpenCV_LIBRARIES})
 
-  install(DIRECTORY include/confusion/ example/confusion/
+  install(DIRECTORY include/confusion/ example/confusion_example/
     DESTINATION ${CATKIN_PACKAGE_INCLUDE_DESTINATION}
     )
 
