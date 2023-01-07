@@ -143,13 +143,13 @@ void Diagram::drawDiagram() {
 
   dx = (width - 200) / (confusor.stateVector_.size());
   dy = (height - 100) /
-       (3 + confusor.stateVector_.numProcessSensors_ + numParameters +
-        confusor.stateVector_.numUpdateSensors_);
+       (3 + confusor.stateVector_.NumProcessSensors() + numParameters +
+        confusor.stateVector_.NumUpdateSensors());
 
   dxStatic = (width - 200) / (confusor.staticParameters_.size() - 1);
   y0Static = dy;
   int y0Update = y0Static + 2 * dy;
-  y0State = y0Update + (confusor.stateVector_.numUpdateSensors_) * dy;
+  y0State = y0Update + (confusor.stateVector_.NumUpdateSensors()) * dy;
   int y0Process = y0State + (numParameters)*dy;
 
   cv::Scalar processColor(0, 0, 255);

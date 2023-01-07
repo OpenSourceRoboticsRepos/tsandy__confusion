@@ -17,127 +17,54 @@
 #ifndef INCLUDE_CONFUSION_STATICPARAMETERVECTOR_H_
 #define INCLUDE_CONFUSION_STATICPARAMETERVECTOR_H_
 
-#include <map>
 #include <list>
+#include <map>
+
 #include "confusion/Parameter.h"
 
 namespace confusion {
 
 class StaticParameterVector {
-public:
-	StaticParameterVector() { }
+ public:
+  StaticParameterVector() = default;
 
-	//Copy constructor (used in BatchFusor)
-	StaticParameterVector(const StaticParameterVector& sp):
-		parameterMap_(sp.parameterMap_),
-		globalSize_(sp.globalSize_) { }
+  // Copy constructor only used in BatchFusor.
+  StaticParameterVector(const StaticParameterVector& sp);
 
-	StaticParameterVector& operator=(const StaticParameterVector& spv) {
-		if(this == &spv)
-			return *this;
+  StaticParameterVector& operator=(const StaticParameterVector& spv);
 
-		parameterMap_ = spv.parameterMap_;
-		globalSize_ = spv.globalSize_;
+  size_t numParameters() const;
 
-		return *this;
-	}
+  void addParameter(const confusion::Parameter& param);
 
-	//	size_t localSize() const { return priorLocalSize_; }
-	size_t numParameters() const { return parameterMap_.size(); }
+  confusion::Parameter* getParameter(double* dataPtr);
 
-	void addParameter(confusion::Parameter param) {
-		parameterMap_.emplace(std::make_pair(param.data_, param));
-//		parameterMap_[param.data_] = param;
-		globalSize_ += param.size();
-	}
+  void deactivateParameters();
 
-	//todo Returned address should be constant
-	confusion::Parameter* getParameter(double* dataPtr) {
-		confusion::Parameter* parameter;
-		try {
-			parameter = &(parameterMap_.at(dataPtr));
-		}
-		catch (const std::out_of_range& oor) {
-			std::cerr << "ERROR: Didn't find parameter at " << dataPtr << " in the StaticParameterVector!" << std::endl;
-			return nullptr;
-		}
-		return parameter;
-	}
+  void removeParameter(double* dataPtr);
 
-//	//Return -1 if the parameter isn't found
-//	int getParameterIndex(double* dataPtr) {
-//		int parameterIndex = -1;
-//		try {
-//			parameterIndex = parameterMap_.at(dataPtr);
-//		}
-//		catch (const std::out_of_range& oor) {
-//			std::cerr << "ERROR: Didn't find parameter at " << dataPtr << " in the StaticParameterVector!" << std::endl;
-//		}
-//		return parameterIndex;
-//	}
+  void attachStaticParameterRandomWalkProcess(double* data,
+                                              const double& processNoise);
 
-	void deactivateParameters() {
-		for (auto& p: parameterMap_)
-			p.second.active_ = false;
-	}
+  void detachStaticParameterRandomWalkProcess(double* data);
 
-	void removeParameter(double* dataPtr) {
-		int numParamsRemoved = parameterMap_.erase(dataPtr);
-		if (numParamsRemoved != 1) {
-			std::cout << "Removng parameter from the StaticParameterVector actually removed " << numParamsRemoved << " parameters. Something is probably wrong!" << std::endl;
-		}
-	}
+  void print() const;
 
-	void attachStaticParameterRandomWalkProcess(double* data, const double &processNoise) {
-	  confusion::Parameter* parameter = getParameter(data);
-	  if (!parameter) {
-	  	std::cout << "ERROR: Could not find desired parameter for StaticParameterVector::setStaticParameterRandomWalkProcess." << std::endl;
-	  	return;
-	  }
-      parameter->attachRandomWalkProcess(processNoise);
-	}
+  bool check() const;
 
-	void detachStaticParameterRandomWalkProcess(double* data) {
-      confusion::Parameter* parameter = getParameter(data);
-      if (!parameter) {
-        std::cout << "ERROR: Could not find desired parameter for StaticParameterVector::deactivateStaticParameterRandomWalkProcess." << std::endl;
-        return;
-      }
+  size_t globalSize() const;
+  std::size_t size() const;
 
-      parameter->detachRandomWalkProcess();
-	}
+  std::map<double*, confusion::Parameter>::iterator begin();
+  std::map<double*, confusion::Parameter>::iterator end();
+  std::map<double*, confusion::Parameter>::const_iterator begin() const;
+  std::map<double*, confusion::Parameter>::const_iterator end() const;
 
-    void print() {
-      for (auto& p: parameterMap_) {
-        std::cout << "Static parameter " << p.second.name() << ": size=" << p.second.size() <<
-                  "; constant=" << p.second.isConstant() <<
-                  "; priorConstr=" << p.second.priorConstraintActive() << std::endl;
-      }
-    }
-
-	//todo Add tests?
-	bool check() {
-		return true;
-	}
-
-	const size_t globalSize() const { return globalSize_; }
-
-	//Don't expose standard methods to remove or modify elements
-//	confusion::Parameter& operator[](size_t pos) { return parameters_[pos]; }
-//	const confusion::Parameter& operator[](size_t pos) const { return parameters_[pos]; }
-//	confusion::Parameter& front() { return parameterMap_.front(); }
-//	confusion::Parameter& back() { return parameters_.back(); }
-	std::map<double*, confusion::Parameter>::iterator begin() { return parameterMap_.begin(); }
-	std::map<double*, confusion::Parameter>::iterator end() { return parameterMap_.end(); }
-	std::map<double*, confusion::Parameter>::const_iterator begin() const { return parameterMap_.begin(); }
-	std::map<double*, confusion::Parameter>::const_iterator end() const { return parameterMap_.end(); }
-	std::size_t size() const { return parameterMap_.size(); }
-
-private:
-	std::map<double*, confusion::Parameter> parameterMap_;
-	size_t globalSize_ = 0;
+ private:
+  std::map<double*, confusion::Parameter> parameterMap_;
+  size_t globalSize_ = 0;
 };
 
-} // namespace confusion
+}  // namespace confusion
 
 #endif /* INCLUDE_CONFUSION_STATICPARAMETERVECTOR_H_ */

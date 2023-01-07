@@ -52,19 +52,19 @@ void MeasurementManager::assignMeasurementsInternal(
   // Initialize the first state
   // The user should decide when sufficient measurements have been received to
   // initialize the first state and start the estimator
-  if (!stateVector.firstStateInitialized) {
-    if (!stateVector.states_.front()->initFirstState(
+  if (!stateVector.firstStateInitialized()) {
+    if (!stateVector.front()->initFirstState(
             processMeasBuffer_, updateMeasBuffer_, staticParameters)) {
       return;
     }
 
-    stateVector.firstStateInitialized = true;
+    stateVector.firstStateInitialized_ = true;
     res = true;
   }
 
   // Add process measurements
   bool addedProcessMeas = false;
-  if (stateVector.states_.size() > 1) {
+  if (stateVector.size() > 1) {
 #ifdef DEBUG_MEAS_MAN
     std::cout
         << "assignMeasurements: assigning process measurements. t_state_back="
@@ -84,14 +84,14 @@ void MeasurementManager::assignMeasurementsInternal(
     for (int i = 0; i < numProcessSensors_; ++i) {
       // Throw out the measurement if it is too old. This should never happen.
       while (processMeasBuffer_[i].size() > 1 &&
-             stateVector.states_[stateVector.processMeasStateIndex[i]]->t() >=
+             stateVector[stateVector.processMeasStateIndex[i]]->t() >=
                  processMeasBuffer_[i][1]->t()) {
         std::cout
             << "Process measurement is behind the current state. "
                "processMeasStateIndex="
             << stateVector.processMeasStateIndex[i]
             << ". Throwing it out. t_state-t_meas="
-            << stateVector.states_[stateVector.processMeasStateIndex[i]]->t() -
+            << stateVector[stateVector.processMeasStateIndex[i]]->t() -
                    processMeasBuffer_[i].front()->t()
             << std::endl;
         processMeasBuffer_[i].pop_front();

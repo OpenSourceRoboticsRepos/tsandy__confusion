@@ -77,7 +77,7 @@ void BatchFusor::buildProblem() {
 
   //	t_start = ros::Time::now();
   std::cout << "Building a batch problem consisting of "
-            << stateVector_.states_.size() << " states and "
+            << stateVector_.size() << " states and "
             << staticParameters_.numParameters() << " static parameters"
             << std::endl;
 

@@ -17,12 +17,6 @@
 #ifndef INCLUDE_CONFUSION_PROCESSMEASUREMENT_H_
 #define INCLUDE_CONFUSION_PROCESSMEASUREMENT_H_
 
-//#include <memory>
-//#include <deque>
-//#include <string>
-//#include "confusion/Parameter.h"
-//#include "confusion/StaticParameterVector.h"
-
 namespace confusion {
 
 /**
@@ -31,24 +25,24 @@ namespace confusion {
  * sensor model and cost function implemented in the corresponding ProcessChain.
  */
 class ProcessMeasurement {
-public:
-	/**
-	 * Construct a process measurement
-	 *
-	 * @param measType The integer identifier for the measurement type.
-	 * @param t Measurement timestamp
-	 */
-	ProcessMeasurement(int measType, double t): measType_(measType), t_(t) { }
-	virtual ~ProcessMeasurement() { }
+ public:
+  /**
+   * Construct a process measurement
+   *
+   * @param measType The integer identifier for the measurement type.
+   * @param t Measurement timestamp
+   */
+  ProcessMeasurement(int measType, double t) : measType_(measType), t_(t) {}
+  virtual ~ProcessMeasurement() = default;
 
-	const int measType() const { return measType_; }
-	const double t() const { return t_; }
+  int measType() const { return measType_; }
+  double t() const { return t_; }
 
-protected:
-	int measType_; ///< Measurement index identifier
-	double t_; ///< Timestamp
+ protected:
+  int measType_;  ///< Measurement index identifier
+  double t_;      ///< Timestamp
 };
 
-} // namespace confusion
+}  // namespace confusion
 
 #endif /* INCLUDE_CONFUSION_PROCESSMEASUREMENT_H_ */
