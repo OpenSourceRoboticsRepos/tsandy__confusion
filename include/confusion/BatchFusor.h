@@ -17,97 +17,61 @@
 #ifndef INCLUDE_CONFUSION_BATCHFUSOR_H_
 #define INCLUDE_CONFUSION_BATCHFUSOR_H_
 
-//#define OPT_DE/BUG
+//#define OPT_DEBUG
+
+#include <ceres/ceres.h>
 
 #include <deque>
 #include <memory>
-#include <ceres/ceres.h>
-//#include <ros/ros.h>
-#include "confusion/StateVector.h"
-#include "confusion/ProcessChain.h"
-#include "confusion/UpdateMeasurement.h"
+
 #include "confusion/MeasurementManager.h"
+#include "confusion/ProcessChain.h"
+#include "confusion/StateVector.h"
 #include "confusion/StaticParameterVector.h"
+#include "confusion/UpdateMeasurement.h"
 #include "confusion/utilities/ceres_utils.h"
-
-
-//todo Optionally specify a prior cost for the batch problem?
 
 namespace confusion {
 
 class BatchFusor {
-public:
-//	BatchFusor(std::shared_ptr<State> firstStatePtr): stateVector_(firstStatePtr) {
-//		//Set the solver options
-//		solverOptions_.minimizer_progress_to_stdout = true;
-//		solverOptions_.max_num_iterations = 100;
-//		solverOptions_.num_threads = 4;
-//	}
+ public:
+  BatchFusor(StateVector& stateVector, StaticParameterVector& staticParameters);
 
-	BatchFusor(StateVector& stateVector, StaticParameterVector& staticParameters):
-		stateVector_(stateVector), staticParameters_(staticParameters) {
-		//Set the solver options
-		solverOptions_.minimizer_progress_to_stdout = true;
-		solverOptions_.max_num_iterations = 100;
-		solverOptions_.num_threads = 4;
-	}
+  ~BatchFusor();
 
-	~BatchFusor() {
-		if (problem_)
-			delete problem_;
-	}
+  void setVerbose() { verbose_ = true; }
+  void unsetVerbose() { verbose_ = false; }
 
-	void setVerbose() { verbose_ = true; }
-	void unsetVerbose() { verbose_ = false; }
+  void setSolverOptions(int numThreads, int maxIterations);
 
-	void setSolverOptions(int numThreads, int maxIterations) {
-		solverOptions_.max_num_iterations = maxIterations;
-		solverOptions_.num_threads = numThreads;
-	}
+  void createStatesFromMeasurements(
+      std::deque<std::shared_ptr<ProcessMeasurement>>& processMeasurements,
+      std::deque<std::shared_ptr<UpdateMeasurement>>& updateMeasurements);
 
-	void createStatesFromMeasurements(
-		std::deque<std::shared_ptr<ProcessMeasurement>>& processMeasurements,
-		std::deque<std::shared_ptr<UpdateMeasurement>>& updateMeasurements);
+  void buildProblem();
+  void optimize();
 
-	void buildProblem();
-	void optimize();
+  void getResiduals(std::vector<Eigen::VectorXd>& processResiduals,
+                    std::vector<Eigen::VectorXd>& updateResiduals);
 
-	void getResiduals(
-		std::vector<Eigen::VectorXd>& processResiduals,
-		std::vector<Eigen::VectorXd>& updateResiduals);
+  void reset() { stateVector_.reset(); }
 
-	void reset() {
-		stateVector_.reset();
-	}
+  void setIterationCallback(std::shared_ptr<ceres::IterationCallback> callback);
 
-	void setIterationCallback(std::shared_ptr<ceres::IterationCallback> callback) {
-		callback_ = callback;
-		solverOptions_.callbacks.push_back(callback_.get());
-		solverOptions_.update_state_every_iteration = true;
-	}
+  void printParameterCovariance(double* d, std::string paramName);
 
-	void printParameterCovariance(double* d, std::string paramName) {
-		Parameter* param = staticParameters_.getParameter(d);
-		Eigen::MatrixXd cov;
-		if (param)
-			getCovariance(*problem_, param->data_, param->size(), param->data_, param->size(), paramName, &cov);
-		std::cout << paramName << " cov:\n" << cov << std::endl;
-	}
+  StateVector& stateVector_;
+  StaticParameterVector& staticParameters_;
 
-//	void setCallback();
+  ceres::Problem* problem_ = nullptr;
+  ceres::Solver::Summary summary_;
+  std::shared_ptr<ceres::IterationCallback> callback_;
+  ceres::Solver::Options solverOptions_;
 
-	StateVector& stateVector_;
-	StaticParameterVector& staticParameters_;
-
-	ceres::Problem* problem_ = nullptr;
-	ceres::Solver::Summary summary_;
-	std::shared_ptr<ceres::IterationCallback> callback_;
-	ceres::Solver::Options solverOptions_;
-
-private:
-	bool verbose_ = false;
+ private:
+  bool verbose_ = false;
 };
 
-} // namespace confusion
+}  // namespace confusion
 
 #endif /* INCLUDE_CONFUSION_BATCHFUSOR_H_ */
