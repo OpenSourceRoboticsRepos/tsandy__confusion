@@ -18,12 +18,13 @@
 
 namespace confusion {
 
-StaticParameterRandomWalkProcess::StaticParameterRandomWalkProcess(double* priorParameterData, double* optParameterData,
-                                 LocalParameterizationBase *parameterization, const double &processNoise) :
-    parameterization_(parameterization),
-    localSize_(parameterization->LocalSize()),
-    globalSize_(parameterization->GlobalSize()),
-    processNoise_(processNoise) {
+StaticParameterRandomWalkProcess::StaticParameterRandomWalkProcess(
+    double* priorParameterData, double* optParameterData,
+    LocalParameterizationBase* parameterization, const double& processNoise)
+    : parameterization_(parameterization),
+      localSize_(parameterization->LocalSize()),
+      globalSize_(parameterization->GlobalSize()),
+      processNoise_(processNoise) {
   mutable_parameter_block_sizes()->push_back(globalSize_);
   mutable_parameter_block_sizes()->push_back(globalSize_);
   set_num_residuals(localSize_);
@@ -32,12 +33,13 @@ StaticParameterRandomWalkProcess::StaticParameterRandomWalkProcess(double* prior
   parameterBlocks_.push_back(optParameterData);
 }
 
-StaticParameterRandomWalkProcess::StaticParameterRandomWalkProcess(double* priorParameterData, double* optParameterData,
-                                 const size_t &globalSize, const double &processNoise) :
-    parameterization_(nullptr),
-    localSize_(globalSize),
-    globalSize_(globalSize),
-    processNoise_(processNoise) {
+StaticParameterRandomWalkProcess::StaticParameterRandomWalkProcess(
+    double* priorParameterData, double* optParameterData,
+    const size_t& globalSize, const double& processNoise)
+    : parameterization_(nullptr),
+      localSize_(globalSize),
+      globalSize_(globalSize),
+      processNoise_(processNoise) {
   mutable_parameter_block_sizes()->push_back(globalSize_);
   mutable_parameter_block_sizes()->push_back(globalSize_);
   set_num_residuals(globalSize_);
@@ -46,35 +48,34 @@ StaticParameterRandomWalkProcess::StaticParameterRandomWalkProcess(double* prior
   parameterBlocks_.push_back(optParameterData);
 }
 
-void StaticParameterRandomWalkProcess::addCostFunctionToProblem(ceres::Problem* problem) {
+void StaticParameterRandomWalkProcess::addCostFunctionToProblem(
+    ceres::Problem* problem) {
   problem->AddResidualBlock(this, nullptr, parameterBlocks_);
 
-  //Add the prior side local parameter as well. The parameterization for the other parameter is added externally.
+  // Add the prior side local parameter as well. The parameterization for the
+  // other parameter is added externally.
   if (parameterization_)
     problem->SetParameterization(parameterBlocks_[0], parameterization_);
 }
 
-void StaticParameterRandomWalkProcess::updateDt(const double &dt) {
+void StaticParameterRandomWalkProcess::updateDt(const double& dt) {
   w_ = 1.0 / processNoise_ / sqrt(dt);
-//    std::cout << "w_rwp=" << w_ << std::endl;
 }
 
-bool StaticParameterRandomWalkProcess::Evaluate(double const* const* x, double* residuals, double** jacobians) const {
+bool StaticParameterRandomWalkProcess::Evaluate(double const* const* x,
+                                                double* residuals,
+                                                double** jacobians) const {
 #ifdef COST_DEBUG
   std::cout << "Starting StaticParameterRandomWalkProcessCost" << std::endl;
 #endif
   if (parameterization_) {
     parameterization_->boxMinus(x[0], x[1], residuals);
 
-    for (int i = 0; i < parameterization_->LocalSize(); ++i)
-      residuals[i] *= w_;
+    for (int i = 0; i < parameterization_->LocalSize(); ++i) residuals[i] *= w_;
   } else {
-    for (size_t i=0; i<globalSize_; ++i)
+    for (size_t i = 0; i < globalSize_; ++i)
       residuals[i] = w_ * (x[0][i] - x[1][i]);
   }
-//  Eigen::Map<Eigen::Matrix<double, Eigen::Dynamic, Eigen::Dynamic, Eigen::RowMajor> > e_eigen(
-//      residuals, localSize_, 1);
-//  std::cout << "e_rwp for global size=" << globalSize_ << " : " << e_eigen.transpose() << std::endl;
 
   if (jacobians) {
     if (jacobians[0]) {
@@ -84,8 +85,9 @@ bool StaticParameterRandomWalkProcess::Evaluate(double const* const* x, double* 
       else
         dd_dx.setIdentity(globalSize_, globalSize_);
 
-      Eigen::Map<Eigen::Matrix<double, Eigen::Dynamic, Eigen::Dynamic, Eigen::RowMajor> > de_dx0(
-          jacobians[0], localSize_, globalSize_);
+      Eigen::Map<Eigen::Matrix<double, Eigen::Dynamic, Eigen::Dynamic,
+                               Eigen::RowMajor> >
+          de_dx0(jacobians[0], localSize_, globalSize_);
 
       de_dx0 = w_ * dd_dx;
     }
@@ -99,8 +101,9 @@ bool StaticParameterRandomWalkProcess::Evaluate(double const* const* x, double* 
         dd_dx *= -1.0;
       }
 
-      Eigen::Map<Eigen::Matrix<double, Eigen::Dynamic, Eigen::Dynamic, Eigen::RowMajor> > de_dx1(
-          jacobians[1], localSize_, globalSize_);
+      Eigen::Map<Eigen::Matrix<double, Eigen::Dynamic, Eigen::Dynamic,
+                               Eigen::RowMajor> >
+          de_dx1(jacobians[1], localSize_, globalSize_);
 
       de_dx1 = w_ * dd_dx;
     }
@@ -113,4 +116,4 @@ bool StaticParameterRandomWalkProcess::Evaluate(double const* const* x, double* 
   return true;
 }
 
-} //namespace confusion
+}  // namespace confusion

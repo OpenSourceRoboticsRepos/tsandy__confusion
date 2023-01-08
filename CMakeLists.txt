@@ -28,6 +28,8 @@ set(ConFusion_SOURCES
   src/models/ErtMeasBase.cpp
   src/utilities/StaticParameterRandomWalkProcess.cpp
   src/utilities/utilities.cpp
+  src/utilities/time_utils.cpp
+  src/utilities/trajectory_alignment.cpp
   src/modules/ImuModule.cpp
   src/modules/ExternalReferenceTrackingModule.cpp)
 
