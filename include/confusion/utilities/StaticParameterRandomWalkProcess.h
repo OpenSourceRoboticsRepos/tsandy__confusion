@@ -17,46 +17,53 @@
 #ifndef INCLUDE_CONFUSION_MODELS_STATICPARAMETERRANDOMWALKPROCESS_H_
 #define INCLUDE_CONFUSION_MODELS_STATICPARAMETERRANDOMWALKPROCESS_H_
 
-#include <Eigen/Core>
 #include <ceres/ceres.h>
+
+#include <Eigen/Core>
+
 #include "confusion/LocalParameterization.h"
 
 namespace confusion {
 
-//todo Should make another version for N many state/static parameters with dynamic cost function size and inheriting from ProcessChain for general usage
+// todo Should make another version for N many state/static parameters with
+// dynamic cost function size and inheriting from ProcessChain for general usage
 
 /**
  * Random walk process chain, to apply to a single static parameter
  */
-class StaticParameterRandomWalkProcess : protected ceres::CostFunction {
+class StaticParameterRandomWalkProcess : public ceres::CostFunction {
  public:
-  StaticParameterRandomWalkProcess(double* priorParameterData, double* optParameterData,
-                                   LocalParameterizationBase *parameterization, const double &processNoise);
+  StaticParameterRandomWalkProcess(double* priorParameterData,
+                                   double* optParameterData,
+                                   LocalParameterizationBase* parameterization,
+                                   const double& processNoise);
 
-  StaticParameterRandomWalkProcess(double* priorParameterData, double* optParameterData,
-                                   const size_t &globalSize, const double &processNoise);
+  StaticParameterRandomWalkProcess(double* priorParameterData,
+                                   double* optParameterData,
+                                   const size_t& globalSize,
+                                   const double& processNoise);
 
   void addCostFunctionToProblem(ceres::Problem* problem);
 
-  void updateDt(const double &dt);
+  void updateDt(const double& dt);
 
-  //Parameter order is x_prior, x_opt
-  bool Evaluate(double const* const* x, double* residuals, double** jacobians) const;
+  // Parameter order is x_prior, x_opt
+  bool Evaluate(double const* const* x, double* residuals,
+                double** jacobians) const final;
 
  protected:
-  LocalParameterizationBase *parameterization_;
-  const size_t localSize_; ///< Parameter local size
-  const size_t globalSize_; ///< Parameter global size
-  const double processNoise_; //< Process white noise. Units [unit of parameter / sqrt(sec)]
-  double w_ = 0.0; ///< Process noise variance inverse-square-root w=1/sigma_x/sqrt(dt). Units [1 / unit of parameter/ sqrt(sec)].
+  LocalParameterizationBase* parameterization_;
+  const size_t localSize_;     ///< Parameter local size
+  const size_t globalSize_;    ///< Parameter global size
+  const double processNoise_;  //< Process white noise. Units [unit of parameter
+                               /// sqrt(sec)]
+  double w_ =
+      0.0;  ///< Process noise variance inverse-square-root
+            ///< w=1/sigma_x/sqrt(dt). Units [1 / unit of parameter/ sqrt(sec)].
 
   std::vector<double*> parameterBlocks_;
 };
 
-
-
-} //namespace confusion
-
-
+}  // namespace confusion
 
 #endif /* INCLUDE_CONFUSION_MODELS_STATICPARAMETERRANDOMWALKPROCESS_H_ */

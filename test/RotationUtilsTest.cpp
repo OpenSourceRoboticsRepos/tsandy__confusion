@@ -7,8 +7,6 @@
 #include <confusion/utilities/rotation_utils.h>
 
 TEST(quaternionBoxPlusTest, ShouldPass) {
-  std::cout << "\n\n" << std::endl;
-
   for (int i=0; i<10; ++i) {
     Eigen::Matrix<double,3,1> dRot;
     dRot.setRandom();
@@ -32,12 +30,12 @@ TEST(quaternionBoxPlusTest, ShouldPass) {
     Eigen::Matrix<double, 4, 1> q1_est = q1.coeffs() + dq_ddRot * pert;
 
     // Check
-    std::cout << "q0: " << q0.coeffs().transpose() << std::endl;
+    /*std::cout << "q0: " << q0.coeffs().transpose() << std::endl;
     std::cout << "q1: " << q1.coeffs().transpose() << std::endl;
     std::cout << "q1_pert: " << q1_pert.coeffs().transpose() << std::endl;
     std::cout << "q1_est: " << q1_est.transpose() << std::endl;
     std::cout << "change: " << (q1.coeffs() - q1_pert.coeffs()).transpose() << std::endl;
-    std::cout << "error: " << (q1_est - q1_pert.coeffs()).transpose() << std::endl;
+    std::cout << "error: " << (q1_est - q1_pert.coeffs()).transpose() << std::endl;*/
     for (int j=0; j<4; ++j) {
       EXPECT_LT(fabs(q1_pert.coeffs()(j) - q1_est(j)), 1e-12);
     }

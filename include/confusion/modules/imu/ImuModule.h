@@ -18,6 +18,7 @@
 #define CONFUSION_IMUMODULE_H
 
 #include <boost/property_tree/ptree.hpp>
+
 #include "confusion/ConFusor.h"
 #include "confusion/models/ImuMeas.h"
 #include "confusion/utilities/ImuPropagator.h"
@@ -25,25 +26,28 @@
 namespace confusion {
 
 class ImuModule {
-public:
-  ImuModule(confusion::ConFusor &conFusor, boost::property_tree::ptree &pt, bool forwardPropagate);
+ public:
+  ImuModule(ConFusor& conFusor, boost::property_tree::ptree& pt,
+            bool forwardPropagate);
 
-  void imuCallback(const std::shared_ptr<ImuMeas> &imuMeas);
+  void imuCallback(const std::shared_ptr<ImuMeas>& imuMeas);
 
-  void setImuStateEstimate(const ImuStateParameters &estState);
-  bool getImuStateAtTime(const double &t, ImuStateParameters &propState);
+  void setImuStateEstimate(const ImuStateParameters& estState);
+  bool getImuStateAtTime(const double& t, ImuStateParameters& propState);
 
-private:
-  confusion::ConFusor &conFusor_;
+ private:
+  ConFusor& conFusor_;
 
   ImuPropagator imuPropagator_;
-  bool forwardPropagateState_ = false; ///< Determines if IMU measurements are buffered for forward propagation asynchronous to optimizations
+  bool forwardPropagateState_ =
+      false;  ///< Determines if IMU measurements are buffered for forward
+              ///< propagation asynchronous to optimizations
   bool tracking_ = false;
 
   Eigen::Vector2d gravity_rot_;
-  confusion::ImuCalibration imuCalibration_;
+  ImuCalibration imuCalibration_;
 };
 
-} // namespace confusion
+}  // namespace confusion
 
-#endif //CONFUSION_IMUMODULE_H
+#endif  // CONFUSION_IMUMODULE_H

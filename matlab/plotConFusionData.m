@@ -25,8 +25,14 @@ disp('Finished importing data.');
 num_state_params = size(confusion_data.stateNames, 2);
 num_state_params_ext = sum(confusion_data.stateLengths);
 num_static_params = length(fieldnames(confusion_data.staticParameters));
-num_process_sensors = max(confusion_data.processResidualBatches{end}(:,2)) + 1;
-num_update_sensors = max(confusion_data.updateResidualBatches{end}(:,2)) + 1;
+num_process_sensors = 0;
+if size(confusion_data.processResidualBatches,1) > 0
+    num_process_sensors = max(confusion_data.processResidualBatches{end}(:,2)) + 1;
+end
+num_update_sensors = 0;
+if size(confusion_data.updateResidualBatches,1) > 0
+    num_update_sensors = max(confusion_data.updateResidualBatches{end}(:,2)) + 1;
+end
 static_param_names = fieldnames(confusion_data.staticParameters);
 state_lengths = confusion_data.stateLengths;
 state_names = confusion_data.stateNames;
@@ -119,7 +125,7 @@ if plot_residuals
     axes(tot_plot_index) = subplot(rows, columns, page_tot_plot_index); hold on; grid on;
     tot_plot_index = tot_plot_index + 1;
     page_tot_plot_index = page_tot_plot_index + 1;
-    plot(states_new(1,:), prior_residuals(2, :));
+    plot(states_new(1,1:length(prior_residuals)), prior_residuals(2, :));
     ylabel('e\_prior');
     
     % Process residuals of the newest states of the batches
@@ -182,8 +188,8 @@ end
 % Plot user data. todo Only doing this in a separate plot for now.
 if plot_user_data && size(confusion_data.userData,1) > 0
     figure('name','ConFusion Analysis - User Data'); hold on;
-    for i=1:size(confusion_data.userData, 2)
-        plot(1:size(confusion_data.userData, 1),confusion_data.userData(:,i));
+    for i=2:size(confusion_data.userData, 2)
+        plot(confusion_data.userData(:,1),confusion_data.userData(:,i));
     end
 end
 

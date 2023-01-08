@@ -1,5 +1,5 @@
-cmake_minimum_required(VERSION 2.8.3)
-project(confusion)
+cmake_minimum_required(VERSION 3.0.2)
+project(confusion VERSION 1.0)
 
 set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -std=c++11 -Wfatal-errors")
 
@@ -16,8 +16,20 @@ set(ConFusion_SOURCES
   src/models/ImuChain.cpp
   src/ImuPropagator.cpp
   src/Logger.cpp
+  src/LocalParameterization.cpp
+  src/Parameter.cpp
+  src/PriorConstraint.cpp
+  src/ProcessChain.cpp
+  src/PriorCost.cpp
+  src/State.cpp
+  src/StateVector.cpp
+  src/StaticParameterVector.cpp
+  src/UpdateMeasurement.cpp
+  src/models/ErtMeasBase.cpp
   src/utilities/StaticParameterRandomWalkProcess.cpp
   src/utilities/utilities.cpp
+  src/utilities/time_utils.cpp
+  src/utilities/trajectory_alignment.cpp
   src/modules/ImuModule.cpp
   src/modules/ExternalReferenceTrackingModule.cpp)
 
@@ -108,7 +120,8 @@ elseif(catkin_FOUND)
 
   set(ConFusion_SOURCES ${ConFusion_SOURCES}
     src/Diagram.cpp
-    src/modules/AprilTagModuleRos.cpp)
+    src/modules/AprilTagModuleRos.cpp
+    src/utilities/ros_conversions.cpp)
 
   set(external_libraries ${catkin_LIBRARIES} ${CERES_LIBRARIES} ${OpenCV_LIBRARIES})
 else ()
@@ -163,8 +176,8 @@ set(ConFusion_SOURCES ${ConFusion_SOURCES}
   include/confusion/modules/apriltag/external/tag36artoolkit.c
   include/confusion/modules/apriltag/external/tag36h11.c
   include/confusion/modules/apriltag/external/april_tag_detector.cpp
-  src/modules/AprilTagModule.cpp)
-#    set_target_properties(apriltag PROPERTIES COMPILE_FLAGS "-std=gnu99 -Wall -Wno-unused-parameter -Wno-unused-function -O3 -fno-strict-overflow")
+  src/modules/AprilTagModule.cpp
+  src/modules/apriltag_utils.cpp)
 
 add_library(confusion ${ConFusion_SOURCES})
 target_link_libraries(confusion ${external_libraries})
@@ -178,7 +191,7 @@ if (catkin_FOUND)
     ${confusion_EXPORTED_TARGETS})
 
   add_executable(visualize_pose src/utilities/visualizePose.cpp)
-  target_link_libraries(visualize_pose ${catkin_LIBRARIES})
+  target_link_libraries(visualize_pose confusion ${catkin_LIBRARIES})
 
   add_executable(tag_tracker_node example/src/tag_tracker_node.cpp)
   target_link_libraries(tag_tracker_node confusion ${catkin_LIBRARIES} ${CERES_LIBRARIES} ${OpenCV_LIBRARIES})
@@ -234,9 +247,10 @@ if (BUILD_STANDALONE)
   endif()
 
   # Link runTests with what we want to test and the GTest and pthread library
-  add_executable(parameterizationTest test/parameterizationTest.cpp)
-  target_link_libraries(parameterizationTest gtest_main confusion ${external_libraries})
-  add_test(NAME parameterizationTest_test COMMAND parameterizationTest)
+  add_executable(parameterization_test test/parameterization_test.cpp
+          test/local_parameterization_test_fixture.cpp)
+  target_link_libraries(parameterization_test gtest_main confusion ${external_libraries})
+  add_test(NAME parameterizationTest COMMAND parameterization_test)
 
   add_executable(MeasurementManagerTest test/MeasurementManagerTest.cpp)
   target_link_libraries(MeasurementManagerTest gtest_main confusion ${external_libraries})
@@ -254,7 +268,7 @@ if (BUILD_STANDALONE)
   target_link_libraries(marginalizationTest gtest_main confusion ${external_libraries})
   add_test(NAME marginalizationTest_test COMMAND marginalizationTest)
 
-  add_executable(distancesTest test/distancesTest.cpp)
+  add_executable(distancesTest test/distancesTest.cpp test/parameterization_test.cpp)
   target_link_libraries(distancesTest gtest_main confusion ${external_libraries})
   add_test(NAME distancesTest_test COMMAND distancesTest)
 
@@ -262,15 +276,16 @@ if (BUILD_STANDALONE)
   target_link_libraries(RotationUtilsTest gtest_main confusion ${external_libraries})
   add_test(NAME RotationUtilsTest_test COMMAND RotationUtilsTest)
 
-  add_executable(rate_test test/RateTest.cpp)
-  target_link_libraries(rate_test gtest_main)
-  add_test(NAME rate_test_test COMMAND rate_test)
+  add_executable(static_parameter_random_walk_process_tester test/static_parameter_random_walk_process_tester.cpp)
+  target_link_libraries(static_parameter_random_walk_process_tester gtest_main confusion ${external_libraries})
+  add_test(NAME static_parameter_random_walk_process_test COMMAND static_parameter_random_walk_process_tester)
+
 endif()
 
 if (catkin_FOUND)
-  # Use gtest macros packaged with catkin
-  catkin_add_gtest(parameterizationTest test/parameterizationTest.cpp)
-  target_link_libraries(parameterizationTest ${external_libraries})
+  catkin_add_gtest(parameterization_test test/parameterization_test.cpp
+          test/local_parameterization_test_fixture.cpp)
+  target_link_libraries(parameterization_test confusion ${external_libraries})
 
   catkin_add_gtest(measurementManagerTest test/MeasurementManagerTest.cpp)
   target_link_libraries(measurementManagerTest confusion ${external_libraries})
@@ -294,7 +309,8 @@ if (catkin_FOUND)
   catkin_add_gtest(rotationUtilsTest test/RotationUtilsTest.cpp)
   target_link_libraries(rotationUtilsTest ${external_libraries})
 
-  catkin_add_gtest(RateTest test/RateTest.cpp)
+  catkin_add_gtest(static_parameter_random_walk_process_tester test/static_parameter_random_walk_process_tester.cpp)
+  target_link_libraries(static_parameter_random_walk_process_tester confusion ${external_libraries})
 
 endif ()
 

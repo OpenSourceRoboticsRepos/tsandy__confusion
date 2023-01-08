@@ -17,52 +17,61 @@
 #ifndef CONFUSION_TEST_APRILTAG_UTILS_H_
 #define CONFUSION_TEST_APRILTAG_UTILS_H_
 
-#include <vector>
 #include <Eigen/Core>
+#include <memory>
 #include <opencv2/opencv.hpp>
+#include <vector>
 
-//Minimal utilities for using fiducial measurements are included here to support
-//the TagMeas class and for unit testing and the example
+#include "confusion/utilities/Pose.h"
 
 namespace confusion {
 
-//This is copied from the external implementation
-inline Eigen::Matrix4d getRelativeTransform(const std::array<std::array<double,2>,4> corners, double tag_size,
-		double fx, double fy, double cx, double cy) {
-	std::vector<cv::Point3d> objPts;
-	std::vector<cv::Point2d> imgPts;
-	double s = tag_size/2.;
-	objPts.push_back(cv::Point3d(-s,-s, 0)); // bottom left
-	objPts.push_back(cv::Point3d( s,-s, 0)); // bottom right
-	objPts.push_back(cv::Point3d( s, s, 0)); // top right
-	objPts.push_back(cv::Point3d(-s, s, 0)); // top left
+struct TagMeasCalibration {
+  Eigen::Matrix<double, 3, 4> projMat_;
+  std::array<Eigen::Vector3d, 4> t_t_corner_;
+  double w_cx_;
+  double w_cy_;
+  bool tagUseLossFunction_ = false;
+  double tagLossCoefficient_ = 0.0;
+  double tagSize_;
+  double ftr_init_stddev_;
+};
 
-	imgPts.push_back(cv::Point2d(corners[0][0], corners[0][1]));
-	imgPts.push_back(cv::Point2d(corners[1][0], corners[1][1]));
-	imgPts.push_back(cv::Point2d(corners[2][0], corners[2][1]));
-	imgPts.push_back(cv::Point2d(corners[3][0], corners[3][1]));
+struct AprilTagParameters {
+  EIGEN_MAKE_ALIGNED_OPERATOR_NEW;
 
-	cv::Mat rvec, tvec;
-	cv::Matx33d cameraMatrix(
-						   fx, 0, cx,
-						   0, fy, cy,
-						   0,  0,  1);
-	cv::Vec4d distParam(0,0,0,0); // all 0?
+  void initialize();
 
-	cv::solvePnP(objPts, imgPts, cameraMatrix, distParam, rvec, tvec);
-	cv::Matx33d r;
-	cv::Rodrigues(rvec, r);
-	Eigen::Matrix3d wRo;
-	wRo << r(0,0), r(0,1), r(0,2), r(1,0), r(1,1), r(1,2), r(2,0), r(2,1), r(2,2);
+  bool initialized_ = false;
 
-	Eigen::Matrix4d T;
-	T.topLeftCorner(3,3) = wRo;
-	T.col(3).head(3) << tvec.at<double>(0), tvec.at<double>(1), tvec.at<double>(2);
-	T.row(3) << 0,0,0,1;
+  // The index of the translational parameter tied to the imu frame rigidly
+  // connected to the camera used to observe the tags
+  int stateParameterIndex_ = 0;
+  double tag_corner_stddev_;
 
-	return T;
-}
+  double t_c_i_init_stddev;  //[m]
+  double q_c_i_init_stddev;  //[rad]
 
-} //namespace confusion
+  std::string imuFrameName;
+  std::string cameraFrameName;
+
+  TagMeasCalibration tagMeasCalibration_;
+};
+
+Eigen::Matrix4d getRelativeTransform(
+    const std::array<std::array<double, 2>, 4>& corners, double tag_size,
+    double fx, double fy, double cx, double cy);
+
+bool readTagPoses(const std::string& fname,
+                  std::map<std::string, std::shared_ptr<Pose<double>>>&
+                      externalReferenceFrames);
+
+// Note that this does not write the gravity vector orientation when OPT_GRAVITY
+// is defined in ImuState.h
+void writeTagPoses(const std::string& fname,
+                   const std::map<std::string, std::shared_ptr<Pose<double>>>&
+                       externalReferenceFrames);
+
+}  // namespace confusion
 
 #endif /* CONFUSION_TEST_APRILTAG_UTILS_H_ */

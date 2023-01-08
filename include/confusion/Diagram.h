@@ -18,10 +18,9 @@
 #define INCLUDE_CONFUSION_DIAGRAM_H_
 
 #include <map>
+#include <opencv2/opencv.hpp>
 #include <string>
 #include <vector>
-
-#include <opencv2/opencv.hpp>
 
 #include "confusion/ConFusor.h"
 #include "confusion/StateVector.h"
@@ -29,65 +28,71 @@
 
 namespace confusion {
 
-//Note that the diagram should be created AFTER solving the MHE problem so that the links are established
+// Note that Diagrams should be created AFTER running ConFusor::optimize().
 class Diagram {
-public:
-	Diagram(const ConFusor& in, std::string  = "ConFusorDiagram.png");
-private:
-	struct Location {
-		std::size_t stateIndex;
-		std::size_t parameterIndex;
-	};
+ public:
+  Diagram(const ConFusor& in, std::string = "ConFusorDiagram.png");
 
-	struct MeasurementConnections {
-		std::vector<Location> stateTargets;
-		std::vector<std::size_t> staticTargets;
-		std::string name;
-	};
+ private:
+  struct Location {
+    std::size_t stateIndex;
+    std::size_t parameterIndex;
+  };
 
-	// Detection logic
-	const ConFusor& confusor;
-	std::map<const confusion::Parameter*, Location> parameterPointerLocations;
+  struct MeasurementConnections {
+    std::vector<Location> stateTargets;
+    std::vector<std::size_t> staticTargets;
+    std::string name;
+  };
 
-	MeasurementConnections priorMeasurements;
-	std::vector<std::vector<MeasurementConnections>> processSensors;
-	std::vector<std::vector<MeasurementConnections>> updateSensors;
+  const ConFusor& confusor;
+  std::map<const confusion::Parameter*, Location> parameterPointerLocations;
 
-	void getParameterPointerLocations();
-	void assignPrior();
-	void assignUpdateSensors();
-	void assignProcessSensors();
-	void processStateParameterVector(const std::vector<confusion::Parameter*>& in, std::vector<Diagram::Location>& locations);
-	std::vector<std::size_t> processStaticParameterVector(const std::vector<confusion::Parameter*>& in);
-	void run();
+  MeasurementConnections priorMeasurements;
+  std::vector<std::vector<MeasurementConnections>> processSensors;
+  std::vector<std::vector<MeasurementConnections>> updateSensors;
 
-	// Diagram
-	// Settings
-	const int x0 = 100;
-	const int height = 1000;
-	const int width = 1500;
-	int dx;
-	int dxStatic;
-	int y0State;
-	int y0Static;
-	int dy;
+  void getParameterPointerLocations();
+  void assignPrior();
+  void assignUpdateSensors();
+  void assignProcessSensors();
+  void processStateParameterVector(const std::vector<confusion::Parameter*>& in,
+                                   std::vector<Diagram::Location>& locations);
+  std::vector<std::size_t> processStaticParameterVector(
+      const std::vector<confusion::Parameter*>& in);
 
-	void drawDiagram();
+  // Diagram settings
+  const int x0 = 100;
+  const int height = 1000;
+  const int width = 1500;
+  int dx;
+  int dxStatic;
+  int y0State;
+  int y0Static;
+  int dy;
 
-	void drawConnections(cv::Mat& image, const std::vector<std::vector<Diagram::MeasurementConnections>>& targets,
-			const int y0source, const cv::Scalar& color) const;
-	void drawLinesToTargets(cv::Mat& image,
-			const cv::Point& source, const std::vector<Location>& targets, const cv::Scalar& color) const;
-	void drawLinesToTargets(cv::Mat& image, const cv::Point& source,
-			const std::vector<std::size_t>& targets, const cv::Scalar& color) const;
-	void drawStates(cv::Mat& image, const std::map<const confusion::Parameter*, Location> parameterPointerLocations) const;
-	void drawStaticParameters(cv::Mat& image, const StaticParameterVector& staticParameters) const;
-	void drawPrior(cv::Mat& image, const cv::Scalar& color) const;
+  void drawDiagram();
 
-	std::string fname;
+  void drawConnections(
+      cv::Mat& image,
+      const std::vector<std::vector<Diagram::MeasurementConnections>>& targets,
+      const int y0source, const cv::Scalar& color) const;
+  void drawLinesToTargets(cv::Mat& image, const cv::Point& source,
+                          const std::vector<Location>& targets,
+                          const cv::Scalar& color) const;
+  void drawLinesToTargets(cv::Mat& image, const cv::Point& source,
+                          const std::vector<std::size_t>& targets,
+                          const cv::Scalar& color) const;
+  void drawStates(cv::Mat& image,
+                  const std::map<const confusion::Parameter*, Location>
+                      parameterPointerLocations) const;
+  void drawStaticParameters(
+      cv::Mat& image, const StaticParameterVector& staticParameters) const;
+  void drawPrior(cv::Mat& image, const cv::Scalar& color) const;
+
+  std::string fname;
 };
 
-} //namespace confusion
-
+}  // namespace confusion
 
 #endif /* INCLUDE_CONFUSION_DIAGRAM_H_ */

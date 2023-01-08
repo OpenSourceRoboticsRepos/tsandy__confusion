@@ -17,8 +17,9 @@
 #ifndef INCLUDE_CONFUSION_LOGGER_H_
 #define INCLUDE_CONFUSION_LOGGER_H_
 
-#include <mutex>
 #include <fstream>
+#include <mutex>
+
 #include "confusion/Parameter.h"
 #include "confusion/StateVector.h"
 
@@ -34,7 +35,8 @@ namespace confusion {
  * 		...
  * where
  *		num is the number of dimensions of this parameter
- *		name is the name of this parameter, state batches are imported into variables of this name if using the provided Matlab script
+ *		name is the name of this parameter, state batches are imported
+ *into variables of this name if using the provided Matlab script
  *
  * The body of the log file is always in the form
  * 		Start log
@@ -67,35 +69,38 @@ namespace confusion {
  */
 class Logger {
  public:
-  Logger(const std::string &fName);
+  Logger(const std::string& fName);
 
-  Logger(const std::string &fName, const State &firstState);
+  Logger(const std::string& fName, const State& firstState);
 
   ~Logger();
 
   void writeBatch(StateVector stateVector);
 
-  void writeStaticParameters(StaticParameterVector staticParameterVector, double t);
+  void writeStaticParameters(StaticParameterVector staticParameterVector,
+                             double t);
 
-  void writeResiduals(const Eigen::VectorXd &priorResidual,
-                      const std::vector<Eigen::VectorXd> &processResiduals,
-                      const std::vector<Eigen::VectorXd> &updateResiduals);
+  void writeResiduals(const Eigen::VectorXd& priorResidual,
+                      const std::vector<Eigen::VectorXd>& processResiduals,
+                      const std::vector<Eigen::VectorXd>& updateResiduals);
 
-  void writePriorResiduals(const Eigen::VectorXd &priorResidual);
+  void writePriorResiduals(const Eigen::VectorXd& priorResidual);
 
-  void writeProcessResiduals(const std::vector<Eigen::VectorXd> &processResiduals);
+  void writeProcessResiduals(
+      const std::vector<Eigen::VectorXd>& processResiduals);
 
-  void writeUpdateResiduals(const std::vector<Eigen::VectorXd> &updateResiduals);
+  void writeUpdateResiduals(
+      const std::vector<Eigen::VectorXd>& updateResiduals);
 
-  void writeUserDataVector(const Eigen::VectorXd &userData);
+  void writeUserDataVector(const Eigen::VectorXd& userData);
 
  private:
   void startLog();
-  void writeHeader(const State &state);
+  void writeHeader(const State& state);
 
   std::ofstream file_;
 };
 
-} // namespace confusion
+}  // namespace confusion
 
 #endif /* INCLUDE_CONFUSION_LOGGER_H_ */

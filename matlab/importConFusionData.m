@@ -41,8 +41,12 @@ else
 end
 
 
-line = fgetl(file);
-while ischar(line)
+while true
+    [success, line] = getNextLine(file);
+    if ~success
+        break;
+    end
+    
     type = line(1:2);
     switch type
         case 'BS'
@@ -52,92 +56,175 @@ while ischar(line)
             
             if (usingStateNames)
                 % Initialize
-                batches{end+1} = struct();
-                batches{end}.time = [];
+                newBatch = struct();
+                newBatch.time = [];
                 for iState = 1:length(stateNames)
-                     eval(['batches{end}.' stateNames{iState} ' = [];']);
+                     eval(['newBatch.' stateNames{iState} ' = [];']);
                 end
 
+                success = true;
                 for i = 1:numBatch
-                    line = fgetl(file);
+                    [success, line] = getNextLine(file);
+                    if ~success
+                        disp('WARNING: Batch of states entry incomplete.');
+                        break;
+                    end
                     currentData = sscanf(line(4:end), '%f')';
-                    % batches{end} = readLogFileLine(batches{end}, line);
 
-                    batches{end}.time(end+1,1) = currentData(1);
+                    newBatch.time(end+1,1) = currentData(1);
                     endColumn = 1;
                     for iState = 1:length(stateNames)
                         startColumn = endColumn + 1;
                         endColumn = endColumn + stateLengths(iState);
-                        eval(['batches{end}.' stateNames{iState} '(end+1, :) = currentData(startColumn:endColumn);']);
+                        if endColumn > length(currentData)
+                            success = false;
+                            disp('WARNING: State entry incomplete while reading batch.');
+                            break;
+                        end
+                        eval(['newBatch.' stateNames{iState} '(end+1, :) = currentData(startColumn:endColumn);']);
+                    end
+                    if ~success
+                        disp('WARNING: Batch of states entry incomplete.');
+                        break;
                     end
                 end
-            else
-                batches{end+1} = [];
-                for i = 1:numBatch
-                    line = fgetl(file);
-                    batches{end} = readLogFileLine(batches{end}, line);
+                if ~success
+                    break;
                 end
+                
+                batches{end+1} = newBatch;
+            else
+                newBatch = [];
+                success = true;
+                for i = 1:numBatch
+                    [success, line] = getNextLine(file);
+                    if ~success
+                        disp('WARNING: Batch of states entry incomplete.');
+                        break;
+                    end
+                    newBatch = readLogFileLine(newBatch, line);
+                end
+                if ~success
+                    break;
+                end
+                
+                batches{end+1} = newBatch;
             end
-            line = fgetl(file);
+            
+            [success, line] = getNextLine(file);
+            if ~success
+                disp('WARNING: Batch of states entry incomplete.');
+                break;
+            end
             type = line(1:2);
             code = line(4:5);
             if ~strcmp(type, 'BS') || ~strcmp(code, '-1')
                 error('Batch ended in wrong order');
             end
         case 'SP'
-            % Initialize
+            % Set of estimated static parameters
             numStaticParameters = sscanf(line(4:end), '%i');
+            staticParameterLines = {};
+            success = true;
             for i = 1:numStaticParameters
-                line = fgetl(file);
-                parameterName = strtok(line);
+                [success, staticParameterLines{end+1}] = getNextLine(file);
+                if ~success
+                    break;
+                end
+            end
+            
+            if ~success || length(staticParameterLines) ~= numStaticParameters
+                disp('WARNING: Static parameter entry incomplete.');
+                break;
+            end
+            
+            [success, line] = getNextLine(file);
+            if ~success
+                disp('WARNING: Batch of states entry incomplete.');
+                break;
+            end
+            type = line(1:2);
+            code = line(4:5);
+            if ~strcmp(type, 'SP') || ~strcmp(code, '-1')
+                error('Static parameters ended in wrong order');
+            end
+            
+            for i = 1:numStaticParameters
+                parameterName = strtok(staticParameterLines{i});
                 parameterExists = eval(['isfield(staticParameters, ''' parameterName ''');']);
                 if ~parameterExists
                     eval(['staticParameters.' parameterName '= [];']);
                 end
-                %line(length(parameterName)+2:end)
-                eval(['staticParameters.' parameterName '(end+1,:) = sscanf(line(length(parameterName)+2:end), ''%f'');']);
+                eval(['staticParameters.' parameterName '(end+1,:) = sscanf(staticParameterLines{i}(length(parameterName)+2:end), ''%f'');']);
             end
-            if ~strcmp(type, 'SP') || ~strcmp(code, '-1')
-                error('Static parameters ended in wrong order');
-            end
+            
         case 'PI'
             % Prior residuals grow over time
             priorResiduals = readLogFileLine(priorResiduals, line);
         case 'BU'
             numBatch = sscanf(line(4:end), '%i');
-            updateResidualBatches{end+1} = [];
+            newResidualBatch = [];
+            
+            success = true;
             for i = 1:numBatch
-                line = fgetl(file);
-                updateResidualBatches{end} = readLogFileLine(updateResidualBatches{end}, line);
+                [success, line] = getNextLine(file);
+                if ~success
+                    disp('WARNING: Update residual batch entry incomplete.');
+                    break;
+                end
+                newResidualBatch = readLogFileLine(newResidualBatch, line);
             end
-            line = fgetl(file);
+            if ~success
+                break;
+            end
+            
+            [success, line] = getNextLine(file);
+            if ~success
+                disp('WARNING: Update residual batch entry incomplete.');
+                break;
+            end
             type = line(1:2);
             code = line(4:5);
             if ~strcmp(type, 'BU') || ~strcmp(code, '-1')
-                error('Batch ended in wrong order');
+                error('Update residual batch ended in wrong order');
             end
+            
+            updateResidualBatches{end+1} = newResidualBatch;
         case 'BP'
             numBatch = sscanf(line(4:end), '%i');
             if numBatch > 0
-                processResidualBatches{end+1} = [];
+                newResidualBatch = [];
+                success = true;
                 for i = 1:numBatch
-                    line = fgetl(file);
-                    processResidualBatches{end} = readLogFileLine(processResidualBatches{end}, line);
+                    [success, line] = getNextLine(file);
+                    if ~success
+                        disp('WARNING: Process residual batch entry incomplete.');
+                        break;
+                    end
+                    newResidualBatch = readLogFileLine(newResidualBatch, line);
                 end
-                line = fgetl(file);
+                if ~success
+                    break;
+                end
+                
+                [success, line] = getNextLine(file);
+                if ~success
+                    disp('WARNING: Process residual batch entry incomplete.');
+                    break;
+                end
                 type = line(1:2);
                 code = line(4:5);
                 if ~strcmp(type, 'BP') || ~strcmp(code, '-1')
-                    error('Batch ended in wrong order');
+                    error('Process residual batch ended in wrong order');
                 end
+                
+                processResidualBatches{end+1} = newResidualBatch;
             end
         case 'UU'
             userData = readLogFileLine(userData, line);
         otherwise
             error('Unrecognized line format');
     end           
-            
-    line = fgetl(file);
 end
 toc
 

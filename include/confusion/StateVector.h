@@ -17,228 +17,96 @@
 #ifndef INCLUDE_CONFUSION_STATEVECTOR_H_
 #define INCLUDE_CONFUSION_STATEVECTOR_H_
 
-#include <memory>
 #include <deque>
+#include <memory>
+
 #include "confusion/ProcessChain.h"
-#include "confusion/UpdateMeasurement.h"
 #include "confusion/State.h"
+#include "confusion/UpdateMeasurement.h"
 
 namespace confusion {
 
-//todo Support adding a state in the middle of the batch
-//todo Move the measurement assignment to the measurement manager. That is more intuitive.
-
 class StateVector {
-public:
-	//Pass a pointer to the first derived state. That is the way that this class knows what kind of state is being used.
-	StateVector(std::shared_ptr<State> firstStatePtr):
-			numProcessSensors_(firstStatePtr->numProcessSensors_),
-			numUpdateSensors_(firstStatePtr->numUpdateSensors_),
-      updateMeasStateIndex(firstStatePtr->numUpdateSensors_),
-			processMeasStateIndex(firstStatePtr->numProcessSensors_) {
-		pushState(firstStatePtr);
-		for (size_t i=0; i<firstStatePtr->numProcessSensors_; ++i) processMeasStateIndex[i] = 0;
-		for (size_t i=0; i<firstStatePtr->numUpdateSensors_; ++i) updateMeasStateIndex[i] = 0;
-	}
+  friend class MeasurementManager;
 
-	//This is used in BatchFusor to copy in an existing state trajectory
-	//todo You cannot add more states and measurements when created this way
-	StateVector(StateVector& stateVector):
-			states_(stateVector.states_), firstStateInitialized(stateVector.firstStateInitialized),
-			numProcessSensors_(stateVector.numProcessSensors_), numUpdateSensors_(stateVector.numUpdateSensors_) { }
+ public:
+  // Pass a pointer to the first derived state. That is the way that this class
+  // knows what kind of state is being used.
+  StateVector(std::shared_ptr<State> firstStatePtr);
 
-	//todo Do I really need this? It is used to store states from a ConFusor for use later.
-	//With this constructor, a lot of the functionality of the class is lost
-	StateVector(const size_t numProcessSensors, const size_t numUpdateSensors):
-		numProcessSensors_(numProcessSensors), numUpdateSensors_(numUpdateSensors) { }
+  // This is only used in BatchFusor to copy in an existing state trajectory.
+  StateVector(StateVector& stateVector);
 
-	void pushState(const std::shared_ptr<State>& newState) {
-		states_.push_back(newState);
-//std::cout << "Created new state at " << newState->t() << std::endl;
-	}
+  // todo Do I really need this? It is used to store states from a ConFusor for
+  // use later. With this constructor, a lot of the functionality of the class
+  // is lost
+  StateVector(const size_t numProcessSensors, const size_t numUpdateSensors);
 
-	/**
-	 * Insert a new state in the middle of the current active batch
-	 * @param newState Pointer to the new state
-	 * @param index Position at which the new state should be added (e.g. to add a state between the states at indices 2 and 3, set this to 3)
-	 */
-	void insertState(const std::shared_ptr<State>& newState, size_t index) {
-	  if (index == 0 || index >= states_.size()) {
-	    std::cout << "WARNING: StateVector::insertState requested for a position not inside of the current batch. Will not insert the state." << std::endl;
-	    return;
-	  }
+  void pushState(const std::shared_ptr<State>& newState);
 
-	  states_.insert(states_.begin()+index, newState);
+  /**
+   * Insert a new state in the middle of the current active batch
+   * @param newState Pointer to the new state
+   * @param index Position at which the new state should be added (e.g. to add a
+   * state between the states at indices 2 and 3, set this to 3)
+   */
+  void insertState(const std::shared_ptr<State>& newState, size_t index);
 
-		// We additionally need to shift the measurement assignment indices
-		// Note that we increment only if > index for update measurements (try to add more update measurements to the new intermediate state first
-		// but also if = for process measurements so that duplicate process measurements don't get assigned to the new state
-		for (auto& binIndex: updateMeasStateIndex) {
-			if (binIndex > index)
-				++binIndex;
-		}
-		for (auto& binIndex: processMeasStateIndex) {
-			if (binIndex >= index)
-				++binIndex;
-		}
-	}
+  void popState();
 
-	void popState() {
-//std::cout << "Removed state at " << states_.front()->t() << std::endl;
-		states_.pop_front();
+  void removeState(size_t index);
 
-		//We additionally need to shift the measurement assignment indices
-		for (auto& binIndex: updateMeasStateIndex) {
-			if (binIndex > 0)
-				--binIndex;
-		}
-		for (auto& binIndex: processMeasStateIndex) {
-			if (binIndex > 0)
-				--binIndex;
-		}
-	}
+  bool check() const;
 
-	void removeState(size_t index) {
-		states_.erase(states_.begin() + index);
+  void print() const;
 
-		//Shift the measurement assignment indices if they come after the removed state
-		for (auto& binIndex: updateMeasStateIndex) {
-			if (binIndex > 0 && binIndex >= index)
-				--binIndex;
-		}
-		for (auto& binIndex: processMeasStateIndex) {
-			if (binIndex > 0 && binIndex >= index)
-				--binIndex;
-		}
-	}
+  void deactivateParameters();
 
-	bool check() {
-		bool res = true;
-		//todo Switch to iterator-based loops
-		for (size_t i=0; i<numProcessSensors_; ++i) {
-			for (size_t j=0; j<states_.size()-1; ++j) {
-				if (states_[j]->processChains_[i]->ready()) {
-					if (states_[j]->processChains_[i]->tStart() != states_[j]->t()) {
-						std::cout << "ERROR: ProcessChain type " << i << " at t=" << states_[j]->processChains_[i]->tStart() <<
-								" incorrectly assigned to state at t=" << states_[j]->t() << std::endl;
-						res = false;
-					}
-          if (states_[j]->processChains_[i]->tEnd() != states_[j+1]->t()) {
-            std::cout << "ERROR: ProcessChain type " << i << " at t=" << states_[j]->processChains_[i]->tStart() <<
-                      " has incorrect tEnd=" << states_[j]->processChains_[i]->tEnd() << " with following state at t=" << states_[j+1]->t() << std::endl;
-            res = false;
-          }
+  size_t size() const;
 
-					if (!states_[j]->processChains_[i]->check())
-						res = false;
-				}
-			}
-		}
+  // This is used when tracking is stopped and restarted.
+  void reset();
 
-		for (size_t i=0; i<numUpdateSensors_; ++i) {
-			for (size_t j=0; j<states_.size(); ++j) {
-				for (size_t k=0; k<states_[j]->updateMeasurements_[i].size(); ++k) {
-					if (states_[j]->updateMeasurements_[i][k]->initialized()) {
-						if (states_[j]->updateMeasurements_[i][k]->t() != states_[j]->t()) {
-							std::cout << "Update measurement type " << i << " at " << states_[j]->updateMeasurements_[i][k]->t() << " incorrectly assigned to state at " << states_[j]->t() << std::endl;
-							res = false;
-						}
-						if (!states_[j]->updateMeasurements_[i][k]->check())
-							res = false;
-					}
-				}
-			}
-		}
+  // This wipes out the whole state history. Used when the vector of stored
+  // states for a batch problem is reset to start another batch run. Note that
+  // the measurement state index vectors are invalid after this is called.
+  void clear();
 
-		return res;
-	}
+  std::shared_ptr<State>& operator[](size_t pos) { return states_[pos]; }
+  const std::shared_ptr<const State> operator[](size_t pos) const {
+    return std::const_pointer_cast<const State>(states_[pos]);
+  }
+  std::shared_ptr<State>& front() { return states_.front(); }
+  std::shared_ptr<State>& back() { return states_.back(); }
+  std::deque<std::shared_ptr<State>>::iterator begin() {
+    return states_.begin();
+  }
+  std::deque<std::shared_ptr<State>>::iterator end() { return states_.end(); }
+  std::deque<std::shared_ptr<State>>::const_iterator begin() const {
+    return states_.begin();
+  }
+  std::deque<std::shared_ptr<State>>::const_iterator end() const {
+    return states_.end();
+  }
+  bool empty() const { return states_.empty(); }
+  bool firstStateInitialized() const { return firstStateInitialized_; }
 
-	void print() {
-		for (size_t i=0; i<states_.size(); ++i) {
-			std::cout << "State at T=" << states_[i]->t() << " has ";
+  size_t NumProcessSensors() const { return numProcessSensors_; }
+  size_t NumUpdateSensors() const { return numUpdateSensors_; }
 
+ protected:
+  std::deque<std::shared_ptr<State>> states_;
+  bool firstStateInitialized_ = false;
 
-			//Print process measurement times
-			for (size_t j=0; j<numProcessSensors_; ++j) {
-				if (!states_[i]->processChains_[j]->measurements_.empty()) {
-					std::cout << states_[i]->processChains_[j]->measurements_.size() << " of process type " << j <<
-							": t_front=" << states_[i]->processChains_[j]->measurements_.front()->t() <<
-							": t_back=" << states_[i]->processChains_[j]->measurements_.back()->t() << std::endl;
-//					for (int k=0; k<states_[i]->processChains_[j]->measurements_.size(); ++k) {
-//						std::cout << states_[i]->processChains_[j]->measurements_[k]->t() << ", ";
-//					}
-				}
-			}
+  const size_t numProcessSensors_;
+  const size_t numUpdateSensors_;
 
-			//Print update measurement times
-			for (size_t j=0; j<numUpdateSensors_; ++j) {
-				if (!states_[i]->updateMeasurements_[j].empty()) {
-					std::cout << "Update type " << j << " at time: ";
-					for (size_t k=0; k<states_[i]->updateMeasurements_[j].size(); ++k) {
-						std::cout << states_[i]->updateMeasurements_[j][k]->t() << ", ";
-					}
-				}
-				std::cout << "\n";
-			}
-			std::cout << std::endl;
-		}
-	}
-
-	void deactivateParameters() {
-		for (auto& state: states_)
-			for (auto& param: state->parameters_)
-				param.active_ = false;
-	}
-
-	size_t size() const { return states_.size(); }
-
-	//This is used when tracking is stopped and restarted.
-	void reset() {
-		//Remove all states but the most recent one
-		while (size() > 1)
-			popState();
-
-		//Reset the first state
-		front()->reset();
-
-		//todo This happens automatically, right?
-//		for (int i=0; i<firstStatePtr->numProcessSensors_; ++i) processMeasStateIndex[i] = 0;
-//		for (int i=0; i<firstStatePtr->numUpdateSensors_; ++i) updateMeasStateIndex[i] = 0;
-
-		firstStateInitialized = false;
-	}
-
-	//This wipes out the whole state history. Used when the vector of stored states for a batch problem is reset to start another batch run.
-	//Note that the measurement state index vectors are invalid after this is called.
-	void clear() {
-		states_.clear();
-		firstStateInitialized = false;
-	}
-
-	//todo Are these necessary? Would be nice to keep states_ private
-	std::shared_ptr<State>& operator[](size_t pos) { return states_[pos]; }
-	const std::shared_ptr<const State> operator[](size_t pos) const { return std::const_pointer_cast<const State>(states_[pos]); }
-	std::shared_ptr<State>& front() { return states_.front(); }
-	std::shared_ptr<State>& back() { return states_.back(); }
-	std::deque<std::shared_ptr<State>>::iterator begin() { return states_.begin(); }
-	std::deque<std::shared_ptr<State>>::iterator end() { return states_.end(); }
-	std::deque<std::shared_ptr<State>>::const_iterator begin() const { return states_.begin(); }
-	std::deque<std::shared_ptr<State>>::const_iterator end() const { return states_.end(); }
-	bool empty() const { return states_.empty(); }
-//private:
-
-	std::deque<std::shared_ptr<State>> states_;
-	bool firstStateInitialized = false;
-
-	const size_t numProcessSensors_;
-	const size_t numUpdateSensors_;
-
-	//These keep track of the last state to which measurements of different types were assigned
-	std::vector<size_t> updateMeasStateIndex;
-	std::vector<size_t> processMeasStateIndex;
+  // These keep track of the last state to which measurements of different types
+  // were assigned
+  std::vector<size_t> updateMeasStateIndex;
+  std::vector<size_t> processMeasStateIndex;
 };
 
-} // namespace confusion
-
+}  // namespace confusion
 
 #endif /* INCLUDE_CONFUSION_STATEVECTOR_H_ */

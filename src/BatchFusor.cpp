@@ -14,199 +14,263 @@
  * limitations under the License.
  */
 
-
 #include "confusion/BatchFusor.h"
 
 namespace confusion {
 
+BatchFusor::BatchFusor(StateVector& stateVector,
+                       StaticParameterVector& staticParameters)
+    : stateVector_(stateVector), staticParameters_(staticParameters) {
+  // Set the solver options
+  solverOptions_.minimizer_progress_to_stdout = true;
+  solverOptions_.max_num_iterations = 100;
+  solverOptions_.num_threads = 4;
+}
+
+BatchFusor::~BatchFusor() {
+  if (problem_) delete problem_;
+}
+
+void BatchFusor::setSolverOptions(int numThreads, int maxIterations) {
+  solverOptions_.max_num_iterations = maxIterations;
+  solverOptions_.num_threads = numThreads;
+}
+
+void BatchFusor::setIterationCallback(
+    std::shared_ptr<ceres::IterationCallback> callback) {
+  callback_ = callback;
+  solverOptions_.callbacks.push_back(callback_.get());
+  solverOptions_.update_state_every_iteration = true;
+}
+
 void BatchFusor::createStatesFromMeasurements(
-		std::deque<std::shared_ptr<ProcessMeasurement>>& processMeasurements,
-		std::deque<std::shared_ptr<UpdateMeasurement>>& updateMeasurements) {
-	if (stateVector_.size() > 1) {
-		std::cout << "ERROR in BatchFusor: You must call reset before createStatesFromMeasurements!" << std::endl;
-		return;
-	}
+    std::deque<std::shared_ptr<ProcessMeasurement>>& processMeasurements,
+    std::deque<std::shared_ptr<UpdateMeasurement>>& updateMeasurements) {
+  if (stateVector_.size() > 1) {
+    std::cout << "ERROR in BatchFusor: You must call reset before "
+                 "createStatesFromMeasurements!"
+              << std::endl;
+    return;
+  }
 
-//	ros::Time t_start, t_end;
-//	t_start = ros::Time::now();
+  //	ros::Time t_start, t_end;
+  //	t_start = ros::Time::now();
 
-	MeasurementManager measurementManager(
-			stateVector_.front()->numProcessSensors_,
-			stateVector_.front()->numUpdateSensors_);
+  MeasurementManager measurementManager(
+      stateVector_.front()->numProcessSensors_,
+      stateVector_.front()->numUpdateSensors_);
 
-	//Add all measurements to the measurement manager
-	for (auto processMeas: processMeasurements)
-		measurementManager.addProcessMeasurement(processMeas);
-	for (auto updateMeas: updateMeasurements)
-		measurementManager.addUpdateMeasurement(updateMeas);
+  // Add all measurements to the measurement manager
+  for (auto processMeas : processMeasurements)
+    measurementManager.addProcessMeasurement(processMeas);
+  for (auto updateMeas : updateMeasurements)
+    measurementManager.addUpdateMeasurement(updateMeas);
 
-	//Assign the measurements and build the state vector
-	measurementManager.assignMeasurements(stateVector_, staticParameters_);
+  // Assign the measurements and build the state vector
+  measurementManager.assignMeasurements(stateVector_, staticParameters_);
 }
 
 void BatchFusor::buildProblem() {
-	stateVector_.check();
-	staticParameters_.check();
-//	stateVector_.print();
+  stateVector_.check();
+  staticParameters_.check();
+  //	stateVector_.print();
 
-//	t_start = ros::Time::now();
-	std::cout << "Building a batch problem consisting of " << stateVector_.states_.size() << " states and " <<
-			staticParameters_.numParameters() << " static parameters" << std::endl;
+  //	t_start = ros::Time::now();
+  std::cout << "Building a batch problem consisting of "
+            << stateVector_.size() << " states and "
+            << staticParameters_.numParameters() << " static parameters"
+            << std::endl;
 
-	//Create the optimization problem and options
-	//Note that the problem should not delete the cost functions and local parameterizations because we want to use them repeatedly as states move through the batch
-	ceres::Problem::Options problemOptions;
-	problemOptions.cost_function_ownership = ceres::DO_NOT_TAKE_OWNERSHIP;
-	problemOptions.local_parameterization_ownership = ceres::DO_NOT_TAKE_OWNERSHIP;
-	problemOptions.loss_function_ownership = ceres::DO_NOT_TAKE_OWNERSHIP;
+  // Create the optimization problem and options
+  // Note that the problem should not delete the cost functions and local
+  // parameterizations because we want to use them repeatedly as states move
+  // through the batch
+  ceres::Problem::Options problemOptions;
+  problemOptions.cost_function_ownership = ceres::DO_NOT_TAKE_OWNERSHIP;
+  problemOptions.local_parameterization_ownership =
+      ceres::DO_NOT_TAKE_OWNERSHIP;
+  problemOptions.loss_function_ownership = ceres::DO_NOT_TAKE_OWNERSHIP;
 
-	if(problem_)
-		delete problem_;
-	problem_ = new ceres::Problem(problemOptions);
+  if (problem_) delete problem_;
+  problem_ = new ceres::Problem(problemOptions);
 
-	//Set up the batch problem
-	//Start with all parameters deactivated and activate them as they get linked to measurements
-	stateVector_.deactivateParameters();
-	staticParameters_.deactivateParameters();
+  // Set up the batch problem
+  // Start with all parameters deactivated and activate them as they get linked
+  // to measurements
+  stateVector_.deactivateParameters();
+  staticParameters_.deactivateParameters();
 
-	for(int i=0; i<stateVector_.size(); ++i) {
-		int numUpdateCosts = 0;
-		int numProcessCosts = 0;
-		for (int j=0; j<stateVector_[i]->numUpdateSensors_; ++j) {
-			for (int k=0; k<stateVector_[i]->updateMeasurements_[j].size(); ++k) {
-//				if (stateVector_[i]->updateMeasurements_[j][k]->initialized()) {
-					if (verbose_) {
-						std::cout << "State at " << stateVector_[i]->t_ << ". Adding update cost type " << j << " at index " << k << std::endl;
-					}
-					//todo Check nullptr even though it should never be null?
-					if (stateVector_[i]->updateMeasurements_[j][k]->addCostToProblem(problem_,
-							stateVector_[i]->parameters_, staticParameters_)) {
-						++numUpdateCosts;
-					}
-//				}
-			}
-		}
+  for (int i = 0; i < stateVector_.size(); ++i) {
+    int numUpdateCosts = 0;
+    int numProcessCosts = 0;
+    for (int j = 0; j < stateVector_[i]->numUpdateSensors_; ++j) {
+      for (int k = 0; k < stateVector_[i]->updateMeasurements_[j].size(); ++k) {
+        //				if
+        //(stateVector_[i]->updateMeasurements_[j][k]->initialized()) {
+        if (verbose_) {
+          std::cout << "State at " << stateVector_[i]->t_
+                    << ". Adding update cost type " << j << " at index " << k
+                    << std::endl;
+        }
+        // todo Check nullptr even though it should never be null?
+        if (stateVector_[i]->updateMeasurements_[j][k]->addCostToProblem(
+                problem_, stateVector_[i]->parameters_, staticParameters_)) {
+          ++numUpdateCosts;
+        }
+        //				}
+      }
+    }
 
-		if (i < stateVector_.size()-1) { //The most recent state does not have any process measurements active
-			for (int j=0; j<stateVector_[i]->numProcessSensors_; ++j) {
-				if (stateVector_[i]->processChains_[j]->ready()) {
-					if (verbose_) {
-						std::cout << "State at " << stateVector_[i]->t_ << ". Adding process cost type " << j << std::endl;
-					}
-					if (stateVector_[i]->processChains_[j]->addCostToProblem(problem_,
-							stateVector_[i]->parameters_, stateVector_[i+1]->parameters_,
-							staticParameters_)) {
-						++numProcessCosts;
-					}
-				}
-			}
-		}
+    if (i < stateVector_.size() - 1) {  // The most recent state does not have
+                                        // any process measurements active
+      for (int j = 0; j < stateVector_[i]->numProcessSensors_; ++j) {
+        if (stateVector_[i]->processChains_[j]->ready()) {
+          if (verbose_) {
+            std::cout << "State at " << stateVector_[i]->t_
+                      << ". Adding process cost type " << j << std::endl;
+          }
+          if (stateVector_[i]->processChains_[j]->addCostToProblem(
+                  problem_, stateVector_[i]->parameters_,
+                  stateVector_[i + 1]->parameters_, staticParameters_)) {
+            ++numProcessCosts;
+          }
+        }
+      }
+    }
 
-		if (verbose_) {
-			std::cout << "Added " << numUpdateCosts << " update costs and " <<
-					numProcessCosts << " process costs for the state at " << stateVector_[i]->t_ << std::endl;
-		}
-	}
+    if (verbose_) {
+      std::cout << "Added " << numUpdateCosts << " update costs and "
+                << numProcessCosts << " process costs for the state at "
+                << stateVector_[i]->t_ << std::endl;
+    }
+  }
 
-	//Add the active state parameters to the problem
-	for(int i=0; i<stateVector_.size(); ++i) {
-		int numParameters = 0;
-		for (int j=0; j<stateVector_[i]->parameters_.size(); ++j) {
-			if (stateVector_[i]->parameters_[j].isActive()) {
-//std::cout << "i=" << i << "; j=" << j << std::endl;
-				stateVector_[i]->parameters_[j].addToProblem(problem_);
-				++numParameters;
-			}
-		}
-		if (verbose_) {
-			std::cout << "Added " << numParameters << " of " << stateVector_[i]->parameters_.size() <<
-					" parameters for the state at " << stateVector_[i]->t_ << std::endl;
-		}
-	}
+  // Add the active state parameters to the problem
+  for (int i = 0; i < stateVector_.size(); ++i) {
+    int numParameters = 0;
+    for (int j = 0; j < stateVector_[i]->parameters_.size(); ++j) {
+      if (stateVector_[i]->parameters_[j].isActive()) {
+        // std::cout << "i=" << i << "; j=" << j << std::endl;
+        stateVector_[i]->parameters_[j].addToProblem(problem_);
+        ++numParameters;
+      }
+    }
+    if (verbose_) {
+      std::cout << "Added " << numParameters << " of "
+                << stateVector_[i]->parameters_.size()
+                << " parameters for the state at " << stateVector_[i]->t_
+                << std::endl;
+    }
+  }
 
-	//Add the active static parameters to the problem
-	for (auto& iter: staticParameters_) {
-		if (iter.second.isActive()) {
-			iter.second.addToProblem(problem_);
+  // Add the active static parameters to the problem
+  for (auto& iter : staticParameters_) {
+    if (iter.second.isActive()) {
+      iter.second.addToProblem(problem_);
 
-			if (verbose_) {
-					std::cout << "Added static parameter with size " <<
-							iter.second.size() << " to the problem. priorConstraintActive=" <<
-							iter.second.priorConstraintActive() << std::endl;
-			}
-		}
-	}
+      if (verbose_) {
+        std::cout << "Added static parameter with size " << iter.second.size()
+                  << " to the problem. priorConstraintActive="
+                  << iter.second.priorConstraintActive() << std::endl;
+      }
+    }
+  }
 }
 
 void BatchFusor::optimize() {
-	if (!problem_)
-		std::cout << "ERROR: There is no problem to solve. Did you call buildProblem before optimize?" << std::endl;
-	//Solve
-	Solve(solverOptions_, problem_, &summary_);
-//	t_end = ros::Time::now();
+  if (!problem_)
+    std::cout << "ERROR: There is no problem to solve. Did you call "
+                 "buildProblem before optimize?"
+              << std::endl;
+  // Solve
+  Solve(solverOptions_, problem_, &summary_);
+  //	t_end = ros::Time::now();
 
-//	std::cout << summary.FullReport() << "\n";
+  //	std::cout << summary.FullReport() << "\n";
 }
 
-void BatchFusor::getResiduals( //Eigen::VectorXd& priorResidual,
-		std::vector<Eigen::VectorXd>& processResiduals,
-		std::vector<Eigen::VectorXd>& updateResiduals) {
-	if (!problem_) {
-		std::cerr << "ERROR: There no previous problem available for residual "
-				"computation! You need to optimize before calling getResiduals." << std::endl;
-		return;
-	}
+void BatchFusor::getResiduals(  // Eigen::VectorXd& priorResidual,
+    std::vector<Eigen::VectorXd>& processResiduals,
+    std::vector<Eigen::VectorXd>& updateResiduals) {
+  if (!problem_) {
+    std::cerr
+        << "ERROR: There no previous problem available for residual "
+           "computation! You need to optimize before calling getResiduals."
+        << std::endl;
+    return;
+  }
 
-	ceres::Problem::EvaluateOptions evalOptions;
-	evalOptions.num_threads = solverOptions_.num_threads;
+  ceres::Problem::EvaluateOptions evalOptions;
+  evalOptions.num_threads = solverOptions_.num_threads;
 
-	double cost;
-	std::vector<double> residuals;
-	problem_->Evaluate(evalOptions, &cost, &residuals, nullptr, nullptr);
+  double cost;
+  std::vector<double> residuals;
+  problem_->Evaluate(evalOptions, &cost, &residuals, nullptr, nullptr);
 
-//	std::cout << "getResiduals computed cost=" << cost << " from " << residuals.size() << " residuals" << std::endl;
+  //	std::cout << "getResiduals computed cost=" << cost << " from " <<
+  //residuals.size() << " residuals" << std::endl;
 
-	Eigen::Map<Eigen::VectorXd> residuals_(residuals.data(), residuals.size());
-//std::cout << "residuals: " << residuals_.transpose() << std::endl;
+  Eigen::Map<Eigen::VectorXd> residuals_(residuals.data(), residuals.size());
+  // std::cout << "residuals: " << residuals_.transpose() << std::endl;
 
-	//Be careful. Here the order of the residual blocks is assumed to be
-	//consistent with how they are added to the problem in StateVector::addCostsToProblem
-	int residual_index = 0;
-	for (int i=0; i<stateVector_.size(); ++i) {
-		for (int j=0; j<stateVector_[i]->numUpdateSensors_; ++j) {
-			for (int k=0; k<stateVector_[i]->updateMeasurements_[j].size(); ++k) {
-        if (stateVector_[i]->updateMeasurements_[j][k]->initialized() && stateVector_[i]->updateMeasurements_[j][k]->isEnabled()) {
-          Eigen::VectorXd updateResidual(stateVector_[i]->updateMeasurements_[j][k]->residualDimension() + 2);
+  // Be careful. Here the order of the residual blocks is assumed to be
+  // consistent with how they are added to the problem in
+  // StateVector::addCostsToProblem
+  int residual_index = 0;
+  for (int i = 0; i < stateVector_.size(); ++i) {
+    for (int j = 0; j < stateVector_[i]->numUpdateSensors_; ++j) {
+      for (int k = 0; k < stateVector_[i]->updateMeasurements_[j].size(); ++k) {
+        if (stateVector_[i]->updateMeasurements_[j][k]->initialized() &&
+            stateVector_[i]->updateMeasurements_[j][k]->isEnabled()) {
+          Eigen::VectorXd updateResidual(
+              stateVector_[i]->updateMeasurements_[j][k]->residualDimension() +
+              2);
           updateResidual(0) = stateVector_[i]->t_;
           updateResidual(1) = (double)j;
-          for (int l = 0; l < stateVector_[i]->updateMeasurements_[j][k]->residualDimension(); ++l) {
+          for (int l = 0;
+               l <
+               stateVector_[i]->updateMeasurements_[j][k]->residualDimension();
+               ++l) {
             updateResidual(l + 2) = residuals_[residual_index];
             ++residual_index;
           }
           updateResiduals.push_back(updateResidual);
         }
-			}
-		}
+      }
+    }
 
-		if (i < stateVector_.size()-1) {
-			for (int j=0; j<stateVector_[i]->numProcessSensors_; ++j) {
-        if (stateVector_[i]->processChains_[j]->initialized() && stateVector_[i]->processChains_[j]->isEnabled()) {
-					Eigen::VectorXd processResidual(stateVector_[i]->processChains_[j]->residualDimension()+2);
-					processResidual(0) = stateVector_[i]->t_;
-					processResidual(1) = (double)j;
-					for (int k=0; k<stateVector_[i]->processChains_[j]->residualDimension(); ++k) {
-						processResidual(k+2) = residuals_[residual_index];
-						++residual_index;
-					}
-					processResiduals.push_back(processResidual);
-				}
-			}
-		}
-	}
+    if (i < stateVector_.size() - 1) {
+      for (int j = 0; j < stateVector_[i]->numProcessSensors_; ++j) {
+        if (stateVector_[i]->processChains_[j]->initialized() &&
+            stateVector_[i]->processChains_[j]->isEnabled()) {
+          Eigen::VectorXd processResidual(
+              stateVector_[i]->processChains_[j]->residualDimension() + 2);
+          processResidual(0) = stateVector_[i]->t_;
+          processResidual(1) = (double)j;
+          for (int k = 0;
+               k < stateVector_[i]->processChains_[j]->residualDimension();
+               ++k) {
+            processResidual(k + 2) = residuals_[residual_index];
+            ++residual_index;
+          }
+          processResiduals.push_back(processResidual);
+        }
+      }
+    }
+  }
 
-	if (residual_index != residuals_.size())
-		std::cout << "ERROR in getResiduals. residual_index=" << residual_index <<
-			" but residual size is " << residuals_.size() << std::endl;
+  if (residual_index != residuals_.size())
+    std::cout << "ERROR in getResiduals. residual_index=" << residual_index
+              << " but residual size is " << residuals_.size() << std::endl;
 }
 
-} // namespace confusion
+void BatchFusor::printParameterCovariance(double* d, std::string paramName) {
+  Parameter* param = staticParameters_.getParameter(d);
+  Eigen::MatrixXd cov;
+  if (param)
+    getCovariance(*problem_, param->data_, param->size(), param->data_,
+                  param->size(), paramName, &cov);
+  std::cout << paramName << " cov:\n" << cov << std::endl;
+}
+
+}  // namespace confusion

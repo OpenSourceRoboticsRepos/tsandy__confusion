@@ -17,60 +17,56 @@
 #ifndef CONFUSION_CERES_UTILS_H_
 #define CONFUSION_CERES_UTILS_H_
 
-#include <Eigen/Geometry>
 #include <ceres/ceres.h>
 #include <confusion/utilities/Pose.h>
 
+#include <Eigen/Geometry>
+
 namespace confusion {
 
-//A collection of random helper functions to use with Ceres Solver
+// A collection of random helper functions to use with Ceres Solver
 
-//Easy way to extract the raw double values of ceres::Jet types
-inline void getDouble(const double& in, double& out) {
-	out = in;
-}
+// Easy way to extract the raw double values of ceres::Jet types
+inline void getDouble(const double& in, double& out) { out = in; }
 template <int N>
-inline void getDouble(const ceres::Jet<double,N>& in, double& out) {
-	out = in.a;
+inline void getDouble(const ceres::Jet<double, N>& in, double& out) {
+  out = in.a;
 }
-inline double getDouble(const double in) {
-	return in;
-}
+inline double getDouble(const double in) { return in; }
 template <int N>
-inline double getDouble(const ceres::Jet<double,N> in) {
-	return in.a;
+inline double getDouble(const ceres::Jet<double, N> in) {
+  return in.a;
 }
 
 inline void getDoubles(const double* in, int dim, double* out) {
-	for (int i=0; i<dim; ++i) {
-		out[i] = in[i];
-	}
+  for (int i = 0; i < dim; ++i) {
+    out[i] = in[i];
+  }
 }
 template <int N>
-inline void getDoubles(const ceres::Jet<double,N>* in,
-		int dim, double* out) {
-	for (int i=0; i<dim; ++i) {
-		out[i] = in[i].a;
-	}
+inline void getDoubles(const ceres::Jet<double, N>* in, int dim, double* out) {
+  for (int i = 0; i < dim; ++i) {
+    out[i] = in[i].a;
+  }
 }
 
-//Easy way to extract the raw double values of a pose in a cost function (for example to print the values with std::cout)
-inline Pose<double> getDoublesPose(const Pose<double> P) {
-	return P;
-}
+// Easy way to extract the raw double values of a pose in a cost function (for
+// example to print the values with std::cout)
+inline Pose<double> getDoublesPose(const Pose<double> P) { return P; }
 
 template <int N>
-inline Pose<double> getDoublesPose(const Pose<ceres::Jet<double,N>> P) {
-	Pose<double> Pout;
-	getDoubles(P.trans.data(), 3, Pout.trans.data());
-	getDoubles(P.rot.coeffs().data(), 4, Pout.rot.coeffs().data());
-	return Pout;
+inline Pose<double> getDoublesPose(const Pose<ceres::Jet<double, N>> P) {
+  Pose<double> Pout;
+  getDoubles(P.trans.data(), 3, Pout.trans.data());
+  getDoubles(P.rot.coeffs().data(), 4, Pout.rot.coeffs().data());
+  return Pout;
 }
 
 // Return true if successful
-inline bool getCovariance(ceres::Problem& problem, const double* param1, const size_t param1_size,
-                   const double* param2, size_t param2_size, std::string ss,
-                   Eigen::MatrixXd* cov_out = nullptr) {
+inline bool getCovariance(ceres::Problem& problem, const double* param1,
+                          const size_t param1_size, const double* param2,
+                          size_t param2_size, std::string ss,
+                          Eigen::MatrixXd* cov_out = nullptr) {
   ceres::Covariance::Options cov_options;
   ceres::Covariance covariance(cov_options);
   std::vector<std::pair<const double*, const double*>> covariance_blocks;
@@ -88,29 +84,32 @@ inline bool getCovariance(ceres::Problem& problem, const double* param1, const s
 // Return true if successful
 // Templates necessary to support static-dimensional eigen matrices.
 template <int dim_1, int dim_2, int dim_3, int dim_4>
-inline bool getCovariance(ceres::Problem& problem, const Eigen::Matrix<double, dim_1, 1>& param_1,
-                   const Eigen::Matrix<double, dim_2, 1>& param_2, const std::string ss = "",
-                   Eigen::Matrix<double, dim_3, dim_4>* cov_out = nullptr) {
+inline bool getCovariance(
+    ceres::Problem& problem, const Eigen::Matrix<double, dim_1, 1>& param_1,
+    const Eigen::Matrix<double, dim_2, 1>& param_2, const std::string ss = "",
+    Eigen::Matrix<double, dim_3, dim_4>* cov_out = nullptr) {
   ceres::Covariance::Options cov_options;
   ceres::Covariance covariance(cov_options);
   std::vector<std::pair<const double*, const double*>> covariance_blocks;
   covariance_blocks.push_back(std::make_pair(param_1.data(), param_2.data()));
   if (covariance.Compute(covariance_blocks, &problem)) {
     double cov_array[dim_3 * dim_4];
-    covariance.GetCovarianceBlockInTangentSpace(param_1.data(), param_2.data(), cov_array);
-    Eigen::Map<Eigen::Matrix<double, dim_3, dim_4>> cov(cov_array, dim_3, dim_4);
+    covariance.GetCovarianceBlockInTangentSpace(param_1.data(), param_2.data(),
+                                                cov_array);
+    Eigen::Map<Eigen::Matrix<double, dim_3, dim_4>> cov(cov_array, dim_3,
+                                                        dim_4);
     if (cov_out) *cov_out = cov;
     return true;
   }
   return false;
 }
 
-inline bool getCovariance(ceres::Problem &problem, const Pose<double> &p,
-                   const std::string ss = "",
-                   Eigen::Matrix<double, 6, 6> *cov_out = nullptr) {
+inline bool getCovariance(ceres::Problem& problem, const Pose<double>& p,
+                          const std::string ss = "",
+                          Eigen::Matrix<double, 6, 6>* cov_out = nullptr) {
   ceres::Covariance::Options cov_options;
   ceres::Covariance covariance(cov_options);
-  std::vector<std::pair<const double *, const double *>> covariance_blocks;
+  std::vector<std::pair<const double*, const double*>> covariance_blocks;
   covariance_blocks.push_back(std::make_pair(p.trans.data(), p.trans.data()));
   covariance_blocks.push_back(
       std::make_pair(p.trans.data(), p.rot.coeffs().data()));
@@ -149,18 +148,19 @@ inline bool getCovariance(ceres::Problem &problem, const Pose<double> &p,
   return false;
 }
 
-//Build a dense eigen matrix from the ceres CRSMatrix datatype
+// Build a dense eigen matrix from the ceres CRSMatrix datatype
 template <typename T>
-inline void buildDenseMatrix(const ceres::CRSMatrix Ain, Eigen::Matrix<T,Eigen::Dynamic,Eigen::Dynamic>& A) {
-	A.resize(Ain.num_rows, Ain.num_cols);
-	A.setZero();
-	for (int r=0; r<Ain.num_rows; ++r) {
-		for (int i=Ain.rows[r]; i<Ain.rows[r+1]; ++i) {
-			A(r,Ain.cols[i]) = T(Ain.values[i]);
-		}
-	}
+inline void buildDenseMatrix(
+    const ceres::CRSMatrix Ain,
+    Eigen::Matrix<T, Eigen::Dynamic, Eigen::Dynamic>& A) {
+  A.resize(Ain.num_rows, Ain.num_cols);
+  A.setZero();
+  for (int r = 0; r < Ain.num_rows; ++r) {
+    for (int i = Ain.rows[r]; i < Ain.rows[r + 1]; ++i) {
+      A(r, Ain.cols[i]) = T(Ain.values[i]);
+    }
+  }
 }
-
 
 /**
  * Protect divide by zero with the sqrt of an auto-diff type.
@@ -169,15 +169,13 @@ inline void buildDenseMatrix(const ceres::CRSMatrix Ain, Eigen::Matrix<T,Eigen::
  * @param error
  */
 inline void safeSqrt(double& error) {
-	if (error < 1e-10)
-		error = 1e-10;
+  if (error < 1e-10) error = 1e-10;
 }
 template <int N>
-inline void safeSqrt(ceres::Jet<double,N>& error) {
-	if (error.a < 1e-10)
-		error.a = 1e-10;
+inline void safeSqrt(ceres::Jet<double, N>& error) {
+  if (error.a < 1e-10) error.a = 1e-10;
 }
 
-} //namespace confusion
+}  // namespace confusion
 
 #endif /* CONFUSION_CERES_UTILS_H_ */

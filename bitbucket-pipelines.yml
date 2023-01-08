@@ -1,4 +1,4 @@
-# This is a sample build configuration for C++ – Make.
+# This is a sample build configuration for C++ ï¿½ Make.
 # Check our guides at https://confluence.atlassian.com/x/5Q4SMw for more examples.
 # Only use spaces to indent your .yml configuration.
 # -----
@@ -13,6 +13,11 @@ pipelines:
   branches:
     master:
       - step:
-          script: # Modify the commands below to build your repository.
+          script:
             - ls          
             - /bin/bash -c "source /opt/ros/kinetic/setup.bash; mkdir build && cd build; cmake .. && make run_tests && mv test_results test-results"
+  pull-requests:
+    '**':
+      - step:
+          script:
+          - /bin/bash -c "source /opt/ros/kinetic/setup.bash; mkdir build && cd build; cmake .. && make run_tests && mv test_results test-results"

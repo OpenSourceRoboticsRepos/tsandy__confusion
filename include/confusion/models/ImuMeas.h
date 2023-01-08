@@ -36,13 +36,16 @@ class ImuMeas : public ProcessMeasurement {
   ImuMeas(): ProcessMeasurement(0, 0.0) { }
 
   ImuMeas(double t, const Eigen::Vector3d& a_in, const Eigen::Vector3d& w_in,
-          ImuCalibration* imuCalibration = nullptr, Eigen::Vector2d* gravity_rot = nullptr, int measurementType = 0):
-      ProcessMeasurement(measurementType, t), a_(a_in), w_(w_in),
-      imuCalibration_(imuCalibration), gravity_rot_(gravity_rot) { }
+          ImuCalibration* imuCalibration = nullptr,
+          Eigen::Vector2d* gravity_rot = nullptr, int measurementType = 0)
+      : ProcessMeasurement(measurementType, t),
+        a_(a_in),
+        w_(w_in),
+        imuCalibration_(imuCalibration),
+        gravity_rot_(gravity_rot) {}
 
   ImuMeas& operator=(const ImuMeas& meas) {
-    if(this == &meas)
-      return *this;
+    if (this == &meas) return *this;
 
     t_ = meas.t();
     measType_ = meas.measType();
@@ -54,9 +57,9 @@ class ImuMeas : public ProcessMeasurement {
     return *this;
   }
 
-  //Used for first state initialization
+  // Used for first state initialization
   Eigen::Quaterniond estimateInitialOrientation() {
-    return Eigen::Quaterniond::FromTwoVectors(a_,Eigen::Vector3d(0,0,1));
+    return Eigen::Quaterniond::FromTwoVectors(a_, Eigen::Vector3d(0, 0, 1));
   }
 
   Eigen::Vector3d a_; ///< Linear acceleration [m/sec2] typically expressed in IMU body frame
