@@ -120,11 +120,11 @@ TEST(priorCostTest, ShouldPass) {
     // Create the PriorConstraint and add all of the parameters
     PriorConstraint priorConstraint;
     for (int i = 0; i < stateParameters.size(); ++i) {
+#ifdef OPT_DEBUG
       std::cout << "Adding the first state to the prior constraint. i=" << i
                 << std::endl;
 #endif
       priorConstraint.addStateParameterAndActivate(stateParameters[i]);
-      //		}
     }
     priorConstraint.fixMarginalizedParams();
     priorConstraint.initialize();
