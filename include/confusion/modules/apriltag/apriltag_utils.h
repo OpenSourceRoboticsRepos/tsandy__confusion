@@ -52,7 +52,7 @@ struct AprilTagParameters {
   std::string imuFrameName;
   std::string cameraFrameName;
 
-  confusion::TagMeasCalibration tagMeasCalibration_;
+  TagMeasCalibration tagMeasCalibration_;
 };
 
 Eigen::Matrix4d getRelativeTransform(
@@ -61,14 +61,14 @@ Eigen::Matrix4d getRelativeTransform(
 
 bool readTagPoses(
     const std::string& fname,
-    std::map<std::string, std::shared_ptr<confusion::Pose<double>>>&
+    std::map<std::string, std::shared_ptr<Pose<double>>>&
         externalReferenceFrames);
 
 // Note that this does not write the gravity vector orientation when OPT_GRAVITY
 // is defined in ImuState.h
 void writeTagPoses(
     const std::string& fname,
-    const std::map<std::string, std::shared_ptr<confusion::Pose<double>>>&
+    const std::map<std::string, std::shared_ptr<Pose<double>>>&
         externalReferenceFrames);
 
 }  // namespace confusion

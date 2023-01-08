@@ -27,7 +27,7 @@ namespace confusion {
 
 class ImuModule {
  public:
-  ImuModule(confusion::ConFusor& conFusor, boost::property_tree::ptree& pt,
+  ImuModule(ConFusor& conFusor, boost::property_tree::ptree& pt,
             bool forwardPropagate);
 
   void imuCallback(const std::shared_ptr<ImuMeas>& imuMeas);
@@ -36,7 +36,7 @@ class ImuModule {
   bool getImuStateAtTime(const double& t, ImuStateParameters& propState);
 
  private:
-  confusion::ConFusor& conFusor_;
+  ConFusor& conFusor_;
 
   ImuPropagator imuPropagator_;
   bool forwardPropagateState_ =
@@ -45,7 +45,7 @@ class ImuModule {
   bool tracking_ = false;
 
   Eigen::Vector2d gravity_rot_;
-  confusion::ImuCalibration imuCalibration_;
+  ImuCalibration imuCalibration_;
 };
 
 }  // namespace confusion

@@ -174,7 +174,7 @@ set(ConFusion_SOURCES ${ConFusion_SOURCES}
   include/confusion/modules/apriltag/external/tag36h11.c
   include/confusion/modules/apriltag/external/april_tag_detector.cpp
   src/modules/AprilTagModule.cpp
-  src/modules/apriltag_utils.cpp)
+  src/modules/apriltag_utils.cpp include/confusion/utilities/impl/Pose.h)
 
 add_library(confusion ${ConFusion_SOURCES})
 target_link_libraries(confusion ${external_libraries})

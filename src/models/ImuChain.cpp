@@ -123,8 +123,7 @@ bool evaluateImuChainCost(ImuChain* imuChain, double const* const* x,
       std::dynamic_pointer_cast<ImuMeas>(imuChain->measurements_.front());
   Eigen::Vector3d g_w;
   if (imuChain->optGravity())
-    g_w = confusion::gravityVec(
-        x[10], firstMeasPtr->imuCalibration_->gravityMagnitude_);
+    g_w = gravityVec(x[10], firstMeasPtr->imuCalibration_->gravityMagnitude_);
   else
     g_w = firstMeasPtr->imuCalibration_->g_w_;
 
@@ -248,24 +247,24 @@ bool evaluateImuChainCost(ImuChain* imuChain, double const* const* x,
 
   // Get error from the propagated state to the current estimate
   Eigen::Map<Eigen::Matrix<double, 15, 1>> e(residuals);
-  confusion::VectorDistance(p_i_prop.data(), x[5], e.data());
-  confusion::QuatDistance(q_i_prop, Eigen::Quaterniond(x[6]), e.data() + 3);
-  confusion::VectorDistance(v_i_prop.data(), x[7], e.data() + 6);
-  confusion::VectorDistance(b_a_prop.data(), x[8], e.data() + 9);
-  confusion::VectorDistance(b_g_prop.data(), x[9], e.data() + 12);
+  VectorDistance(p_i_prop.data(), x[5], e.data());
+  QuatDistance(q_i_prop, Eigen::Quaterniond(x[6]), e.data() + 3);
+  VectorDistance(v_i_prop.data(), x[7], e.data() + 6);
+  VectorDistance(b_a_prop.data(), x[8], e.data() + 9);
+  VectorDistance(b_g_prop.data(), x[9], e.data() + 12);
 
   // Partial derivative of the error wrt the propogated state
   Eigen::Matrix<double, 15, 16> de_dx1p(Eigen::Matrix<double, 15, 16>::Zero());
   de_dx1p.block<3, 3>(0, 0).setIdentity();
   de_dx1p.block<9, 9>(6, 7).setIdentity();
   Eigen::Matrix<double, 3, 4> de_dqm_left;
-  confusion::calc_de_dq_left(q_i_prop, Eigen::Quaterniond(x[6]), de_dqm_left);
+  calc_de_dq_left(q_i_prop, Eigen::Quaterniond(x[6]), de_dqm_left);
   de_dx1p.block<3, 4>(3, 3) = de_dqm_left;
 
   // Partial derivative of the error wrt the estimated state
   Eigen::Matrix<double, 15, 16> de_dx1 = -1.0 * de_dx1p;
   Eigen::Matrix<double, 3, 4> de_dqm_right;
-  confusion::calc_de_dq_right(q_i_prop, Eigen::Quaterniond(x[6]), de_dqm_right);
+  calc_de_dq_right(q_i_prop, Eigen::Quaterniond(x[6]), de_dqm_right);
   de_dx1.block<3, 4>(3, 3) = de_dqm_right;
 
   // For unit testing, we set the weighting to the identity. This is because the
@@ -364,7 +363,7 @@ bool evaluateImuChainCost(ImuChain* imuChain, double const* const* x,
       Eigen::Matrix<double, 15, 3> de_dgw = c1 * dx1_dgw;
 
       // Need to relate this to the gravity vector rotation angles
-      Eigen::Matrix<double, 3, 2> dg_dr = confusion::gravityVec_jacob(
+      Eigen::Matrix<double, 3, 2> dg_dr = gravityVec_jacob(
           x[10], firstMeasPtr->imuCalibration_->gravityMagnitude_);
       Eigen::Map<Eigen::Matrix<double, 15, 2, Eigen::RowMajor>> de_dr(
           jacobians[10]);

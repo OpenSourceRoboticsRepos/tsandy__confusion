@@ -18,7 +18,7 @@
 
 namespace confusion {
 
-ImuModule::ImuModule(confusion::ConFusor& conFusor,
+ImuModule::ImuModule(ConFusor& conFusor,
                      boost::property_tree::ptree& pt, bool forwardPropagate)
     : conFusor_(conFusor),
       imuPropagator_(5000),
@@ -43,7 +43,7 @@ ImuModule::ImuModule(confusion::ConFusor& conFusor,
   //	Eigen::MatrixXd gravityRotInitialWeighting(2,2);
   //	gravityRotInitialWeighting.setIdentity();
   //	gravityRotInitialWeighting /= pt.get<double>("ftr_init_stddev");
-  conFusor_.addStaticParameter(confusion::Parameter(
+  conFusor_.addStaticParameter(Parameter(
       gravity_rot_.data(), 2, "g_r"));  //, gravityRotInitialWeighting);
 #endif
 }

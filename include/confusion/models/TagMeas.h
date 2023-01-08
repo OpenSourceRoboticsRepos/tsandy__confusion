@@ -44,7 +44,7 @@ class TagCost {
 class TagMeas : public UpdateMeasurement {
  public:
   TagMeas(double t, const std::string& referenceFrameName,
-          confusion::Pose<double>& T_c_i,
+          Pose<double>& T_c_i,
           const std::array<std::array<double, 2>, 4> corners,
           const TagMeasCalibration& tagMeasCalibration, int measurementType = 0,
           int startingStateParamIndex = 0)
@@ -57,7 +57,7 @@ class TagMeas : public UpdateMeasurement {
         startingStateParamIndex_(startingStateParamIndex) {}
 
   void assignExternalReferenceFrame(
-      std::shared_ptr<confusion::Pose<double>>& T_w_tag) {
+      std::shared_ptr<Pose<double>>& T_w_tag) {
     if (T_w_ref_ptr_) {
       std::cout << "ERROR: Trying to assign an externalReferenceFrame to a "
                    "TagMeas that already has one assigned to it!"
@@ -119,16 +119,16 @@ class TagMeas : public UpdateMeasurement {
     return res;
   }
 
-  const confusion::Pose<double>& T_c_i() const { return T_c_i_; }
+  const Pose<double>& T_c_i() const { return T_c_i_; }
 
   const std::string referenceFrameName_;
-  confusion::Pose<double>& T_c_i_;
+  Pose<double>& T_c_i_;
   const std::array<std::array<double, 2>, 4>
       corners_;  // 4x2 array of [x,y] image coordinates ordered BOTTOM_LEFT,
                  // BOTTOM_RIGHT, TOP_RIGHT, TOP_LEFT
   const TagMeasCalibration& tagMeasCalibration_;
 
-  std::shared_ptr<confusion::Pose<double>> T_w_ref_ptr_;
+  std::shared_ptr<Pose<double>> T_w_ref_ptr_;
 
   const int startingStateParamIndex_;  ///< Indicates the index of the state
                                        ///< parameters which contains the

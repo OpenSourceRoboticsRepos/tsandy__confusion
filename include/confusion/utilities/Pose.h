@@ -286,8 +286,9 @@ Pose<T> getTagPoseFromRot(const Pose<T>& T_w_t_init, const Eigen::Matrix<T,2,1>&
 	return Pose<T>(T_w_t_init.trans, dq_roll * dq_pitch * T_w_t_init.rot);
 }
 
+} // namespace confusion
 
-}
+#include "confusion/utilities/impl/Pose.h"
 
 
 #endif // CONFUSION_UTILS_POSE_H_
