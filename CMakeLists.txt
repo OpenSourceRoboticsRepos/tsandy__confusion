@@ -276,9 +276,10 @@ if (BUILD_STANDALONE)
   target_link_libraries(RotationUtilsTest gtest_main confusion ${external_libraries})
   add_test(NAME RotationUtilsTest_test COMMAND RotationUtilsTest)
 
-  #add_executable(rate_test test/RateTest.cpp)
-  #target_link_libraries(rate_test gtest_main)
-  #add_test(NAME rate_test_test COMMAND rate_test)
+  add_executable(static_parameter_random_walk_process_tester test/static_parameter_random_walk_process_tester.cpp)
+  target_link_libraries(static_parameter_random_walk_process_tester gtest_main confusion ${external_libraries})
+  add_test(NAME static_parameter_random_walk_process_test COMMAND static_parameter_random_walk_process_tester)
+
 endif()
 
 if (catkin_FOUND)
@@ -307,6 +308,9 @@ if (catkin_FOUND)
 
   catkin_add_gtest(rotationUtilsTest test/RotationUtilsTest.cpp)
   target_link_libraries(rotationUtilsTest ${external_libraries})
+
+  catkin_add_gtest(static_parameter_random_walk_process_tester test/static_parameter_random_walk_process_tester.cpp)
+  target_link_libraries(static_parameter_random_walk_process_tester confusion ${external_libraries})
 
 endif ()
 

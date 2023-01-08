@@ -31,7 +31,7 @@ namespace confusion {
 /**
  * Random walk process chain, to apply to a single static parameter
  */
-class StaticParameterRandomWalkProcess : protected ceres::CostFunction {
+class StaticParameterRandomWalkProcess : public ceres::CostFunction {
  public:
   StaticParameterRandomWalkProcess(double* priorParameterData,
                                    double* optParameterData,
