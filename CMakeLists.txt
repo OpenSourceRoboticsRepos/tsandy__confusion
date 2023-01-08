@@ -1,5 +1,5 @@
-cmake_minimum_required(VERSION 2.8.3)
-project(confusion)
+cmake_minimum_required(VERSION 3.0.2)
+project(confusion VERSION 1.0)
 
 set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -std=c++11 -Wfatal-errors")
 
@@ -118,7 +118,8 @@ elseif(catkin_FOUND)
 
   set(ConFusion_SOURCES ${ConFusion_SOURCES}
     src/Diagram.cpp
-    src/modules/AprilTagModuleRos.cpp)
+    src/modules/AprilTagModuleRos.cpp
+    src/utilities/ros_conversions.cpp)
 
   set(external_libraries ${catkin_LIBRARIES} ${CERES_LIBRARIES} ${OpenCV_LIBRARIES})
 else ()
@@ -174,7 +175,7 @@ set(ConFusion_SOURCES ${ConFusion_SOURCES}
   include/confusion/modules/apriltag/external/tag36h11.c
   include/confusion/modules/apriltag/external/april_tag_detector.cpp
   src/modules/AprilTagModule.cpp
-  src/modules/apriltag_utils.cpp include/confusion/utilities/impl/Pose.h)
+  src/modules/apriltag_utils.cpp)
 
 add_library(confusion ${ConFusion_SOURCES})
 target_link_libraries(confusion ${external_libraries})
@@ -188,7 +189,7 @@ if (catkin_FOUND)
     ${confusion_EXPORTED_TARGETS})
 
   add_executable(visualize_pose src/utilities/visualizePose.cpp)
-  target_link_libraries(visualize_pose ${catkin_LIBRARIES})
+  target_link_libraries(visualize_pose confusion ${catkin_LIBRARIES})
 
   add_executable(tag_tracker_node example/src/tag_tracker_node.cpp)
   target_link_libraries(tag_tracker_node confusion ${catkin_LIBRARIES} ${CERES_LIBRARIES} ${OpenCV_LIBRARIES})
