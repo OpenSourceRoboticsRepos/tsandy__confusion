@@ -18,8 +18,10 @@
 #define CONFUSION_TEST_APRILTAG_UTILS_H_
 
 #include <Eigen/Core>
+#include <memory>
 #include <opencv2/opencv.hpp>
 #include <vector>
+
 #include "confusion/utilities/Pose.h"
 
 namespace confusion {
@@ -42,7 +44,8 @@ struct AprilTagParameters {
 
   bool initialized_ = false;
 
-  // The index of the translational parameter tied to the imu frame rigidly connected to the camera used to observe the tags
+  // The index of the translational parameter tied to the imu frame rigidly
+  // connected to the camera used to observe the tags
   int stateParameterIndex_ = 0;
   double tag_corner_stddev_;
 
@@ -59,17 +62,15 @@ Eigen::Matrix4d getRelativeTransform(
     const std::array<std::array<double, 2>, 4>& corners, double tag_size,
     double fx, double fy, double cx, double cy);
 
-bool readTagPoses(
-    const std::string& fname,
-    std::map<std::string, std::shared_ptr<Pose<double>>>&
-        externalReferenceFrames);
+bool readTagPoses(const std::string& fname,
+                  std::map<std::string, std::shared_ptr<Pose<double>>>&
+                      externalReferenceFrames);
 
 // Note that this does not write the gravity vector orientation when OPT_GRAVITY
 // is defined in ImuState.h
-void writeTagPoses(
-    const std::string& fname,
-    const std::map<std::string, std::shared_ptr<Pose<double>>>&
-        externalReferenceFrames);
+void writeTagPoses(const std::string& fname,
+                   const std::map<std::string, std::shared_ptr<Pose<double>>>&
+                       externalReferenceFrames);
 
 }  // namespace confusion
 
