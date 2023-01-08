@@ -28,7 +28,7 @@
 
 #include "confusion/ConFusor.h"
 #include "confusion/models/TagMeas.h"
-#include "confusion/modules/apriltag/AprilTagParameters.h"
+#include "confusion/modules/apriltag/apriltag_utils.h"
 #include "confusion/modules/apriltag/external/april_tag_detector.hpp"
 
 namespace confusion {

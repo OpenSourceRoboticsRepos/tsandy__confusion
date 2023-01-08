@@ -173,8 +173,8 @@ set(ConFusion_SOURCES ${ConFusion_SOURCES}
   include/confusion/modules/apriltag/external/tag36artoolkit.c
   include/confusion/modules/apriltag/external/tag36h11.c
   include/confusion/modules/apriltag/external/april_tag_detector.cpp
-  src/modules/AprilTagModule.cpp src/LocalParameterization.cpp src/Parameter.cpp src/PriorConstraint.cpp src/PriorCost.cpp src/ProcessChain.cpp src/State.cpp src/StateVector.cpp src/StaticParameterVector.cpp src/UpdateMeasurement.cpp src/models/ErtMeasBase.cpp)
-#    set_target_properties(apriltag PROPERTIES COMPILE_FLAGS "-std=gnu99 -Wall -Wno-unused-parameter -Wno-unused-function -O3 -fno-strict-overflow")
+  src/modules/AprilTagModule.cpp
+  src/modules/apriltag_utils.cpp)
 
 add_library(confusion ${ConFusion_SOURCES})
 target_link_libraries(confusion ${external_libraries})

@@ -27,17 +27,6 @@
 
 namespace confusion {
 
-struct TagMeasCalibration {
-  Eigen::Matrix<double, 3, 4> projMat_;
-  std::array<Eigen::Vector3d, 4> t_t_corner_;
-  double w_cx_;
-  double w_cy_;
-  bool tagUseLossFunction_ = false;
-  double tagLossCoefficient_ = 0.0;
-  double tagSize_;
-  double ftr_init_stddev_;
-};
-
 class TagMeas;
 
 class TagCost {

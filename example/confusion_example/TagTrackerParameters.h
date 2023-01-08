@@ -19,7 +19,7 @@
 
 #include <Eigen/Core>
 #include <confusion/utilities/imu_utils.h>
-#include "confusion/modules/apriltag/AprilTagParameters.h"
+#include "confusion/modules/apriltag/apriltag_utils.h"
 
 struct TagTrackerParameters {
   EIGEN_MAKE_ALIGNED_OPERATOR_NEW;

@@ -5,8 +5,9 @@
 #ifndef CONFUSION_KINEMATICSBASE_H
 #define CONFUSION_KINEMATICSBASE_H
 
-#include <Eigen/Core>
 #include <confusion/utilities/Pose.h>
+
+#include <Eigen/Core>
 
 namespace confusion {
 
@@ -17,11 +18,13 @@ namespace confusion {
  */
 template <int DOF>
 class KinematicsBase {
-public:
-  virtual confusion::Pose<double> computeForwardKinematics(const Eigen::Matrix<double,DOF,1> q) = 0;
-  virtual Eigen::Matrix<double,6,DOF> computeJacobian(const Eigen::Matrix<double,DOF,1> q) = 0;
+ public:
+  virtual confusion::Pose<double> computeForwardKinematics(
+      const Eigen::Matrix<double, DOF, 1> q) = 0;
+  virtual Eigen::Matrix<double, 6, DOF> computeJacobian(
+      const Eigen::Matrix<double, DOF, 1> q) = 0;
 };
 
-} // namespace confusion
+}  // namespace confusion
 
-#endif //CONFUSION_KINEMATICSBASE_H
+#endif  // CONFUSION_KINEMATICSBASE_H

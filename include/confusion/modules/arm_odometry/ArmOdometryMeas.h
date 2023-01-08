@@ -5,17 +5,17 @@
 #ifndef CONFUSION_ARMODOMETRY_MEAS_H
 #define CONFUSION_ARMODOMETRY_MEAS_H
 
+#include <confusion/ConFusor.h>
 #include <confusion/UpdateMeasurement.h>
 #include <confusion/utilities/Pose.h>
-#include <confusion/utilities/rotation_utils.h>
-#include <confusion/utilities/distances.h>
 #include <confusion/utilities/ceres_utils.h>
-#include <confusion/ConFusor.h>
+#include <confusion/utilities/distances.h>
+#include <confusion/utilities/rotation_utils.h>
 
 #include "confusion/modules/arm_odometry/ArmOdometryBuffer.h"
-#include "confusion/modules/arm_odometry/KinematicsBase.h"
 #include "confusion/modules/arm_odometry/ArmOdometryConfig.h"
 #include "confusion/modules/arm_odometry/ArmOdometryCost.h"
+#include "confusion/modules/arm_odometry/KinematicsBase.h"
 
 namespace confusion {
 
@@ -27,41 +27,54 @@ namespace confusion {
 template <int DOF>
 class ArmOdometryMeas : public confusion::UpdateMeasurement {
   friend ArmOdometryCost<DOF>;
-public:
-  ArmOdometryMeas(double t, ArmOdometryConfig<DOF> &jointOdometryConfig,
-          confusion::KinematicsBase<DOF> &kinematics, int measurementType,
-          int eePoseParameterIndex = 0, int basePoseParameterIndex = 2) :
-      confusion::UpdateMeasurement(measurementType, t, "Odom", false),
-      jointOdometryConfig_(jointOdometryConfig), kinematics_(kinematics),
-      eePoseParameterIndex_(eePoseParameterIndex), basePoseParameterIndex_(basePoseParameterIndex) { }
 
-  bool createCostFunction(std::unique_ptr<ceres::CostFunction> &costFunctionPtr,
-                          std::unique_ptr<ceres::LossFunction> &lossFunctionPtr,
-                          std::vector<size_t> &stateParameterIndexVector,
-                          std::vector<double *> &staticParameterDataVector) {
-    stateParameterIndexVector.push_back(eePoseParameterIndex_); // T_w_ee
+ public:
+  ArmOdometryMeas(double t, ArmOdometryConfig<DOF>& jointOdometryConfig,
+                  confusion::KinematicsBase<DOF>& kinematics,
+                  int measurementType, int eePoseParameterIndex = 0,
+                  int basePoseParameterIndex = 2)
+      : confusion::UpdateMeasurement(measurementType, t, "Odom", false),
+        jointOdometryConfig_(jointOdometryConfig),
+        kinematics_(kinematics),
+        eePoseParameterIndex_(eePoseParameterIndex),
+        basePoseParameterIndex_(basePoseParameterIndex) {}
+
+  bool createCostFunction(std::unique_ptr<ceres::CostFunction>& costFunctionPtr,
+                          std::unique_ptr<ceres::LossFunction>& lossFunctionPtr,
+                          std::vector<size_t>& stateParameterIndexVector,
+                          std::vector<double*>& staticParameterDataVector) {
+    stateParameterIndexVector.push_back(eePoseParameterIndex_);  // T_w_ee
     stateParameterIndexVector.push_back(eePoseParameterIndex_ + 1);
-    stateParameterIndexVector.push_back(basePoseParameterIndex_); // T_w_b
+    stateParameterIndexVector.push_back(basePoseParameterIndex_);  // T_w_b
     stateParameterIndexVector.push_back(basePoseParameterIndex_ + 1);
 
-    staticParameterDataVector.push_back(jointOdometryConfig_.T_armbase_body_.trans.data());
-    staticParameterDataVector.push_back(jointOdometryConfig_.T_armbase_body_.rot.coeffs().data());
-    staticParameterDataVector.push_back(jointOdometryConfig_.T_sensor_ee_.trans.data());
-    staticParameterDataVector.push_back(jointOdometryConfig_.T_sensor_ee_.rot.coeffs().data());
-    staticParameterDataVector.push_back(jointOdometryConfig_.jointAngleBias_.data());
+    staticParameterDataVector.push_back(
+        jointOdometryConfig_.T_armbase_body_.trans.data());
+    staticParameterDataVector.push_back(
+        jointOdometryConfig_.T_armbase_body_.rot.coeffs().data());
+    staticParameterDataVector.push_back(
+        jointOdometryConfig_.T_sensor_ee_.trans.data());
+    staticParameterDataVector.push_back(
+        jointOdometryConfig_.T_sensor_ee_.rot.coeffs().data());
+    staticParameterDataVector.push_back(
+        jointOdometryConfig_.jointAngleBias_.data());
     staticParameterDataVector.push_back(&jointOdometryConfig_.dt_);
     std::cout << "t_a_b: " << jointOdometryConfig_.T_armbase_body_.trans.data()
-        << ", q_a_b: " << jointOdometryConfig_.T_armbase_body_.rot.coeffs().data()
-        << ", t_s_e: " << jointOdometryConfig_.T_sensor_ee_.trans.data()
-        << ", q_s_e: " << jointOdometryConfig_.T_sensor_ee_.rot.coeffs().data()
-        << ", b_a: " << jointOdometryConfig_.jointAngleBias_.data()
-        << ", dt: " << &jointOdometryConfig_.dt_ << std::endl;
+              << ", q_a_b: "
+              << jointOdometryConfig_.T_armbase_body_.rot.coeffs().data()
+              << ", t_s_e: " << jointOdometryConfig_.T_sensor_ee_.trans.data()
+              << ", q_s_e: "
+              << jointOdometryConfig_.T_sensor_ee_.rot.coeffs().data()
+              << ", b_a: " << jointOdometryConfig_.jointAngleBias_.data()
+              << ", dt: " << &jointOdometryConfig_.dt_ << std::endl;
 
     std::unique_ptr<ceres::CostFunction> costFunctionPtr_(
-        new ceres::AutoDiffCostFunction<ArmOdometryCost<DOF>, 6, 3, 4, 3, 4, 3, 4, 3, 4, DOF-2, 1>(new ArmOdometryCost<DOF>(this)));
+        new ceres::AutoDiffCostFunction<ArmOdometryCost<DOF>, 6, 3, 4, 3, 4, 3,
+                                        4, 3, 4, DOF - 2, 1>(
+            new ArmOdometryCost<DOF>(this)));
     costFunctionPtr = std::move(costFunctionPtr_);
 
-//    lossFunctionPtr.reset();
+    //    lossFunctionPtr.reset();
 
     return true;
   }
@@ -82,34 +95,38 @@ public:
 
   int residualDimension() { return 6; }
 
-
-  ArmOdometryConfig<DOF> &jointOdometryConfig_;
+  ArmOdometryConfig<DOF>& jointOdometryConfig_;
   int bufferSeedIndex_ = -1;
 
-  confusion::KinematicsBase<DOF> &kinematics_;
+  confusion::KinematicsBase<DOF>& kinematics_;
 
-private:
-  template<int N>
-  void setTbe(const confusion::Pose<double> &T_b_e_meas_double,
-              const Eigen::Matrix<double, 7, DOF> &dTbe_dq,
-              const Eigen::Matrix<ceres::Jet<double, N>, DOF, 1> &q,
-              confusion::Pose<ceres::Jet<double, N>> &T_b_e_meas);
+ private:
+  template <int N>
+  void setTbe(const confusion::Pose<double>& T_b_e_meas_double,
+              const Eigen::Matrix<double, 7, DOF>& dTbe_dq,
+              const Eigen::Matrix<ceres::Jet<double, N>, DOF, 1>& q,
+              confusion::Pose<ceres::Jet<double, N>>& T_b_e_meas);
 
-  void setTbe(const confusion::Pose<double> &T_b_e_meas_double,
-              const Eigen::Matrix<double, 7, DOF> &dTbe_dq,
-              const Eigen::Matrix<double, DOF, 1> &q,
-              confusion::Pose<double> &T_b_e_meas);
+  void setTbe(const confusion::Pose<double>& T_b_e_meas_double,
+              const Eigen::Matrix<double, 7, DOF>& dTbe_dq,
+              const Eigen::Matrix<double, DOF, 1>& q,
+              confusion::Pose<double>& T_b_e_meas);
 
-  int eePoseParameterIndex_; // The state parameter index for the translational ee pose. The next parameter should then be the orientation.
-  int basePoseParameterIndex_; // The state parameter index for the translational base pose. The next parameter should then be the orientation.
+  int eePoseParameterIndex_;  // The state parameter index for the translational
+                              // ee pose. The next parameter should then be the
+                              // orientation.
+  int basePoseParameterIndex_;  // The state parameter index for the
+                                // translational base pose. The next parameter
+                                // should then be the orientation.
 };
 
 template <int DOF>
-template<int N>
-void ArmOdometryMeas<DOF>::setTbe(const confusion::Pose<double> &T_b_e_meas_double,
-            const Eigen::Matrix<double, 7, DOF> &dTbe_dq,
-            const Eigen::Matrix<ceres::Jet<double, N>, DOF, 1> &q,
-            confusion::Pose<ceres::Jet<double, N>> &T_b_e_meas) {
+template <int N>
+void ArmOdometryMeas<DOF>::setTbe(
+    const confusion::Pose<double>& T_b_e_meas_double,
+    const Eigen::Matrix<double, 7, DOF>& dTbe_dq,
+    const Eigen::Matrix<ceres::Jet<double, N>, DOF, 1>& q,
+    confusion::Pose<ceres::Jet<double, N>>& T_b_e_meas) {
   // We need to manually fill in the partial derivatives of Tbe
   // Get dq_dx from the q Jets
   ceres::Jet<double, 4> jet;
@@ -139,13 +156,14 @@ void ArmOdometryMeas<DOF>::setTbe(const confusion::Pose<double> &T_b_e_meas_doub
 }
 
 template <int DOF>
-void ArmOdometryMeas<DOF>::setTbe(const confusion::Pose<double> &T_b_e_meas_double,
-            const Eigen::Matrix<double, 7, DOF> &dTbe_dq,
-            const Eigen::Matrix<double, DOF, 1> &q,
-            confusion::Pose<double> &T_b_e_meas) {
+void ArmOdometryMeas<DOF>::setTbe(
+    const confusion::Pose<double>& T_b_e_meas_double,
+    const Eigen::Matrix<double, 7, DOF>& dTbe_dq,
+    const Eigen::Matrix<double, DOF, 1>& q,
+    confusion::Pose<double>& T_b_e_meas) {
   T_b_e_meas = T_b_e_meas_double;
 }
 
-} // namespace confusion
+}  // namespace confusion
 
-#endif //CONFUSION_ARMODOMETRY_MEAS_H
+#endif  // CONFUSION_ARMODOMETRY_MEAS_H
