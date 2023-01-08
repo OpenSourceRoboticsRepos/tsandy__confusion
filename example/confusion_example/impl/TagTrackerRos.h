@@ -17,42 +17,49 @@
 namespace confusion {
 
 template <typename StateType>
-TagTrackerRos<StateType>::TagTrackerRos(ros::NodeHandle &node) : node_(node), imageTransport_(node),
-                                                conFusor_(std::make_shared<StateType>()),
-                                                statesBatch_(NUM_PROCESS_SENSORS, NUM_UPDATE_SENSORS),
-                                                imuPropagator_(5000) {
+TagTrackerRos<StateType>::TagTrackerRos(ros::NodeHandle& node)
+    : node_(node),
+      imageTransport_(node),
+      conFusor_(std::make_shared<StateType>()),
+      statesBatch_(NUM_PROCESS_SENSORS, NUM_UPDATE_SENSORS),
+      imuPropagator_(5000) {
   // Load config parameters from the text file
   confusionPath_ = ros::package::getPath("confusion");
   configFile = confusionPath_ + configFile;
   boost::property_tree::read_info(configFile, pt);
 
   std::string datafilePath = confusionPath_ + "/data";
-  apriltag_module_ = std::unique_ptr<AprilTagModuleRos>(
-      new AprilTagModuleRos(node, &conFusor_, datafilePath, configFile, TAG, &newTagMeasReady_));
+  apriltag_module_ = std::unique_ptr<AprilTagModuleRos>(new AprilTagModuleRos(
+      node, &conFusor_, datafilePath, configFile, TAG, &newTagMeasReady_));
 
-  // Link the states to the reference frame maps for adding new frames on the fly
-  auto firstState = std::dynamic_pointer_cast<StateType>(conFusor_.stateVector_.front());
-  firstState->setTagReferenceFrameOffsets(apriltag_module_->getTagReferenceFrameOffsetsMapPointer());
+  // Link the states to the reference frame maps for adding new frames on the
+  // fly
+  auto firstState =
+      std::dynamic_pointer_cast<StateType>(conFusor_.stateVector_.front());
+  firstState->setTagReferenceFrameOffsets(
+      apriltag_module_->getTagReferenceFrameOffsetsMapPointer());
 
   // Set up the logger
   std::string logFileName = confusionPath_ + "/data/tagtracker_log.txt";
-  logger_ = std::unique_ptr<confusion::Logger>(new confusion::Logger(logFileName,
-                                                                     *conFusor_.stateVector_.front()));
+  logger_ = std::unique_ptr<confusion::Logger>(
+      new confusion::Logger(logFileName, *conFusor_.stateVector_.front()));
   logData_ = pt.get<bool>("logData");
 
-  conFusor_.setSolverOptions(pt.get<int>("numThreads"), pt.get<int>("maxNumIterations"));
+  conFusor_.setSolverOptions(pt.get<int>("numThreads"),
+                             pt.get<int>("maxNumIterations"));
   batchSize_ = pt.get<int>("batchSize");
   runBatch_ = pt.get<bool>("runBatch");
   forwardPropagateState_ = pt.get<bool>("forwardPropagateState");
 
-  //Set the initial constraint on the state
+  // Set the initial constraint on the state
   tagTrackerParameters_.twi_init_stddev = pt.get<double>("twi_init_stddev");
   tagTrackerParameters_.qwi_init_stddev = pt.get<double>("qwi_init_stddev");
   tagTrackerParameters_.vwi_init_stddev = pt.get<double>("vwi_init_stddev");
   tagTrackerParameters_.ba_init_stddev = pt.get<double>("ba_init_stddev");
   tagTrackerParameters_.bg_init_stddev = pt.get<double>("bg_init_stddev");
 
-  std::vector<Eigen::MatrixXd> stateParamInitialWeightings(conFusor_.stateVector_.front()->parameters_.size());
+  std::vector<Eigen::MatrixXd> stateParamInitialWeightings(
+      conFusor_.stateVector_.front()->parameters_.size());
   Eigen::MatrixXd param_weighting(3, 3);
   param_weighting.setIdentity();
   param_weighting /= tagTrackerParameters_.twi_init_stddev;
@@ -74,9 +81,11 @@ TagTrackerRos<StateType>::TagTrackerRos(ros::NodeHandle &node) : node_(node), im
   param_weighting /= tagTrackerParameters_.bg_init_stddev;
   stateParamInitialWeightings[4] = param_weighting;
 
-  conFusor_.stateVector_.front()->setInitialStateWeighting(stateParamInitialWeightings);
+  conFusor_.stateVector_.front()->setInitialStateWeighting(
+      stateParamInitialWeightings);
 
-  tagTrackerParameters_.imuCalibration_.gravityMagnitude_ = pt.get<double>("gravityMagnitude");
+  tagTrackerParameters_.imuCalibration_.gravityMagnitude_ =
+      pt.get<double>("gravityMagnitude");
   tagTrackerParameters_.wi_stddev_ = pt.get<double>("wi_stddev");
   tagTrackerParameters_.ai_stddev_ = pt.get<double>("ai_stddev");
   tagTrackerParameters_.bg_stddev_ = pt.get<double>("bg_stddev");
@@ -87,34 +96,43 @@ TagTrackerRos<StateType>::TagTrackerRos(ros::NodeHandle &node) : node_(node), im
 #ifdef OPT_GRAVITY
   //	Eigen::MatrixXd gravityRotInitialWeighting(2,2);
   //	gravityRotInitialWeighting.setIdentity();
-  //	gravityRotInitialWeighting /= tagTrackerParameters_.tagMeasCalibration_.ftr_init_stddev;
-      conFusor_.addStaticParameter(confusion::Parameter(gravity_rot_.data(), 2, "g_r")); //, gravityRotInitialWeighting);
+  //	gravityRotInitialWeighting /=
+  // tagTrackerParameters_.tagMeasCalibration_.ftr_init_stddev;
+  conFusor_.addStaticParameter(confusion::Parameter(
+      gravity_rot_.data(), 2, "g_r"));  //, gravityRotInitialWeighting);
 #endif
 
-  //Set up publishers and subscribers
-  auto callbackPtr = std::make_shared<confusion::SolverOverrunCallback>(newTagMeasReady_);
+  // Set up publishers and subscribers
+  auto callbackPtr =
+      std::make_shared<confusion::SolverOverrunCallback>(newTagMeasReady_);
   conFusor_.setIterationCallback(callbackPtr);
 
   pubStates_ = node_.advertise<geometry_msgs::PoseArray>("/states", 10);
   pubState_ = node_.advertise<std_msgs::Float64MultiArray>("/pose_est_out", 10);
   pubRtState_ = node_.advertise<std_msgs::Float64MultiArray>("/rt_est_out", 10);
   pubPose_ = node_.advertise<geometry_msgs::PoseStamped>("/imu_pose", 10);
-  pubRtPose_ = node_.advertise<geometry_msgs::PoseStamped>("/imu_pose_prop", 10);
+  pubRtPose_ =
+      node_.advertise<geometry_msgs::PoseStamped>("/imu_pose_prop", 10);
   imagePub_ = imageTransport_.advertise("/visualization_image", 1);
 
-  //Listen for other user triggers
-  subTriggerBatch_ = node_.subscribe("/trigger_batch", 1, &TagTrackerRos<StateType>::triggerBatchCalCallback, this);
-  subDrawDiagram_ = node_.subscribe("/draw_confusion_diagram", 1, &TagTrackerRos<StateType>::drawDiagramCallback, this);
+  // Listen for other user triggers
+  subTriggerBatch_ =
+      node_.subscribe("/trigger_batch", 1,
+                      &TagTrackerRos<StateType>::triggerBatchCalCallback, this);
+  subDrawDiagram_ =
+      node_.subscribe("/draw_confusion_diagram", 1,
+                      &TagTrackerRos<StateType>::drawDiagramCallback, this);
 
-  //Start listening for measurements
-  subImu_ = node_.subscribe(pt.get<std::string>("imu_topic"), 1000, &TagTrackerRos<StateType>::imuCallback,
-                            this, ros::TransportHints().tcpNoDelay());
+  // Start listening for measurements
+  subImu_ = node_.subscribe(pt.get<std::string>("imu_topic"), 1000,
+                            &TagTrackerRos<StateType>::imuCallback, this,
+                            ros::TransportHints().tcpNoDelay());
 
-  subImage_ = imageTransport_.subscribe(pt.get<std::string>("camera_topic"), 2,
-                                        &TagTrackerRos<StateType>::imageCallback,
-                                        this);
+  subImage_ =
+      imageTransport_.subscribe(pt.get<std::string>("camera_topic"), 2,
+                                &TagTrackerRos<StateType>::imageCallback, this);
 
-  //Start the estimator on a separate thread
+  // Start the estimator on a separate thread
   estimatorThread_ = std::thread(&TagTrackerRos<StateType>::runEstimator, this);
   estimatorThread_.detach();
 
@@ -122,14 +140,9 @@ TagTrackerRos<StateType>::TagTrackerRos(ros::NodeHandle &node) : node_(node), im
 }
 
 template <typename StateType>
-void TagTrackerRos<StateType>::imuCallback(const sensor_msgs::Imu::ConstPtr &imuMsg) {
-  if (!run_)
-    return;
-
-//  if (firstMeasurement_) {
-//    t_epoch_ = imuMsg->header.stamp.toSec();
-//    firstMeasurement_ = false;
-//  }
+void TagTrackerRos<StateType>::imuCallback(
+    const sensor_msgs::Imu::ConstPtr& imuMsg) {
+  if (!run_) return;
 
   double t_imu_source = imuMsg->header.stamp.toSec();
   t_imu_latest_ = t_imu_source;
@@ -137,69 +150,77 @@ void TagTrackerRos<StateType>::imuCallback(const sensor_msgs::Imu::ConstPtr &imu
   Eigen::Vector3d a(imuMsg->linear_acceleration.x,
                     imuMsg->linear_acceleration.y,
                     imuMsg->linear_acceleration.z);
-  Eigen::Vector3d w(imuMsg->angular_velocity.x,
-                    imuMsg->angular_velocity.y,
+  Eigen::Vector3d w(imuMsg->angular_velocity.x, imuMsg->angular_velocity.y,
                     imuMsg->angular_velocity.z);
 
   conFusor_.addProcessMeasurement(std::make_shared<confusion::ImuMeas>(
-      t_imu_source, a, w, &tagTrackerParameters_.imuCalibration_, &gravity_rot_));
+      t_imu_source, a, w, &tagTrackerParameters_.imuCalibration_,
+      &gravity_rot_));
 
-  //Optionally publish the forward-propagated state at IMU rate
+  // Optionally publish the forward-propagated state at IMU rate
   if (forwardPropagateState_) {
-    confusion::ImuMeas meas(t_imu_source, a, w, &tagTrackerParameters_.imuCalibration_, &gravity_rot_);
+    confusion::ImuMeas meas(t_imu_source, a, w,
+                            &tagTrackerParameters_.imuCalibration_,
+                            &gravity_rot_);
     imuPropagator_.addImuMeasurement(meas);
 
-//    if (tracking_) {
-//      confusion::ImuStateParameters state = imuPropagator_.propagate(t_imu_source);
-//
-//      geometry_msgs::PoseStamped pose_msg = getMsg(state.T_w_i_, "/world", ros::Time(state.t()));
-//      pubRtPose_.publish(pose_msg);
-//
-//      std_msgs::Float64MultiArray msg;
-//      msg.layout.dim.resize(1);
-//      msg.layout.dim[0].label = "state";
-//      msg.layout.dim[0].size = 1;
-//      msg.layout.dim[0].stride = 21;
-//      msg.data.resize(21);
-//      msg.data[0] = state.t_;
-//      msg.data[1] = 0; //State index no longer used??
-//      msg.data[2] = state.T_w_i_.trans.x();
-//      msg.data[3] = state.T_w_i_.trans.y();
-//      msg.data[4] = state.T_w_i_.trans.z();
-//      msg.data[5] = state.T_w_i_.rot.w();
-//      msg.data[6] = state.T_w_i_.rot.x();
-//      msg.data[7] = state.T_w_i_.rot.y();
-//      msg.data[8] = state.T_w_i_.rot.z();
-//      msg.data[9] = state.angVel_.x();
-//      msg.data[10] = state.angVel_.y();
-//      msg.data[11] = state.angVel_.z();
-//      msg.data[12] = state.linVel_.x();
-//      msg.data[13] = state.linVel_.y();
-//      msg.data[14] = state.linVel_.z();
-//      msg.data[15] = state.accelBias_.x();
-//      msg.data[16] = state.accelBias_.y();
-//      msg.data[17] = state.accelBias_.z();
-//      msg.data[18] = state.gyroBias_.x();
-//      msg.data[19] = state.gyroBias_.y();
-//      msg.data[20] = state.gyroBias_.z();
-//      pubRtState_.publish(msg);
-//
-//      //Publish tf message
-//      tfBroadcaster_.sendTransform(tf::StampedTransform(getTfMsg(state.T_w_i_), ros::Time::now(), "world", "imu"));
-//    }
+    if (tracking_) {
+      confusion::ImuStateParameters state =
+          imuPropagator_.propagate(t_imu_source);
+
+      geometry_msgs::PoseStamped pose_msg =
+          getMsg(state.T_w_i_, "/world", ros::Time(state.t()));
+      pubRtPose_.publish(pose_msg);
+
+      std_msgs::Float64MultiArray msg;
+      msg.layout.dim.resize(1);
+      msg.layout.dim[0].label = "state";
+      msg.layout.dim[0].size = 1;
+      msg.layout.dim[0].stride = 21;
+      msg.data.resize(21);
+      msg.data[0] = state.t_;
+      msg.data[1] = 0;  // State index no longer used??
+      msg.data[2] = state.T_w_i_.trans.x();
+      msg.data[3] = state.T_w_i_.trans.y();
+      msg.data[4] = state.T_w_i_.trans.z();
+      msg.data[5] = state.T_w_i_.rot.w();
+      msg.data[6] = state.T_w_i_.rot.x();
+      msg.data[7] = state.T_w_i_.rot.y();
+      msg.data[8] = state.T_w_i_.rot.z();
+      msg.data[9] = state.angVel_.x();
+      msg.data[10] = state.angVel_.y();
+      msg.data[11] = state.angVel_.z();
+      msg.data[12] = state.linVel_.x();
+      msg.data[13] = state.linVel_.y();
+      msg.data[14] = state.linVel_.z();
+      msg.data[15] = state.accelBias_.x();
+      msg.data[16] = state.accelBias_.y();
+      msg.data[17] = state.accelBias_.z();
+      msg.data[18] = state.gyroBias_.x();
+      msg.data[19] = state.gyroBias_.y();
+      msg.data[20] = state.gyroBias_.z();
+      pubRtState_.publish(msg);
+
+      // Publish tf message
+      tfBroadcaster_.sendTransform(tf::StampedTransform(
+          getTfMsg(state.T_w_i_), ros::Time::now(), "world", "imu"));
+    }
   }
 
 #ifdef SYNC_DEBUG
-	std::cout << "Imu meas received with stamp " << t_imu_source << std::endl;
+  std::cout << "Imu meas received with stamp " << t_imu_source << std::endl;
 #endif
 }
 
 template <typename StateType>
-void TagTrackerRos<StateType>::imageCallback(const sensor_msgs::ImageConstPtr &msg) {
+void TagTrackerRos<StateType>::imageCallback(
+    const sensor_msgs::ImageConstPtr& msg) {
   if (tracking_) {
-    confusion::ImuStateParameters state = imuPropagator_.propagate(msg->header.stamp.toSec());
+    confusion::ImuStateParameters state =
+        imuPropagator_.propagate(msg->header.stamp.toSec());
 
-    cv_bridge::CvImagePtr cv_ptr = cv_bridge::toCvCopy(msg, sensor_msgs::image_encodings::RGB8);
+    cv_bridge::CvImagePtr cv_ptr =
+        cv_bridge::toCvCopy(msg, sensor_msgs::image_encodings::RGB8);
     apriltag_module_->projectTagsIntoImage(state.T_w_i_, "cam", cv_ptr->image);
 
     imagePub_.publish(cv_ptr->toImageMsg());
@@ -219,27 +240,32 @@ void TagTrackerRos<StateType>::runEstimator() {
 
     ros::Time t_start = ros::Time::now();
 
-    // This processes any new measurements that have been added to the ConFusor in the callbacks
-    // and either assigns them to existing states or spawns new states if the measurements are
-    // newer than the most recent state.
+    // This processes any new measurements that have been added to the ConFusor
+    // in the callbacks and either assigns them to existing states or spawns new
+    // states if the measurements are newer than the most recent state.
     if (!conFusor_.assignMeasurements()) {
       loop_rate.sleep();
-      continue; //No new states or measurements added, so wait for more measurements
+      continue;  // No new states or measurements added, so wait for more
+                 // measurements
     }
     newTagMeasReady_ = false;
 
-    // Manage the batch size. If there are too many states currently active, remove
-    // the oldest state(s).
+    // Manage the batch size. If there are too many states currently active,
+    // remove the oldest state(s).
     if (conFusor_.numStates() > batchSize_) {
       if (conFusor_.numStates() - batchSize_ > 1)
-        std::cout << "WARNING: Had to marginalize " << conFusor_.numStates() - batchSize_ <<
-                  " states in one iteration. The estimator is not running fast enough." << std::endl;
+        std::cout << "WARNING: Had to marginalize "
+                  << conFusor_.numStates() - batchSize_
+                  << " states in one iteration. The estimator is not running "
+                     "fast enough."
+                  << std::endl;
 
       stateToDropIndex_ -= conFusor_.numStates() - batchSize_;
 
-      //Optionally store the marginalized states to run a batch prboblem later
+      // Optionally store the marginalized states to run a batch prboblem later
       if (runBatch_)
-        conFusor_.marginalizeFrontStates(conFusor_.numStates() - batchSize_, &statesBatch_);
+        conFusor_.marginalizeFrontStates(conFusor_.numStates() - batchSize_,
+                                         &statesBatch_);
       else
         conFusor_.marginalizeFrontStates(conFusor_.numStates() - batchSize_);
     }
@@ -260,9 +286,6 @@ void TagTrackerRos<StateType>::runEstimator() {
     ros::Time t_end = ros::Time::now();
     double t_iter = (t_end - t_start).toSec();
 
-//    std::cout << "Estimate delayed from latest IMU measurement by " << t_imu_latest_-conFusor_.stateVector_.back()->t() << " sec. Solver time: " << t_iter << " sec" << std::endl;
-//    std::cout << "TagTrackerRos run took " << t_iter << " sec\n" << std::endl;
-
     publish(conFusor_.stateVector_.back(), &(conFusor_.stateVector_));
 
     if (logData_) {
@@ -272,7 +295,8 @@ void TagTrackerRos<StateType>::runEstimator() {
       conFusor_.getResiduals(priorResidual, processResiduals, updateResiduals);
 
       logger_->writeBatch(conFusor_.stateVector_);
-      logger_->writeStaticParameters(conFusor_.staticParameters_, conFusor_.stateVector_.back()->t_);
+      logger_->writeStaticParameters(conFusor_.staticParameters_,
+                                     conFusor_.stateVector_.back()->t_);
       logger_->writeResiduals(priorResidual, processResiduals, updateResiduals);
     }
 
@@ -286,13 +310,12 @@ template <typename StateType>
 void TagTrackerRos<StateType>::stopTracking() {
   std::cout << "Stopping tracking" << std::endl;
 
-  //Stop the estimator and wait for it to exit
+  // Stop the estimator and wait for it to exit
   run_ = false;
   tracking_ = false;
-  while (ros::ok() && !runEstimatorLoopDone_)
-    ros::Rate(10).sleep();
+  while (ros::ok() && !runEstimatorLoopDone_) ros::Rate(10).sleep();
 
-  //Stop tracking so that it can be started with the optimized parameters
+  // Stop tracking so that it can be started with the optimized parameters
   conFusor_.stopTracking(&statesBatch_);
 
   runEstimatorLoopDone_ = false;
@@ -314,38 +337,43 @@ void TagTrackerRos<StateType>::startTracking() {
 }
 
 template <typename StateType>
-void TagTrackerRos<StateType>::stopTracking(const std_msgs::Empty &msg) {
+void TagTrackerRos<StateType>::stopTracking(const std_msgs::Empty& msg) {
   stopTracking();
 }
 
 template <typename StateType>
-void TagTrackerRos<StateType>::startTracking(const std_msgs::Empty &msg) {
+void TagTrackerRos<StateType>::startTracking(const std_msgs::Empty& msg) {
   startTracking();
 }
 
 template <typename StateType>
-void TagTrackerRos<StateType>::drawDiagramCallback(const std_msgs::Empty &msg) {
+void TagTrackerRos<StateType>::drawDiagramCallback(const std_msgs::Empty& msg) {
   std::cout << "User requested for a MHE diagram to be drawn." << std::endl;
   drawDiagramRequest_ = true;
 }
 
 template <typename StateType>
-void TagTrackerRos<StateType>::triggerBatchCalCallback(const std_msgs::Empty &msg) {
+void TagTrackerRos<StateType>::triggerBatchCalCallback(
+    const std_msgs::Empty& msg) {
   if (!runBatch_) {
-    std::cout << "WARNING: User requested a batch calibration run even runBatch is not set in "
-                 "the config file. Cannot perform the batch calibration." << std::endl;
+    std::cout << "WARNING: User requested a batch calibration run even "
+                 "runBatch is not set in "
+                 "the config file. Cannot perform the batch calibration."
+              << std::endl;
     return;
   }
 
-  if (run_)
-    stopTracking();
+  if (run_) stopTracking();
 
-  std::cout << "Starting a batch calibration run for " << statesBatch_.size() << " states" << std::endl;
+  std::cout << "Starting a batch calibration run for " << statesBatch_.size()
+            << " states" << std::endl;
 
-  //Activate the extrinsic calibrations
-  auto &T_c_i_ptr = apriltag_module_->sensorFrameOffsets_["cam"];
-  conFusor_.staticParameters_.getParameter(T_c_i_ptr->trans.data())->unsetConstant();
-  conFusor_.staticParameters_.getParameter(T_c_i_ptr->rot.coeffs().data())->unsetConstant();
+  // Activate the extrinsic calibrations
+  auto& T_c_i_ptr = apriltag_module_->sensorFrameOffsets_["cam"];
+  conFusor_.staticParameters_.getParameter(T_c_i_ptr->trans.data())
+      ->unsetConstant();
+  conFusor_.staticParameters_.getParameter(T_c_i_ptr->rot.coeffs().data())
+      ->unsetConstant();
 
   publish(statesBatch_.back(), &statesBatch_);
 
@@ -373,26 +401,31 @@ void TagTrackerRos<StateType>::triggerBatchCalCallback(const std_msgs::Empty &ms
 
   if (logData_) {
     logger_->writeBatch(batchFusor.stateVector_);
-    logger_->writeStaticParameters(conFusor_.staticParameters_, statesBatch_.back()->t_);
+    logger_->writeStaticParameters(conFusor_.staticParameters_,
+                                   statesBatch_.back()->t_);
     logger_->writeResiduals(priorResidual, processResiduals, updateResiduals);
   }
 
-  //Reset the status of the extrinsic calibration parameters
+  // Reset the status of the extrinsic calibration parameters
   if (!pt.get<bool>("optimizeTci")) {
-    conFusor_.staticParameters_.getParameter(T_c_i_ptr->trans.data())->setConstant();
-    conFusor_.staticParameters_.getParameter(T_c_i_ptr->rot.coeffs().data())->setConstant();
+    conFusor_.staticParameters_.getParameter(T_c_i_ptr->trans.data())
+        ->setConstant();
+    conFusor_.staticParameters_.getParameter(T_c_i_ptr->rot.coeffs().data())
+        ->setConstant();
   }
 
-  //Empty the batch states to start logging for another batch problem
+  // Empty the batch states to start logging for another batch problem
   statesBatch_.reset();
 
-  //Now restart the estimator
+  // Now restart the estimator
   startTracking();
 }
 
 template <typename StateType>
-void TagTrackerRos<StateType>::publish(std::shared_ptr<confusion::State> statePtr, const confusion::StateVector *stateVector) {
-  //Publish the most recent state for use in SL
+void TagTrackerRos<StateType>::publish(
+    std::shared_ptr<confusion::State> statePtr,
+    const confusion::StateVector* stateVector) {
+  // Publish the most recent state for use in SL
   auto state = std::dynamic_pointer_cast<StateType>(statePtr);
 
   std_msgs::Float64MultiArray msg;
@@ -420,7 +453,7 @@ void TagTrackerRos<StateType>::publish(std::shared_ptr<confusion::State> statePt
   msg.data[16] = state->gyroBias_.z();
   pubState_.publish(msg);
 
-  //Publish the latest T_w_i
+  // Publish the latest T_w_i
   geometry_msgs::PoseStamped pose_msg;
   pose_msg.header.stamp = ros::Time(state->t_);
   pose_msg.header.frame_id = "world";
@@ -433,10 +466,10 @@ void TagTrackerRos<StateType>::publish(std::shared_ptr<confusion::State> statePt
   pose_msg.pose.orientation.z = state->T_w_i_.rot.z();
   pubPose_.publish(pose_msg);
 
-  //Publish a marker for each tag
+  // Publish a marker for each tag
   apriltag_module_->publishTagMarkers();
 
-  //Publish an arrow for each state in the batch
+  // Publish an arrow for each state in the batch
   geometry_msgs::PoseArray statesMsg;
   statesMsg.header.frame_id = "/world";
   for (int i = 0; i < stateVector->size(); ++i) {
@@ -448,4 +481,4 @@ void TagTrackerRos<StateType>::publish(std::shared_ptr<confusion::State> statePt
   publishDerived(statePtr, stateVector);
 }
 
-} // namespace confusion
+}  // namespace confusion

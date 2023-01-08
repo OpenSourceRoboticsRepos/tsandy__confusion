@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-//todo Delete this! Not needed for ERT!
+// todo Delete this! Not needed for ERT!
 
 #ifndef INCLUDE_CONFUSION_EXAMPLES_ERTPARAMETERS_H_
 #define INCLUDE_CONFUSION_EXAMPLES_ERTPARAMETERS_H_
@@ -26,10 +26,14 @@ struct ExternalReferenceTrackingParameters {
 
   void initialize() {
     imuCalibration_.cov_imu_nominal_.setIdentity();
-    imuCalibration_.cov_imu_nominal_.block<3, 3>(0, 0) *= wi_stddev_ * wi_stddev_;
-    imuCalibration_.cov_imu_nominal_.block<3, 3>(3, 3) *= ai_stddev_ * ai_stddev_;
-    imuCalibration_.cov_imu_nominal_.block<3, 3>(6, 6) *= bg_stddev_ * bg_stddev_;
-    imuCalibration_.cov_imu_nominal_.block<3, 3>(9, 9) *= ba_stddev_ * ba_stddev_;
+    imuCalibration_.cov_imu_nominal_.block<3, 3>(0, 0) *=
+        wi_stddev_ * wi_stddev_;
+    imuCalibration_.cov_imu_nominal_.block<3, 3>(3, 3) *=
+        ai_stddev_ * ai_stddev_;
+    imuCalibration_.cov_imu_nominal_.block<3, 3>(6, 6) *=
+        bg_stddev_ * bg_stddev_;
+    imuCalibration_.cov_imu_nominal_.block<3, 3>(9, 9) *=
+        ba_stddev_ * ba_stddev_;
 
     imuCalibration_.g_w_ << 0.0, 0.0, imuCalibration_.gravityMagnitude_;
 
