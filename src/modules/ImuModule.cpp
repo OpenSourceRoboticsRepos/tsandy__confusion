@@ -18,8 +18,11 @@
 
 namespace confusion {
 
-ImuModule::ImuModule(confusion::ConFusor &conFusor, boost::property_tree::ptree &pt, bool forwardPropagate) :
-    conFusor_(conFusor), imuPropagator_(5000), forwardPropagateState_(forwardPropagate) {
+ImuModule::ImuModule(confusion::ConFusor& conFusor,
+                     boost::property_tree::ptree& pt, bool forwardPropagate)
+    : conFusor_(conFusor),
+      imuPropagator_(5000),
+      forwardPropagateState_(forwardPropagate) {
   // Read the config
   imuCalibration_.gravityMagnitude_ = pt.get<double>("gravityMagnitude");
   double wi_stddev_ = pt.get<double>("wi_stddev");
@@ -40,23 +43,24 @@ ImuModule::ImuModule(confusion::ConFusor &conFusor, boost::property_tree::ptree 
   //	Eigen::MatrixXd gravityRotInitialWeighting(2,2);
   //	gravityRotInitialWeighting.setIdentity();
   //	gravityRotInitialWeighting /= pt.get<double>("ftr_init_stddev");
-      conFusor_.addStaticParameter(confusion::Parameter(gravity_rot_.data(), 2, "g_r")); //, gravityRotInitialWeighting);
+  conFusor_.addStaticParameter(confusion::Parameter(
+      gravity_rot_.data(), 2, "g_r"));  //, gravityRotInitialWeighting);
 #endif
 }
 
-void ImuModule::imuCallback(const std::shared_ptr<ImuMeas> &imuMeasPtr) {
+void ImuModule::imuCallback(const std::shared_ptr<ImuMeas>& imuMeasPtr) {
   conFusor_.addProcessMeasurement(imuMeasPtr);
 
-  if (forwardPropagateState_)
-    imuPropagator_.addImuMeasurement(*imuMeasPtr);
+  if (forwardPropagateState_) imuPropagator_.addImuMeasurement(*imuMeasPtr);
 }
 
-void ImuModule::setImuStateEstimate(const ImuStateParameters &estState) {
+void ImuModule::setImuStateEstimate(const ImuStateParameters& estState) {
   tracking_ = true;
   imuPropagator_.update(estState);
 }
 
-bool ImuModule::getImuStateAtTime(const double &t, ImuStateParameters &propState) {
+bool ImuModule::getImuStateAtTime(const double& t,
+                                  ImuStateParameters& propState) {
   if (tracking_) {
     propState = imuPropagator_.propagate(t);
     return true;
@@ -65,5 +69,4 @@ bool ImuModule::getImuStateAtTime(const double &t, ImuStateParameters &propState
   return false;
 }
 
-
-} // namespace confusion
+}  // namespace confusion
