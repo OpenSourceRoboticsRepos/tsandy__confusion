@@ -247,14 +247,10 @@ if (BUILD_STANDALONE)
   endif()
 
   # Link runTests with what we want to test and the GTest and pthread library
-  add_executable(parameterizationTest test/parameterizationTest.cpp)
-  target_link_libraries(parameterizationTest gtest_main confusion ${external_libraries})
-  add_test(NAME parameterizationTest_test_old COMMAND parameterizationTest)
-
   add_executable(parameterization_test test/parameterization_test.cpp
           test/local_parameterization_test_fixture.cpp)
   target_link_libraries(parameterization_test gtest_main confusion ${external_libraries})
-  add_test(NAME parameterizationTest_test_new COMMAND parameterization_test)
+  add_test(NAME parameterizationTest COMMAND parameterization_test)
 
   add_executable(MeasurementManagerTest test/MeasurementManagerTest.cpp)
   target_link_libraries(MeasurementManagerTest gtest_main confusion ${external_libraries})
@@ -286,9 +282,6 @@ if (BUILD_STANDALONE)
 endif()
 
 if (catkin_FOUND)
-  catkin_add_gtest(parameterizationTest test/parameterizationTest.cpp)
-  target_link_libraries(parameterizationTest confusion ${external_libraries})
-
   catkin_add_gtest(parameterization_test test/parameterization_test.cpp
           test/local_parameterization_test_fixture.cpp)
   target_link_libraries(parameterization_test confusion ${external_libraries})
